@@ -20,7 +20,7 @@ export default function ForgotPassword() {
     e.preventDefault();
     setIsLoading(true);
     try {
-      const response = await axios.post('http://localhost:3001/auth/forgot-password', {
+      const response = await axios.post('http://localhost:5000/auth/forgot-password', {
         email: email
       });
       setNotification({

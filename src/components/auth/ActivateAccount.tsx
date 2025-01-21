@@ -18,7 +18,6 @@ interface NotificationState {
 
 export default function ActivateAccount() {
   const { token } = useParams<{ token: string }>();
-  console.log("ActivateAccount component rendered, token:", token);
   const navigate = useNavigate();
   const [isLoading, setIsLoading] = useState(false);
   const [notification, setNotification] = useState<NotificationState>({
@@ -49,7 +48,7 @@ export default function ActivateAccount() {
 
     setIsLoading(true);
     try {
-      const response = await axios.post('http://localhost:3001/auth/activate', {
+      const response = await axios.post('http://localhost:5000/auth/activate', {
         token,
         emailOtp: values.emailOtp,
         password: values.password,

@@ -23,7 +23,11 @@ interface SignInResponse {
   };
 }
 
-export default function SignIn() {
+interface SignInProps {
+  onLogin: () => void;
+}
+
+export default function SignIn({ onLogin }: SignInProps) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -33,7 +37,7 @@ export default function SignIn() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      const response = await axios.post<SignInResponse>('http://localhost:3001/auth/signin', {
+      const response = await axios.post<SignInResponse>('http://localhost:5000/auth/signin', {
         email,
         password,
       });
@@ -67,6 +71,9 @@ export default function SignIn() {
         
         setError('');
         setShowNotification(true);
+
+        onLogin();
+        navigate('/dashboard');
       }
     } catch (err) {
       if (axios.isAxiosError(err) && err.response?.data) {

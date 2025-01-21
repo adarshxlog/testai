@@ -22,7 +22,7 @@ export default function SignUp() {
     e.preventDefault();
     setIsLoading(true);
     try {
-      const response = await axios.post('http://localhost:3001/auth/signup', {
+      const response = await axios.post('http://localhost:5000/auth/signup', {
         email
       });
       

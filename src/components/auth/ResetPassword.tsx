@@ -59,7 +59,7 @@ export default function ResetPassword({ isForgotPassword = false }: ResetPasswor
     setIsLoading(true);
     try {
       if (isForgotPassword) {
-        const response = await axios.post('http://localhost:3001/auth/update-password', {
+        const response = await axios.post('http://localhost:5000/auth/update-password', {
           token,
           newPassword: values.newPassword,
         });
@@ -67,7 +67,7 @@ export default function ResetPassword({ isForgotPassword = false }: ResetPasswor
         setTimeout(() => navigate('/signin'), 2000);
       } else {
         const email = localStorage.getItem('email');
-        const response = await axios.post('http://localhost:3001/auth/reset-password', {
+        const response = await axios.post('http://localhost:5000/auth/reset-password', {
           email,
           oldPassword: values.currentPassword,
           newPassword: values.newPassword,
