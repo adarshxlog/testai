@@ -8,7 +8,8 @@ import Dashboard from './components/dashboard/dashboard';
 import Sidebar from './components/Sidebar/Sidebar';
 import { Layout } from 'antd';
 import { useState } from 'react';
-import ChatbotPage from './chatbot/chatbot';
+import ChatbotPage from './components/chatbot/App';
+import ReportBuilder from './components/reportBuilder/App';
 
 const { Content } = Layout;
 
@@ -70,8 +71,8 @@ const App = () => {
           <Route path="/chatbot" element={<ChatbotPage />} />
           {/* <Route path="/upload" element={<UploadPage />} />
           <Route path="/reportbuilder" element={<ReportBuilder />} />
-          <Route path="/chartreport" element={<ChartApp />} />
-          <Route path="/reportdesigner" element={<UpdatedCanva />} /> */}
+          <Route path="/chartreport" element={<ChartApp />} /> */}
+          <Route path="/reportdesigner" element={<ReportBuilder />} />
         </Route>
 
         {/* Catch all route */}
