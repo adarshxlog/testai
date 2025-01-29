@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
 import { DndProvider } from 'react-dnd';
 import { HTML5Backend } from 'react-dnd-html5-backend';
-import Sidebar from './Sidebar';
+import Utilitybar from './Utilitybar';
 import Canvas from './Canvas';
-import ExportModal from './ExportModal';
-import LoadReportModal from './LoadReportModal';
-import SaveReportModal from './SaveReportModal';
+import ExportModal from './exportReports/ExportModal';
+import LoadReportModal from './reportLoader/LoadReportModal';
+import SaveReportModal from './reportLoader/SaveReportModal';
 import './styles/App.css';
 
 function App() {
@@ -138,7 +138,7 @@ function App() {
               />
             ))}
           </div>
-          <Sidebar
+          <Utilitybar
             onElementAdd={handleElementAdd}
             pages={pages}
             currentPageId={currentPageId}

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { saveReport } from './api';
-import ErrorPopup from './ErrorPopup';
+import { saveReport } from '../apiRoutes/api';
+import ErrorPopup from '../errorModals/ErrorPopup';
 
 function SaveReportModal({ onClose, onSave, reportData }) {
   const [reportName, setReportName] = useState('');

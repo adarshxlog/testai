@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react"
-import { loadReports, loadReport, deleteReport } from "./api"
-import ErrorPopup from "./ErrorPopup"
+import { loadReports, loadReport, deleteReport } from "../apiRoutes/api"
+import ErrorPopup from "../errorModals/ErrorPopup"
 import { X, Lock, Globe, User, Trash2 } from "lucide-react"
 
 function LoadReportModal({ onClose, onLoad }) {

@@ -26,7 +26,7 @@ import {
 import PageManager from "./PageManager"
 import axios from "axios"
 import DraggableColumn from "./DraggableColumn"
-import ErrorModal from "./ErrorModal"
+import ErrorModal from "./errorModals/ErrorModal"
 
 const DraggableElement = ({ type, icon: Icon, label, onAdd }) => {
   const [{ isDragging }, drag] = useDrag(() => ({
