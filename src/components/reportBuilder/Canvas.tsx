@@ -39,12 +39,12 @@ function Canvas({ elements, setElements, canvasSize, pageId, isActive }) {
   };
 
   // Grid size in pixels
-  const gridSize = 10;
+  const gridSize = 15;
 
   return (
     <div 
       className={`canvas-wrapper ${isActive ? '' : 'hidden'}`} 
-      style={{ overflow: 'auto', maxHeight: '80vh' }}
+      style={{ overflow: 'auto', maxHeight: '100vh',margin: 'auto' }}
     >
       <div
         ref={drop}
