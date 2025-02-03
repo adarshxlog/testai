@@ -146,8 +146,9 @@ function Sidebar({
     element.label.toLowerCase().includes(searchTerm.toLowerCase()),
   )
 
-  const validToken = 'eyJhbGciOiJIUzI1NiJ9.e30.hx7B1l_pJlpYVO7D8opM-H_4CM1s12c7_uvdG58zWPM';
+  const validToken = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJlbWFpbCI6Im1vZGVzdGEuY29ucm95ODZAZXRoZXJlYWwuZW1haWwiLCJndWlkIjoiMDI3NWJmZTMtNTMzZC00Nzk5LTk2ZDEtZGZkZmMxYzdlN2IxIiwicm9sZSI6IlVTRVIiLCJpc0FjdGl2ZSI6dHJ1ZSwicGFzc3dvcmRVcGRhdGVkQXQiOiIyMDI1LTAxLTMwVDEwOjMzOjMyLjcyMloiLCJpYXQiOjE3MzgzMTk4MTcsImV4cCI6MTczODMyMzQxN30.H844M5zFAcdByMjxuM6JBNM37Clh_PjFfPHmn4OI1BI';
   const url = 'http://localhost:5000';
+
   const fetchDatabases = async () => {
     try {
       const response = await axios.get(url + "/database/list", {
@@ -157,7 +158,6 @@ function Sidebar({
         },
       });
   
-      // Corrected to use response.data.data instead of just response.data
       setDatabases(response.data.data.map((db) => ({ datname: db })));
     } catch (error) {
       console.error("Error fetching databases:", error);
@@ -173,29 +173,47 @@ function Sidebar({
           'Content-Type': 'application/json',
         },
       });
-  
-      // Assuming response.data is an array of tables
-      setTables(response.data.map((table) => table.table_name));
+      console.log('Response data:', response.data);
+
+      if (Array.isArray(response.data.data)) {
+        setTables(response.data.data);
+      } else {
+        console.error("Expected an array in response.data.data, but got:", response.data.data);
+      }
     } catch (error) {
       console.error("Error fetching tables:", error);
     }
-  }
+  };
+
   
 
   const fetchColumns = async (database, table) => {
     try {
-      const response = await axios.get(`https://newbi-tsn1.onrender.com/api/columns/${database}/${table}`)
-      setColumns((prev) => ({
-        ...prev,
-        [table]: response.data.map((col) => ({
-          column_name: col.column_name,
-          data_type: col.data_type,
-        })),
-      }))
+      const response = await axios.get(`${url}/database/columns/${database}/${table}`, {
+        headers: {
+          Authorization: `Bearer ${validToken}`,
+          "Content-Type": "application/json"
+        }
+      });
+  
+      console.log("Response data:", response.data);
+  
+      if (Array.isArray(response.data.data)) {
+        setColumns((prev) => ({
+          ...prev,
+          [table]: response.data.data.map((col) => ({
+            column_name: col.column_name,
+            data_type: col.data_type,
+          })),
+        }));
+      } else {
+        console.error("Expected an array in response.data.data, but got:", response.data.data);
+      }
     } catch (error) {
-      console.error("Error fetching columns:", error)
+      console.error("Error fetching columns:", error);
     }
-  }
+  };
+  
 
   const fetchTableData = async () => {
     try {
