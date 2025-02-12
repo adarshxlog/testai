@@ -145,15 +145,16 @@ function Sidebar({
   const filteredElements = elementCategories[activeCategory].filter((element) =>
     element.label.toLowerCase().includes(searchTerm.toLowerCase()),
   )
-
-  const validToken = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJlbWFpbCI6Im1vZGVzdGEuY29ucm95ODZAZXRoZXJlYWwuZW1haWwiLCJndWlkIjoiMDI3NWJmZTMtNTMzZC00Nzk5LTk2ZDEtZGZkZmMxYzdlN2IxIiwicm9sZSI6IlVTRVIiLCJpc0FjdGl2ZSI6dHJ1ZSwicGFzc3dvcmRVcGRhdGVkQXQiOiIyMDI1LTAxLTMwVDEwOjMzOjMyLjcyMloiLCJpYXQiOjE3MzgzMTk4MTcsImV4cCI6MTczODMyMzQxN30.H844M5zFAcdByMjxuM6JBNM37Clh_PjFfPHmn4OI1BI';
+  const validToken = localStorage.getItem('token');
+  console.log('Token:', validToken);
+  // const validToken = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJlbWFpbCI6Im1vZGVzdGEuY29ucm95ODZAZXRoZXJlYWwuZW1haWwiLCJndWlkIjoiMDI3NWJmZTMtNTMzZC00Nzk5LTk2ZDEtZGZkZmMxYzdlN2IxIiwicm9sZSI6IlVTRVIiLCJpc0FjdGl2ZSI6dHJ1ZSwicGFzc3dvcmRVcGRhdGVkQXQiOiIyMDI1LTAxLTMwVDEwOjMzOjMyLjcyMloiLCJpYXQiOjE3MzgzMTk4MTcsImV4cCI6MTczODMyMzQxN30.H844M5zFAcdByMjxuM6JBNM37Clh_PjFfPHmn4OI1BI';
   const url = 'http://localhost:5000';
 
   const fetchDatabases = async () => {
     try {
       const response = await axios.get(url + "/database/list", {
         headers: {
-          Authorization: `Bearer ${validToken}`,
+          Authorization: validToken,
           'Content-Type': 'application/json',
         },
       });
@@ -169,7 +170,7 @@ function Sidebar({
     try {
       const response = await axios.get(`${url}/database/tables/${database}`, {
         headers: {
-          Authorization: `Bearer ${validToken}`,
+          Authorization: validToken,
           'Content-Type': 'application/json',
         },
       });
@@ -191,7 +192,7 @@ function Sidebar({
     try {
       const response = await axios.get(`${url}/database/columns/${database}/${table}`, {
         headers: {
-          Authorization: `Bearer ${validToken}`,
+          Authorization: validToken,
           "Content-Type": "application/json"
         }
       });

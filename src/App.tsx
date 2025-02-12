@@ -1,15 +1,16 @@
 import { BrowserRouter as Router, Routes, Route, Navigate, Outlet } from 'react-router-dom';
-import SignIn from './components/auth/SignIn';
-import ForgotPassword from './components/auth/ForgotPassword';
-import SignUp from './components/auth/SignUp';
-import ActivateAccount from './components/auth/ActivateAccount';
-import ResetPassword from './components/auth/ResetPassword';
-import Dashboard from './components/dashboard/dashboard';
-import Sidebar from './components/Sidebar/Sidebar';
+import SignIn from '@/modules/auth/SignIn';
+import ForgotPassword from '@/modules/auth/ForgotPassword';
+import SignUp from '@/modules/auth/SignUp';
+import ActivateAccount from '@/modules/auth/ActivateAccount';
+import ResetPassword from '@/modules/auth/ResetPassword';
+import { Dashboard } from '@/modules/dashboard/App';
+import Sidebar from '@/components/Sidebar/App';
 import { Layout } from 'antd';
 import { useState } from 'react';
-import ChatbotPage from './components/chatbot/App';
-import ReportBuilder from './components/reportBuilder/App';
+import ChatbotPage from '@/modules/chatbot/App';
+import ReportBuilder from '@/modules/reportBuilder/App';
+import { AdminDashboard } from "@/modules/admin/App";
 
 const { Content } = Layout;
 
@@ -69,6 +70,7 @@ const App = () => {
           {/* Protected Routes */}
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/chatbot" element={<ChatbotPage />} />
+          <Route path="/dashboard/admin" element={<AdminDashboard />} />
           {/* <Route path="/upload" element={<UploadPage />} />
           <Route path="/reportbuilder" element={<ReportBuilder />} />
           <Route path="/chartreport" element={<ChartApp />} /> */}
