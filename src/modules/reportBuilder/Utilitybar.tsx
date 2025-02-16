@@ -23,6 +23,14 @@ import {
   Save,
   Download,
 } from "lucide-react"
+
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Separator } from "@/components/ui/separator"
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
+
 import PageManager from "./PageManager"
 import axios from "axios"
 import DraggableColumn from "./DraggableColumn"
@@ -73,7 +81,7 @@ const elementCategories = {
 
 const joinTypes = ["INNER JOIN", "LEFT JOIN", "RIGHT JOIN", "FULL OUTER JOIN"]
 
-function Sidebar({
+function Utilitybar({
   onElementAdd,
   pages,
   currentPageId,
@@ -87,7 +95,7 @@ function Sidebar({
 }) {
   const [searchTerm, setSearchTerm] = useState("")
   const [activeCategory, setActiveCategory] = useState("charts")
-  const [selectedDatabase, setSelectedDatabase] = useState("")
+  // const [selectedDatabase, setSelectedDatabase] = useState("")
   const [selectedTable, setSelectedTable] = useState("")
   const [joinTable, setJoinTable] = useState("")
   const [databases, setDatabases] = useState([])
@@ -106,27 +114,25 @@ function Sidebar({
   const [isErrorModalVisible, setIsErrorModalVisible] = useState(false)
   const [errorMessage, setErrorMessage] = useState("") // Added state for error message
 
+  // useEffect(() => {
+  //   fetchDatabases()
+  // }, [])
+
   useEffect(() => {
-    fetchDatabases()
+      fetchTables()
   }, [])
 
   useEffect(() => {
-    if (selectedDatabase) {
-      fetchTables(selectedDatabase)
+    if (selectedTable) {
+      fetchColumns( selectedTable)
     }
-  }, [selectedDatabase])
+  }, [selectedTable])
 
   useEffect(() => {
-    if (selectedDatabase && selectedTable) {
-      fetchColumns(selectedDatabase, selectedTable)
+    if ( joinTable) {
+      fetchColumns(joinTable)
     }
-  }, [selectedDatabase, selectedTable])
-
-  useEffect(() => {
-    if (selectedDatabase && joinTable) {
-      fetchColumns(selectedDatabase, joinTable)
-    }
-  }, [selectedDatabase, joinTable])
+  }, [ joinTable])
 
   useEffect(() => {
     const allColumns = Object.entries(columns).flatMap(([table, cols]) =>
@@ -150,25 +156,25 @@ function Sidebar({
   // const validToken = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJlbWFpbCI6Im1vZGVzdGEuY29ucm95ODZAZXRoZXJlYWwuZW1haWwiLCJndWlkIjoiMDI3NWJmZTMtNTMzZC00Nzk5LTk2ZDEtZGZkZmMxYzdlN2IxIiwicm9sZSI6IlVTRVIiLCJpc0FjdGl2ZSI6dHJ1ZSwicGFzc3dvcmRVcGRhdGVkQXQiOiIyMDI1LTAxLTMwVDEwOjMzOjMyLjcyMloiLCJpYXQiOjE3MzgzMTk4MTcsImV4cCI6MTczODMyMzQxN30.H844M5zFAcdByMjxuM6JBNM37Clh_PjFfPHmn4OI1BI';
   const url = 'http://localhost:5000';
 
-  const fetchDatabases = async () => {
-    try {
-      const response = await axios.get(url + "/database/list", {
-        headers: {
-          Authorization: validToken,
-          'Content-Type': 'application/json',
-        },
-      });
+  // const fetchDatabases = async () => {
+  //   try {
+  //     const response = await axios.get(url + "/queryDB/tables", {
+  //       headers: {
+  //         Authorization: validToken,
+  //         'Content-Type': 'application/json',
+  //       },
+  //     });
   
-      setDatabases(response.data.data.map((db) => ({ datname: db })));
-    } catch (error) {
-      console.error("Error fetching databases:", error);
-    }
-  }
+  //     setDatabases(response.data.data.map((db) => ({ datname: db })));
+  //   } catch (error) {
+  //     console.error("Error fetching databases:", error);
+  //   }
+  // }
   
 
-  const fetchTables = async (database) => {
+  const fetchTables = async () => {
     try {
-      const response = await axios.get(`${url}/database/tables/${database}`, {
+      const response = await axios.get(`${url}/queryDB/tables`, {
         headers: {
           Authorization: validToken,
           'Content-Type': 'application/json',
@@ -188,9 +194,9 @@ function Sidebar({
 
   
 
-  const fetchColumns = async (database, table) => {
+  const fetchColumns = async (table) => {
     try {
-      const response = await axios.get(`${url}/database/columns/${database}/${table}`, {
+      const response = await axios.get(`${url}/queryDB/tables/${table}/columns`, {
         headers: {
           Authorization: validToken,
           "Content-Type": "application/json"
@@ -199,21 +205,22 @@ function Sidebar({
   
       console.log("Response data:", response.data);
   
-      if (Array.isArray(response.data.data)) {
+      if (Array.isArray(response.data.data.columns)) {
         setColumns((prev) => ({
           ...prev,
-          [table]: response.data.data.map((col) => ({
-            column_name: col.column_name,
-            data_type: col.data_type,
+          [table]: response.data.data.columns.map((col) => ({
+            column_name: col,
+            data_type: "unknown" // You might need to add logic to define the data_type based on your context
           })),
         }));
       } else {
-        console.error("Expected an array in response.data.data, but got:", response.data.data);
+        console.error("Expected an array in response.data.data.columns, but got:", response.data.data.columns);
       }
     } catch (error) {
       console.error("Error fetching columns:", error);
     }
   };
+  
   
 
   const fetchTableData = async () => {
@@ -224,7 +231,7 @@ function Sidebar({
       }, {})
 
       const requestData = {
-        database: selectedDatabase,
+        // database: selectedDatabase,
         mainTable: selectedTable,
         joinTable,
         selectedColumns,
@@ -315,7 +322,7 @@ function Sidebar({
       case 1:
         return (
           <div className="space-y-4">
-            <h2 className="text-xl font-semibold">1: Select DB and Table</h2>
+            {/* <h2 className="text-xl font-semibold">1: Select DB and Table</h2>
             <div>
               <label className="block text-sm font-medium text-gray-700">Select Database:</label>
               <select
@@ -333,8 +340,8 @@ function Sidebar({
                   </option>
                 ))}
               </select>
-            </div>
-            {selectedDatabase && (
+            </div> */}
+            {/* {selectedDatabase && ( */}
               <div>
                 <label className="block text-sm font-medium text-gray-700">Select Main Table:</label>
                 <select
@@ -353,10 +360,10 @@ function Sidebar({
                   <p className="mt-2 text-sm text-red-600">{errorMessage}</p>
                 )}
               </div>
-            )}
+            {/* )} */}
             <button
               onClick={() => setStep(2)}
-              disabled={!selectedDatabase || !selectedTable}
+              disabled={!selectedTable}
               className="w-full inline-flex justify-center py-2 px-4 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               Next
@@ -610,5 +617,5 @@ function Sidebar({
   )
 }
 
-export default Sidebar
+export default Utilitybar
 

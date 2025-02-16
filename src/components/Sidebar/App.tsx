@@ -9,9 +9,10 @@ import {
   MessageSquarePlus,
   Upload,
   User,
-  X
+  X,
+  Settings,
+  LogOut
 } from 'lucide-react';
-
 const Sidebar = () => {
   const [collapsed, setCollapsed] = useState(false);
   const [chats, setChats] = useState([]);
@@ -21,6 +22,7 @@ const Sidebar = () => {
   const [uploading, setUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState({});
   const [uploadControllers, setUploadControllers] = useState({});
+  const [isProfileOpen, setIsProfileOpen] = useState(false);
   const fileInputRef = useRef(null);
   const location = useLocation();
 
@@ -150,6 +152,30 @@ const Sidebar = () => {
     handleFileUpload(files);
   };
 
+  const handleProfileClick = () => {
+    setIsProfileOpen(!isProfileOpen);
+  };
+
+  const userLogOut = () => {
+    localStorage.clear();
+    window.location.href = '/login'
+  }
+  
+  const handleClickOutside = (e) => {
+    if (!e.target.closest('.profile-menu')) {
+      setIsProfileOpen(false);
+    }
+  };
+
+  React.useEffect(() => {
+    if (isProfileOpen) {
+      document.addEventListener('click', handleClickOutside);
+    }
+    return () => {
+      document.removeEventListener('click', handleClickOutside);
+    };
+  }, [isProfileOpen]);
+
   const navigationItems = [
     { path: '/dashboard', icon: LayoutDashboard, label: 'Dashboards' },
     { path: '/chatbot', icon: Bot, label: 'Chatbot' },
@@ -168,14 +194,14 @@ const Sidebar = () => {
         </div>
         <button
           onClick={() => setCollapsed(!collapsed)}
-          className="p-2 rounded-lg hover:bg-gray-100 transition-colors text-gray-600"
+          className="px-3 py-2 rounded-lg hover:bg-gray-100  transition-colors text-gray-600"
         >
           {collapsed ? <MenuIcon size={20} /> : <ChevronLeft size={20} />}
         </button>
       </div>
 
       {/* Navigation */}
-      <div className="flex-1 overflow-y-auto">
+      <div className="flex-1 overflow-y-auto px-3">
         <div className="p-2">
           <button
             onClick={() => setIsUploadModalOpen(true)}
@@ -233,9 +259,12 @@ const Sidebar = () => {
         </div>
       </div>
 
-      {/* User Profile */}
-      <div className="p-4 border-t border-gray-200">
-        <button className="flex items-center w-full p-2 rounded-lg hover:bg-gray-100 transition-colors">
+      {/* Modified User Profile Section */}
+      <div className="relative p-4 border-t border-gray-200">
+        <button 
+          className="profile-menu flex items-center w-full p-2 rounded-lg hover:bg-gray-100 transition-colors"
+          onClick={handleProfileClick}
+        >
           <div className="flex items-center justify-center w-8 h-8 bg-gray-200 rounded-full min-w-[32px]">
             <User size={16} className="text-gray-600" />
           </div>
@@ -245,7 +274,27 @@ const Sidebar = () => {
             <div className="text-sm text-gray-500 whitespace-nowrap">View Profile</div>
           </div>
         </button>
+
+        {/* Profile Dropdown Menu */}
+        {isProfileOpen && !collapsed && (
+          <div className="absolute bottom-full left-8 mb-2 w-48 bg-white rounded-lg shadow-lg border border-gray-200 py-1">
+            <button className="w-full px-4 py-2 text-left text-gray-700 hover:bg-gray-100 flex items-center">
+              <User size={16} className="mr-2" />
+              View Profile
+            </button>
+            <button className="w-full px-4 py-2 text-left text-gray-700 hover:bg-gray-100 flex items-center">
+              <Settings size={16} className="mr-2" />
+              Settings
+            </button>
+            <div className="border-t border-gray-200 my-1"></div>
+            <button className="w-full px-4 py-2 text-left text-red-600 hover:bg-gray-100 flex items-center" onClick={userLogOut}>
+              <LogOut size={16} className="mr-2" />
+              Log Out
+            </button>
+          </div>
+        )}
       </div>
+
 
       {/* Upload Modal */}
       {isUploadModalOpen && (

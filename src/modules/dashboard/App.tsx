@@ -1,12 +1,11 @@
 import { useState, useEffect } from "react"
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { Pencil, Save, LayoutGrid, Moon, Sun, User } from "lucide-react"
 import { Button } from "../../components/ui/button"
 import { DashboardCanvas } from "./dashboard-canvas"
 import { DashboardList } from "./dashboard-list"
 import { NewDashboardModal } from "./new-dashboard-modal"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "../../components/ui/dropdown-menu"
-// import { useTheme } from "next-themes"
 import type { DashboardState, Dashboard, DashboardCard } from "../../types/dashboard"
 
 const DEFAULT_CARD: Omit<DashboardCard, "id" | "type"> = {
@@ -19,6 +18,9 @@ const DEFAULT_CARD: Omit<DashboardCard, "id" | "type"> = {
 }
 
 export function Dashboard() {
+  const navigate = useNavigate();
+  const location = useLocation();
+  
   const [state, setState] = useState<DashboardState>(() => {
     const savedState = localStorage.getItem("dashboardState")
     return savedState
@@ -67,9 +69,19 @@ export function Dashboard() {
         }
   })
 
-  // const { theme, setTheme } = useTheme()
-  const { theme, setTheme } = useState("light");
+  const [theme, setTheme] = useState("light");
   const [currentDate, setCurrentDate] = useState(new Date())
+  const [isNewDashboardModalOpen, setIsNewDashboardModalOpen] = useState(false)
+
+  const userEmail = localStorage.getItem('email');
+  const userRole = localStorage.getItem('role');
+
+  // Reset location state when component mounts
+  useEffect(() => {
+    if (location.pathname === '/dashboard' && location.state?.fromAdmin) {
+      navigate('/dashboard', { replace: true, state: {} });
+    }
+  }, [location, navigate]);
 
   useEffect(() => {
     localStorage.setItem("dashboardState", JSON.stringify(state))
@@ -142,12 +154,12 @@ export function Dashboard() {
     if (!currentDashboard) return
 
     const padding = 20
-    const maxWidth = 1200 // Assuming a max width for the canvas
+    const maxWidth = 1200
     let currentX = padding
     let currentY = padding
     let rowHeight = 0
 
-    const newCards = currentDashboard.cards.map((card, index) => {
+    const newCards = currentDashboard.cards.map((card) => {
       if (currentX + card.width > maxWidth) {
         currentX = padding
         currentY += rowHeight + padding
@@ -172,8 +184,6 @@ export function Dashboard() {
     }))
   }
 
-  const [isNewDashboardModalOpen, setIsNewDashboardModalOpen] = useState(false)
-
   const toggleEditing = () => {
     setState((prevState) => ({ ...prevState, isEditing: !prevState.isEditing }))
   }
@@ -182,26 +192,29 @@ export function Dashboard() {
     setTheme(theme === "light" ? "dark" : "light")
   }
 
-  const navigate = useNavigate();
-
-  const goToDashboard = () => {
-    navigate('/dashboard/admin');
+  const gotoAdminPage = () => {
+    if (userRole === 'ADMIN') {
+      navigate('/dashboard/admin', { state: { fromDashboard: true } });
+    } else {
+      alert('You are not authorized to access this page');
+    }
   };
-
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
       <header className="border-b">
         <div className="container mx-auto py-4 px-6 flex justify-between items-center">
           <div>
-            <h1 className="text-2xl font-bold">Welcome, Adarsh</h1>
+            <h1 className="text-2xl font-bold">Welcome, {userEmail}</h1>
             <p className="text-sm text-muted-foreground">{currentDate.toLocaleString()}</p>
           </div>
           <div className="flex items-center space-x-4">
-          <Button variant="outline" size="sm" onClick={goToDashboard}>
-            <User className="mr-2 h-4 w-4" />
-            Admin Dashboard
-          </Button>
+            {userRole === 'ADMIN' && (
+              <Button variant="outline" size="sm" onClick={gotoAdminPage}>
+                <User className="mr-2 h-4 w-4" />
+                Admin Dashboard
+              </Button>
+            )}
             <Button variant="outline" size="sm" onClick={toggleTheme}>
               {theme === "light" ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
             </Button>
@@ -273,4 +286,3 @@ export function Dashboard() {
     </div>
   )
 }
-

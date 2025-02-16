@@ -12,7 +12,8 @@ import AdminDashboard from "@/modules/admin/App";
 import RolesPage from '@/modules/admin/roles/page';
 import PoliciesPage from '@/modules/admin/policies/page';
 import { useState } from 'react';
-import Sidebar from './components/Sidebar/App';
+import Sidebar from '@/components/Sidebar/App';
+import Overview from '@/modules/admin/overview/page';
 
 const App = () => {
   const [isAuthenticated, setIsAuthenticated] = useState(() => {
@@ -61,11 +62,24 @@ const App = () => {
           {/* Protected Routes */}
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/chatbot" element={<ChatbotPage />} />
-          <Route path="/dashboard/admin" element={<AdminDashboard />} />
-          <Route path="/dashboard/admin/users" element={<AdminDashboard />} />
-          <Route path="/dashboard/admin/tables" element={<AdminDashboard />} />
-          <Route path="/dashboard/admin/policies" element={<PoliciesPage/>} />
-          <Route path="/dashboard/admin/roles" element={<RolesPage />} />
+
+            {/* Admin Section */}
+          <Route path="/dashboard/admin" element={<AdminDashboard />}>
+            <Route path="roles" element={<RolesPage />} />
+            <Route path="policies" element={<PoliciesPage />} />
+            <Route index element={<Overview/>} />
+            <Route path="users" element={
+              <div className="p-4">
+                <h1 className="text-2xl font-bold">User Management</h1>
+              </div>
+            } />
+            <Route path="tables" element={
+              <div className="p-4">
+                <h1 className="text-2xl font-bold">Tables Management</h1>
+              </div>
+            } />
+          </Route>
+
           <Route path="/reportdesigner" element={<ReportBuilder />} />
         </Route>
 
