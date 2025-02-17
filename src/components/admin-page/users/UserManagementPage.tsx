@@ -31,7 +31,6 @@ const initialUsersData = [
     roles: ["Finance", "Admin"],
     policies: ["Sales Data", "Access Policy"],
   },
- 
 ];
 
 const UserManagementPage: React.FC = () => {

@@ -23,26 +23,17 @@ import TablesPage from "@/components/admin-page/tables/TablesPage";
 import UserManagementPage from "@/components/admin-page/users/UserManagementPage";
 
 const App = () => {
-  // Temporarily set isAuthenticated to true for testing
-  // const [isAuthenticated, setIsAuthenticated] = useState(true);
-
-  // const handleLogin = () => {
-  //   setIsAuthenticated(true);
-  // };
-
   const [isAuthenticated, setIsAuthenticated] = useState(() => {
     return !!localStorage.getItem("token"); // Check for a token in localStorage
   });
 
   const handleLogin = () => {
     setIsAuthenticated(true);
-
     localStorage.setItem("token", "your-auth-token"); // Set a token on login
   };
 
   const handleLogout = () => {
     setIsAuthenticated(false);
-
     localStorage.removeItem("token"); // Remove the token on logout
   };
 
@@ -72,14 +63,18 @@ const App = () => {
         {/* Protected Layout Route */}
         <Route
           element={
-            <div className="flex h-screen w-full bg-gray-50">
-              <Sidebar />
-              <main className="flex-1 overflow-auto p-4">
-                <div className="h-full w-full bg-white rounded-lg shadow-sm p-4">
-                  <Outlet />
-                </div>
-              </main>
-            </div>
+            isAuthenticated ? (
+              <div className="flex h-screen w-full bg-gray-50">
+                <Sidebar />
+                <main className="flex-1 overflow-auto p-4">
+                  <div className="h-full w-full bg-white rounded-lg shadow-sm p-4">
+                    <Outlet />
+                  </div>
+                </main>
+              </div>
+            ) : (
+              <Navigate to="/login" replace />
+            )
           }
         >
           {/* Protected Routes */}
