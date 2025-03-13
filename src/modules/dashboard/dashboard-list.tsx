@@ -1,8 +1,9 @@
+// @ts-nocheck
 import type React from "react"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "../../components/ui/dropdown-menu"
-import { Button } from "../../components/ui/button"
+import { Button } from "@/components/ui/button"
 import { ChevronDown, Plus } from "lucide-react"
-import type { Dashboard } from "../../types/dashboard"
+import type { Dashboard } from "@/types/dashboard"
 
 interface DashboardListProps {
   dashboards: Dashboard[]

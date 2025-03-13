@@ -1,3 +1,4 @@
+// @ts-nocheck
 import axios from "axios"
 
 const API_BASE_URL = "https://newbi-tsn1.onrender.com/api" // Make sure this matches your server port

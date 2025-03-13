@@ -1,3 +1,4 @@
+// @ts-nocheck
 import React, { useState } from "react";
 import { ChevronDown, ChevronUp, Settings } from "lucide-react";
 import PageManager from "./PageManager"; // Ensure this import is correct

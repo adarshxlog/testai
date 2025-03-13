@@ -2,6 +2,7 @@ import { Trash2 } from "lucide-react"
 import type { ExpressionRule } from "@/types/adminTypes"
 import { Button } from "@/components/ui/button"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Input } from "@/components/ui/input"
 
 interface ExpressionBuilderProps {
   rules: ExpressionRule[]
@@ -11,6 +12,17 @@ interface ExpressionBuilderProps {
 }
 
 export default function ExpressionBuilder({ rules, onAddRule, onRemoveRule, onUpdateRule }: ExpressionBuilderProps) {
+  // These could be fetched from an API as well
+  const columnOptions = ['salesPerson', 'location', 'user_id', 'Region']
+  const expressionOptions = [
+    { value: 'IN', label: 'IN' },
+    { value: 'BETWEEN', label: 'BETWEEN' },
+    { value: 'GTE', label: 'Greater than or equal' },
+    { value: 'LT', label: 'Less than' },
+    { value: 'GT', label: 'Greater than' },
+    { value: '=', label: 'Equals' }
+  ]
+  
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
@@ -29,12 +41,12 @@ export default function ExpressionBuilder({ rules, onAddRule, onRemoveRule, onUp
               onValueChange={(value) => onUpdateRule(index, { ...rule, columnName: value })}
             >
               <SelectTrigger>
-                <SelectValue />
+                <SelectValue placeholder="Select column" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="Sales Person">Sales Person</SelectItem>
-                <SelectItem value="user_id">user_id</SelectItem>
-                <SelectItem value="Region">Region</SelectItem>
+                {columnOptions.map(column => (
+                  <SelectItem key={column} value={column}>{column}</SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>
@@ -46,31 +58,31 @@ export default function ExpressionBuilder({ rules, onAddRule, onRemoveRule, onUp
               onValueChange={(value) => onUpdateRule(index, { ...rule, expression: value })}
             >
               <SelectTrigger>
-                <SelectValue />
+                <SelectValue placeholder="Select operator" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="IN">IN</SelectItem>
-                <SelectItem value="BETWEEN">BETWEEN</SelectItem>
-                <SelectItem value="GTE">GTE</SelectItem>
-                <SelectItem value="LT">LT</SelectItem>
-                <SelectItem value="GT">GT</SelectItem>
-                <SelectItem value="=">=</SelectItem>
+                {expressionOptions.map(op => (
+                  <SelectItem key={op.value} value={op.value}>{op.label}</SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>
 
           <div className="space-y-2">
             <label className="text-sm text-muted-foreground">Value</label>
-            <Select value={rule.value as string} onValueChange={(value) => onUpdateRule(index, { ...rule, value })}>
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="SP1, SP2, SP3">SP1, SP2, SP3</SelectItem>
-                <SelectItem value="North America">North America</SelectItem>
-                <SelectItem value="user_id1234">user_id1234</SelectItem>
-              </SelectContent>
-            </Select>
+            {rule.expression === 'IN' ? (
+              <Input 
+                value={rule.value as string} 
+                onChange={(e) => onUpdateRule(index, { ...rule, value: e.target.value })}
+                placeholder="Comma-separated values"
+              />
+            ) : (
+              <Input 
+                value={rule.value as string} 
+                onChange={(e) => onUpdateRule(index, { ...rule, value: e.target.value })}
+                placeholder="Enter value"
+              />
+            )}
           </div>
 
           <Button variant="ghost" size="icon" className="mt-8" onClick={() => onRemoveRule(index)}>
@@ -81,4 +93,3 @@ export default function ExpressionBuilder({ rules, onAddRule, onRemoveRule, onUp
     </div>
   )
 }
-

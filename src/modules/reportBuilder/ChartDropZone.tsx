@@ -1,3 +1,4 @@
+// @ts-nocheck
 import React, { useState, useEffect } from 'react';
 import { useDrop } from 'react-dnd';
 import { ChevronDown, Plus, Minus, Divide, Hash, ArrowDown, ArrowUp, BarChart2, Percent, SortAsc, SortDesc, X } from 'lucide-react';

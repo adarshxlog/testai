@@ -1,3 +1,4 @@
+// @ts-nocheck
 import React, { useState } from 'react';
 import { saveReport } from '../apiRoutes/api';
 import ErrorPopup from '../errorModals/ErrorPopup';

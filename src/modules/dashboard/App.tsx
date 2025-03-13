@@ -4,7 +4,7 @@ import { Pencil, Save, LayoutGrid, Moon, Sun, User } from "lucide-react"
 import { Button } from "../../components/ui/button"
 import { DashboardCanvas } from "./dashboard-canvas"
 import { DashboardList } from "./dashboard-list"
-import { NewDashboardModal } from "./new-dashboard-modal"
+import { DashboardModal } from "./dashboard-modal"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "../../components/ui/dropdown-menu"
 import type { DashboardState, Dashboard, DashboardCard } from "../../types/dashboard"
 
@@ -278,7 +278,7 @@ export function Dashboard() {
         )}
       </main>
 
-      <NewDashboardModal
+      <DashboardModal
         isOpen={isNewDashboardModalOpen}
         onClose={() => setIsNewDashboardModalOpen(false)}
         onCreateDashboard={handleCreateDashboard}

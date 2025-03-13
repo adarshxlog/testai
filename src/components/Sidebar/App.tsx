@@ -205,11 +205,11 @@ const Sidebar = () => {
         <div className="p-2">
           <button
             onClick={() => setIsUploadModalOpen(true)}
-            className="flex items-center w-full p-2 mb-2 rounded-lg hover:bg-gray-100 transition-colors group text-gray-600"
+            className="flex items-center w-full p-2 mb-2 rounded-lg hover:bg-gray-100 bg-teal-200 transition-colors group text-gray-600"
           >
             <Upload size={20} className="min-w-[20px]" />
             <span className={`ml-3 transition-all duration-300 ease-in-out overflow-hidden whitespace-nowrap
-              ${collapsed ? 'w-0 opacity-0' : 'w-32 opacity-100'}`}>
+              ${collapsed ? 'w-0 opacity-0' : 'w-32 opacity-100 font-extrabold'}`}>
               Upload
             </span>
           </button>
@@ -351,7 +351,7 @@ const Sidebar = () => {
             {/* Upload Progress */}
             {Object.entries(uploadProgress).length > 0 && (
               <div className="mt-4 space-y-2">
-                {Object.entries(uploadProgress).map(([fileName, progress]) => (
+                {Object.entries(uploadProgress).map(([fileName, progress]:[string,string]) => (
                   <div key={fileName} className="flex items-center justify-between">
                     <div className="flex-1">
                       <div className="flex items-center justify-between mb-1">

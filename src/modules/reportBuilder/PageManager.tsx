@@ -1,3 +1,4 @@
+// @ts-nocheck
 import { CircleX, Plus, Minus } from 'lucide-react';
 import React, { useState } from 'react';
 

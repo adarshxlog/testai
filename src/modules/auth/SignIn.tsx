@@ -19,7 +19,8 @@ interface SignInResponse {
     email: string;
     passwordUpdatedAt: string;
     role: string;
-    token: string;
+    accessToken: string;
+    refreshToken: string;
   };
 }
 
@@ -44,8 +45,10 @@ export default function SignIn({ onLogin }: SignInProps) {
 
       if (response.data.statusCode === 200 && response.data.data) {
         // Store user data in localStorage
-        const { token, role, passwordUpdatedAt, email, guid } = response.data.data;
-
+        console.log("Response data : ",response.data.data);
+        const { accessToken,email,guid, role, passwordUpdatedAt,refreshToken  } = response.data.data;
+        console.log("Token : ",accessToken);
+        console.log("Refresh Token : ",refreshToken);
         const passwordUpdatedDate = new Date(passwordUpdatedAt);
         const currentDate = new Date();
         const daysDifference = Math.floor(
@@ -56,14 +59,16 @@ export default function SignIn({ onLogin }: SignInProps) {
 
         if (daysDifference >= passwordExpirationTime) {
           // Store necessary data before redirecting
-          localStorage.setItem('token', token);
+          localStorage.setItem('token', accessToken);
+          localStorage.setItem('refreshToken', refreshToken);
           localStorage.setItem('email', email);
           localStorage.setItem('guid', guid);
           navigate('/reset-password');
           return;
         }
 
-        localStorage.setItem('token', token);
+        localStorage.setItem('token', accessToken);
+        localStorage.setItem('refreshToken', refreshToken);
         localStorage.setItem('role', role);
         localStorage.setItem('passwordUpdatedAt', passwordUpdatedAt);
         localStorage.setItem('email', email);

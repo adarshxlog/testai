@@ -14,6 +14,8 @@ import PoliciesPage from '@/modules/admin/policies/page';
 import { useState } from 'react';
 import Sidebar from '@/components/Sidebar/App';
 import Overview from '@/modules/admin/overview/page';
+import UserManagementPage from '@/components/admin-page/userManagement/page';
+import TablesPage from '@/components/admin-page/tables/page';
 
 const App = () => {
   const [isAuthenticated, setIsAuthenticated] = useState(() => {
@@ -68,16 +70,9 @@ const App = () => {
             <Route path="roles" element={<RolesPage />} />
             <Route path="policies" element={<PoliciesPage />} />
             <Route index element={<Overview/>} />
-            <Route path="users" element={
-              <div className="p-4">
-                <h1 className="text-2xl font-bold">User Management</h1>
-              </div>
-            } />
-            <Route path="tables" element={
-              <div className="p-4">
-                <h1 className="text-2xl font-bold">Tables Management</h1>
-              </div>
-            } />
+            <Route index element={<Overview />} />
+            <Route path="users" element={<UserManagementPage />} />
+            <Route path="tables" element={<TablesPage />} />
           </Route>
 
           <Route path="/reportdesigner" element={<ReportBuilder />} />

@@ -20,7 +20,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
-import { useState } from "react"
+import { useState, useEffect } from "react"
+import axios from "axios"
 
 const getActionIcon = (action) => {
   switch (action) {
@@ -124,6 +125,38 @@ export default function Overview() {
 
   const [searchTerm, setSearchTerm] = useState("")
   const [selectedUser, setSelectedUser] = useState(null)
+  const [statsData, setStatsData] = useState({
+    users: 0,
+    tables: 0,
+    modules: 0,
+    roles: 0,
+    policies: 0
+  })
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    const fetchOverviewData = async () => {
+      try {
+        const token = localStorage.getItem("token") // Assuming token is stored in localStorage
+        const response = await axios.get("http://localhost:5000/overview", {
+          headers: { 
+            "accept": "*/*", 
+            Authorization: `${token}` 
+          },
+        })
+        
+        if (response.data && response.data.status === 200) {
+          setStatsData(response.data.data)
+        }
+        setLoading(false)
+      } catch (error) {
+        console.error("Failed to fetch overview data:", error)
+        setLoading(false)
+      }
+    }
+
+    fetchOverviewData()
+  }, [])
 
   const users = [...new Set(userLogs.map((log) => log.user))]
   const filteredUsers = users.filter((user) =>
@@ -134,16 +167,15 @@ export default function Overview() {
     : []
 
   const stats = [
-    { title: "Number of Users", value: "1,239", icon: Users },
-    { title: "Number of Tables", value: "13", icon: Database },
-    { title: "Number of Modules", value: "6", icon: Boxes },
-    { title: "Number of Roles", value: "29", icon: Shield },
-    { title: "Number of Policies", value: "31", icon: BookOpen },
+    { title: "Number of Users", value: statsData.users.toString(), icon: Users },
+    { title: "Number of Tables", value: statsData.tables.toString(), icon: Database },
+    { title: "Number of Modules", value: statsData.modules.toString(), icon: Boxes },
+    { title: "Number of Roles", value: statsData.roles.toString(), icon: Shield },
+    { title: "Number of Policies", value: statsData.policies.toString(), icon: BookOpen },
     {
       title: "Period",
       value: "03 Jan 2025 - 03 Feb 2025",
       icon: Calendar,
-      className: "col-span-2",
     },
   ]
 
@@ -167,71 +199,23 @@ export default function Overview() {
       </div>
 
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-        {stats.map((stat) => (
-          <Card key={stat.title} className={stat.className}>
-            <CardHeader className="flex flex-row items-center justify-between pb-2">
-              <CardTitle className="text-sm font-medium text-muted-foreground">
-                {stat.title}
-              </CardTitle>
-              <stat.icon className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">{stat.value}</div>
-            </CardContent>
-          </Card>
-        ))}
-        <Card>
-          <CardHeader>
-            <CardTitle>Search User Activity</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <Input
-              placeholder="Search user..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="mb-4"
-            />
-            <div className=" overflow-y-auto space-y-2 pr-2 max-h-20 grid gap-4 md:grid-cols-1 lg:grid-cols-2">
-              {filteredUsers.map((user) => (
-                <Dialog key={user}>
-                  <DialogTrigger asChild>
-                    <Button
-                      variant="outline"
-                      className="w-full"
-                      onClick={() => setSelectedUser(user)}
-                    >
-                      {user}
-                    </Button>
-                  </DialogTrigger>
-                  <DialogContent>
-                    <DialogHeader>
-                      <DialogTitle>{user}&apos;s Activity</DialogTitle>
-                    </DialogHeader>
-                    <div className="space-y-4">
-                      {userActivities.map((log, i) => (
-                        <div key={i} className="border p-4 rounded-lg">
-                          <div className="flex items-center justify-between">
-                            <span className="font-medium">
-                              {log.action.charAt(0).toUpperCase() +
-                                log.action.slice(1)}
-                            </span>
-                            <time className="text-sm text-muted-foreground">
-                              {log.timestamp}
-                            </time>
-                          </div>
-                          <p className="text-sm">{log.details}</p>
-                          <div className="text-xs text-muted-foreground">
-                            IP: {log.ipAddress} | Browser: {log.userAgent}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </DialogContent>
-                </Dialog>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
+        {loading ? (
+          <p>Loading stats...</p>
+        ) : (
+          stats.map((stat) => (
+            <Card key={stat.title} className="h-48 p-6">
+              <CardHeader className="flex flex-row items-center justify-between pb-2">
+                <CardTitle className="text-lg font-medium text-muted-foreground">
+                  {stat.title}
+                </CardTitle>
+                <stat.icon className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">{stat.value}</div>
+              </CardContent>
+            </Card>
+          ))
+        )}
       </div>
     </div>
   )

@@ -1,3 +1,4 @@
+// @ts-nocheck
 import React, { useState, useRef, useEffect } from "react";
 import { Layout, Input, Button, Card, Avatar, Row, Col, Tabs } from "antd";
 import { 

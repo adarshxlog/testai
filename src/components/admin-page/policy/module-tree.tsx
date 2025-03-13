@@ -1,14 +1,22 @@
 import { useState } from "react"
-import { ChevronRight } from "lucide-react"
+import { ChevronRight, Plus, Check } from "lucide-react"
 import { cn } from "@/lib/utils"
 import type { Module } from "@/types/adminTypes"
+import { Checkbox } from "@/components/ui/checkbox"
 
 interface ModuleTreeProps {
   modules: Module[]
+  selectedModules: string[]
+  onSelectModule: (moduleGuid: string, isSelected: boolean) => void
   onSelectTable: (module: string, table: string) => void
 }
 
-export default function ModuleTree({ modules, onSelectTable }: ModuleTreeProps) {
+export default function ModuleTree({ 
+  modules, 
+  selectedModules, 
+  onSelectModule, 
+  onSelectTable 
+}: ModuleTreeProps) {
   const [expandedModules, setExpandedModules] = useState<string[]>([])
 
   const toggleModule = (moduleName: string) => {
@@ -18,58 +26,40 @@ export default function ModuleTree({ modules, onSelectTable }: ModuleTreeProps) 
   }
 
   return (
-    <div className="space-y-1">
+    <div className="space-y-1 max-h-96 overflow-y-auto">
       {modules.map((module) => (
-        <div key={module.name}>
-          <button
-            onClick={() => toggleModule(module.name)}
-            className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 hover:bg-accent"
-          >
-            <ChevronRight
-              className={cn("h-4 w-4 transition-transform", expandedModules.includes(module.name) && "rotate-90")}
+        <div key={module.guid} className="space-y-1">
+          <div className="flex items-center justify-between">
+            <button
+              onClick={() => toggleModule(module.name)}
+              className="flex items-center gap-2 rounded-md px-2 py-1.5 hover:bg-accent text-left"
+            >
+              <ChevronRight 
+                className={cn(
+                  "h-4 w-4 transition-transform", 
+                  expandedModules.includes(module.name) && "rotate-90"
+                )} 
+              />
+              <span>{module.name}</span>
+            </button>
+            
+            <Checkbox 
+              checked={selectedModules.includes(module.guid)}
+              onCheckedChange={(checked) => onSelectModule(module.guid, checked === true)}
+              className="ml-2"
             />
-            <span>{module.name}</span>
-          </button>
+          </div>
 
           {expandedModules.includes(module.name) && (
-            <div className="ml-6 space-y-1">
+            <div className="pl-6 space-y-1 border-l ml-3">
               {module.tables.map((table) => (
                 <button
                   key={table}
                   onClick={() => onSelectTable(module.name, table)}
-                  className="w-full rounded-md px-2 py-1.5 text-left hover:bg-accent"
+                  className="w-full flex items-center justify-between rounded-md px-2 py-1.5 text-left hover:bg-accent"
                 >
-                  {table}
+                  <span>{table}</span>
                 </button>
-              ))}
-              {module.submodules?.map((submodule) => (
-                <div key={submodule.name}>
-                  <button
-                    onClick={() => toggleModule(submodule.name)}
-                    className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 hover:bg-accent"
-                  >
-                    <ChevronRight
-                      className={cn(
-                        "h-4 w-4 transition-transform",
-                        expandedModules.includes(submodule.name) && "rotate-90",
-                      )}
-                    />
-                    <span>{submodule.name}</span>
-                  </button>
-                  {expandedModules.includes(submodule.name) && (
-                    <div className="ml-6 space-y-1">
-                      {submodule.tables.map((table) => (
-                        <button
-                          key={table}
-                          onClick={() => onSelectTable(submodule.name, table)}
-                          className="w-full rounded-md px-2 py-1.5 text-left hover:bg-accent"
-                        >
-                          {table}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </div>
               ))}
             </div>
           )}
@@ -78,4 +68,3 @@ export default function ModuleTree({ modules, onSelectTable }: ModuleTreeProps) 
     </div>
   )
 }
-
