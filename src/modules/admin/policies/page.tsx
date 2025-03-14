@@ -129,29 +129,34 @@ export default function PoliciesPage() {
   const transformApiRulesToComponentRules = (apiRules: any): ExpressionRule[] => {
     const result: ExpressionRule[] = []
     
-    if (apiRules.tableAccess) {
-      Object.entries(apiRules.tableAccess).forEach(([table, access]: [string, any]) => {
-        if (access.filters && Array.isArray(access.filters)) {
-          access.filters.forEach((filter: any) => {
-            const expressionMap: {[key: string]: string} = {
-              'in': 'IN',
-              'equals': '=',
-              'gt': 'GT',
-              'lt': 'LT',
-              'gte': 'GTE'
-            }
-            
-            const rule: ExpressionRule = {
-              columnName: filter.column,
-              expression: expressionMap[filter.operator] || filter.operator.toUpperCase(),
-              value: Array.isArray(filter.value) ? filter.value.join(', ') : filter.value
-            }
-            
-            result.push(rule)
-          })
-        }
-      })
-    }
+    // Handle case where apiRules might be empty or malformed
+    if (!apiRules || typeof apiRules !== 'object') return result;
+    
+    Object.entries(apiRules).forEach(([table, tableRules]: [string, any]) => {
+      if (tableRules?.filters && Array.isArray(tableRules.filters)) {
+        tableRules.filters.forEach((filter: any) => {
+          const expressionMap: { [key: string]: string } = {
+            'in': 'IN',
+            'equals': '=',
+            'greater': 'GT',
+            'less': 'LT',
+            'greater_equals': 'GTE',
+            'less_equals': 'LTE',
+            'between': 'BETWEEN',
+            'like': 'LIKE'
+          }
+          
+          const rule: ExpressionRule = {
+            tableName: table,
+            columnName: filter.column,
+            expression: expressionMap[filter.operator] || filter.operator.toUpperCase(),
+            value: Array.isArray(filter.value) ? filter.value.join(', ') : filter.value
+          }
+          
+          result.push(rule)
+        })
+      }
+    })
     
     return result
   }
@@ -201,20 +206,52 @@ export default function PoliciesPage() {
         const operatorMap: { [key: string]: string } = {
           'IN': 'in',
           '=': 'equals',
-          'GT': 'gt',
-          'LT': 'lt',
-          'GTE': 'gte'
+          'GT': 'greater',
+          'LT': 'less',
+          'GTE': 'greater_equals',
+          'LTE': 'less_equals',
+          'BETWEEN': 'between',
+          'LIKE': 'like'
         };
 
-        policyData.rules = {
-          sales: {
-            filters: data.rules.map(rule => ({
-              column: rule.columnName,
-              operator: operatorMap[rule.expression] || rule.expression.toLowerCase(),
-              value: rule.expression === 'IN' ? rule.value.split(',').map(v => v.trim()) : rule.value
-            }))
+        // Group rules by table
+        const rulesByTable: { [table: string]: { filters: any[] } } = {};
+
+        data.rules.forEach(rule => {
+          if (!rule.tableName) {
+            console.warn('Rule missing tableName:', rule);
+            return;
           }
-        };
+
+          const table = rule.tableName;
+          if (!rulesByTable[table]) {
+            rulesByTable[table] = { filters: [] };
+          }
+
+          const operator = operatorMap[rule.expression] || rule.expression.toLowerCase();
+          
+          // Process values based on operator
+          let value = rule.value;
+          if (operator === 'in') {
+            // Convert comma-separated string to array for IN operator
+            value = rule.value.split(',').map((v: string) => v.trim());
+          } else if (operator === 'between') {
+            // Convert comma-separated string to array for BETWEEN operator
+            const parts = rule.value.split(',').map((v: string) => v.trim());
+            if (parts.length !== 2) {
+              throw new Error(`BETWEEN operator requires exactly two values for column ${rule.columnName}`);
+            }
+            value = parts;
+          }
+
+          rulesByTable[table].filters.push({
+            column: rule.columnName,
+            operator,
+            value
+          });
+        });
+
+        policyData.rules = rulesByTable;
       }
 
       console.log('Creating policy with data:', policyData);
@@ -226,7 +263,6 @@ export default function PoliciesPage() {
         console.log('Policy creation response:', response.data);
         toast.success("Policy created successfully");
       } else if (selectedPolicy && selectedPolicy.guid) {
-        // Use the same endpoint as the GET but with PUT
         const response = await axios.put(`${API_BASE_URL}/policy/${selectedPolicy.guid}`, policyData, {
           headers: getAuthHeaders()
         });
@@ -238,7 +274,7 @@ export default function PoliciesPage() {
       fetchPolicies();
     } catch (err) {
       console.error('Error saving policy:', err);
-      toast.error("Failed to save policy");
+      toast.error(err instanceof Error ? err.message : "Failed to save policy");
       if (axios.isAxiosError(err)) {
         console.error('Error details:', {
           status: err.response?.status,
@@ -251,20 +287,27 @@ export default function PoliciesPage() {
 
   const handleDeletePolicies = async (guids: string[]) => {
     try {
-      const deletePromises = guids.map(guid => 
-        axios.delete(`${API_BASE_URL}/policies/${guid}`, {
-          headers: getAuthHeaders()
-        })
-      )
+      // Using the updated API format with IDs in the request body
+      await axios.delete(`${API_BASE_URL}/policy`, { 
+        headers: getAuthHeaders(),
+        data: {
+          ids: guids
+        }
+      });
       
-      await Promise.all(deletePromises)
+      toast.success(`${guids.length} ${guids.length === 1 ? 'policy' : 'policies'} deleted successfully`);
       
-      toast.success(`${guids.length} policies deleted successfully`)
-      
-      fetchPolicies()
+      fetchPolicies();
     } catch (err) {
-      console.error('Error deleting policies:', err)
-      toast.error("Failed to delete policies")
+      console.error('Error deleting policies:', err);
+      toast.error("Failed to delete policies");
+      if (axios.isAxiosError(err)) {
+        console.error('Error details:', {
+          status: err.response?.status,
+          data: err.response?.data,
+          message: err.message
+        });
+      }
     }
   }
 

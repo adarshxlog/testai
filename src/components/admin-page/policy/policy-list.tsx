@@ -1,9 +1,19 @@
-import { Search, Edit } from "lucide-react"
+import { Search, Edit, Trash2 } from "lucide-react"
 import { useState } from "react"
 import type { Policy } from "@/types/adminTypes"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Checkbox } from "@/components/ui/checkbox"
+import { 
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
 
 interface PolicyListProps {
   policies: Policy[]
@@ -15,8 +25,11 @@ interface PolicyListProps {
 export default function PolicyList({ policies, onEdit, onCreate, onDelete }: PolicyListProps) {
   const [search, setSearch] = useState("")
   const [selectedPolicies, setSelectedPolicies] = useState<string[]>([])
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
 
-  const filteredPolicies = policies.filter((policy) => policy.name.toLowerCase().includes(search.toLowerCase()))
+  const filteredPolicies = policies.filter((policy) => 
+    policy.name.toLowerCase().includes(search.toLowerCase())
+  )
 
   const handleSelectPolicy = (guid: string) => {
     if (selectedPolicies.includes(guid)) {
@@ -30,14 +43,20 @@ export default function PolicyList({ policies, onEdit, onCreate, onDelete }: Pol
     if (selectedPolicies.length === filteredPolicies.length) {
       setSelectedPolicies([])
     } else {
-      setSelectedPolicies(filteredPolicies.map(policy => policy.guid || ''))
+      setSelectedPolicies(filteredPolicies.map(policy => policy.guid || '').filter(Boolean))
     }
   }
 
   const handleDelete = () => {
     if (selectedPolicies.length > 0) {
-      onDelete(selectedPolicies)
+      setShowDeleteConfirm(true)
     }
+  }
+
+  const confirmDelete = () => {
+    onDelete(selectedPolicies)
+    setShowDeleteConfirm(false)
+    setSelectedPolicies([])
   }
 
   return (
@@ -65,6 +84,14 @@ export default function PolicyList({ policies, onEdit, onCreate, onDelete }: Pol
           >
             <Edit className="h-4 w-4 mr-2" />
             Edit
+          </Button>
+          <Button 
+            variant="destructive"
+            disabled={selectedPolicies.length === 0}
+            onClick={handleDelete}
+          >
+            <Trash2 className="h-4 w-4 mr-2" />
+            Delete Selected
           </Button>
           <Button onClick={onCreate}>Create Policy</Button>
         </div>
@@ -117,16 +144,36 @@ export default function PolicyList({ policies, onEdit, onCreate, onDelete }: Pol
                 </td>
                 <td className="p-4 text-muted-foreground">{policy.modified}</td>
                 <td className="p-4">
-                  <Button 
-                    variant="ghost" 
-                    size="sm"
-                    onClick={() => onEdit(policy)}
-                  >
-                    <Edit className="h-4 w-4" />
-                  </Button>
+                  <div className="flex gap-2">
+                    <Button 
+                      variant="ghost" 
+                      size="sm"
+                      onClick={() => onEdit(policy)}
+                    >
+                      <Edit className="h-4 w-4" />
+                    </Button>
+                    <Button 
+                      variant="ghost" 
+                      size="sm"
+                      className="text-red-500 hover:text-red-700"
+                      onClick={() => {
+                        setSelectedPolicies([policy.guid || '']);
+                        setShowDeleteConfirm(true);
+                      }}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </div>
                 </td>
               </tr>
             ))}
+            {filteredPolicies.length === 0 && (
+              <tr>
+                <td colSpan={6} className="p-8 text-center text-muted-foreground">
+                  No policies found
+                </td>
+              </tr>
+            )}
           </tbody>
         </table>
       </div>
@@ -135,17 +182,38 @@ export default function PolicyList({ policies, onEdit, onCreate, onDelete }: Pol
         <Button 
           variant="outline" 
           onClick={handleSelectAll}
+          disabled={filteredPolicies.length === 0}
         >
-          {selectedPolicies.length === filteredPolicies.length ? "Deselect all" : "Select all"}
+          {selectedPolicies.length === filteredPolicies.length && filteredPolicies.length > 0 
+            ? "Deselect all" 
+            : "Select all"}
         </Button>
         <Button 
           variant="destructive" 
           disabled={selectedPolicies.length === 0}
           onClick={handleDelete}
         >
-          Delete
+          Delete Selected ({selectedPolicies.length})
         </Button>
       </div>
+
+      <AlertDialog open={showDeleteConfirm} onOpenChange={setShowDeleteConfirm}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Confirm Deletion</AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to delete {selectedPolicies.length} {selectedPolicies.length === 1 ? 'policy' : 'policies'}?
+              This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={confirmDelete} className="bg-red-600 hover:bg-red-700">
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }

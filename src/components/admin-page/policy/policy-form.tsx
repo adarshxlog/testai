@@ -28,16 +28,35 @@ export default function PolicyForm({ mode, initialData, onSave, modules }: Polic
   const [showExpressionBuilder, setShowExpressionBuilder] = useState(false)
   const [selectedModules, setSelectedModules] = useState<string[]>(initialData?.selectedModules ?? [])
   const [moduleSearch, setModuleSearch] = useState("")
+  const [configuredTables, setConfiguredTables] = useState<string[]>([])
 
   // Initialize expression builder if there are initial rules
   useEffect(() => {
     if (initialData?.rules && initialData.rules.length > 0) {
       setSelectionType("expression")
       setShowExpressionBuilder(true)
+      
+      // Extract the unique table names from the rules
+      const tables = [...new Set(initialData.rules.map(rule => rule.tableName))];
+      setConfiguredTables(tables);
+      
+      // Set the selected table to the first one from the rules
+      if (tables.length > 0) {
+        setSelectedTable(tables[0]);
+        
+        // Try to find and select the module containing this table
+        const moduleWithTable = modules.find(module => 
+          module.tables.includes(tables[0])
+        );
+        
+        if (moduleWithTable) {
+          setSelectedModule(moduleWithTable.name);
+        }
+      }
     }
-  }, [initialData])
+  }, [initialData, modules])
 
-  // Add this useEffect to update selectedModules when initialData changes
+  // Update selectedModules when initialData changes
   useEffect(() => {
     if (initialData?.selectedModules) {
       setSelectedModules(initialData.selectedModules)
@@ -54,11 +73,34 @@ export default function PolicyForm({ mode, initialData, onSave, modules }: Polic
   }, [initialData])
 
   const handleAddRule = () => {
-    setRules([...rules, { columnName: "", expression: "IN", value: "" }])
+    if (!selectedTable) return;
+    
+    // Add a new rule for the currently selected table
+    const newRule: ExpressionRule = { 
+      columnName: "", 
+      expression: "IN", 
+      value: "", 
+      tableName: selectedTable 
+    };
+    
+    setRules([...rules, newRule]);
+    
+    // Add to configured tables if not already there
+    if (!configuredTables.includes(selectedTable)) {
+      setConfiguredTables([...configuredTables, selectedTable]);
+    }
   }
 
   const handleRemoveRule = (index: number) => {
-    setRules(rules.filter((_, i) => i !== index))
+    const ruleToRemove = rules[index];
+    const updatedRules = rules.filter((_, i) => i !== index);
+    setRules(updatedRules);
+    
+    // If we've removed all rules for a table, update configuredTables
+    const tableStillHasRules = updatedRules.some(rule => rule.tableName === ruleToRemove.tableName);
+    if (!tableStillHasRules) {
+      setConfiguredTables(configuredTables.filter(table => table !== ruleToRemove.tableName));
+    }
   }
 
   const handleUpdateRule = (index: number, rule: ExpressionRule) => {
@@ -68,11 +110,21 @@ export default function PolicyForm({ mode, initialData, onSave, modules }: Polic
   const handleSelectTable = (module: string, table: string) => {
     setSelectedModule(module)
     setSelectedTable(table)
+    
+    // When selecting a new table, automatically switch to expression mode
+    setSelectionType("expression")
+    setShowExpressionBuilder(true)
   }
 
   const handleSelectionTypeChange = (value: "apply" | "expression") => {
     setSelectionType(value)
     setShowExpressionBuilder(value === "expression")
+    
+    // If switching to "apply", clear any rules for the current table
+    if (value === "apply" && selectedTable) {
+      setRules(rules.filter(rule => rule.tableName !== selectedTable));
+      setConfiguredTables(configuredTables.filter(table => table !== selectedTable));
+    }
   }
 
   const handleModuleToggle = (moduleGuid: string, isChecked: boolean) => {
@@ -80,6 +132,14 @@ export default function PolicyForm({ mode, initialData, onSave, modules }: Polic
       setSelectedModules([...selectedModules, moduleGuid])
     } else {
       setSelectedModules(selectedModules.filter(id => id !== moduleGuid))
+      
+      // When deselecting a module, remove any rules for tables in that module
+      const module = modules.find(m => m.guid === moduleGuid);
+      if (module) {
+        const moduleTables = module.tables;
+        setRules(rules.filter(rule => !moduleTables.includes(rule.tableName)));
+        setConfiguredTables(configuredTables.filter(table => !moduleTables.includes(table)));
+      }
     }
   }
 
@@ -90,6 +150,9 @@ export default function PolicyForm({ mode, initialData, onSave, modules }: Polic
 
   const handleDeselectAllModules = () => {
     setSelectedModules([])
+    // Clear all rules when deselecting all modules
+    setRules([])
+    setConfiguredTables([])
   }
 
   const filteredModules = modules.filter(module => 
@@ -102,11 +165,21 @@ export default function PolicyForm({ mode, initialData, onSave, modules }: Polic
       return
     }
     
+    // Check if any rules are incomplete
+    const incompleteRules = rules.filter(rule => 
+      !rule.columnName || !rule.expression || rule.value === undefined || rule.value === ""
+    );
+    
+    if (incompleteRules.length > 0) {
+      alert("Please complete all expression rules before saving");
+      return;
+    }
+    
     onSave({ 
       name, 
       rules, 
       selectedModuleGuids: selectedModules 
-    })
+    });
   }
 
   return (
@@ -182,8 +255,39 @@ export default function PolicyForm({ mode, initialData, onSave, modules }: Polic
                     </div>
                   </RadioGroup>
 
-                  <div className="text-sm text-muted-foreground mt-4">
-                    Selected table: {selectedTable ? <span className="text-blue-500">{selectedTable}</span> : "None"}
+                  <div className="text-sm mt-4">
+                    <div className="text-muted-foreground">
+                      Selected table: {selectedTable ? <span className="text-blue-500 font-medium">{selectedTable}</span> : "None"}
+                    </div>
+                    
+                    {configuredTables.length > 0 && (
+                      <div className="mt-2">
+                        <div className="text-muted-foreground">Tables with configured rules:</div>
+                        <div className="flex flex-wrap gap-1 mt-1">
+                          {configuredTables.map(table => (
+                            <span 
+                              key={table}
+                              className={`text-xs px-2 py-1 rounded-full ${
+                                table === selectedTable ? 'bg-blue-100 text-blue-700' : 'bg-muted'
+                              } cursor-pointer hover:bg-blue-50`}
+                              onClick={() => {
+                                const moduleWithTable = modules.find(
+                                  module => module.tables.includes(table)
+                                );
+                                if (moduleWithTable) {
+                                  setSelectedModule(moduleWithTable.name);
+                                  setSelectedTable(table);
+                                  setSelectionType("expression");
+                                  setShowExpressionBuilder(true);
+                                }
+                              }}
+                            >
+                              {table}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>
@@ -195,6 +299,7 @@ export default function PolicyForm({ mode, initialData, onSave, modules }: Polic
                 onAddRule={handleAddRule}
                 onRemoveRule={handleRemoveRule}
                 onUpdateRule={handleUpdateRule}
+                selectedTable={selectedTable}
               />
             ) : null}
             
