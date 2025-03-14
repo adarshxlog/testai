@@ -1,26 +1,33 @@
-import { BrowserRouter as Router, Routes, Route, Navigate,Outlet } from 'react-router-dom';
-import SignIn from '@/modules/auth/SignIn';
-import ForgotPassword from '@/modules/auth/ForgotPassword';
-import SignUp from '@/modules/auth/SignUp';
-import ActivateAccount from '@/modules/auth/ActivateAccount';
-import ResetPassword from '@/modules/auth/ResetPassword';
-import { Dashboard } from '@/modules/dashboard/App';
+import {
+  BrowserRouter as Router,
+  Routes,
+  Route,
+  Navigate,
+  Outlet,
+} from "react-router-dom";
+import SignIn from "@/modules/auth/SignIn";
+import ForgotPassword from "@/modules/auth/ForgotPassword";
+import SignUp from "@/modules/auth/SignUp";
+import ActivateAccount from "@/modules/auth/ActivateAccount";
+import ResetPassword from "@/modules/auth/ResetPassword";
+import { Dashboard } from "@/modules/dashboard/App";
 // import MainLayout from './MainLayout'; // Import the new layout component
-import ChatbotPage from '@/modules/chatbot/App';
-import ReportBuilder from '@/modules/reportBuilder/App';
+import ChatbotPage from "@/modules/chatbot/App";
+import ReportBuilder from "@/modules/reportBuilder/App";
 import AdminDashboard from "@/modules/admin/App";
-import RolesPage from '@/modules/admin/roles/page';
-import PoliciesPage from '@/modules/admin/policies/page';
-import { useState } from 'react';
-import Sidebar from '@/components/Sidebar/App';
-import Overview from '@/modules/admin/overview/page';
-import UserManagementPage from '@/components/admin-page/userManagement/page';
-import TablesPage from '@/components/admin-page/tables/page';
+import RolesPage from "@/modules/admin/roles/page";
+import PoliciesPage from "@/modules/admin/policies/page";
+import { useState } from "react";
+import Sidebar from "@/components/Sidebar/App";
+import Overview from "@/modules/admin/overview/page";
+import UserManagementPage from "@/components/admin-page/userManagement/page";
+import TablesPage from "@/components/admin-page/tables/page";
 
 const App = () => {
   const [isAuthenticated, setIsAuthenticated] = useState(() => {
-    return !!localStorage.getItem('token');
+    return !!localStorage.getItem("token");
   });
+  // const [isAuthenticated, setIsAuthenticated] = useState(true);
 
   const handleLogin = () => {
     setIsAuthenticated(true);
@@ -30,32 +37,37 @@ const App = () => {
     <Router>
       <Routes>
         {/* Public Routes */}
-        <Route 
-          path="/login" 
+        <Route
+          path="/login"
           element={
-            isAuthenticated ? 
-              <Navigate to="/dashboard" /> : 
+            isAuthenticated ? (
+              <Navigate to="/dashboard" />
+            ) : (
               <SignIn onLogin={handleLogin} />
-          } 
+            )
+          }
         />
         <Route path="/signup" element={<SignUp />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="/activateAccount/:token" element={<ActivateAccount />} />
-        <Route path="/forgetPassword/:token" element={<ResetPassword isForgotPassword={true} />} />
+        <Route
+          path="/forgetPassword/:token"
+          element={<ResetPassword isForgotPassword={true} />}
+        />
 
         {/* Protected Layout Route */}
         <Route
           element={
             isAuthenticated ? (
               <div className="flex h-screen w-full bg-gray-50">
-              <Sidebar />
-              <main className="flex-1 overflow-auto p-4">
-                <div className="h-full w-full bg-white rounded-lg shadow-sm p-4">
-                  <Outlet />
-                </div>
-              </main>
-            </div>
+                <Sidebar />
+                <main className="flex-1 overflow-auto p-4">
+                  <div className="h-full w-full bg-white rounded-lg shadow-sm p-4">
+                    <Outlet />
+                  </div>
+                </main>
+              </div>
             ) : (
               <Navigate to="/login" replace />
             )
@@ -65,11 +77,11 @@ const App = () => {
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/chatbot" element={<ChatbotPage />} />
 
-            {/* Admin Section */}
+          {/* Admin Section */}
           <Route path="/dashboard/admin" element={<AdminDashboard />}>
             <Route path="roles" element={<RolesPage />} />
             <Route path="policies" element={<PoliciesPage />} />
-            <Route index element={<Overview/>} />
+            <Route index element={<Overview />} />
             <Route index element={<Overview />} />
             <Route path="users" element={<UserManagementPage />} />
             <Route path="tables" element={<TablesPage />} />

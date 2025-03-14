@@ -209,7 +209,7 @@ const Sidebar = () => {
           >
             <Upload size={20} className="min-w-[20px]" />
             <span className={`ml-3 transition-all duration-300 ease-in-out overflow-hidden whitespace-nowrap
-              ${collapsed ? 'w-0 opacity-0' : 'w-32 opacity-100 font-extrabold'}`}>
+              ${collapsed ? 'w-0 opacity-0' : 'w-30 opacity-100 font-extrabold'}`}>
               Upload
             </span>
           </button>

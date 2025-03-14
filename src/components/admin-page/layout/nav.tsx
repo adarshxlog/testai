@@ -9,19 +9,20 @@ const navItems = [
 ]
 
 export default function Nav() {
+  const location = useLocation()
   const navigate = useNavigate()
 
   return (
-    <nav className="border-b px-4">
+    <nav className="border-b px-4 bg-white shadow-md">
       <div className="flex space-x-4">
         {navItems.map((item) => (
           <Link
             key={item.path}
             to={item.path}
-            className={`py-4 ${
+            className={`py-4 px-2 rounded-md transition-all duration-200 ${
               location.pathname === item.path
-                ? "border-b-2 border-primary  font-medium text-primary"
-                : "text-muted-foreground hover:text-foreground"
+                ? "border-b-2 border-primary font-medium text-primary bg-gray-100"
+                : "text-muted-foreground hover:text-foreground hover:bg-gray-50"
             }`}
             onClick={() => navigate(item.path)}
           >
@@ -32,4 +33,3 @@ export default function Nav() {
     </nav>
   )
 }
-
