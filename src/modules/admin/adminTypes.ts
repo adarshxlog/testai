@@ -30,3 +30,10 @@ export interface ColumnInfo {
     modified: string;
     rules?: ExpressionRule[];
   }
+
+  export interface Role {
+    guid: string;
+    name: string;
+    description?: string;
+  }
+  
