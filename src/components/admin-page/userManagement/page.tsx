@@ -9,7 +9,8 @@ const UserManagementPage: React.FC = () => {
   const [selectedUser, setSelectedUser] = useState(null);
   const [showRolePopup, setShowRolePopup] = useState(false);
   const [newRole, setNewRole] = useState({ name: "", description: "" });
-  const [expandedRoles, setExpandedRoles] = useState({}); // Track which users' roles are expanded
+  const [expandedRoles, setExpandedRoles] = useState({});
+  const [expandedPolicies, setExpandedPolicies] = useState({});
 
   const token = localStorage.getItem("token");
 
@@ -60,7 +61,6 @@ const UserManagementPage: React.FC = () => {
       user.email.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
-  // Handle role removal
   const handleRemoveRole = async (userId, roleId) => {
     try {
       const response = await fetch(
@@ -94,7 +94,6 @@ const UserManagementPage: React.FC = () => {
     }
   };
 
-  // Handle new role creation and assignment
   const handleCreateAndAssignRole = async () => {
     try {
       const response = await fetch(
@@ -114,7 +113,7 @@ const UserManagementPage: React.FC = () => {
       );
 
       if (!response.ok) throw new Error("Failed to create and assign role");
-      const { roleId, roleName } = await response.json(); // Assuming API returns roleId and roleName
+      const { roleId, roleName } = await response.json();
       setUsersData(
         usersData.map((user) =>
           user.userId === selectedUser.userId
@@ -129,9 +128,15 @@ const UserManagementPage: React.FC = () => {
     }
   };
 
-  // Toggle expanded state for roles
   const toggleExpandRoles = (userId) => {
     setExpandedRoles((prev) => ({
+      ...prev,
+      [userId]: !prev[userId],
+    }));
+  };
+
+  const toggleExpandPolicies = (userId) => {
+    setExpandedPolicies((prev) => ({
       ...prev,
       [userId]: !prev[userId],
     }));
@@ -145,7 +150,6 @@ const UserManagementPage: React.FC = () => {
       <div className="flex items-center mb-4 space-x-2">
         <select className="border p-2 rounded shadow">
           <option value="">Filter </option>
-          {/* Add options for filtering */}
         </select>
         <input
           type="text"
@@ -189,9 +193,16 @@ const UserManagementPage: React.FC = () => {
           </thead>
           <tbody>
             {filteredUsers.map((user) => {
-              const isExpanded = expandedRoles[user.userId];
+              const isRolesExpanded = expandedRoles[user.userId];
+              const isPoliciesExpanded = expandedPolicies[user.userId];
               const visibleRoles =
-                isExpanded || !isEditMode ? user.roles : user.roles.slice(0, 2);
+                isRolesExpanded || !isEditMode
+                  ? user.roles
+                  : user.roles.slice(0, 4);
+              const visiblePolicies =
+                isPoliciesExpanded || !isEditMode
+                  ? user.policies
+                  : user.policies.slice(0, 4);
 
               return (
                 <tr key={user.userId} className="hover:bg-gray-50">
@@ -202,54 +213,65 @@ const UserManagementPage: React.FC = () => {
                     {user.email}
                   </td>
                   <td className="py-2 px-4 border-b border-gray-200">
-                    {visibleRoles.map((role) => (
-                      <span
-                        key={role.roleId} // Unique key for each role
-                        className="inline-block bg-gray-100 rounded-md px-3 py-1 text-sm font-semibold text-gray-700 mr-2 mb-2 flex items-center"
-                      >
-                        {role.roleName}
-                        {isEditMode && (
-                          <button
-                            className="ml-2 text-red-500 hover:text-red-700"
-                            onClick={() =>
-                              handleRemoveRole(user.userId, role.roleId)
-                            }
-                          >
-                            ×
-                          </button>
-                        )}
-                      </span>
-                    ))}
-                    {!isEditMode && user.roles.length > 2 && (
-                      <button
-                        className="bg-gray-300 text-gray-600 rounded-full w-6 h-6 flex items-center justify-center text-sm"
-                        onClick={() => toggleExpandRoles(user.userId)}
-                      >
-                        {isExpanded ? "−" : "+"}
-                      </button>
-                    )}
-                    {isEditMode && (
-                      <button
-                        className="bg-green-500 text-white rounded-full w-6 h-6 flex items-center justify-center text-sm"
-                        onClick={() => {
-                          setSelectedUser(user);
-                          setShowRolePopup(true);
-                        }}
-                      >
-                        +
-                      </button>
-                    )}
+                    <div className="flex flex-wrap">
+                      {visibleRoles.map((role) => (
+                        <span
+                          key={role.roleId}
+                          className="inline-block bg-gray-100 rounded-md px-3 py-1 text-sm font-semibold text-gray-700 mr-2 mb-2 flex items-center"
+                        >
+                          {role.roleName}
+                          {isEditMode && (
+                            <button
+                              className="ml-2 text-red-500 hover:text-red-700"
+                              onClick={() =>
+                                handleRemoveRole(user.userId, role.roleId)
+                              }
+                            >
+                              ×
+                            </button>
+                          )}
+                        </span>
+                      ))}
+                      {!isEditMode && user.roles.length > 4 && (
+                        <button
+                          className="bg-gray-300 text-gray-600 rounded-full w-6 h-6 flex items-center justify-center text-sm"
+                          onClick={() => toggleExpandRoles(user.userId)}
+                        >
+                          {isRolesExpanded ? "−" : "+"}
+                        </button>
+                      )}
+                      {isEditMode && (
+                        <button
+                          className="bg-green-500 text-white rounded-full w-6 h-6 flex items-center justify-center text-sm"
+                          onClick={() => {
+                            setSelectedUser(user);
+                            setShowRolePopup(true);
+                          }}
+                        >
+                          +
+                        </button>
+                      )}
+                    </div>
                   </td>
                   <td className="py-2 px-4 border-b border-gray-200">
-                    {user.policies.map((policy, idx) => (
-                      <span
-                        key={`${user.userId}-policy-${idx}`}
-                        className="inline-block bg-gray-100 rounded-md px-4 py-1 text-sm font-semibold text-gray-700 mr-2 mb-2"
-                      >
-                        {policy.policyName}{" "}
-                        {/* Replace 'policyName' with the actual property name */}
-                      </span>
-                    ))}
+                    <div className="flex flex-wrap">
+                      {visiblePolicies.map((policy, idx) => (
+                        <span
+                          key={`${user.userId}-policy-${idx}`}
+                          className="inline-block bg-gray-100 rounded-md px-4 py-1 text-sm font-semibold text-gray-700 mr-2 mb-2"
+                        >
+                          {policy.policyName}
+                        </span>
+                      ))}
+                      {!isEditMode && user.policies.length > 4 && (
+                        <button
+                          className="bg-gray-300 text-gray-600 rounded-full w-6 h-6 flex items-center justify-center text-sm"
+                          onClick={() => toggleExpandPolicies(user.userId)}
+                        >
+                          {isPoliciesExpanded ? "−" : "+"}
+                        </button>
+                      )}
+                    </div>
                   </td>
                 </tr>
               );
