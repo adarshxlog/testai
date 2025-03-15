@@ -168,8 +168,8 @@ export default function PolicyList({ policies, onEdit, onCreate, onDelete }: Pol
   }
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between gap-4">
+    <div className="space-y-6 p-4">
+      <div className="flex flex-col md:flex-row items-center justify-between gap-4">
         <div className="flex flex-1 items-center gap-2">
           <Button variant="outline" size="icon">
             <Search className="h-4 w-4" />
@@ -215,8 +215,8 @@ export default function PolicyList({ policies, onEdit, onCreate, onDelete }: Pol
         </div>
       </div>
 
-      <div className="rounded-md border">
-        <table className="w-full">
+      <div className="rounded-md border overflow-x-auto">
+        <table className="w-full min-w-max">
           <thead>
             <tr className="border-b bg-muted/50">
               {isEditMode && (
