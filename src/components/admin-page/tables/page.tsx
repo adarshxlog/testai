@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import axios from "axios";
+import { FaEdit, FaTrash } from "react-icons/fa"; // Import the delete icon
 
 interface ModuleTable {
   guid: string;
@@ -50,13 +51,15 @@ const TablesPage: React.FC = () => {
       const response = await axios.get<ModuleApiResponse>(
         "http://localhost:5000/module-registry?limit=10&offset=0",
         {
-          headers: { "accept": "*/*", Authorization: ` ${token}` },
+          headers: { accept: "*/*", Authorization: ` ${token}` },
         }
       );
       setModuleTablesData(response.data.data.moduleTables);
       setLoading(false);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "An unknown error occurred");
+      setError(
+        err instanceof Error ? err.message : "An unknown error occurred"
+      );
       setLoading(false);
     }
   };
@@ -69,12 +72,14 @@ const TablesPage: React.FC = () => {
       const response = await axios.get<TablesApiResponse>(
         "http://localhost:5000/queryDB/tables",
         {
-          headers: { "accept": "*/*", Authorization: ` ${token}` },
+          headers: { accept: "*/*", Authorization: ` ${token}` },
         }
       );
       setAllTables(response.data.data);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "An unknown error occurred");
+      setError(
+        err instanceof Error ? err.message : "An unknown error occurred"
+      );
     }
   };
 
@@ -116,15 +121,24 @@ const TablesPage: React.FC = () => {
       };
 
       console.log("Sending POST payload:", payload);
-      const response = await axios.post("http://localhost:5000/module-registry", payload, {
-        headers: { "accept": "*/*", Authorization: ` ${token}` },
-      });
+      const response = await axios.post(
+        "http://localhost:5000/module-registry",
+        payload,
+        {
+          headers: { accept: "*/*", Authorization: ` ${token}` },
+        }
+      );
       console.log("POST response:", response.data);
       setShowAddModuleModal(false);
       fetchModuleTables();
     } catch (err) {
-      console.error("POST Error:", err.response ? err.response.data : err.message);
-      setError(err instanceof Error ? err.message : "An unknown error occurred");
+      console.error(
+        "POST Error:",
+        err.response ? err.response.data : err.message
+      );
+      setError(
+        err instanceof Error ? err.message : "An unknown error occurred"
+      );
     }
   };
 
@@ -145,7 +159,7 @@ const TablesPage: React.FC = () => {
         `http://localhost:5000/module-registry/${currentModule.guid}`,
         payload,
         {
-          headers: { "accept": "*/*", Authorization: ` ${token}` },
+          headers: { accept: "*/*", Authorization: ` ${token}` },
         }
       );
       console.log("PUT response:", response.data);
@@ -153,8 +167,14 @@ const TablesPage: React.FC = () => {
       setCurrentModule(null);
       fetchModuleTables();
     } catch (err) {
-      console.error("PUT Error for GUID:", currentModule.guid, err.response ? err.response.data : err.message);
-      setError(err instanceof Error ? err.message : "An unknown error occurred");
+      console.error(
+        "PUT Error for GUID:",
+        currentModule.guid,
+        err.response ? err.response.data : err.message
+      );
+      setError(
+        err instanceof Error ? err.message : "An unknown error occurred"
+      );
     }
   };
 
@@ -171,10 +191,10 @@ const TablesPage: React.FC = () => {
         <h1 className="text-2xl font-bold">Modules and Tables</h1>
         <div className="flex space-x-2">
           <button
-            className="bg-blue-500 text-white px-4 py-2 rounded"
+            className="bg-blue-500 text-white px-6 py-2 rounded flex items-center"
             onClick={handleEditToggle}
           >
-            Edit
+            <FaEdit className="mr-2" /> Edit
           </button>
           {isEditMode && (
             <>
@@ -216,7 +236,7 @@ const TablesPage: React.FC = () => {
                   {item.tables.map((table, idx) => (
                     <span
                       key={idx}
-                      className="inline-block bg-gray-200 rounded-md px-2 py-1 text-sm font-semibold text-gray-700 mr-2 mb-2"
+                      className="inline-block bg-gray-200 rounded-md px-2 py-1 text-sm font-semibold text-gray-600 mr-2 mb-2"
                     >
                       {table}
                     </span>

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 
 const UserManagementPage: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState("");
+  const [filter, setFilter] = useState("");
   const [usersData, setUsersData] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -33,16 +34,15 @@ const UserManagementPage: React.FC = () => {
         }
 
         const responseData = await response.json();
-        console.log(responseData);
-        const mappedUsers = responseData.data.users.map((user) => ({
+        const mappedUsers = responseData.data.users.map((user: any) => ({
           userId: user.userId,
           name: user.email.split("@")[0],
           email: user.email,
-          roles: user.roles.map((role) => ({
+          roles: user.roles.map((role: any) => ({
             roleId: role.roleId,
             roleName: role.roleName,
           })),
-          policies: user.roles.flatMap((role) => role.policies),
+          policies: user.roles.flatMap((role: any) => role.policies),
         }));
         setUsersData(mappedUsers);
       } catch (error) {
@@ -55,13 +55,28 @@ const UserManagementPage: React.FC = () => {
     fetchUserData();
   }, [token]);
 
-  const filteredUsers = usersData.filter(
-    (user) =>
-      user.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      user.email.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const filteredUsers = usersData.filter((user) => {
+    const searchTermLower = searchTerm.toLowerCase();
+    const matchesSearchTerm =
+      user.name.toLowerCase().includes(searchTermLower) ||
+      user.email.toLowerCase().includes(searchTermLower) ||
+      user.roles.some((role: any) =>
+        role.roleName.toLowerCase().includes(searchTermLower)
+      ) ||
+      user.policies.some((policy: any) =>
+        policy.policyName.toLowerCase().includes(searchTermLower)
+      );
 
-  const handleRemoveRole = async (userId, roleId) => {
+    if (filter === "roles") {
+      return matchesSearchTerm && user.roles.length > 0;
+    } else if (filter === "policies") {
+      return matchesSearchTerm && user.policies.length > 0;
+    } else {
+      return matchesSearchTerm;
+    }
+  });
+
+  const handleRemoveRole = async (userId: string, roleId: string) => {
     try {
       const response = await fetch(
         "http://localhost:5000/role-management/remove-role",
@@ -84,7 +99,7 @@ const UserManagementPage: React.FC = () => {
           user.userId === userId
             ? {
                 ...user,
-                roles: user.roles.filter((role) => role.roleId !== roleId),
+                roles: user.roles.filter((role: any) => role.roleId !== roleId),
               }
             : user
         )
@@ -128,14 +143,14 @@ const UserManagementPage: React.FC = () => {
     }
   };
 
-  const toggleExpandRoles = (userId) => {
+  const toggleExpandRoles = (userId: string) => {
     setExpandedRoles((prev) => ({
       ...prev,
       [userId]: !prev[userId],
     }));
   };
 
-  const toggleExpandPolicies = (userId) => {
+  const toggleExpandPolicies = (userId: string) => {
     setExpandedPolicies((prev) => ({
       ...prev,
       [userId]: !prev[userId],
@@ -148,8 +163,14 @@ const UserManagementPage: React.FC = () => {
   return (
     <div className="p-4">
       <div className="flex items-center mb-4 space-x-2">
-        <select className="border p-2 rounded shadow">
-          <option value="">Filter </option>
+        <select
+          className="border p-2 rounded shadow"
+          value={filter}
+          onChange={(e) => setFilter(e.target.value)}
+        >
+          <option value="">Filter</option>
+          <option value="roles">Roles</option>
+          <option value="policies">Policies</option>
         </select>
         <input
           type="text"
@@ -214,10 +235,10 @@ const UserManagementPage: React.FC = () => {
                   </td>
                   <td className="py-2 px-4 border-b border-gray-200">
                     <div className="flex flex-wrap">
-                      {visibleRoles.map((role) => (
+                      {visibleRoles.map((role: any) => (
                         <span
                           key={role.roleId}
-                          className="inline-block bg-gray-100 rounded-md px-3 py-1 text-sm font-semibold text-gray-700 mr-2 mb-2 flex items-center"
+                          className="bg-gray-100 rounded-md px-3 py-1 text-sm font-semibold text-gray-700 mr-2 mb-2 flex items-center"
                         >
                           {role.roleName}
                           {isEditMode && (
@@ -255,7 +276,7 @@ const UserManagementPage: React.FC = () => {
                   </td>
                   <td className="py-2 px-4 border-b border-gray-200">
                     <div className="flex flex-wrap">
-                      {visiblePolicies.map((policy, idx) => (
+                      {visiblePolicies.map((policy: any, idx: number) => (
                         <span
                           key={`${user.userId}-policy-${idx}`}
                           className="inline-block bg-gray-100 rounded-md px-4 py-1 text-sm font-semibold text-gray-700 mr-2 mb-2"

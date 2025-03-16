@@ -1,85 +1,89 @@
-import { useState, useEffect } from "react"
-import { Search, X, Plus, Info } from "lucide-react"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Checkbox } from "@/components/ui/checkbox"
+import { useState, useEffect } from "react";
+import { Search, X, Plus, Info } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
   DialogDescription,
-} from "@/components/ui/dialog"
+} from "@/components/ui/dialog";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select"
-import { toast } from "@/hooks/use-toast"
+} from "@/components/ui/select";
+import { toast } from "@/hooks/use-toast";
 
 // Define interfaces based on API responses
 interface Policy {
-  policyId: string
-  policyName: string
-  allowedModules: string[]
-  tableAccess: any[]
+  policyId: string;
+  policyName: string;
+  allowedModules: string[];
+  tableAccess: any[];
 }
 
 interface Role {
-  roleId: string
-  roleName: string
-  description: string
-  createdAt: string
-  updatedAt: string
-  policies: Policy[]
+  roleId: string;
+  roleName: string;
+  description: string;
+  createdAt: string;
+  updatedAt: string;
+  policies: Policy[];
 }
 
 interface AvailablePolicy {
-  guid: string
-  name: string
+  guid: string;
+  name: string;
 }
 
 export default function RolesPage() {
-  const [roles, setRoles] = useState<Role[]>([])
-  const [search, setSearch] = useState("")
-  const [isEditing, setIsEditing] = useState(false)
-  const [selectedRoles, setSelectedRoles] = useState<string[]>([])
-  const [showCreateDialog, setShowCreateDialog] = useState(false)
-  // Add new state for policy assignment
-  const [showAssignPolicyDialog, setShowAssignPolicyDialog] = useState(false)
-  const [selectedRole, setSelectedRole] = useState<Role | null>(null)
-  const [selectedPolicyId, setSelectedPolicyId] = useState<string>("")
+  const [roles, setRoles] = useState<Role[]>([]);
+  const [search, setSearch] = useState("");
+  const [isEditing, setIsEditing] = useState(false);
+  const [selectedRoles, setSelectedRoles] = useState<string[]>([]);
+  const [showCreateDialog, setShowCreateDialog] = useState(false);
+  const [showAssignPolicyDialog, setShowAssignPolicyDialog] = useState(false);
+  const [selectedRole, setSelectedRole] = useState<Role | null>(null);
+  const [selectedPolicyId, setSelectedPolicyId] = useState<string>("");
   const [newRole, setNewRole] = useState({
     roleName: "",
     description: "",
     policyIds: [] as string[],
-  })
-  const [availablePolicies, setAvailablePolicies] = useState<AvailablePolicy[]>([])
-  const [isLoading, setIsLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
+  });
+  const [availablePolicies, setAvailablePolicies] = useState<AvailablePolicy[]>(
+    []
+  );
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [expandedRoles, setExpandedRoles] = useState<string[]>([]);
 
-  // Fetch roles and policies on mount
   useEffect(() => {
     const loadData = async () => {
-      setIsLoading(true)
-      const token = localStorage.getItem("token")
+      setIsLoading(true);
+      const token = localStorage.getItem("token");
       if (!token) {
-        setError("No authentication token found")
-        setIsLoading(false)
-        return
+        setError("No authentication token found");
+        setIsLoading(false);
+        return;
       }
 
       try {
         const [rolesResponse, policiesResponse] = await Promise.all([
-          fetch("http://localhost:5000/role-management/list-roles?limit=10&offset=0", {
-            method: "GET",
-            headers: {
-              Authorization: `${token}`,
-              "Content-Type": "application/json",
-            },
-          }),
+          fetch(
+            "http://localhost:5000/role-management/list-roles?limit=10&offset=0",
+            {
+              method: "GET",
+              headers: {
+                Authorization: `${token}`,
+                "Content-Type": "application/json",
+              },
+            }
+          ),
           fetch("http://localhost:5000/policy?limit=10&offset=0", {
             method: "GET",
             headers: {
@@ -87,73 +91,68 @@ export default function RolesPage() {
               "Content-Type": "application/json",
             },
           }),
-        ])
+        ]);
 
-        if (!rolesResponse.ok) throw new Error("Failed to fetch roles")
-        if (!policiesResponse.ok) throw new Error("Failed to fetch policies")
+        if (!rolesResponse.ok) throw new Error("Failed to fetch roles");
+        if (!policiesResponse.ok) throw new Error("Failed to fetch policies");
 
-        const rolesData = await rolesResponse.json()
-        const policiesData = await policiesResponse.json()
+        const rolesData = await rolesResponse.json();
+        const policiesData = await policiesResponse.json();
 
-        console.log("Roles fetched:", rolesData.data.roles)
-        console.log("Policies fetched:", policiesData.data.policies)
-
-        setRoles(rolesData.data.roles)
+        setRoles(rolesData.data.roles);
         setAvailablePolicies(
           policiesData.data.policies.map((p: any) => ({
             guid: p.guid,
             name: p.name,
           }))
-        )
+        );
 
-        setError(null)
+        setError(null);
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Failed to fetch data")
+        setError(err instanceof Error ? err.message : "Failed to fetch data");
         toast({
           title: "Error",
           description: "Failed to fetch data. Please try again later.",
           variant: "destructive",
-        })
+        });
       } finally {
-        setIsLoading(false)
+        setIsLoading(false);
       }
-    }
-    loadData()
-  }, [])
+    };
+    loadData();
+  }, []);
 
-  // Filter roles based on search input
   const filteredRoles = roles.filter((role) =>
     role.roleName.toLowerCase().includes(search.toLowerCase())
-  )
+  );
 
-  // Handlers for editing and deleting roles
   const handleSave = async () => {
-    setIsEditing(false)
-    setSelectedRoles([])
+    setIsEditing(false);
+    setSelectedRoles([]);
     toast({
       title: "Success",
       description: "Roles updated successfully",
-    })
-  }
+    });
+  };
 
   const handleSelectAll = () => {
     if (selectedRoles.length === roles.length) {
-      setSelectedRoles([])
+      setSelectedRoles([]);
     } else {
-      setSelectedRoles(roles.map((role) => role.roleId))
+      setSelectedRoles(roles.map((role) => role.roleId));
     }
-  }
+  };
 
   const handleDelete = async () => {
-    const token = localStorage.getItem("token")
+    const token = localStorage.getItem("token");
     if (!token) {
-      setError("No authentication token found")
+      setError("No authentication token found");
       toast({
         title: "Error",
         description: "Authentication required. Please log in.",
         variant: "destructive",
-      })
-      return
+      });
+      return;
     }
 
     try {
@@ -166,16 +165,14 @@ export default function RolesPage() {
           },
         }).then((response) => {
           if (!response.ok) {
-            throw new Error(`Failed to delete role ${guid}`)
+            throw new Error(`Failed to delete role ${guid}`);
           }
-          console.log(`Role ${guid} deleted successfully`)
-          return guid
+          return guid;
         })
-      )
+      );
 
-      await Promise.all(deletePromises)
+      await Promise.all(deletePromises);
 
-      // Refetch the updated list of roles
       const rolesResponse = await fetch(
         "http://localhost:5000/role-management/list-roles?limit=10&offset=0",
         {
@@ -185,37 +182,32 @@ export default function RolesPage() {
             "Content-Type": "application/json",
           },
         }
-      )
-      if (!rolesResponse.ok) throw new Error("Failed to fetch roles")
-      const rolesData = await rolesResponse.json()
-      setRoles(rolesData.data.roles)
-      console.log("Updated roles fetched:", rolesData.data.roles)
+      );
+      if (!rolesResponse.ok) throw new Error("Failed to fetch roles");
+      const rolesData = await rolesResponse.json();
+      setRoles(rolesData.data.roles);
 
-      setSelectedRoles([])
+      setSelectedRoles([]);
       toast({
         title: "Success",
         description: "Selected roles deleted successfully",
-      })
+      });
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to delete roles")
+      setError(err instanceof Error ? err.message : "Failed to delete roles");
       toast({
         title: "Error",
         description: "Failed to delete some roles. Please try again.",
         variant: "destructive",
-      })
+      });
     }
-  }
+  };
 
-  // Handle role creation
   const handleCreateRole = async () => {
-    if (
-      newRole.roleName &&
-      newRole.policyIds.length > 0
-    ) {
-      const token = localStorage.getItem("token")
+    if (newRole.roleName && newRole.policyIds.length > 0) {
+      const token = localStorage.getItem("token");
       if (!token) {
-        setError("No authentication token found")
-        return
+        setError("No authentication token found");
+        return;
       }
 
       try {
@@ -233,11 +225,10 @@ export default function RolesPage() {
               policyIds: newRole.policyIds,
             }),
           }
-        )
+        );
 
-        if (!response.ok) throw new Error("Failed to create role")
+        if (!response.ok) throw new Error("Failed to create role");
 
-        // Refetch roles after creation
         const rolesResponse = await fetch(
           "http://localhost:5000/role-management/list-roles?limit=10&offset=0",
           {
@@ -247,50 +238,49 @@ export default function RolesPage() {
               "Content-Type": "application/json",
             },
           }
-        )
-        if (!rolesResponse.ok) throw new Error("Failed to fetch roles")
-        const rolesData = await rolesResponse.json()
-        setRoles(rolesData.data.roles)
-        console.log("Role created and roles refetched:", rolesData.data.roles)
+        );
+        if (!rolesResponse.ok) throw new Error("Failed to fetch roles");
+        const rolesData = await rolesResponse.json();
+        setRoles(rolesData.data.roles);
 
-        setNewRole({ roleName: "", description: "", policyIds: [] })
-        setShowCreateDialog(false)
+        setNewRole({ roleName: "", description: "", policyIds: [] });
+        setShowCreateDialog(false);
         toast({
           title: "Success",
           description: "New role created successfully",
-        })
+        });
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Failed to create role")
+        setError(err instanceof Error ? err.message : "Failed to create role");
         toast({
           title: "Error",
           description: "Failed to create role. Please try again later.",
           variant: "destructive",
-        })
+        });
       }
     } else {
       toast({
         title: "Error",
-        description: "Please provide a role name and select at least one policy.",
+        description:
+          "Please provide a role name and select at least one policy.",
         variant: "destructive",
-      })
+      });
     }
-  }
+  };
 
-  // Add handler for policy assignment
   const handleAssignPolicy = async () => {
     if (!selectedRole || !selectedPolicyId) {
       toast({
         title: "Error",
         description: "Please select a policy to assign.",
         variant: "destructive",
-      })
-      return
+      });
+      return;
     }
 
-    const token = localStorage.getItem("token")
+    const token = localStorage.getItem("token");
     if (!token) {
-      setError("No authentication token found")
-      return
+      setError("No authentication token found");
+      return;
     }
 
     try {
@@ -304,11 +294,10 @@ export default function RolesPage() {
           policyId: selectedPolicyId,
           roleId: selectedRole.roleId,
         }),
-      })
+      });
 
-      if (!response.ok) throw new Error("Failed to assign policy")
+      if (!response.ok) throw new Error("Failed to assign policy");
 
-      // Refetch roles after policy assignment
       const rolesResponse = await fetch(
         "http://localhost:5000/role-management/list-roles?limit=10&offset=0",
         {
@@ -318,51 +307,57 @@ export default function RolesPage() {
             "Content-Type": "application/json",
           },
         }
-      )
+      );
 
-      if (!rolesResponse.ok) throw new Error("Failed to fetch roles")
-      const rolesData = await rolesResponse.json()
-      setRoles(rolesData.data.roles)
-      
-      setShowAssignPolicyDialog(false)
-      setSelectedRole(null)
-      setSelectedPolicyId("")
-      
+      if (!rolesResponse.ok) throw new Error("Failed to fetch roles");
+      const rolesData = await rolesResponse.json();
+      setRoles(rolesData.data.roles);
+
+      setShowAssignPolicyDialog(false);
+      setSelectedRole(null);
+      setSelectedPolicyId("");
+
       toast({
         title: "Success",
         description: "Policy assigned successfully",
-      })
+      });
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to assign policy")
+      setError(err instanceof Error ? err.message : "Failed to assign policy");
       toast({
         title: "Error",
         description: "Failed to assign policy. Please try again.",
         variant: "destructive",
-      })
+      });
     }
-  }
+  };
 
-  // Filter out already assigned policies for the selected role
   const getUnassignedPolicies = () => {
     if (!selectedRole) return availablePolicies;
-    
-    const assignedPolicyIds = selectedRole.policies.map(p => p.policyId);
-    return availablePolicies.filter(p => !assignedPolicyIds.includes(p.guid));
-  }
 
-  // Loading and error states
+    const assignedPolicyIds = selectedRole.policies.map((p) => p.policyId);
+    return availablePolicies.filter((p) => !assignedPolicyIds.includes(p.guid));
+  };
+
+  const toggleExpandRole = (roleId: string) => {
+    setExpandedRoles((prev) =>
+      prev.includes(roleId)
+        ? prev.filter((id) => id !== roleId)
+        : [...prev, roleId]
+    );
+  };
+
   if (isLoading) {
-    return <div className="flex items-center justify-center p-8">Loading...</div>
+    return (
+      <div className="flex items-center justify-center p-8">Loading...</div>
+    );
   }
 
   if (error) {
-    return <div className="text-destructive p-8">{error}</div>
+    return <div className="text-destructive p-8">{error}</div>;
   }
 
-  // Render UI
   return (
     <div className="space-y-4">
-      {/* Search and Action Buttons */}
       <div className="flex items-center justify-between gap-4">
         <div className="flex flex-1 items-center gap-2">
           <Button variant="outline" size="icon">
@@ -394,18 +389,23 @@ export default function RolesPage() {
             </>
           ) : (
             <>
-              <Button variant="outline" onClick={() => setIsEditing(true)}>
-                Edit
+              <Button
+              variant="outline"
+              onClick={() => setIsEditing(true)}
+              className="bg-blue-500 text-white"
+              >
+              <span className="mr-2">Edit</span>
+              <Info className="h-4 w-4" />
               </Button>
               <Button onClick={() => setShowCreateDialog(true)}>
-                Create Role
+              <span className="mr-2">Create Role</span>
+              <Plus className="h-4 w-4" />
               </Button>
             </>
           )}
         </div>
       </div>
 
-      {/* Roles Table */}
       <div className="rounded-md border">
         <table className="w-full">
           <thead>
@@ -423,11 +423,11 @@ export default function RolesPage() {
                       checked={selectedRoles.includes(role.roleId)}
                       onCheckedChange={(checked) => {
                         if (checked) {
-                          setSelectedRoles([...selectedRoles, role.roleId])
+                          setSelectedRoles([...selectedRoles, role.roleId]);
                         } else {
                           setSelectedRoles(
                             selectedRoles.filter((id) => id !== role.roleId)
-                          )
+                          );
                         }
                       }}
                       className="mr-2"
@@ -437,25 +437,42 @@ export default function RolesPage() {
                 </td>
                 <td className="p-4">
                   <div className="flex flex-wrap gap-1">
-                    {role.policies.map((policy) => (
+                    {role.policies
+                      .slice(
+                        0,
+                        expandedRoles.includes(role.roleId)
+                          ? role.policies.length
+                          : 4
+                      )
+                      .map((policy) => (
                         <div
-                        key={policy.policyId}
-                        className="flex items-center rounded bg-gray-300 px-3 py-2 text-sm"
+                          key={policy.policyId}
+                          className="flex items-center rounded bg-gray-300 px-3 py-2 text-sm"
                         >
-                        {policy.policyName}
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-6 w-6 ml-2"
-                        >
-                          <Info className="h-4 w-4" />
-                        </Button>
+                          {policy.policyName}
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-6 w-6 ml-2"
+                          >
+                            <Info className="h-4 w-4" />
+                          </Button>
                         </div>
-                    ))}
+                      ))}
+                    {role.policies.length > 4 && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-6 rounded-full px-2 text-xs"
+                        onClick={() => toggleExpandRole(role.roleId)}
+                      >
+                        {expandedRoles.includes(role.roleId) ? "-" : "+"}
+                      </Button>
+                    )}
                     {isEditing && (
-                      <Button 
-                        variant="ghost" 
-                        size="sm" 
+                      <Button
+                        variant="ghost"
+                        size="sm"
                         className="h-6 rounded-full px-2 text-xs"
                         onClick={() => {
                           setSelectedRole(role);
@@ -473,7 +490,6 @@ export default function RolesPage() {
         </table>
       </div>
 
-      {/* Create Role Dialog */}
       <Dialog open={showCreateDialog} onOpenChange={setShowCreateDialog}>
         <DialogContent className="max-h-[80vh] overflow-y-auto">
           <DialogHeader>
@@ -497,7 +513,10 @@ export default function RolesPage() {
               <label className="text-sm font-medium">Policies:</label>
               <div className="border rounded p-2 max-h-[200px] overflow-y-auto">
                 {availablePolicies.map((policy) => (
-                  <div key={policy.guid} className="flex items-center space-x-2 py-1">
+                  <div
+                    key={policy.guid}
+                    className="flex items-center space-x-2 py-1"
+                  >
                     <Checkbox
                       id={policy.guid}
                       checked={newRole.policyIds.includes(policy.guid)}
@@ -510,7 +529,9 @@ export default function RolesPage() {
                         } else {
                           setNewRole({
                             ...newRole,
-                            policyIds: newRole.policyIds.filter(id => id !== policy.guid),
+                            policyIds: newRole.policyIds.filter(
+                              (id) => id !== policy.guid
+                            ),
                           });
                         }
                       }}
@@ -525,7 +546,9 @@ export default function RolesPage() {
                 ))}
               </div>
               {availablePolicies.length === 0 && (
-                <p className="text-sm text-muted-foreground">No policies available</p>
+                <p className="text-sm text-muted-foreground">
+                  No policies available
+                </p>
               )}
               <div className="text-xs text-muted-foreground pt-1">
                 Selected: {newRole.policyIds.length} policies
@@ -547,8 +570,10 @@ export default function RolesPage() {
         </DialogContent>
       </Dialog>
 
-      {/* Assign Policy Dialog */}
-      <Dialog open={showAssignPolicyDialog} onOpenChange={setShowAssignPolicyDialog}>
+      <Dialog
+        open={showAssignPolicyDialog}
+        onOpenChange={setShowAssignPolicyDialog}
+      >
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Assign Policy to Role</DialogTitle>
@@ -592,5 +617,5 @@ export default function RolesPage() {
         </DialogContent>
       </Dialog>
     </div>
-  )
+  );
 }
