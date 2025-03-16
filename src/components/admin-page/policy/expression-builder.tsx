@@ -61,6 +61,7 @@ export default function ExpressionBuilder({
     { value: 'IN', label: 'IN' },
     { value: 'BETWEEN', label: 'BETWEEN' },
     { value: 'GTE', label: 'Greater than or equal' },
+    { value: 'LTE', label: 'Less than or equal' },
     { value: 'LT', label: 'Less than' },
     { value: 'GT', label: 'Greater than' },
     { value: '=', label: 'Equals' },

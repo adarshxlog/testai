@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react"
-import { Search, X, Plus, Info } from "lucide-react"
+import { Search, X, Plus, Info, Edit, UserPlus, AlignJustifyIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -364,16 +364,17 @@ export default function RolesPage() {
     <div className="space-y-4">
       {/* Search and Action Buttons */}
       <div className="flex items-center justify-between gap-4">
-        <div className="flex flex-1 items-center gap-2">
-          <Button variant="outline" size="icon">
-            <Search className="h-4 w-4" />
-          </Button>
+        <div className="flex flex-1 items-center gap-0 border rounded-lg max-w-xl">
+          <Button className=""><AlignJustifyIcon/>Filter</Button>
           <Input
             placeholder="Search Roles"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="max-w-sm"
+            className=" border-0"
           />
+          <Button variant="outline" size="icon">
+            <Search className="h-4 w-4" />
+          </Button>
         </div>
         <div className="flex gap-2">
           {isEditing ? (
@@ -394,10 +395,12 @@ export default function RolesPage() {
             </>
           ) : (
             <>
-              <Button variant="outline" onClick={() => setIsEditing(true)}>
+              <Button variant="outline" className="bg-blue-500 text-white w-32 items-center" onClick={() => setIsEditing(true)}>
+                <Edit className="h-4 w-4 mr-2 text-white" />
                 Edit
               </Button>
               <Button onClick={() => setShowCreateDialog(true)}>
+                <UserPlus className="h-4 w-4 mr-2" />
                 Create Role
               </Button>
             </>
@@ -433,22 +436,22 @@ export default function RolesPage() {
                       className="mr-2"
                     />
                   )}
-                  {role.roleName}
+                  {role.roleName.split("role_")[1]}
                 </td>
                 <td className="p-4">
                   <div className="flex flex-wrap gap-1">
                     {role.policies.map((policy) => (
                       <div
                         key={policy.policyId}
-                        className="flex items-center rounded-full bg-muted px-2 py-1 text-xs"
+                        className="flex items-center rounded-sm bg-gray-200 px-2 py-1 text-xs"
                       >
                         {policy.policyName}
                         <Button
                           variant="ghost"
                           size="icon"
-                          className="h-6 w-6 ml-1"
+                          className="h-6 w-0 ml-1"
                         >
-                          <Info className="h-3 w-3" />
+                          {/* <Info className="h-3 w-3" /> */}
                         </Button>
                       </div>
                     ))}
@@ -462,7 +465,7 @@ export default function RolesPage() {
                           setShowAssignPolicyDialog(true);
                         }}
                       >
-                        <Plus className="mr-1 h-3 w-3" />
+                        <Plus className="mr-1 h-3 w-3 " />
                       </Button>
                     )}
                   </div>

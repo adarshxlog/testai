@@ -1,4 +1,4 @@
-import { Search, Edit, Trash2, X, Check, Plus } from "lucide-react"
+import { Search, Edit, Trash2, X, Check, Plus, AlignJustifyIcon } from "lucide-react"
 import { useState, useEffect } from "react"
 import axios from "axios"
 import type { Policy } from "@/types/adminTypes"
@@ -170,16 +170,17 @@ export default function PolicyList({ policies, onEdit, onCreate, onDelete }: Pol
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-4">
-        <div className="flex flex-1 items-center gap-2">
+        <div className="flex flex-1 items-center gap-0 border rounded-lg max-w-xl">
+          <Button className=""><AlignJustifyIcon/> Filter</Button>
+          <Input
+            placeholder="Search Roles"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className=" border-0"
+          />
           <Button variant="outline" size="icon">
             <Search className="h-4 w-4" />
           </Button>
-          <Input
-            placeholder="Search Policy"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="max-w-sm"
-          />
         </div>
         <div className="flex gap-2">
           {isEditMode ? (
@@ -205,11 +206,12 @@ export default function PolicyList({ policies, onEdit, onCreate, onDelete }: Pol
               <Button 
                 variant="secondary" 
                 onClick={toggleEditMode}
+                className="bg-blue-500 w-32 text-white"
               >
-                <Edit className="h-4 w-4 mr-2" />
+                <Edit className="h-4 w-4 mr-2 text-white" />
                 Edit
               </Button>
-              <Button onClick={onCreate}>Create Policy</Button>
+              <Button onClick={onCreate}>Create / Manage Policy</Button>
             </>
           )}
         </div>
@@ -231,7 +233,7 @@ export default function PolicyList({ policies, onEdit, onCreate, onDelete }: Pol
               <th className="p-4 text-left font-medium">Assigned Roles</th>
               <th className="p-4 text-left font-medium">Modules Included</th>
               <th className="p-4 text-left font-medium">Modified</th>
-              <th className="p-4 text-left font-medium">Actions</th>
+              {isEditMode &&<th className="p-4 text-left font-medium">Actions</th>}
             </tr>
           </thead>
           <tbody>
@@ -250,9 +252,9 @@ export default function PolicyList({ policies, onEdit, onCreate, onDelete }: Pol
                 )}
                 <td className="p-4">{policy.name}</td>
                 <td className="p-4">
-                  <div className="flex flex-wrap gap-1 items-center">
+                  <div className="flex flex-wrap gap-1 items-center ">
                     {policy.assignedRoles.map((role) => (
-                      <span key={role} className="rounded-full bg-muted px-2 py-1 text-xs">
+                      <span key={role} className="rounded-sm  px-2 py-1 text-xs bg-gray-200">
                         {role}
                       </span>
                     ))}
@@ -274,9 +276,9 @@ export default function PolicyList({ policies, onEdit, onCreate, onDelete }: Pol
                             ) : (
                               <div className="max-h-48 overflow-y-auto">
                                 {roles.length > 0 ? (
-                                  <div className="space-y-2">
+                                  <div className="space-y-2 ">
                                     {roles.map(role => (
-                                      <div key={role.guid} className="flex items-center space-x-2">
+                                      <div key={role.guid} className="flex items-center space-x-2 ">
                                         <Checkbox 
                                           id={`role-${policy.guid}-${role.guid}`}
                                           checked={(selectedRoles[policy.guid || ''] || []).includes(role.guid)}
@@ -317,14 +319,15 @@ export default function PolicyList({ policies, onEdit, onCreate, onDelete }: Pol
                 <td className="p-4">
                   <div className="flex flex-wrap gap-1">
                     {policy.modulesIncluded.map((module) => (
-                      <span key={module} className="rounded-full bg-muted px-2 py-1 text-xs">
+                      <span key={module} className="rounded-sm  bg-gray-200 px-2 py-1 text-xs">
                         {module}
                       </span>
                     ))}
                   </div>
                 </td>
-                <td className="p-4 text-muted-foreground">{policy.modified}</td>
-                <td className="p-4">
+                <td className="p-4 text-muted-foreground">{policy.modified.split('/')[1]+"/"+policy.modified.split('/')[0]+"/"+policy.modified.split('/')[2]}</td>
+                {isEditMode &&
+                  <td className="p-4">
                   <div className="flex gap-2">
                     <Button 
                       variant="ghost" 
@@ -346,6 +349,7 @@ export default function PolicyList({ policies, onEdit, onCreate, onDelete }: Pol
                     </Button>
                   </div>
                 </td>
+                }
               </tr>
             ))}
             {filteredPolicies.length === 0 && (

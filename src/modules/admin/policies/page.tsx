@@ -34,7 +34,7 @@ export default function PoliciesPage() {
       const policiesData = response.data.data.policies;
 
       const transformedPolicies = policiesData.map((apiPolicy: any) => {
-        const modulesIncluded = apiPolicy.allowedModules.map((module: string) =>
+        const modulesIncluded = apiPolicy.moduleNames.map((module: string) =>
           module.charAt(0) + module.slice(1).toLowerCase()
         );
 
@@ -45,7 +45,7 @@ export default function PoliciesPage() {
           name: apiPolicy.name,
           assignedRoles,
           modulesIncluded,
-          moduleGuids: apiPolicy.allowedModules || [],
+          moduleGuids: apiPolicy.moduleNames || [],
           modified: new Date(apiPolicy.updatedAt).toLocaleDateString(),
           guid: apiPolicy.guid,
           rules: transformApiRulesToComponentRules(apiPolicy.rules),

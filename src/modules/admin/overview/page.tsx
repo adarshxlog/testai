@@ -179,23 +179,23 @@ export default function Overview() {
     },
   ]
 
-  const quickActions = [
-    { label: "Add User", icon: Plus },
-    { label: "Search Policies", icon: Search },
-  ]
+  // const quickActions = [
+  //   { label: "Add User", icon: Plus },
+  //   { label: "Search Policies", icon: Search },
+  // ]
 
   return (
     <div className="space-y-6 p-6">
       <div className="flex items-center justify-between">
-        <h1 className="text-3xl font-bold">Overview</h1>
-        <div className="flex gap-2">
+        <h1 className="text-3xl font-bold ml-5">Overview</h1>
+        {/* <div className="flex gap-2">
           {quickActions.map((action) => (
             <Button key={action.label} variant="outline" className="gap-2">
               <action.icon className="h-4 w-4" />
               {action.label}
             </Button>
           ))}
-        </div>
+        </div> */}
       </div>
 
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
