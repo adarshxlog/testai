@@ -439,36 +439,36 @@ export default function RolesPage() {
                   {role.roleName.split("role_")[1]}
                 </td>
                 <td className="p-4">
-                  <div className="flex flex-wrap gap-1">
+                    <div className="flex flex-wrap gap-2">
                     {role.policies.map((policy) => (
                       <div
-                        key={policy.policyId}
-                        className="flex items-center rounded-sm bg-gray-200 px-2 py-1 text-xs"
+                      key={policy.policyId}
+                      className="inline-block bg-gray-200 rounded-md px-3 py-1 text-sm font-semibold text-gray-700 mr-2 mb-2"
                       >
-                        {policy.policyName}
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-6 w-0 ml-1"
-                        >
-                          {/* <Info className="h-3 w-3" /> */}
-                        </Button>
+                      {policy.policyName}
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-6 w-0 ml-1"
+                      >
+                        {/* <Info className="h-3 w-3" /> */}
+                      </Button>
                       </div>
                     ))}
                     {isEditing && (
                       <Button 
-                        variant="ghost" 
-                        size="sm" 
-                        className="h-6 rounded-full px-2 text-xs"
-                        onClick={() => {
-                          setSelectedRole(role);
-                          setShowAssignPolicyDialog(true);
-                        }}
+                      variant="ghost" 
+                      size="sm" 
+                      className="h-6 rounded-full px-2 text-xs"
+                      onClick={() => {
+                        setSelectedRole(role);
+                        setShowAssignPolicyDialog(true);
+                      }}
                       >
-                        <Plus className="mr-1 h-3 w-3 " />
+                      <Plus className="mr-1 h-3 w-3" />
                       </Button>
                     )}
-                  </div>
+                    </div>
                 </td>
               </tr>
             ))}

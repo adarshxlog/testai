@@ -342,7 +342,7 @@ const UserManagementPage: React.FC = () => {
                       {visibleRoles.map((role) => (
                         <span
                           key={role.roleId}
-                          className="inline-block bg-gray-200 rounded-md px-3 py-1 text-sm font-semibold text-gray-700 mr-2 mb-2 flex items-center"
+                          className="inline-block bg-gray-200 rounded-md px-3 py-1 text-sm font-semibold text-gray-700 mr-2 mb-2 items-center"
                         >
                           {role.roleName.replace(/^role_/, "")}
                           {isEditing && (

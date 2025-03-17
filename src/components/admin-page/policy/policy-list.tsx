@@ -254,7 +254,7 @@ export default function PolicyList({ policies, onEdit, onCreate, onDelete }: Pol
                 <td className="p-4">
                   <div className="flex flex-wrap gap-1 items-center ">
                     {policy.assignedRoles.map((role) => (
-                      <span key={role} className="rounded-sm  px-2 py-1 text-xs bg-gray-200">
+                      <span key={role} className="inline-block bg-gray-200 rounded-md px-3 py-1 text-sm font-semibold text-gray-700 mr-2 mb-2 items-center">
                         {role}
                       </span>
                     ))}
@@ -319,7 +319,7 @@ export default function PolicyList({ policies, onEdit, onCreate, onDelete }: Pol
                 <td className="p-4">
                   <div className="flex flex-wrap gap-1">
                     {policy.modulesIncluded.map((module) => (
-                      <span key={module} className="rounded-sm  bg-gray-200 px-2 py-1 text-xs">
+                      <span key={module} className="inline-block bg-gray-200 rounded-md px-3 py-1 text-sm font-semibold text-gray-700 mr-2 mb-2 items-center">
                         {module}
                       </span>
                     ))}

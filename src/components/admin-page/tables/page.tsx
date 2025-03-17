@@ -171,21 +171,24 @@ const TablesPage: React.FC = () => {
         <h1 className="text-2xl font-bold">Modules and Tables</h1>
         <div className="flex space-x-2">
           <button
-            className="bg-blue-500 text-white px-4 py-2 rounded"
+            className="bg-blue-500 text-white px-4 py-2 rounded flex items-center"
             onClick={handleEditToggle}
           >
-            Edit
+            <span className="mr-2">Edit</span>
+            <i className="fas fa-edit"></i>
           </button>
           {isEditMode && (
             <>
               <button
-                className="bg-gray-300 text-black px-4 py-2 rounded"
-                onClick={handleAddModule}
+          className="bg-gray-300 text-black px-4 py-2 rounded flex items-center"
+          onClick={handleAddModule}
               >
-                + Add Module
+          <span className="mr-2">+ Add Module</span>
+          <i className="fas fa-plus"></i>
               </button>
-              <button className="bg-black text-white px-4 py-2 rounded">
-                Save
+              <button className="bg-black text-white px-4 py-2 rounded flex items-center">
+          <span className="mr-2">Save</span>
+          <i className="fas fa-save"></i>
               </button>
             </>
           )}

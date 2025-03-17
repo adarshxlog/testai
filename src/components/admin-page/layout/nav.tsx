@@ -14,20 +14,20 @@ export default function Nav() {
   return (
     <nav className="border-b px-4">
       <div className="flex space-x-4">
-        {navItems.map((item) => (
-          <Link
-            key={item.path}
-            to={item.path}
-            className={`py-4 ${
-              location.pathname === item.path
-                ? "border-b-2 border-primary  font-medium text-primary"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
-            onClick={() => navigate(item.path)}
-          >
-            {item.name}
-          </Link>
-        ))}
+      {navItems.map((item) => (
+        <Link
+        key={item.path}
+        to={item.path}
+        className={`py-4 ${
+          location.pathname === item.path
+          ? "border-b-2 border-blue-500 font-medium text-primary"
+          : "text-muted-foreground hover:text-foreground"
+        }`}
+        onClick={() => navigate(item.path)}
+        >
+        {item.name}
+        </Link>
+      ))}
       </div>
     </nav>
   )

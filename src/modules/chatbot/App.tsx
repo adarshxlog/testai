@@ -1,39 +1,16 @@
-// @ts-nocheck
-import React, { useState, useRef, useEffect } from "react";
-import { Layout, Input, Button, Card, Avatar, Row, Col, Tabs } from "antd";
-import { 
-  SendOutlined, 
-  RobotOutlined, 
-  UserOutlined,
-  AudioOutlined
-} from "@ant-design/icons";
+import React, { useState, useRef, useEffect, useCallback } from "react";
+import { Layout, Input, Button } from "antd";
+import { SendOutlined } from "@ant-design/icons";
 
-const { Header, Content, Footer } = Layout;
-const { TabPane } = Tabs;
+const { Content } = Layout;
 
-const categories = [
-  {
-    title: "Sales Strategies",
-    description: "Get tailored advice on increasing property visibility and driving sales.",
-  },
-  {
-    title: "Negotiation Tactics",
-    description: "Learn expert negotiation tips to close deals effectively.",
-  },
-  {
-    title: "Marketing Insights",
-    description: "Discover the best marketing strategies to showcase your properties.",
-  },
-  {
-    title: "General Support",
-    description: "Need help with something else? Ask away, and we'll guide you.",
-  },
-];
-
-const ChatbotPage = () => {
-  const [messages, setMessages] = useState([]);
-  const [input, setInput] = useState("");
-  const scrollRef = useRef(null);
+const ChatbotPage: React.FC = () => {
+  const [messages, setMessages] = useState<{ sender: string; text: string }[]>(
+    []
+  );
+  const [input, setInput] = useState<string>("");
+  const [isExpanded, setIsExpanded] = useState<boolean>(false);
+  const scrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (scrollRef.current) {
@@ -41,149 +18,177 @@ const ChatbotPage = () => {
     }
   }, [messages]);
 
-  const handleSend = () => {
+  const handleInputChange = useCallback(
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      setInput(e.target.value);
+    },
+    []
+  );
+
+  const handleSend = useCallback(() => {
     if (input.trim() === "") return;
-    
-    // Add user message
-    setMessages([...messages, { sender: "user", text: input }]);
+
+    const userMessage = { sender: "user", text: input };
+    setMessages((prevMessages) => [...prevMessages, userMessage]);
     setInput("");
 
-    // Simulate bot response
+    const currentInput = input;
+
     setTimeout(() => {
-      setMessages((prev) => [
-        ...prev,
-        { sender: "bot", text: `Thank you for your message: "${input}". How can I assist you further?` },
+      setMessages((prevMessages) => [
+        ...prevMessages,
+        {
+          sender: "bot",
+          text: `Thank you for your message: "${currentInput}". How can I assist you further?`,
+        },
       ]);
     }, 1000);
+  }, [input]);
+
+  const handleExpand = () => {
+    setIsExpanded(true);
+  };
+
+  const handleCollapse = () => {
+    setIsExpanded(false);
   };
 
   return (
-    <Layout style={{ height: "90vh" }}>
-      <Header style={{ 
-        background: "#ffffff", 
-        padding: "0", 
-        borderBottom: "1px solid #e0e0e0"
-      }}>
-        <Tabs defaultActiveKey="general" className="custom-tabs">
-          <TabPane tab="General" key="general" />
-          <TabPane tab="Sales GPT" key="sales" />
-          <TabPane tab="Project Tracker" key="project" />
-        </Tabs>
-      </Header>
-
-      <Content style={{ padding: "20px" }}>
-        <div
-          ref={scrollRef}
-          style={{
-            maxHeight: "65vh",
-            overflowY: "auto",
-            background: "#ffffff",
-            borderRadius: "10px",
-            padding: "16px",
-            boxShadow: "0 4px 8px rgba(0, 0, 0, 0.1)",
-          }}
-        >
-          {messages.length > 0 ? (
-            messages.map((message, index) => (
-              <Row
-                key={index}
-                justify={message.sender === "user" ? "end" : "start"}
-                style={{ marginBottom: "12px" }}
-              >
-                <Col span={16}>
-                  <Card
-                    size="small"
-                    style={{
-                      background: message.sender === "user" ? "#96cfbc" : "#e9d8a6",
-                      borderRadius: "10px",
-                      color: "#555",
-                    }}
-                  >
-                    <Row align="middle">
-                      <Avatar
-                        size="small"
-                        icon={message.sender === "user" ? <UserOutlined /> : <RobotOutlined />}
-                        style={{
-                          background: message.sender === "user" ? "#78b6a9" : "#c2a06c",
-                          marginRight: "8px",
-                        }}
-                      />
-                      <span>{message.text}</span>
-                    </Row>
-                  </Card>
-                </Col>
-              </Row>
-            ))
-          ) : (
-            <div style={{ textAlign: "center", maxWidth: "600px", margin: "0 auto" }}>
-              <h1 style={{ fontSize: "24px", fontWeight: "bold", marginBottom: "16px" }}>
-                How can I assist you today?
-              </h1>
-              <p style={{ color: "#666", marginBottom: "32px" }}>
-                Get expert guidance powered by AI agents specializing in Sales, Marketing, and Negotiation.
-                Choose the agent that suits your needs and start your conversation with ease.
-              </p>
-              <Row gutter={[16, 16]}>
-                {categories.map((category) => (
-                  <Col span={12} key={category.title}>
-                    <Card hoverable style={{ cursor: "pointer" }}>
-                      <h3 style={{ fontWeight: "600", marginBottom: "8px" }}>{category.title}</h3>
-                      <p style={{ color: "#666", fontSize: "14px" }}>{category.description}</p>
-                    </Card>
-                  </Col>
-                ))}
-              </Row>
-            </div>
-          )}
-        </div>
-      </Content>
-
-      <Footer
+    <Layout
+      style={{
+        minHeight: "90vh",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        background: "#f5f5f5",
+        paddingTop: "40px",
+        paddingBottom: "40px",
+      }}
+    >
+      <Content
         style={{
-          background: "#f5f5f5",
-          borderTop: "1px solid #e0e0e0",
-          padding: "10px 20px",
+          width: "100%",
+          maxWidth: "900px",
+          textAlign: "center",
+          padding: "30px",
+          paddingTop: "200px",
+          background: "#fff",
+          borderRadius: "16px",
+          boxShadow: "0 4px 12px rgba(0,0,0,0.1)",
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          gap: "20px",
         }}
       >
-        <Row gutter={10}>
-          <Col span={2}>
-            <Button
-              icon={<AudioOutlined />}
-              style={{
-                width: "100%",
-                borderRadius: "10px",
-              }}
-            />
-          </Col>
-          <Col span={18}>
+        <h1
+          style={{
+            fontSize: "26px",
+            marginTop: `-12%`,
+            fontWeight: "bold",
+            marginBottom: "10px",
+          }}
+        >
+          How can I assist you today?
+        </h1>
+        <p style={{ color: "#666", fontSize: "16px", lineHeight: "1.5" }}>
+          Get expert guidance powered by AI agents specializing in Sales,
+          Marketing, and Negotiation. Choose the agent that suits your needs and
+          start your conversation with ease.
+        </p>
+
+        <div
+          style={{
+            width: "100%",
+            position: "relative",
+            flexGrow: 1,
+            display: "flex",
+            flexDirection: "column",
+            height: isExpanded ? "500px" : "30%", // Adjust height based on expanded state
+            transition: "height 0.3s ease",
+          }}
+        >
+          <div
+            ref={scrollRef}
+            style={{
+              width: "100%",
+              flexGrow: 1,
+              overflowY: "auto",
+              padding: "10px",
+              background: "#ffffff",
+              borderRadius: "10px",
+              marginBottom: "60px",
+            }}
+          >
+            {messages.map((message, index) => (
+              <div
+                key={index}
+                style={{
+                  textAlign: message.sender === "user" ? "right" : "left",
+                  marginBottom: "10px",
+                }}
+              >
+                <span
+                  style={{
+                    display: "inline-block",
+                    padding: "10px",
+                    borderRadius: "10px",
+                    background:
+                      message.sender === "user" ? "#0c3049" : "#e0e0e0",
+                    color: message.sender === "user" ? "#fff" : "#000",
+                  }}
+                >
+                  {message.text}
+                </span>
+              </div>
+            ))}
+          </div>
+
+          <div
+            style={{
+              width: "100%",
+              display: "flex",
+              alignItems: "center",
+              background: "#fff",
+              borderRadius: "12px",
+              boxShadow: "0 4px 8px rgba(0,0,0,0.1)",
+              border: "1px solid #ddd",
+              padding: "4px",
+              position: "absolute",
+              bottom: "0",
+            }}
+            onClick={handleExpand}
+          >
             <Input
               placeholder="Type your message..."
               value={input}
-              onChange={(e) => setInput(e.target.value)}
+              onChange={handleInputChange}
               onPressEnter={handleSend}
               style={{
-                borderRadius: "10px",
-                border: "1px solid #ddd",
+                border: "none",
+                padding: "14px",
+                fontSize: "16px",
+                flexGrow: 1,
+                borderRadius: "12px 0 0 12px",
               }}
+              aria-label="Message input"
             />
-          </Col>
-          <Col span={4}>
             <Button
               type="primary"
               icon={<SendOutlined />}
               onClick={handleSend}
               style={{
-                width: "100%",
-                borderRadius: "10px",
+                borderRadius: "0 12px 12px 0",
                 background: "#0c3049",
                 border: "none",
+                padding: "14px 18px",
+                height: "100%",
               }}
-            >
-              Send
-            </Button>
-          </Col>
-        </Row>
-      </Footer>
+              aria-label="Send message"
+            />
+          </div>
+        </div>
+      </Content>
     </Layout>
   );
 };
