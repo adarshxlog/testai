@@ -339,7 +339,7 @@ export default function PoliciesPage() {
             onDelete={handleDeletePolicies}
           />
           <div className="flex justify-center mt-4">
-            <Pagination totalPages={Math.ceil(totalPolicies / limit)} initialPage={currentPage} onPageChange={setCurrentPage} />
+            <Pagination totalPages={Math.ceil(5)} initialPage={currentPage} onPageChange={setCurrentPage} />
           </div>
         </div>
       ) : (
