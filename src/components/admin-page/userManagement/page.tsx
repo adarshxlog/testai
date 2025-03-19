@@ -2,6 +2,9 @@ import { Button } from "@/components/ui/button";
 import { AlignJustifyIcon, Search, Edit, UserPlus } from "lucide-react";
 import React, { useEffect, useState } from "react";
 import { Input } from "@/components/ui/input";
+import {toast,ToastContainer } from "react-toastify";
+import 'react-toastify/dist/ReactToastify.css'
+import Pagination from "@/components/common/pagination"; // <-- import the pagination component
 
 const UserManagementPage: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState("");
@@ -11,20 +14,28 @@ const UserManagementPage: React.FC = () => {
   const [isEditing, setIsEditing] = useState(false);
   const [selectedUser, setSelectedUser] = useState(null);
   const [showRolePopup, setShowRolePopup] = useState(false);
+  const [showAssignPopup, setShowAssignPopup] = useState(false); // New state for assign popup
   const [newRole, setNewRole] = useState({ name: "", description: "" });
+  const [availableRoles, setAvailableRoles] = useState([]); // Store fetched roles
+  const [selectedRoleIds, setSelectedRoleIds] = useState([]); // Track selected role IDs
+  const [isFetchingRoles, setIsFetchingRoles] = useState(false); // Loading state for roles
   const [expandedRoles, setExpandedRoles] = useState({});
   const [expandedPolicies, setExpandedPolicies] = useState({});
   const [showFilterPopup, setShowFilterPopup] = useState(false);
   const [filterBy, setFilterBy] = useState("name");
   const [selectedUsers, setSelectedUsers] = useState([]);
+  const [currentPage, setCurrentPage] = useState(1); // added state for current page
 
   const token = localStorage.getItem("token");
 
+  // Fetch user data (modified)
   useEffect(() => {
     const fetchUserData = async () => {
       try {
+        const limit = 10;
+        const offset = (currentPage - 1) * limit;
         const response = await fetch(
-          "http://localhost:5000/role-management/list-user-access-details?limit=10&offset=0",
+          `http://localhost:5000/role-management/list-user-access-details?limit=${limit}&offset=${offset}`,
           {
             method: "GET",
             headers: {
@@ -33,12 +44,9 @@ const UserManagementPage: React.FC = () => {
             },
           }
         );
-
-        if (!response.ok) {
-          throw new Error("Failed to fetch data");
-        }
-
+        if (!response.ok) toast.error("Failed to fetch user data");
         const responseData = await response.json();
+        console.log(responseData);
         const mappedUsers = responseData.data.users.map((user) => ({
           userId: user.userId,
           name: user.email.split("@")[0],
@@ -46,8 +54,9 @@ const UserManagementPage: React.FC = () => {
           roles: user.roles.map((role) => ({
             roleId: role.roleId,
             roleName: role.roleName,
+            policies: role.policies || [], // Include policies if available
           })),
-          policies: user.roles.flatMap((role) => role.policies),
+          policies: user.roles.flatMap((role) => role.policies || []),
         }));
         setUsersData(mappedUsers);
       } catch (error) {
@@ -56,9 +65,37 @@ const UserManagementPage: React.FC = () => {
         setLoading(false);
       }
     };
-
     fetchUserData();
-  }, [token]);
+  }, [token, currentPage]); // include currentPage in dependencies
+
+  // Fetch available roles when assign popup opens
+  useEffect(() => {
+    if (showAssignPopup) {
+      const fetchRoles = async () => {
+        setIsFetchingRoles(true);
+        try {
+          const response = await fetch(
+            "http://localhost:5000/role-management/list-roles?limit=1000&offset=0",
+            {
+              method: "GET",
+              headers: {
+                Authorization: `${token}`,
+                "Content-Type": "application/json",
+              },
+            }
+          );
+          if (!response.ok) throw new Error("Failed to fetch roles");
+          const data = await response.json();
+          setAvailableRoles(data.data.roles);
+        } catch (error) {
+          setError(error.message);
+        } finally {
+          setIsFetchingRoles(false);
+        }
+      };
+      fetchRoles();
+    }
+  }, [showAssignPopup, token]);
 
   const filteredUsers = usersData.filter((user) => {
     if (filterBy === "name") {
@@ -69,35 +106,44 @@ const UserManagementPage: React.FC = () => {
     return true;
   });
 
+  // Handle removing a role (unchanged)
   const handleRemoveRole = async (userId, roleId) => {
     try {
       const response = await fetch(
         "http://localhost:5000/role-management/remove-role",
         {
-          method: "POST",
+          method: "PUT",
           headers: {
             Authorization: `${token}`,
             "Content-Type": "application/json",
           },
-          body: JSON.stringify({
-            userId,
-            roleIds: [roleId],
-          }),
+          body: JSON.stringify({ userId, roleIds: [roleId] }),
         }
       );
-
-      if (!response.ok) throw new Error("Failed to remove role");
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || "Failed to remove role");
+      }
+      await response.json(); // waiting for complete response
+      toast.success("Role removed successfully.");
       setUsersData(
         usersData.map((user) =>
           user.userId === userId
             ? {
                 ...user,
                 roles: user.roles.filter((role) => role.roleId !== roleId),
+                policies: user.policies.filter(
+                  (policy) =>
+                    !user.roles
+                      .find((r) => r.roleId === roleId)
+                      ?.policies.includes(policy)
+                ),
               }
             : user
         )
       );
     } catch (error) {
+      toast.error(error.message || "Error removing role");
       setError(error.message);
     }
   };
@@ -115,19 +161,22 @@ const UserManagementPage: React.FC = () => {
           body: JSON.stringify({
             name: newRole.name,
             description: newRole.description,
-            userId: selectedUser.userId,
+            userId: selectedUser?.userId,
           }),
         }
       );
-
-      if (!response.ok) throw new Error("Failed to create and assign role");
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || "Failed to create and assign role");
+      }
       const { roleId, roleName } = await response.json();
+      toast.success(`Role "${roleName}" created and assigned successfully.`);
       setUsersData(
         usersData.map((user) =>
-          user.userId === selectedUser.userId
+          user.userId === selectedUser?.userId
             ? {
                 ...user,
-                roles: [...user.roles, { roleId, roleName }],
+                roles: [...user.roles, { roleId, roleName, policies: [] }],
               }
             : user
         )
@@ -135,22 +184,77 @@ const UserManagementPage: React.FC = () => {
       setShowRolePopup(false);
       setNewRole({ name: "", description: "" });
     } catch (error) {
+      toast.error(error.message || "Error creating and assigning role");
       setError(error.message);
     }
   };
 
+  const handleAssignRoles = async () => {
+    try {
+      const response = await fetch(
+        "http://localhost:5000/role-management/assign-role-to-user",
+        {
+          method: "POST",
+          headers: {
+            Authorization: `${token}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            userId: selectedUser.userId,
+            roleIds: selectedRoleIds,
+          }),
+        }
+      );
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || "Failed to assign roles");
+      }
+      await response.json();
+      toast.success("Roles assigned successfully.");
+      const newRoles = availableRoles
+        .filter((role) => selectedRoleIds.includes(role.roleId))
+        .map((role) => ({
+          roleId: role.roleId,
+          roleName: role.roleName,
+          policies: role.policies || [],
+        }));
+      setUsersData(
+        usersData.map((user) =>
+          user.userId === selectedUser.userId
+            ? {
+                ...user,
+                roles: [...user.roles, ...newRoles],
+                policies: [
+                  ...user.policies,
+                  ...newRoles.flatMap((r) => r.policies),
+                ],
+              }
+            : user
+        )
+      );
+      setShowAssignPopup(false);
+      setSelectedRoleIds([]);
+    } catch (error) {
+      toast.error(error.message || "Error assigning roles");
+      setError(error.message);
+    }
+  };
+
+  // Handle checkbox changes for role selection
+  const handleRoleChange = (roleId, checked) => {
+    if (checked) {
+      setSelectedRoleIds([...selectedRoleIds, roleId]);
+    } else {
+      setSelectedRoleIds(selectedRoleIds.filter((id) => id !== roleId));
+    }
+  };
+
   const toggleExpandRoles = (userId) => {
-    setExpandedRoles((prev) => ({
-      ...prev,
-      [userId]: !prev[userId],
-    }));
+    setExpandedRoles((prev) => ({ ...prev, [userId]: !prev[userId] }));
   };
 
   const toggleExpandPolicies = (userId) => {
-    setExpandedPolicies((prev) => ({
-      ...prev,
-      [userId]: !prev[userId],
-    }));
+    setExpandedPolicies((prev) => ({ ...prev, [userId]: !prev[userId] }));
   };
 
   const handleSelectAll = () => {
@@ -161,16 +265,13 @@ const UserManagementPage: React.FC = () => {
 
   const handleDelete = () => {
     if (isEditing && selectedUsers.length > 0) {
-      setUsersData(
-        usersData.filter((user) => !selectedUsers.includes(user.userId))
-      );
+      setUsersData(usersData.filter((user) => !selectedUsers.includes(user.userId)));
       setSelectedUsers([]);
     }
   };
 
   const handleSave = () => {
     setIsEditing(false);
-    // Add any save logic here if needed
   };
 
   if (loading) return <div className="p-4">Loading...</div>;
@@ -178,6 +279,7 @@ const UserManagementPage: React.FC = () => {
 
   return (
     <div className="space-y-4">
+      <ToastContainer position="top-right" autoClose={3000} />
       <div className="flex items-center justify-between gap-4">
         <div className="flex flex-1 items-center gap-0 border rounded-lg max-w-xl">
           <div className="relative">
@@ -189,9 +291,7 @@ const UserManagementPage: React.FC = () => {
             </Button>
             {showFilterPopup && (
               <div className="absolute top-full left-0 bg-white p-2 rounded shadow z-10 mt-1">
-                <label className="block mb-1 text-sm font-medium">
-                  Filter by:
-                </label>
+                <label className="block mb-1 text-sm font-medium">Filter by:</label>
                 <div className="flex flex-col gap-1">
                   <label className="flex items-center gap-2">
                     <input
@@ -229,11 +329,7 @@ const UserManagementPage: React.FC = () => {
               <Button variant="default" onClick={handleSave} className="h-9">
                 Save
               </Button>
-              <Button
-                variant="outline"
-                onClick={handleSelectAll}
-                className="h-9"
-              >
+              <Button variant="outline" onClick={handleSelectAll} className="h-9">
                 Select all
               </Button>
               <Button
@@ -284,18 +380,10 @@ const UserManagementPage: React.FC = () => {
                   />
                 </th>
               )}
-              <th className="py-2 px-4 border-b border-gray-200 text-left">
-                Name
-              </th>
-              <th className="py-2 px-4 border-b border-gray-200 text-left">
-                Email
-              </th>
-              <th className="py-2 px-4 border-b border-gray-200 text-left">
-                Roles
-              </th>
-              <th className="py-2 px-4 border-b border-gray-200 text-left">
-                Policies
-              </th>
+              <th className="py-2 px-4 border-b border-gray-200 text-left">Name</th>
+              <th className="py-2 px-4 border-b border-gray-200 text-left">Email</th>
+              <th className="py-2 px-4 border-b border-gray-200 text-left">Roles</th>
+              <th className="py-2 px-4 border-b border-gray-200 text-left">Policies</th>
             </tr>
           </thead>
           <tbody>
@@ -312,7 +400,9 @@ const UserManagementPage: React.FC = () => {
               return (
                 <tr
                   key={user.userId}
-                  className={`hover:bg-gray-50 ${selectedUsers.includes(user.userId) ? "bg-blue-100" : ""}`}
+                  className={`hover:bg-gray-50 ${
+                    selectedUsers.includes(user.userId) ? "bg-blue-100" : ""
+                  }`}
                 >
                   {isEditing && (
                     <td className="py-2 px-4 border-b border-gray-200">
@@ -331,12 +421,8 @@ const UserManagementPage: React.FC = () => {
                       />
                     </td>
                   )}
-                  <td className="py-2 px-4 border-b border-gray-200">
-                    {user.name}
-                  </td>
-                  <td className="py-2 px-4 border-b border-gray-200">
-                    {user.email}
-                  </td>
+                  <td className="py-2 px-4 border-b border-gray-200">{user.name}</td>
+                  <td className="py-2 px-4 border-b border-gray-200">{user.email}</td>
                   <td className="py-2 px-4 border-b border-gray-200 w-1/3">
                     <div className="flex flex-wrap items-baseline">
                       {visibleRoles.map((role) => (
@@ -348,9 +434,7 @@ const UserManagementPage: React.FC = () => {
                           {isEditing && (
                             <button
                               className="ml-2 text-red-500 hover:text-red-700"
-                              onClick={() =>
-                                handleRemoveRole(user.userId, role.roleId)
-                              }
+                              onClick={() => handleRemoveRole(user.userId, role.roleId)}
                             >
                               ×
                             </button>
@@ -370,9 +454,10 @@ const UserManagementPage: React.FC = () => {
                           className="bg-green-500 text-white rounded-sm px-1 w-fit h-6 flex items-center justify-center text-sm ml-2"
                           onClick={() => {
                             setSelectedUser(user);
-                            setShowRolePopup(true);
+                            setSelectedRoleIds([]);
+                            setShowAssignPopup(true); // Open assign popup
                           }}
-                          aria-label="Add Role"
+                          aria-label="Assign Roles"
                         >
                           Assign +
                         </button>
@@ -405,6 +490,13 @@ const UserManagementPage: React.FC = () => {
           </tbody>
         </table>
       </div>
+
+      {/* Pagination Component */}
+      <div className="mt-4">
+        <Pagination totalPages={10} initialPage={currentPage} onPageChange={setCurrentPage} />
+      </div>
+
+      {/* Create Role Popup (unchanged) */}
       {showRolePopup && (
         <div className="fixed inset-0 bg-gray-600 bg-opacity-50 flex items-center justify-center">
           <div className="bg-white p-4 rounded shadow-lg">
@@ -439,6 +531,60 @@ const UserManagementPage: React.FC = () => {
                   setShowRolePopup(false);
                   setNewRole({ name: "", description: "" });
                 }}
+              >
+                Cancel
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Assign Roles Popup */}
+      {showAssignPopup && selectedUser && (
+        <div className="fixed inset-0 bg-gray-600 bg-opacity-50 flex items-center justify-center">
+          <div className="bg-white p-4 rounded shadow-lg w-96">
+            <h3 className="text-lg mb-2">Assign Roles to {selectedUser.name}</h3>
+            {isFetchingRoles ? (
+              <div>Loading roles...</div>
+            ) : availableRoles.length === 0 ? (
+              <div>No roles available</div>
+            ) : (
+              <div className="max-h-60 overflow-y-auto">
+                {availableRoles.map((role) => {
+                  const isAlreadyAssigned = selectedUser.roles.some(
+                    (r) => r.roleId === role.roleId
+                  );
+                  return (
+                    <div key={role.roleId} className="flex items-center mb-2">
+                      <input
+                        type="checkbox"
+                        checked={selectedRoleIds.includes(role.roleId)}
+                        onChange={(e) => handleRoleChange(role.roleId, e.target.checked)}
+                        className="mr-2"
+                        disabled={isAlreadyAssigned}
+                      />
+                      <span className={isAlreadyAssigned ? "text-gray-500" : ""}>
+                        {role.roleName}
+                      </span>
+                      {isAlreadyAssigned && (
+                        <span className="text-gray-500 ml-2">(Already assigned)</span>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+            <div className="flex justify-end space-x-2 mt-4">
+              <Button
+                className="bg-blue-500 text-white p-2 rounded"
+                onClick={handleAssignRoles}
+                disabled={selectedRoleIds.length === 0 || isFetchingRoles}
+              >
+                Assign
+              </Button>
+              <Button
+                className="bg-gray-300 p-2 rounded"
+                onClick={() => setShowAssignPopup(false)}
               >
                 Cancel
               </Button>

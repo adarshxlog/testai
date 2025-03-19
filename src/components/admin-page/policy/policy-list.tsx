@@ -52,7 +52,7 @@ export default function PolicyList({ policies, onEdit, onCreate, onDelete }: Pol
   const fetchRoles = async () => {
     try {
       setLoadingRoles(true)
-      const response = await axios.get(`${API_BASE_URL}/role-management/list-roles?limit=100&offset=0`, {
+      const response = await axios.get(`${API_BASE_URL}/role-management/list-roles`, {
         headers: getAuthHeaders()
       })
       setRoles(response.data.data.roles.map((role: any) => ({
@@ -218,149 +218,151 @@ export default function PolicyList({ policies, onEdit, onCreate, onDelete }: Pol
       </div>
 
       <div className="rounded-md border">
-        <table className="w-full">
-          <thead>
-            <tr className="border-b bg-muted/50">
-              {isEditMode && (
-                <th className="p-4 w-10">
-                  <Checkbox 
-                    checked={selectedPolicies.length === filteredPolicies.length && filteredPolicies.length > 0}
-                    onCheckedChange={handleSelectAll}
-                  />
-                </th>
-              )}
-              <th className="p-4 text-left font-medium">Policy Name</th>
-              <th className="p-4 text-left font-medium">Assigned Roles</th>
-              <th className="p-4 text-left font-medium">Modules Included</th>
-              <th className="p-4 text-left font-medium">Modified</th>
-              {isEditMode &&<th className="p-4 text-left font-medium">Actions</th>}
-            </tr>
-          </thead>
-          <tbody>
-            {filteredPolicies.map((policy) => (
-              <tr 
-                key={policy.guid} 
-                className={`border-b ${selectedPolicies.includes(policy.guid || '') ? 'bg-blue-50' : ''}`}
-              >
+        <div className="max-h-[36rem] overflow-y-auto">
+          <table className="w-full">
+            <thead>
+              <tr className="border-b bg-muted/50">
                 {isEditMode && (
-                  <td className="p-4 text-center">
+                  <th className="p-4 w-10">
                     <Checkbox 
-                      checked={selectedPolicies.includes(policy.guid || '')}
-                      onCheckedChange={() => handleSelectPolicy(policy.guid || '')}
+                      checked={selectedPolicies.length === filteredPolicies.length && filteredPolicies.length > 0}
+                      onCheckedChange={handleSelectAll}
                     />
-                  </td>
+                  </th>
                 )}
-                <td className="p-4">{policy.name}</td>
-                <td className="p-4">
-                  <div className="flex flex-wrap gap-1 items-center ">
-                    {policy.assignedRoles.map((role) => (
-                      <span key={role} className="inline-block bg-gray-200 rounded-md px-3 py-1 text-sm font-semibold text-gray-700 mr-2 mb-2 items-center">
-                        {role}
-                      </span>
-                    ))}
-                    
-                    {isEditMode && policy.guid && (
-                      <Popover>
-                        <PopoverTrigger asChild>
-                          <Button variant="ghost" size="icon" className="h-6 w-6 rounded-full">
-                            <Plus className="h-3 w-3" />
-                          </Button>
-                        </PopoverTrigger>
-                        <PopoverContent className="w-60" align="start">
-                          <div className="space-y-2">
-                            <h4 className="font-medium">Assign Roles</h4>
-                            {loadingRoles ? (
-                              <div className="text-center py-2 text-sm text-muted-foreground">
-                                Loading roles...
-                              </div>
-                            ) : (
-                              <div className="max-h-48 overflow-y-auto">
-                                {roles.length > 0 ? (
-                                  <div className="space-y-2 ">
-                                    {roles.map(role => (
-                                      <div key={role.guid} className="flex items-center space-x-2 ">
-                                        <Checkbox 
-                                          id={`role-${policy.guid}-${role.guid}`}
-                                          checked={(selectedRoles[policy.guid || ''] || []).includes(role.guid)}
-                                          onCheckedChange={() => toggleRoleSelection(policy.guid || '', role.guid)}
-                                        />
-                                        <label 
-                                          htmlFor={`role-${policy.guid}-${role.guid}`}
-                                          className="text-sm"
-                                        >
-                                          {role.name}
-                                        </label>
-                                      </div>
-                                    ))}
-                                  </div>
-                                ) : (
-                                  <div className="text-center py-2 text-sm text-muted-foreground">
-                                    No roles available
-                                  </div>
-                                )}
-                              </div>
-                            )}
-                            <div className="pt-2 border-t mt-2">
-                              <Button 
-                                size="sm" 
-                                className="w-full" 
-                                onClick={() => assignRolesToPolicy(policy.guid || '')}
-                                disabled={assigningRoles || !(selectedRoles[policy.guid || ''] || []).length}
-                              >
-                                {assigningRoles ? "Assigning..." : "Assign Selected Roles"}
-                              </Button>
-                            </div>
-                          </div>
-                        </PopoverContent>
-                      </Popover>
-                    )}
-                  </div>
-                </td>
-                <td className="p-4">
-                  <div className="flex flex-wrap gap-1">
-                    {policy.modulesIncluded.map((module) => (
-                      <span key={module} className="inline-block bg-gray-200 rounded-md px-3 py-1 text-sm font-semibold text-gray-700 mr-2 mb-2 items-center">
-                        {module}
-                      </span>
-                    ))}
-                  </div>
-                </td>
-                <td className="p-4 text-muted-foreground">{policy.modified.split('/')[1]+"/"+policy.modified.split('/')[0]+"/"+policy.modified.split('/')[2]}</td>
-                {isEditMode &&
+                <th className="p-4 text-left font-medium">Policy Name</th>
+                <th className="p-4 text-left font-medium">Assigned Roles</th>
+                <th className="p-4 text-left font-medium">Modules Included</th>
+                <th className="p-4 text-left font-medium">Modified</th>
+                {isEditMode &&<th className="p-4 text-left font-medium">Actions</th>}
+              </tr>
+            </thead>
+            <tbody>
+              {filteredPolicies.map((policy) => (
+                <tr 
+                  key={policy.guid} 
+                  className={`border-b ${selectedPolicies.includes(policy.guid || '') ? 'bg-blue-50' : ''}`}
+                >
+                  {isEditMode && (
+                    <td className="p-4 text-center">
+                      <Checkbox 
+                        checked={selectedPolicies.includes(policy.guid || '')}
+                        onCheckedChange={() => handleSelectPolicy(policy.guid || '')}
+                      />
+                    </td>
+                  )}
+                  <td className="p-4">{policy.name}</td>
                   <td className="p-4">
-                  <div className="flex gap-2">
-                    <Button 
-                      variant="ghost" 
-                      size="sm"
-                      onClick={() => onEdit(policy)}
-                    >
-                      <Edit className="h-4 w-4" />
-                    </Button>
-                    <Button 
-                      variant="ghost" 
-                      size="sm"
-                      className="text-red-500 hover:text-red-700"
-                      onClick={() => {
-                        setSelectedPolicies([policy.guid || '']);
-                        setShowDeleteConfirm(true);
-                      }}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
-                  </div>
-                </td>
-                }
-              </tr>
-            ))}
-            {filteredPolicies.length === 0 && (
-              <tr>
-                <td colSpan={isEditMode ? 6 : 5} className="p-8 text-center text-muted-foreground">
-                  No policies found
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
+                    <div className="flex flex-wrap gap-1 items-center ">
+                      {policy.assignedRoles.map((role) => (
+                        <span key={role} className="inline-block bg-gray-200 rounded-md px-3 py-1 text-sm font-semibold text-gray-700  items-center">
+                          {role}
+                        </span>
+                      ))}
+                      
+                      {isEditMode && policy.guid && (
+                        <Popover>
+                          <PopoverTrigger asChild>
+                            <Button variant="ghost" size="icon" className="h-6 w-6 rounded-full">
+                              <Plus className="h-3 w-3" />
+                            </Button>
+                          </PopoverTrigger>
+                          <PopoverContent className="w-60" align="start">
+                            <div className="space-y-2">
+                              <h4 className="font-medium">Assign Roles</h4>
+                              {loadingRoles ? (
+                                <div className="text-center py-2 text-sm text-muted-foreground">
+                                  Loading roles...
+                                </div>
+                              ) : (
+                                <div className="max-h-48 overflow-y-auto">
+                                  {roles.length > 0 ? (
+                                    <div className="space-y-2 ">
+                                      {roles.map(role => (
+                                        <div key={role.guid} className="flex items-center space-x-2 ">
+                                          <Checkbox 
+                                            id={`role-${policy.guid}-${role.guid}`}
+                                            checked={(selectedRoles[policy.guid || ''] || []).includes(role.guid)}
+                                            onCheckedChange={() => toggleRoleSelection(policy.guid || '', role.guid)}
+                                          />
+                                          <label 
+                                            htmlFor={`role-${policy.guid}-${role.guid}`}
+                                            className="text-sm"
+                                          >
+                                            {role.name}
+                                          </label>
+                                        </div>
+                                      ))}
+                                    </div>
+                                  ) : (
+                                    <div className="text-center py-2 text-sm text-muted-foreground">
+                                      No roles available
+                                    </div>
+                                  )}
+                                </div>
+                              )}
+                              <div className="pt-2 border-t mt-2">
+                                <Button 
+                                  size="sm" 
+                                  className="w-full" 
+                                  onClick={() => assignRolesToPolicy(policy.guid || '')}
+                                  disabled={assigningRoles || !(selectedRoles[policy.guid || ''] || []).length}
+                                >
+                                  {assigningRoles ? "Assigning..." : "Assign Selected Roles"}
+                                </Button>
+                              </div>
+                            </div>
+                          </PopoverContent>
+                        </Popover>
+                      )}
+                    </div>
+                  </td>
+                  <td className="p-4">
+                    <div className="flex flex-wrap gap-1">
+                      {policy.modulesIncluded.map((module) => (
+                        <span key={module} className="inline-block bg-gray-200 rounded-md px-3 py-1 text-sm font-semibold text-gray-700  items-center">
+                          {module}
+                        </span>
+                      ))}
+                    </div>
+                  </td>
+                  <td className="p-4 text-muted-foreground">{policy.modified.split('/')[1]+"/"+policy.modified.split('/')[0]+"/"+policy.modified.split('/')[2]}</td>
+                  {isEditMode &&
+                    <td className="p-4">
+                    <div className="flex gap-2">
+                      <Button 
+                        variant="ghost" 
+                        size="sm"
+                        onClick={() => onEdit(policy)}
+                      >
+                        <Edit className="h-4 w-4" />
+                      </Button>
+                      <Button 
+                        variant="ghost" 
+                        size="sm"
+                        className="text-red-500 hover:text-red-700"
+                        onClick={() => {
+                          setSelectedPolicies([policy.guid || '']);
+                          setShowDeleteConfirm(true);
+                        }}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  </td>
+                  }
+                </tr>
+              ))}
+              {filteredPolicies.length === 0 && (
+                <tr>
+                  <td colSpan={isEditMode ? 6 : 5} className="p-8 text-center text-muted-foreground">
+                    No policies found
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
       </div>
 
       {isEditMode && (

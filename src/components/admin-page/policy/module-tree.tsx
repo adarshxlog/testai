@@ -26,7 +26,7 @@ export default function ModuleTree({
   }
 
   return (
-    <div className="space-y-1 max-h-96 overflow-y-auto">
+    <div className="space-y-1 max-h-96 overflow-y-auto ">
       {modules.map((module) => (
         <div key={module.guid} className="space-y-1">
           <div className="flex items-center justify-between">

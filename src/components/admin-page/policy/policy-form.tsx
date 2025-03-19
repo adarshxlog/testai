@@ -190,14 +190,14 @@ export default function PolicyForm({ mode, initialData, onSave, modules }: Polic
       </div>
 
       <div className="space-y-4">
-        <div className="space-y-2">
-          <label className="text-sm font-medium">Policy Name:</label>
-          <Input value={name} onChange={(e) => setName(e.target.value)} />
+        <div className="space-y-2 flex items-baseline gap-2">
+          <label className="text-md font-medium">Policy Name:</label>
+          <Input value={name} className="w-96" onChange={(e) => setName(e.target.value)} />
         </div>
 
-        <div className="grid grid-cols-[350px,1fr] gap-8">
-          <div className="space-y-4">
-            <h3 className="font-medium">Modules</h3>
+        <div className="grid grid-cols-[350px,1fr] gap-8 ">
+          <div className="space-y-4 border-r pr-8">
+            <h3 className="font-medium">Modules and Tables</h3>
             <div className="flex items-center gap-2">
               <Search className="h-4 w-4 text-muted-foreground" />
               <Input 
@@ -245,9 +245,16 @@ export default function PolicyForm({ mode, initialData, onSave, modules }: Polic
                     onValueChange={(value: "apply" | "expression") => handleSelectionTypeChange(value)}
                     className="space-y-3"
                   >
-                    <div className="flex items-center space-x-2">
-                      <RadioGroupItem value="apply" id="apply" />
-                      <Label htmlFor="apply">Apply All Tables in Module '{selectedModule}'</Label>
+                    <div className="flex flex-col space-y-1">
+                      <div className="flex items-center space-x-2">
+                        <RadioGroupItem value="apply" id="apply" />
+                        <Label htmlFor="apply">
+                          Apply Module '{selectedModule}' to policy 'New Policy'
+                        </Label>
+                      </div>
+                      <span className="text-sm text-muted-foreground px-6">
+                        Clicking 'Save' will assign the module '{selectedModule}' Expression to the policy 'New Policy'. You may edit this later, if required.
+                      </span>
                     </div>
                     <div className="flex items-center space-x-2">
                       <RadioGroupItem value="expression" id="expression" />
@@ -305,14 +312,14 @@ export default function PolicyForm({ mode, initialData, onSave, modules }: Polic
             
             <div className="flex gap-4 pt-4">
               <Button 
-                className="flex-1"
+                className="flex ml-auto w-32"
                 onClick={handleSavePolicy}
                 disabled={selectedModules.length === 0}
               >
                 <Save className="h-4 w-4 mr-2" />
                 Save
               </Button>
-              {mode === "edit" && (
+              {/* {mode === "edit" && (
                 <>
                   <Button 
                     variant="outline"
@@ -330,7 +337,7 @@ export default function PolicyForm({ mode, initialData, onSave, modules }: Polic
                     Delete
                   </Button>
                 </>
-              )}
+              )} */}
             </div>
 
             <div className="p-4 bg-muted rounded-md">

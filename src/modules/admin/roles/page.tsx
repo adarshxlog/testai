@@ -17,7 +17,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { toast } from "@/hooks/use-toast"
+import { toast, ToastContainer } from "react-toastify";
+import 'react-toastify/dist/ReactToastify.css'
+import Pagination from "@/components/common/pagination" // <-- Ensure you have this component available
 
 // Define interfaces based on API responses
 interface Policy {
@@ -59,8 +61,10 @@ export default function RolesPage() {
   const [availablePolicies, setAvailablePolicies] = useState<AvailablePolicy[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [currentPage, setCurrentPage] = useState(1)
+  const limit = 10  // limit equals total per page
 
-  // Fetch roles and policies on mount
+  // Fetch roles and policies on mount and on page change
   useEffect(() => {
     const loadData = async () => {
       setIsLoading(true)
@@ -72,8 +76,9 @@ export default function RolesPage() {
       }
 
       try {
+        const offset = (currentPage - 1) * limit
         const [rolesResponse, policiesResponse] = await Promise.all([
-          fetch("http://localhost:5000/role-management/list-roles?limit=10&offset=0", {
+          fetch(`http://localhost:5000/role-management/list-roles?limit=${limit}&offset=${offset}`, {
             method: "GET",
             headers: {
               Authorization: `${token}`,
@@ -109,17 +114,13 @@ export default function RolesPage() {
         setError(null)
       } catch (err) {
         setError(err instanceof Error ? err.message : "Failed to fetch data")
-        toast({
-          title: "Error",
-          description: "Failed to fetch data. Please try again later.",
-          variant: "destructive",
-        })
+        toast.error("Failed to fetch data. Please try again later")
       } finally {
         setIsLoading(false)
       }
     }
     loadData()
-  }, [])
+  }, [currentPage])
 
   // Filter roles based on search input
   const filteredRoles = roles.filter((role) =>
@@ -130,10 +131,7 @@ export default function RolesPage() {
   const handleSave = async () => {
     setIsEditing(false)
     setSelectedRoles([])
-    toast({
-      title: "Success",
-      description: "Roles updated successfully",
-    })
+    toast.success("Roles updated successfully")
   }
 
   const handleSelectAll = () => {
@@ -147,37 +145,33 @@ export default function RolesPage() {
   const handleDelete = async () => {
     const token = localStorage.getItem("token")
     if (!token) {
-      setError("No authentication token found")
-      toast({
-        title: "Error",
-        description: "Authentication required. Please log in.",
-        variant: "destructive",
-      })
+      toast.error("Authentication required. Please log in.")
       return
     }
-
+  
     try {
-      const deletePromises = selectedRoles.map((guid) =>
-        fetch(`http://localhost:5000/role-management/delete-role/${guid}`, {
+      const deletePromises = selectedRoles.map(async (guid) => {
+        const response = await fetch(`http://localhost:5000/role-management/delete-role/${guid}`, {
           method: "DELETE",
           headers: {
             Authorization: `${token}`,
             "Content-Type": "application/json",
           },
-        }).then((response) => {
-          if (!response.ok) {
-            throw new Error(`Failed to delete role ${guid}`)
-          }
-          console.log(`Role ${guid} deleted successfully`)
-          return guid
-        })
-      )
-
-      await Promise.all(deletePromises)
-
+        });
+        const data = await response.json();
+        if (!response.ok) {
+          // Throw error using message from response JSON if available
+          throw new Error(data.message || `Failed to delete role ${guid}`);
+        }
+        console.log(`Role ${guid} deleted successfully`);
+        return guid;
+      });
+  
+      await Promise.all(deletePromises);
+  
       // Refetch the updated list of roles
       const rolesResponse = await fetch(
-        "http://localhost:5000/role-management/list-roles?limit=10&offset=0",
+        `http://localhost:5000/role-management/list-roles?limit=${limit}&offset=${(currentPage - 1) * limit}`,
         {
           method: "GET",
           headers: {
@@ -185,24 +179,18 @@ export default function RolesPage() {
             "Content-Type": "application/json",
           },
         }
-      )
-      if (!rolesResponse.ok) throw new Error("Failed to fetch roles")
-      const rolesData = await rolesResponse.json()
-      setRoles(rolesData.data.roles)
-      console.log("Updated roles fetched:", rolesData.data.roles)
-
-      setSelectedRoles([])
-      toast({
-        title: "Success",
-        description: "Selected roles deleted successfully",
-      })
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to delete roles")
-      toast({
-        title: "Error",
-        description: "Failed to delete some roles. Please try again.",
-        variant: "destructive",
-      })
+      );
+      if (!rolesResponse.ok) throw new Error("Failed to fetch roles");
+      const rolesData = await rolesResponse.json();
+      setRoles(rolesData.data.roles);
+  
+      setSelectedRoles([]);
+      toast.success("Selected roles deleted successfully");
+    } catch (err: any) {
+      console.error(err);
+      const errorMessage =
+        err.message || "Failed to delete roles. Please try again.";
+      toast.error(errorMessage);
     }
   }
 
@@ -239,7 +227,7 @@ export default function RolesPage() {
 
         // Refetch roles after creation
         const rolesResponse = await fetch(
-          "http://localhost:5000/role-management/list-roles?limit=10&offset=0",
+          `http://localhost:5000/role-management/list-roles?limit=${limit}&offset=${(currentPage - 1) * limit}`,
           {
             method: "GET",
             headers: {
@@ -255,35 +243,20 @@ export default function RolesPage() {
 
         setNewRole({ roleName: "", description: "", policyIds: [] })
         setShowCreateDialog(false)
-        toast({
-          title: "Success",
-          description: "New role created successfully",
-        })
+        toast.success("New role created successfully")
       } catch (err) {
         setError(err instanceof Error ? err.message : "Failed to create role")
-        toast({
-          title: "Error",
-          description: "Failed to create role. Please try again later.",
-          variant: "destructive",
-        })
+        toast.error("Failed to create role. Please try again later.")
       }
     } else {
-      toast({
-        title: "Error",
-        description: "Please provide a role name and select at least one policy.",
-        variant: "destructive",
-      })
+      toast.error("Please provide a role name and select at least one policy.")
     }
   }
 
   // Add handler for policy assignment
   const handleAssignPolicy = async () => {
     if (!selectedRole || !selectedPolicyId) {
-      toast({
-        title: "Error",
-        description: "Please select a policy to assign.",
-        variant: "destructive",
-      })
+      toast.error("Please select a policy to assign.")
       return
     }
 
@@ -310,7 +283,7 @@ export default function RolesPage() {
 
       // Refetch roles after policy assignment
       const rolesResponse = await fetch(
-        "http://localhost:5000/role-management/list-roles?limit=10&offset=0",
+        `http://localhost:5000/role-management/list-roles?limit=${limit}&offset=${(currentPage - 1) * limit}`,
         {
           method: "GET",
           headers: {
@@ -328,17 +301,10 @@ export default function RolesPage() {
       setSelectedRole(null)
       setSelectedPolicyId("")
       
-      toast({
-        title: "Success",
-        description: "Policy assigned successfully",
-      })
+      toast.success("Policy assigned successfully")
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to assign policy")
-      toast({
-        title: "Error",
-        description: "Failed to assign policy. Please try again.",
-        variant: "destructive",
-      })
+      toast.error("Failed to assign policy. Please try again later.")
     }
   }
 
@@ -362,6 +328,7 @@ export default function RolesPage() {
   // Render UI
   return (
     <div className="space-y-4">
+      <ToastContainer position="top-right" autoClose={3000} />
       {/* Search and Action Buttons */}
       <div className="flex items-center justify-between gap-4">
         <div className="flex flex-1 items-center gap-0 border rounded-lg max-w-xl">
@@ -474,6 +441,15 @@ export default function RolesPage() {
             ))}
           </tbody>
         </table>
+      </div>
+
+      {/* Pagination Component */}
+      <div className="flex justify-center pt-4">
+        <Pagination 
+          totalPages={10} 
+          initialPage={currentPage} 
+          onPageChange={setCurrentPage} 
+        />
       </div>
 
       {/* Create Role Dialog */}

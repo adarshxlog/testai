@@ -172,11 +172,11 @@ export default function Overview() {
     { title: "Number of Modules", value: statsData.modules.toString(), icon: Boxes },
     { title: "Number of Roles", value: statsData.roles.toString(), icon: Shield },
     { title: "Number of Policies", value: statsData.policies.toString(), icon: BookOpen },
-    {
-      title: "Period",
-      value: "03 Jan 2025 - 03 Feb 2025",
-      icon: Calendar,
-    },
+    // {
+    //   title: "Period",
+    //   value: "03 Jan 2025 - 03 Feb 2025",
+    //   icon: Calendar,
+    // },
   ]
 
   // const quickActions = [

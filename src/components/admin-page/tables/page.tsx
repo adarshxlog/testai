@@ -1,5 +1,8 @@
 import React, { useState, useEffect } from "react";
 import axios from "axios";
+import { toast, ToastContainer } from 'react-toastify';
+import 'react-toastify/dist/ReactToastify.css';
+import Pagination from '@/components/common/pagination'; // Assuming Pagination component is available
 
 interface ModuleTable {
   guid: string;
@@ -28,7 +31,6 @@ const TablesPage: React.FC = () => {
   const [moduleTablesData, setModuleTablesData] = useState<ModuleTable[]>([]);
   const [allTables, setAllTables] = useState<string[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
-  const [error, setError] = useState<string | null>(null);
   const [isEditMode, setIsEditMode] = useState<boolean>(false);
   const [showAddModuleModal, setShowAddModuleModal] = useState<boolean>(false);
   const [showAddTablesPopup, setShowAddTablesPopup] = useState<boolean>(false);
@@ -36,27 +38,41 @@ const TablesPage: React.FC = () => {
   const [newModuleName, setNewModuleName] = useState<string>("");
   const [selectedTables, setSelectedTables] = useState<string[]>([]);
   const [searchTerm, setSearchTerm] = useState<string>("");
+  const [currentPage, setCurrentPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const limit = 10;
 
+  // Fetch all tables once on mount
   useEffect(() => {
-    fetchModuleTables();
     fetchAllTables();
   }, []);
 
-  const fetchModuleTables = async () => {
+  // Fetch module tables whenever currentPage changes
+  useEffect(() => {
+    const offset = (currentPage - 1) * limit;
+    fetchModuleTables(offset);
+  }, [currentPage]);
+
+  const fetchModuleTables = async (offset: number) => {
+    setLoading(true);
     try {
       const token = localStorage.getItem("token");
       if (!token) throw new Error("Authentication token not found");
 
       const response = await axios.get<ModuleApiResponse>(
-        "http://localhost:5000/module-registry?limit=10&offset=0",
+        `http://localhost:5000/module-registry?limit=${limit}&offset=${offset}`,
         {
           headers: { "accept": "*/*", Authorization: ` ${token}` },
         }
       );
       setModuleTablesData(response.data.data.moduleTables);
-      setLoading(false);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "An unknown error occurred");
+      const total = response.data.data.total;
+      setTotalPages(Math.ceil(total / limit));
+      // toast.success(response.data.message);
+    } catch (err: any) {
+      const errorMessage = err instanceof Error ? err.message : "An unknown error occurred";
+      toast.error(errorMessage);
+    } finally {
       setLoading(false);
     }
   };
@@ -73,8 +89,26 @@ const TablesPage: React.FC = () => {
         }
       );
       setAllTables(response.data.data);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "An unknown error occurred");
+    } catch (err: any) {
+      const errorMessage = err instanceof Error ? err.message : "An unknown error occurred";
+      toast.error(errorMessage);
+    }
+  };
+
+  const handleDeleteModule = async (guid: string) => {
+    try {
+      const token = localStorage.getItem("token");
+      if (!token) throw new Error("Authentication token not found");
+
+      await axios.delete(`http://localhost:5000/module-registry/${guid}`, {
+        headers: { "accept": "*/*", Authorization: ` ${token}` },
+      });
+      toast.success("Module deleted successfully");
+      const offset = (currentPage - 1) * limit;
+      fetchModuleTables(offset);
+    } catch (err: any) {
+      const errorMessage = err instanceof Error ? err.message : "An unknown error occurred";
+      toast.error(errorMessage);
     }
   };
 
@@ -120,11 +154,14 @@ const TablesPage: React.FC = () => {
         headers: { "accept": "*/*", Authorization: ` ${token}` },
       });
       console.log("POST response:", response.data);
+      toast.success(response.data.message);
       setShowAddModuleModal(false);
-      fetchModuleTables();
-    } catch (err) {
+      const offset = (currentPage - 1) * limit;
+      fetchModuleTables(offset);
+    } catch (err: any) {
       console.error("POST Error:", err.response ? err.response.data : err.message);
-      setError(err instanceof Error ? err.message : "An unknown error occurred");
+      const errorMessage = err instanceof Error ? err.message : "An unknown error occurred";
+      toast.error(err.response.data.message || errorMessage);
     }
   };
 
@@ -149,13 +186,21 @@ const TablesPage: React.FC = () => {
         }
       );
       console.log("PUT response:", response.data);
+      toast.success(response.data.message);
       setShowAddTablesPopup(false);
       setCurrentModule(null);
-      fetchModuleTables();
-    } catch (err) {
+      const offset = (currentPage - 1) * limit;
+      fetchModuleTables(offset);
+    } catch (err: any) {
       console.error("PUT Error for GUID:", currentModule.guid, err.response ? err.response.data : err.message);
-      setError(err instanceof Error ? err.message : "An unknown error occurred");
+      const errorMessage = err instanceof Error ? err.message : "An unknown error occurred";
+      toast.error(errorMessage);
     }
+  };
+
+  const handleSaveEdit = () => {
+    setIsEditMode(false);
+    toast.success("Settings saved successfully");
   };
 
   const filteredTables = allTables.filter((table) =>
@@ -163,10 +208,10 @@ const TablesPage: React.FC = () => {
   );
 
   if (loading) return <div className="p-4">Loading module tables...</div>;
-  if (error) return <div className="p-4 text-red-500">Error: {error}</div>;
 
   return (
     <div className="p-4">
+      <ToastContainer position="top-right" autoClose={3000} />
       <div className="flex justify-between items-center mb-4">
         <h1 className="text-2xl font-bold">Modules and Tables</h1>
         <div className="flex space-x-2">
@@ -180,15 +225,18 @@ const TablesPage: React.FC = () => {
           {isEditMode && (
             <>
               <button
-          className="bg-gray-300 text-black px-4 py-2 rounded flex items-center"
-          onClick={handleAddModule}
+                className="bg-gray-300 text-black px-4 py-2 rounded flex items-center"
+                onClick={handleAddModule}
               >
-          <span className="mr-2">+ Add Module</span>
-          <i className="fas fa-plus"></i>
+                <span className="mr-2">+ Add Module</span>
+                <i className="fas fa-plus"></i>
               </button>
-              <button className="bg-black text-white px-4 py-2 rounded flex items-center">
-          <span className="mr-2">Save</span>
-          <i className="fas fa-save"></i>
+              <button
+                className="bg-black text-white px-4 py-2 rounded flex items-center"
+                onClick={handleSaveEdit}
+              >
+                <span className="mr-2">Save</span>
+                <i className="fas fa-save"></i>
               </button>
             </>
           )}
@@ -205,7 +253,7 @@ const TablesPage: React.FC = () => {
                 Tables
               </th>
               {isEditMode && (
-                <th className="py-2 px-4 border-b border-gray-200 text-left"></th>
+                <th className="py-2 px-4 border-b border-gray-200 text-left">Actions</th>
               )}
             </tr>
           </thead>
@@ -224,14 +272,22 @@ const TablesPage: React.FC = () => {
                       {table}
                     </span>
                   ))}
+                  {isEditMode && (
+                    <button
+                      className="text-blue-500 hover:underline ml-2"
+                      onClick={() => handleAddTables(item)}
+                    >
+                      +
+                    </button>
+                  )}
                 </td>
                 {isEditMode && (
                   <td className="py-2 px-4 border-b border-gray-200">
                     <button
-                      className="text-blue-500 hover:underline"
-                      onClick={() => handleAddTables(item)}
+                      className="text-red-500 hover:underline"
+                      onClick={() => handleDeleteModule(item.guid)}
                     >
-                      +
+                      Delete
                     </button>
                   </td>
                 )}
@@ -239,6 +295,13 @@ const TablesPage: React.FC = () => {
             ))}
           </tbody>
         </table>
+      </div>
+      <div className="mt-4">
+        <Pagination
+          totalPages={totalPages}
+          currentPage={currentPage}
+          onPageChange={setCurrentPage}
+        />
       </div>
 
       {/* Add Module Modal */}

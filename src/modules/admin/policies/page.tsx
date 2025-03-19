@@ -6,6 +6,7 @@ import 'react-toastify/dist/ReactToastify.css'
 import type { Policy, ExpressionRule, Module } from "@/types/adminTypes"
 import PolicyList from "@/components/admin-page/policy/policy-list"
 import PolicyForm from "@/components/admin-page/policy/policy-form"
+import Pagination from "@/components/common/pagination"
 
 export default function PoliciesPage() {
   const [searchParams] = useSearchParams()
@@ -14,6 +15,9 @@ export default function PoliciesPage() {
   const [selectedPolicy, setSelectedPolicy] = useState<Policy | null>(null)
   const [loading, setLoading] = useState(true)
   const [modulesData, setModulesData] = useState<Module[]>([])
+  const [currentPage, setCurrentPage] = useState(1)
+  const limit = 10
+  const [totalPolicies, setTotalPolicies] = useState(0)
   
   // API Configuration
   const API_BASE_URL = 'http://localhost:5000'
@@ -25,13 +29,15 @@ export default function PoliciesPage() {
   const fetchPolicies = async () => {
     try {
       setLoading(true);
-      const response = await axios.get(`${API_BASE_URL}/policy?limit=10&offset=0`, {
+      const offset = (currentPage - 1) * limit
+      const response = await axios.get(`${API_BASE_URL}/policy?limit=${limit}&offset=${offset}`, {
         headers: getAuthHeaders(),
       });
 
       console.log('response--all-policies', response);
 
       const policiesData = response.data.data.policies;
+      setTotalPolicies(response.data.data.totalCount)
 
       const transformedPolicies = policiesData.map((apiPolicy: any) => {
         const modulesIncluded = apiPolicy.moduleNames.map((module: string) =>
@@ -123,7 +129,7 @@ export default function PoliciesPage() {
   useEffect(() => {
     fetchPolicies()
     fetchModulesAndTables()
-  }, [])
+  }, [currentPage])
 
   // Transform API rules format to component's expected format
   const transformApiRulesToComponentRules = (apiRules: any): ExpressionRule[] => {
@@ -274,7 +280,13 @@ export default function PoliciesPage() {
       fetchPolicies();
     } catch (err) {
       console.error('Error saving policy:', err);
-      toast.error(err instanceof Error ? err.message : "Failed to save policy");
+      if (axios.isAxiosError(err) && err.response?.data?.message) {
+        // Show the specific error message from the API response
+        toast.error(err.response.data.message);
+      } else {
+        // Fallback to generic error message
+        toast.error(err instanceof Error ? err.message : "Failed to save policy");
+      }
       if (axios.isAxiosError(err)) {
         console.error('Error details:', {
           status: err.response?.status,
@@ -300,7 +312,7 @@ export default function PoliciesPage() {
       fetchPolicies();
     } catch (err) {
       console.error('Error deleting policies:', err);
-      toast.error("Failed to delete policies");
+      toast.error(err.response?.data.message.split(':')[0] || "Failed to delete policies");
       if (axios.isAxiosError(err)) {
         console.error('Error details:', {
           status: err.response?.status,
@@ -319,12 +331,17 @@ export default function PoliciesPage() {
     <div>
       <ToastContainer position="top-right" autoClose={3000} />
       {mode === "list" ? (
-        <PolicyList 
-          policies={policies} 
-          onEdit={handleEditPolicy} 
-          onCreate={handleCreatePolicy}
-          onDelete={handleDeletePolicies}
-        />
+        <div className="p-4">
+          <PolicyList 
+            policies={policies} 
+            onEdit={handleEditPolicy} 
+            onCreate={handleCreatePolicy}
+            onDelete={handleDeletePolicies}
+          />
+          <div className="flex justify-center mt-4">
+            <Pagination totalPages={Math.ceil(totalPolicies / limit)} initialPage={currentPage} onPageChange={setCurrentPage} />
+          </div>
+        </div>
       ) : (
         <PolicyForm
           mode={mode}
