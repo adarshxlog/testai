@@ -11,6 +11,7 @@ import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
 
 export default function SignUp() {
+  const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
   const [email, setEmail] = useState('');
   const [error, setError] = useState('');
   const [notificationMessage, setNotificationMessage] = useState('');
@@ -22,7 +23,7 @@ export default function SignUp() {
     e.preventDefault();
     setIsLoading(true);
     try {
-      const response = await axios.post('http://localhost:5000/auth/signup', {
+      const response = await axios.post(`${API_BASE_URL}/auth/signup`, {
         email
       });
       

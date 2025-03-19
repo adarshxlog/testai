@@ -28,6 +28,7 @@ interface TablesApiResponse {
 }
 
 const TablesPage: React.FC = () => {
+  const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
   const [moduleTablesData, setModuleTablesData] = useState<ModuleTable[]>([]);
   const [allTables, setAllTables] = useState<string[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
@@ -60,7 +61,7 @@ const TablesPage: React.FC = () => {
       if (!token) throw new Error("Authentication token not found");
 
       const response = await axios.get<ModuleApiResponse>(
-        `http://localhost:5000/module-registry?limit=${limit}&offset=${offset}`,
+        `${API_BASE_URL}/module-registry?limit=${limit}&offset=${offset}`,
         {
           headers: { "accept": "*/*", Authorization: ` ${token}` },
         }
@@ -83,7 +84,7 @@ const TablesPage: React.FC = () => {
       if (!token) throw new Error("Authentication token not found");
 
       const response = await axios.get<TablesApiResponse>(
-        "http://localhost:5000/queryDB/tables",
+        `${API_BASE_URL}/queryDB/tables`,
         {
           headers: { "accept": "*/*", Authorization: ` ${token}` },
         }
@@ -100,7 +101,7 @@ const TablesPage: React.FC = () => {
       const token = localStorage.getItem("token");
       if (!token) throw new Error("Authentication token not found");
 
-      await axios.delete(`http://localhost:5000/module-registry/${guid}`, {
+      await axios.delete(`${API_BASE_URL}/module-registry/${guid}`, {
         headers: { "accept": "*/*", Authorization: ` ${token}` },
       });
       toast.success("Module deleted successfully");
@@ -150,7 +151,7 @@ const TablesPage: React.FC = () => {
       };
 
       console.log("Sending POST payload:", payload);
-      const response = await axios.post("http://localhost:5000/module-registry", payload, {
+      const response = await axios.post(`${API_BASE_URL}/module-registry`, payload, {
         headers: { "accept": "*/*", Authorization: ` ${token}` },
       });
       console.log("POST response:", response.data);
@@ -179,7 +180,7 @@ const TablesPage: React.FC = () => {
 
       console.log("Sending PUT payload for GUID:", currentModule.guid, payload);
       const response = await axios.put(
-        `http://localhost:5000/module-registry/${currentModule.guid}`,
+        `${API_BASE_URL}/module-registry/${currentModule.guid}`,
         payload,
         {
           headers: { "accept": "*/*", Authorization: ` ${token}` },

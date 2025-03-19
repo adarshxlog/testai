@@ -44,7 +44,7 @@ export default function PolicyList({ policies, onEdit, onCreate, onDelete }: Pol
   const [selectedRoles, setSelectedRoles] = useState<{[policyGuid: string]: string[]}>({})
   const [assigningRoles, setAssigningRoles] = useState(false)
 
-  const API_BASE_URL = 'http://localhost:5000'
+  const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
   const getAuthHeaders = () => ({
     'Authorization': ` ${localStorage.getItem('token') }`
   })

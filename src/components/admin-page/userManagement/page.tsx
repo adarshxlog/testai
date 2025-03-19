@@ -7,6 +7,7 @@ import 'react-toastify/dist/ReactToastify.css'
 import Pagination from "@/components/common/pagination"; // <-- import the pagination component
 
 const UserManagementPage: React.FC = () => {
+  const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
   const [searchTerm, setSearchTerm] = useState("");
   const [usersData, setUsersData] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -35,7 +36,7 @@ const UserManagementPage: React.FC = () => {
         const limit = 10;
         const offset = (currentPage - 1) * limit;
         const response = await fetch(
-          `http://localhost:5000/role-management/list-user-access-details?limit=${limit}&offset=${offset}`,
+          `${API_BASE_URL}/role-management/list-user-access-details?limit=${limit}&offset=${offset}`,
           {
             method: "GET",
             headers: {
@@ -75,7 +76,7 @@ const UserManagementPage: React.FC = () => {
         setIsFetchingRoles(true);
         try {
           const response = await fetch(
-            "http://localhost:5000/role-management/list-roles?limit=1000&offset=0",
+            `${API_BASE_URL}/role-management/list-roles?limit=1000&offset=0`,
             {
               method: "GET",
               headers: {
@@ -110,7 +111,7 @@ const UserManagementPage: React.FC = () => {
   const handleRemoveRole = async (userId, roleId) => {
     try {
       const response = await fetch(
-        "http://localhost:5000/role-management/remove-role",
+        `${API_BASE_URL}/role-management/remove-role`,
         {
           method: "PUT",
           headers: {
@@ -151,7 +152,7 @@ const UserManagementPage: React.FC = () => {
   const handleCreateAndAssignRole = async () => {
     try {
       const response = await fetch(
-        "http://localhost:5000/role-management/create-and-assign",
+        `${API_BASE_URL}/role-management/create-and-assign`,
         {
           method: "POST",
           headers: {
@@ -192,7 +193,7 @@ const UserManagementPage: React.FC = () => {
   const handleAssignRoles = async () => {
     try {
       const response = await fetch(
-        "http://localhost:5000/role-management/assign-role-to-user",
+        `${API_BASE_URL}/role-management/assign-role-to-user`,
         {
           method: "POST",
           headers: {

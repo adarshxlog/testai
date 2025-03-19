@@ -29,6 +29,7 @@ interface SignInProps {
 }
 
 export default function SignIn({ onLogin }: SignInProps) {
+  const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -38,7 +39,7 @@ export default function SignIn({ onLogin }: SignInProps) {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      const response = await axios.post<SignInResponse>('http://localhost:5000/auth/signin', {
+      const response = await axios.post<SignInResponse>(`${API_BASE_URL}/auth/signin`, {
         email,
         password,
       });

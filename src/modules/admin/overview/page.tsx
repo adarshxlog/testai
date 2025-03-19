@@ -66,6 +66,7 @@ const getActionColor = (action) => {
 }
 
 export default function Overview() {
+  const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
   const userLogs = [
     {
       user: "John Doe",
@@ -138,7 +139,7 @@ export default function Overview() {
     const fetchOverviewData = async () => {
       try {
         const token = localStorage.getItem("token") // Assuming token is stored in localStorage
-        const response = await axios.get("http://localhost:5000/overview", {
+        const response = await axios.get(`${API_BASE_URL}/overview`, {
           headers: { 
             "accept": "*/*", 
             Authorization: `${token}` 

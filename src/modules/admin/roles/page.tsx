@@ -44,6 +44,7 @@ interface AvailablePolicy {
 }
 
 export default function RolesPage() {
+  const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
   const [roles, setRoles] = useState<Role[]>([])
   const [search, setSearch] = useState("")
   const [isEditing, setIsEditing] = useState(false)
@@ -78,14 +79,14 @@ export default function RolesPage() {
       try {
         const offset = (currentPage - 1) * limit
         const [rolesResponse, policiesResponse] = await Promise.all([
-          fetch(`http://localhost:5000/role-management/list-roles?limit=${limit}&offset=${offset}`, {
+          fetch(`${API_BASE_URL}/role-management/list-roles?limit=${limit}&offset=${offset}`, {
             method: "GET",
             headers: {
               Authorization: `${token}`,
               "Content-Type": "application/json",
             },
           }),
-          fetch("http://localhost:5000/policy?limit=10&offset=0", {
+          fetch(`${API_BASE_URL}/policy?limit=10&offset=0`, {
             method: "GET",
             headers: {
               Authorization: `${token}`,
@@ -151,7 +152,7 @@ export default function RolesPage() {
   
     try {
       const deletePromises = selectedRoles.map(async (guid) => {
-        const response = await fetch(`http://localhost:5000/role-management/delete-role/${guid}`, {
+        const response = await fetch(`${API_BASE_URL}/role-management/delete-role/${guid}`, {
           method: "DELETE",
           headers: {
             Authorization: `${token}`,
@@ -171,7 +172,7 @@ export default function RolesPage() {
   
       // Refetch the updated list of roles
       const rolesResponse = await fetch(
-        `http://localhost:5000/role-management/list-roles?limit=${limit}&offset=${(currentPage - 1) * limit}`,
+        `${API_BASE_URL}/role-management/list-roles?limit=${limit}&offset=${(currentPage - 1) * limit}`,
         {
           method: "GET",
           headers: {
@@ -208,7 +209,7 @@ export default function RolesPage() {
 
       try {
         const response = await fetch(
-          "http://localhost:5000/role-management/create-with-policies",
+          `${API_BASE_URL}/role-management/create-with-policies`,
           {
             method: "POST",
             headers: {
@@ -227,7 +228,7 @@ export default function RolesPage() {
 
         // Refetch roles after creation
         const rolesResponse = await fetch(
-          `http://localhost:5000/role-management/list-roles?limit=${limit}&offset=${(currentPage - 1) * limit}`,
+          `${API_BASE_URL}/role-management/list-roles?limit=${limit}&offset=${(currentPage - 1) * limit}`,
           {
             method: "GET",
             headers: {
@@ -267,7 +268,7 @@ export default function RolesPage() {
     }
 
     try {
-      const response = await fetch("http://localhost:5000/policy/assign", {
+      const response = await fetch(`${API_BASE_URL}/policy/assign`, {
         method: "POST",
         headers: {
           Authorization: `${token}`,
@@ -283,7 +284,7 @@ export default function RolesPage() {
 
       // Refetch roles after policy assignment
       const rolesResponse = await fetch(
-        `http://localhost:5000/role-management/list-roles?limit=${limit}&offset=${(currentPage - 1) * limit}`,
+        `${API_BASE_URL}/role-management/list-roles?limit=${limit}&offset=${(currentPage - 1) * limit}`,
         {
           method: "GET",
           headers: {

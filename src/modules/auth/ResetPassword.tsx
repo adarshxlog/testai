@@ -32,6 +32,7 @@ const validatePassword = (password: string) => {
 };
 
 export default function ResetPassword({ isForgotPassword = false }: ResetPasswordProps) {
+  const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
   const { token } = useParams<{ token: string }>();
   const navigate = useNavigate();
   const [isLoading, setIsLoading] = useState(false);
@@ -59,7 +60,7 @@ export default function ResetPassword({ isForgotPassword = false }: ResetPasswor
     setIsLoading(true);
     try {
       if (isForgotPassword) {
-        const response = await axios.post('http://localhost:5000/auth/update-password', {
+        const response = await axios.post(`${API_BASE_URL}/auth/update-password`, {
           token,
           newPassword: values.newPassword,
         });
@@ -67,7 +68,7 @@ export default function ResetPassword({ isForgotPassword = false }: ResetPasswor
         setTimeout(() => navigate('/signin'), 2000);
       } else {
         const email = localStorage.getItem('email');
-        const response = await axios.post('http://localhost:5000/auth/reset-password', {
+        const response = await axios.post(`${API_BASE_URL}/auth/reset-password`, {
           email,
           oldPassword: values.currentPassword,
           newPassword: values.newPassword,

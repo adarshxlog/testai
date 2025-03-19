@@ -17,6 +17,7 @@ interface NotificationState {
 }
 
 export default function ActivateAccount() {
+  const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
   const { token } = useParams<{ token: string }>();
   const navigate = useNavigate();
   const [isLoading, setIsLoading] = useState(false);
@@ -48,7 +49,7 @@ export default function ActivateAccount() {
 
     setIsLoading(true);
     try {
-      const response = await axios.post('http://localhost:5000/auth/activate', {
+      const response = await axios.post(`${API_BASE_URL}/auth/activate`, {
         token,
         emailOtp: values.emailOtp,
         password: values.password,
