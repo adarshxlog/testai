@@ -382,12 +382,13 @@ export default function RolesPage() {
             <tr className="border-b bg-muted/50">
               <th className="p-4 text-left font-medium">Role Name</th>
               <th className="p-4 text-left font-medium">Assigned Policies</th>
+              <th className="p-4 text-left font-medium">Role Description</th>
             </tr>
           </thead>
           <tbody>
             {filteredRoles.map((role) => (
               <tr key={role.roleId} className="border-b">
-                <td className="p-4">
+                <td className="p-3">
                   {isEditing && (
                     <Checkbox
                       checked={selectedRoles.includes(role.roleId)}
@@ -405,18 +406,18 @@ export default function RolesPage() {
                   )}
                   {role.roleName.split("role_")[1]}
                 </td>
-                <td className="p-4">
-                    <div className="flex flex-wrap gap-2">
+                <td className="px-3">
+                    <div className="flex flex-wrap gap-1">
                     {role.policies.map((policy) => (
                       <div
                       key={policy.policyId}
-                      className="inline-block bg-gray-200 rounded-md px-3 py-1 text-sm font-semibold text-gray-700 mr-2 mb-2"
+                      className="inline-block bg-gray-200 rounded-md px-3 py-1 text-sm font-semibold text-gray-700 "
                       >
                       {policy.policyName}
                       <Button
                         variant="ghost"
                         size="icon"
-                        className="h-6 w-0 ml-1"
+                        className="h-3 w-fit"
                       >
                         {/* <Info className="h-3 w-3" /> */}
                       </Button>
@@ -426,7 +427,7 @@ export default function RolesPage() {
                       <Button 
                       variant="ghost" 
                       size="sm" 
-                      className="h-6 rounded-full px-2 text-xs"
+                      className="h-3 rounded-full px-2 text-xs"
                       onClick={() => {
                         setSelectedRole(role);
                         setShowAssignPolicyDialog(true);
@@ -436,6 +437,9 @@ export default function RolesPage() {
                       </Button>
                     )}
                     </div>
+                </td>
+                <td className="p-3 w-72">
+                  {role.description}
                 </td>
               </tr>
             ))}
