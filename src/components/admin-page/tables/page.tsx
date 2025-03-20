@@ -178,7 +178,7 @@ const TablesPage: React.FC = () => {
         tables: selectedTables,
       };
 
-      console.log("Sending PUT payload for GUID:", currentModule.guid, payload);
+      // console.log("Sending PUT payload for GUID:", currentModule.guid, payload);
       const response = await axios.put(
         `${API_BASE_URL}/module-registry/${currentModule.guid}`,
         payload,
@@ -186,16 +186,16 @@ const TablesPage: React.FC = () => {
           headers: { "accept": "*/*", Authorization: ` ${token}` },
         }
       );
+      toast.success(response.data);
       console.log("PUT response:", response.data);
-      toast.success(response.data.message);
       setShowAddTablesPopup(false);
       setCurrentModule(null);
       const offset = (currentPage - 1) * limit;
       fetchModuleTables(offset);
     } catch (err: any) {
       console.error("PUT Error for GUID:", currentModule.guid, err.response ? err.response.data : err.message);
-      const errorMessage = err instanceof Error ? err.message : "An unknown error occurred";
-      toast.error(errorMessage);
+      // const errorMessage = err instanceof Error ? err.message : "An unknown error occurred";
+      toast.error(err.response.data.message || "An unknown error occurred");
     }
   };
 

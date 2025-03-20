@@ -61,7 +61,8 @@ const UserManagementPage: React.FC = () => {
         }));
         setUsersData(mappedUsers);
       } catch (error) {
-        setError(error.message);
+        // setError(error.message);
+        // toast.error(error.message);
       } finally {
         setLoading(false);
       }
@@ -273,6 +274,7 @@ const UserManagementPage: React.FC = () => {
 
   const handleSave = () => {
     setIsEditing(false);
+    toast.success("Settings saved successfully");
   };
 
   if (loading) return <div className="p-4">Loading...</div>;
@@ -351,10 +353,10 @@ const UserManagementPage: React.FC = () => {
                 <Edit className="h-4 w-4 mr-2 text-white" />
                 Edit
               </Button>
-              <Button onClick={() => setShowRolePopup(true)} className="h-9">
+              {/* <Button onClick={() => setShowRolePopup(true)} className="h-9">
                 <UserPlus className="h-4 w-4 mr-2" />
                 Create Role
-              </Button>
+              </Button> */}
             </>
           )}
         </div>
