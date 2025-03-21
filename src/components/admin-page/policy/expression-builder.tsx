@@ -295,7 +295,7 @@ export default function ExpressionBuilder({
                           fetchColumnValues(rule.tableName, rule.columnName);
                         }
                       }}
-                      className="w-full justify-between"
+                      className="w-48 flex justify-between"
                     >
                       <span className="truncate">
                         {selectedValues.length > 0
