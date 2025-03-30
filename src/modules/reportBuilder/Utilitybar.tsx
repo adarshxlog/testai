@@ -145,9 +145,9 @@ function Utilitybar({
     element.label.toLowerCase().includes(searchTerm.toLowerCase()),
   )
   const validToken = localStorage.getItem('token');
-  console.log('Token:', validToken);
+  // console.log('Token:', validToken);
   // const validToken = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJlbWFpbCI6Im1vZGVzdGEuY29ucm95ODZAZXRoZXJlYWwuZW1haWwiLCJndWlkIjoiMDI3NWJmZTMtNTMzZC00Nzk5LTk2ZDEtZGZkZmMxYzdlN2IxIiwicm9sZSI6IlVTRVIiLCJpc0FjdGl2ZSI6dHJ1ZSwicGFzc3dvcmRVcGRhdGVkQXQiOiIyMDI1LTAxLTMwVDEwOjMzOjMyLjcyMloiLCJpYXQiOjE3MzgzMTk4MTcsImV4cCI6MTczODMyMzQxN30.H844M5zFAcdByMjxuM6JBNM37Clh_PjFfPHmn4OI1BI';
-  const url = 'http://localhost:5000';
+  const url = import.meta.env.VITE_API_BASE_URL;
 
   // const fetchDatabases = async () => {
   //   try {
@@ -189,25 +189,28 @@ function Utilitybar({
 
   const fetchColumns = async (table) => {
     try {
-      const response = await axios.get(`${url}/queryDB/tables/${table}/columns`, {
+      const response = await axios.get(`${url}/queryDB/tables/${table}/columns-with-types`, {
         headers: {
           Authorization: validToken,
-          "Content-Type": "application/json"
-        }
+          "Content-Type": "application/json",
+        },
       });
   
       console.log("Response data:", response.data);
   
-      if (Array.isArray(response.data.data.columns)) {
+      // Use 'response.data.data' to match the array from your API response
+      if (Array.isArray(response.data.data)) {
         setColumns((prev) => ({
           ...prev,
-          [table]: response.data.data.columns.map((col) => ({
-            column_name: col,
-            data_type: "unknown" // You might need to add logic to define the data_type based on your context
+          [table]: response.data.data.map((col) => ({
+            column_name: col.column_name,
+            data_type: col.data_type,
+            detailed_type: col.detailed_type,
+            nullable: col.nullable,
           })),
         }));
       } else {
-        console.error("Expected an array in response.data.data.columns, but got:", response.data.data.columns);
+        console.error("Expected an array in response.data.data, but got:", response.data.data);
       }
     } catch (error) {
       console.error("Error fetching columns:", error);
@@ -237,13 +240,19 @@ function Utilitybar({
       }
 
       // Use the deployment URL instead of localhost
-      const response = await axios.post("https://newbi-tsn1.onrender.com/api/query", requestData)
-
-      if (response.data && Array.isArray(response.data)) {
-        if (response.data.length > 0) {
-          setTableData(response.data)
+      const validToken = localStorage.getItem('token');
+      console.log(validToken)
+      const response = await axios.post(`${url}/queryDB/execute-query`, requestData, {
+        headers: {
+          Authorization: `${validToken}`,
+          "Content-Type": "application/json",
+        },
+      });
+      if (response.data && Array.isArray(response.data.data)) {
+        if (response.data.data.length > 0) {
+          setTableData(response.data.data)
           setIsNextDisabled(false)
-          console.log("Table data fetched:", response.data)
+          console.log("Table data fetched:", response.data.data)
         } else {
           console.log("No data found")
           setTableData([])
@@ -407,8 +416,10 @@ function Utilitybar({
                     <div className="mt-1 flex rounded-md shadow-sm">
                       <select
                         value={joinCondition.split(" = ")[0] || ""}
-                        onChange={(e) => setJoinCondition(`${e.target.value} = ${joinCondition.split(" = ")[1] || ""}`)}
-                        className="flex-1 min-w-0 block w-full px-3 py-2 rounded-none rounded-l-md focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm border-gray-300"
+                        onChange={(e) =>
+                          setJoinCondition(`${e.target.value} = ${joinCondition.split(" = ")[1] || ""}`)
+                        }
+                        className="flex-1 min-w-0 block w-full px-3 py-2 rounded-none rounded-l-md"
                       >
                         <option value="">Select Column from {selectedTable}</option>
                         {columns[selectedTable]?.map((column) => (
@@ -417,13 +428,15 @@ function Utilitybar({
                           </option>
                         ))}
                       </select>
-                      <span className="inline-flex items-center px-3 rounded-none border border-l-0 border-gray-300 bg-gray-50 text-gray-500 text-sm">
+                      <span className="inline-flex items-center px-3 rounded-none border bg-gray-50 text-sm">
                         =
                       </span>
                       <select
                         value={joinCondition.split(" = ")[1] || ""}
-                        onChange={(e) => setJoinCondition(`${joinCondition.split(" = ")[0] || ""} = ${e.target.value}`)}
-                        className="flex-1 min-w-0 block w-full px-3 py-2 rounded-none rounded-r-md focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm border-gray-300"
+                        onChange={(e) =>
+                          setJoinCondition(`${joinCondition.split(" = ")[0] || ""} = ${e.target.value}`)
+                        }
+                        className="flex-1 min-w-0 block w-full px-3 py-2 rounded-none rounded-r-md"
                       >
                         <option value="">Select Column from {joinTable}</option>
                         {columns[joinTable]?.map((column) => (
@@ -497,10 +510,10 @@ function Utilitybar({
         )
       case 3:
         return (
-          <div className="space-y-4">
+          <div className="space-y-4 ">
             <h2 className="text-xl font-semibold">3: Draggable Columns</h2>
             {tableData && (
-              <div className="mt-4">
+              <div className="mt-4 overflow-y-auto max-h-60">
                 <div className="grid grid-cols-2 gap-1">
                   {Object.entries(columns).flatMap(([table, cols]) =>
                     cols.map((column) => (
@@ -574,14 +587,14 @@ function Utilitybar({
         {Object.keys(elementCategories).map((category) => (
           <button
             key={category}
-            className={`category-button ${activeCategory === category ? "active bg-orange-200" : "bg-violet-300"} px-2 rounded-3xl   border-2 mx-0.5`}
+            className={`category-button text-sm ${activeCategory === category ? "active bg-orange-200" : "bg-violet-300"} px-2 rounded-3xl   border-2 mx-0.5`}
             onClick={() => setActiveCategory(category)}
           >
             {category.charAt(0).toUpperCase() + category.slice(1)}
           </button>
         ))}
       </div>
-      <div className="element-list ">
+      <div className="element-list text-[0.76rem]">
         {filteredElements.map((element) => (
           <DraggableElement key={element.type} {...element} onAdd={onElementAdd} />
         ))}

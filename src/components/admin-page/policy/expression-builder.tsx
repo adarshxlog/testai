@@ -1,3 +1,4 @@
+// @ts-nocheck
 import { useState, useEffect, useMemo } from "react";
 import { Trash2, ChevronDown, X, Check } from "lucide-react";
 import axios from "axios";

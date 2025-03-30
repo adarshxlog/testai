@@ -28,7 +28,7 @@ function PageManager({ pages, currentPageId, onPageAdd, onPageChange, onPageRemo
   return (
     <div className="flex flex-col items-center h-44">
       <div className="flex items-center justify-center mb-1 ">
-        <p className='text-[1rem] mr-7'>Page : </p>
+        <p className='text-sm mr-7'>Page : </p>
         <button
           className="px-2 py-1 mr-2 text-gray-600 border border-gray-600 rounded-md hover:bg-gray-200"
           onClick={() => handlePageRemove(currentPageId)}
