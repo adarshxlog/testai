@@ -1,10 +1,23 @@
 import { Button } from "@/components/ui/button";
-import { AlignJustifyIcon, Search, Edit, UserPlus } from "lucide-react";
+import { AlignJustifyIcon, Search, Edit, UserPlus, X, Trash2 } from "lucide-react";
 import React, { useEffect, useState } from "react";
 import { Input } from "@/components/ui/input";
 import {toast,ToastContainer } from "react-toastify";
 import 'react-toastify/dist/ReactToastify.css'
 import Pagination from "@/components/common/pagination";
+import { Checkbox } from "@/components/ui/checkbox";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
+import ConfirmationDialog from "@/components/common/confirmation-dialog";
+import { fetchOverviewStats } from "@/utils/fetchOverviewStats";
 
 const UserManagementPage: React.FC = () => {
   const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
@@ -26,6 +39,9 @@ const UserManagementPage: React.FC = () => {
   const [filterBy, setFilterBy] = useState("name");
   const [selectedUsers, setSelectedUsers] = useState([]);
   const [currentPage, setCurrentPage] = useState(1); // added state for current page
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false); // Add this for delete confirmation
+  const [totalPages, setTotalPages] = useState(1);
+  const limit = 10; // Add this if not already defined
 
   const token = localStorage.getItem("token");
 
@@ -98,6 +114,18 @@ const UserManagementPage: React.FC = () => {
       fetchRoles();
     }
   }, [showAssignPopup, token]);
+
+  // Fetch stats on mount
+  useEffect(() => {
+    const getOverviewStats = async () => {
+      const stats = await fetchOverviewStats(API_BASE_URL);
+      if (stats && stats.users) {
+        setTotalPages(Math.max(1, Math.ceil(stats.users / limit)));
+      }
+    };
+    
+    getOverviewStats();
+  }, []);
 
   const filteredUsers = usersData.filter((user) => {
     if (filterBy === "name") {
@@ -265,11 +293,41 @@ const UserManagementPage: React.FC = () => {
     }
   };
 
+  // Modify the handleDelete function to show confirmation dialog
   const handleDelete = () => {
-    if (isEditing && selectedUsers.length > 0) {
+    if (selectedUsers.length > 0) {
+      setShowDeleteConfirm(true);
+    }
+  };
+
+  // Add a confirmDelete function
+  const confirmDelete = async () => {
+    try {
+      // Here you would add the API call to delete users
+      // For now, we'll just filter them out of the local state
       setUsersData(usersData.filter((user) => !selectedUsers.includes(user.userId)));
       setSelectedUsers([]);
+      setShowDeleteConfirm(false);
+      setIsEditing(false);
+      toast.success(`${selectedUsers.length} user(s) deleted successfully`);
+    } catch (error) {
+      toast.error("Failed to delete users");
+      console.error(error);
     }
+  };
+
+  // Modify the toggleEditMode function
+  const toggleEditMode = () => {
+    setIsEditing(!isEditing);
+    if (!isEditing) {
+      setSelectedUsers([]);
+    }
+  };
+
+  // Function to handle individual user delete
+  const handleDeleteSingleUser = (userId) => {
+    setSelectedUsers([userId]);
+    setShowDeleteConfirm(true);
   };
 
   const handleSave = () => {
@@ -329,18 +387,20 @@ const UserManagementPage: React.FC = () => {
         <div className="flex gap-2">
           {isEditing ? (
             <>
-              <Button variant="default" onClick={handleSave} className="h-9">
-                Save
-              </Button>
-              <Button variant="outline" onClick={handleSelectAll} className="h-9">
-                Select all
-              </Button>
-              <Button
-                variant="outline"
+              <Button 
+                variant="destructive"
+                disabled={selectedUsers.length === 0}
                 onClick={handleDelete}
-                className="text-destructive h-9"
               >
-                Delete
+                <Trash2 className="h-4 w-4 mr-2" />
+                Delete Selected ({selectedUsers.length})
+              </Button>
+              <Button 
+                variant="secondary" 
+                onClick={toggleEditMode}
+              >
+                <X className="h-4 w-4 mr-2" />
+                Cancel
               </Button>
             </>
           ) : (
@@ -348,7 +408,7 @@ const UserManagementPage: React.FC = () => {
               <Button
                 variant="outline"
                 className="bg-blue-500 text-white w-32 items-center h-9"
-                onClick={() => setIsEditing(true)}
+                onClick={toggleEditMode}
               >
                 <Edit className="h-4 w-4 mr-2 text-white" />
                 Edit
@@ -387,6 +447,7 @@ const UserManagementPage: React.FC = () => {
               <th className="py-2 px-4 border-b border-gray-200 text-left">Email</th>
               <th className="py-2 px-4 border-b border-gray-200 text-left">Roles</th>
               <th className="py-2 px-4 border-b border-gray-200 text-left">Policies</th>
+              {isEditing && <th className="p-4 text-left font-medium">Actions</th>}
             </tr>
           </thead>
           <tbody>
@@ -487,6 +548,31 @@ const UserManagementPage: React.FC = () => {
                       )}
                     </div>
                   </td>
+                  {isEditing && (
+                    <td className="p-4">
+                      <div className="flex gap-2">
+                        <Button 
+                          variant="ghost" 
+                          size="sm"
+                          onClick={() => {
+                            setSelectedUser(user);
+                            setSelectedRoleIds([]);
+                            setShowAssignPopup(true);
+                          }}
+                        >
+                          <Edit className="h-4 w-4" />
+                        </Button>
+                        <Button 
+                          variant="ghost" 
+                          size="sm"
+                          className="text-red-500 hover:text-red-700"
+                          onClick={() => handleDeleteSingleUser(user.userId)}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </td>
+                  )}
                 </tr>
               );
             })}
@@ -496,7 +582,7 @@ const UserManagementPage: React.FC = () => {
 
       {/* Pagination Component */}
       <div className="mt-4">
-        <Pagination totalPages={10} initialPage={currentPage} onPageChange={setCurrentPage} />
+        <Pagination totalPages={totalPages} initialPage={currentPage} onPageChange={setCurrentPage} />
       </div>
 
       {/* Create Role Popup (unchanged) */}
@@ -595,6 +681,15 @@ const UserManagementPage: React.FC = () => {
           </div>
         </div>
       )}
+
+      {/* Add Delete Confirmation Dialog */}
+      <ConfirmationDialog
+        open={showDeleteConfirm}
+        onOpenChange={setShowDeleteConfirm}
+        onConfirm={confirmDelete}
+        itemCount={selectedUsers.length}
+        itemType="user"
+      />
     </div>
   );
 };

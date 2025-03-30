@@ -20,6 +20,8 @@ import {
 import { toast, ToastContainer } from "react-toastify";
 import 'react-toastify/dist/ReactToastify.css'
 import Pagination from "@/components/common/pagination" // <-- Ensure you have this component available
+import ConfirmationDialog from "@/components/common/confirmation-dialog";
+import { fetchOverviewStats } from "@/utils/fetchOverviewStats";
 
 // Define interfaces based on API responses
 interface Policy {
@@ -64,6 +66,8 @@ export default function RolesPage() {
   const [error, setError] = useState<string | null>(null)
   const [currentPage, setCurrentPage] = useState(1)
   const limit = 10  // limit equals total per page
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [totalPages, setTotalPages] = useState(1);
 
   // Fetch roles and policies on mount and on page change
   useEffect(() => {
@@ -130,17 +134,29 @@ export default function RolesPage() {
     loadData()
   }, [currentPage])
 
+  // Fetch stats on mount
+  useEffect(() => {
+    const getOverviewStats = async () => {
+      const stats = await fetchOverviewStats(API_BASE_URL);
+      if (stats && stats.roles) {
+        setTotalPages(Math.max(1, Math.ceil(stats.roles / limit)));
+      }
+    };
+    
+    getOverviewStats();
+  }, []);
+
   // Filter roles based on search input
   const filteredRoles = roles.filter((role) =>
     role.roleName.toLowerCase().includes(search.toLowerCase())
   )
 
   // Handlers for editing and deleting roles
-  const handleSave = async () => {
-    setIsEditing(false)
-    setSelectedRoles([])
-    toast.success("Roles updated successfully")
-  }
+  // const handleSave = async () => {
+  //   setIsEditing(false)
+  //   setSelectedRoles([])
+  //   toast.success("Roles updated successfully")
+  // }
 
   const handleSelectAll = () => {
     if (selectedRoles.length === filteredRoles.length) {
@@ -165,60 +181,13 @@ export default function RolesPage() {
     }
   };
 
-  const handleDeleteSingleRole = async (roleId: string) => {
-    const token = localStorage.getItem("token");
-    if (!token) {
-      toast.error("Authentication required. Please log in.");
-      return;
-    }
-  
-    try {
-      const response = await fetch(`${API_BASE_URL}/role-management/delete-role/${roleId}`, {
-        method: "DELETE",
-        headers: {
-          Authorization: `${token}`,
-          "Content-Type": "application/json",
-        },
-      });
-  
-      const data = await response.json();
-      if (!response.ok) {
-        toast.error(data.message || `Failed to delete role ${roleId}`);
-        return;
-      }
-  
-      console.log(`Role ${roleId} deleted successfully`);
-  
-      // Refetch the updated list of roles
-      const rolesResponse = await fetch(
-        `${API_BASE_URL}/role-management/list-roles?limit=${limit}&offset=${(currentPage - 1) * limit}`,
-        {
-          method: "GET",
-          headers: {
-            Authorization: `${token}`,
-            "Content-Type": "application/json",
-          },
-        }
-      );
-  
-      if (!rolesResponse.ok) {
-        toast.error("Failed to fetch roles after deletion");
-        return;
-      }
-  
-      const rolesData = await rolesResponse.json();
-      setRoles(rolesData.data.roles);
-  
-      toast.success("Role deleted successfully");
-    } catch (err: any) {
-      console.error(err);
-      const errorMessage =
-        err.message || "Failed to delete role. Please try again.";
-      toast.error(errorMessage);
-    }
+  const handleDeleteSingleRole = (roleId: string) => {
+    // Set the selected role and show confirmation dialog
+    setSelectedRoles([roleId]);
+    setShowDeleteConfirm(true);
   };
 
-  const handleDelete = async () => {
+  const confirmDelete = async () => {
     const token = localStorage.getItem("token")
     if (!token) {
       toast.error("Authentication required. Please log in.")
@@ -274,6 +243,12 @@ export default function RolesPage() {
       toast.error(errorMessage);
     }
   }
+
+  const handleDelete = () => {
+    if (selectedRoles.length > 0) {
+      setShowDeleteConfirm(true);
+    }
+  };
 
   // Handle role creation
   const handleCreateRole = async () => {
@@ -506,9 +481,9 @@ export default function RolesPage() {
         <div className="flex gap-2">
           {isEditing ? (
             <>
-              <Button variant="default" onClick={handleSave}>
+              {/* <Button variant="default" onClick={handleSave}>
                 Save
-              </Button>
+              </Button> */}
               {/* <Button variant="outline" onClick={handleSelectAll}>
                 Select All
               </Button> */}
@@ -577,7 +552,7 @@ export default function RolesPage() {
                     <Checkbox
                       checked={selectedRoles.includes(role.roleId)}
                       onCheckedChange={(checked) =>
-                        handleRoleSelection(role.roleId, checked)
+                        handleRoleSelection(role.roleId, checked?true:false)
                       }
                     />
                   </td>
@@ -641,7 +616,7 @@ export default function RolesPage() {
       {/* Pagination Component */}
       <div className="flex justify-center pt-4">
         <Pagination 
-          totalPages={10} 
+          totalPages={totalPages} 
           initialPage={currentPage} 
           onPageChange={setCurrentPage} 
         />
@@ -794,6 +769,14 @@ export default function RolesPage() {
           </div>
         </DialogContent>
       </Dialog>
+
+      <ConfirmationDialog
+        open={showDeleteConfirm}
+        onOpenChange={setShowDeleteConfirm}
+        onConfirm={confirmDelete}
+        itemCount={selectedRoles.length}
+        itemType="role"
+      />
     </div>
   )
 }
