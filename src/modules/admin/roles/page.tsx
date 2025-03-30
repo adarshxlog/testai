@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react"
-import { Search, X, Plus, Info, Edit, UserPlus, AlignJustifyIcon } from "lucide-react"
+import { Search, X, Plus, Info, Edit, UserPlus, AlignJustifyIcon, Trash2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -143,12 +143,80 @@ export default function RolesPage() {
   }
 
   const handleSelectAll = () => {
-    if (selectedRoles.length === roles.length) {
-      setSelectedRoles([])
+    if (selectedRoles.length === filteredRoles.length) {
+      setSelectedRoles([]);
     } else {
-      setSelectedRoles(roles.map((role) => role.roleId))
+      setSelectedRoles(filteredRoles.map((role) => role.roleId));
     }
-  }
+  };
+
+  const handleRoleSelection = (roleId: string, isSelected: boolean) => {
+    if (isSelected) {
+      setSelectedRoles([...selectedRoles, roleId]);
+    } else {
+      setSelectedRoles(selectedRoles.filter((id) => id !== roleId));
+    }
+  };
+
+  const toggleEditMode = () => {
+    setIsEditing(!isEditing);
+    if (!isEditing) {
+      setSelectedRoles([]);
+    }
+  };
+
+  const handleDeleteSingleRole = async (roleId: string) => {
+    const token = localStorage.getItem("token");
+    if (!token) {
+      toast.error("Authentication required. Please log in.");
+      return;
+    }
+  
+    try {
+      const response = await fetch(`${API_BASE_URL}/role-management/delete-role/${roleId}`, {
+        method: "DELETE",
+        headers: {
+          Authorization: `${token}`,
+          "Content-Type": "application/json",
+        },
+      });
+  
+      const data = await response.json();
+      if (!response.ok) {
+        toast.error(data.message || `Failed to delete role ${roleId}`);
+        return;
+      }
+  
+      console.log(`Role ${roleId} deleted successfully`);
+  
+      // Refetch the updated list of roles
+      const rolesResponse = await fetch(
+        `${API_BASE_URL}/role-management/list-roles?limit=${limit}&offset=${(currentPage - 1) * limit}`,
+        {
+          method: "GET",
+          headers: {
+            Authorization: `${token}`,
+            "Content-Type": "application/json",
+          },
+        }
+      );
+  
+      if (!rolesResponse.ok) {
+        toast.error("Failed to fetch roles after deletion");
+        return;
+      }
+  
+      const rolesData = await rolesResponse.json();
+      setRoles(rolesData.data.roles);
+  
+      toast.success("Role deleted successfully");
+    } catch (err: any) {
+      console.error(err);
+      const errorMessage =
+        err.message || "Failed to delete role. Please try again.";
+      toast.error(errorMessage);
+    }
+  };
 
   const handleDelete = async () => {
     const token = localStorage.getItem("token")
@@ -441,20 +509,25 @@ export default function RolesPage() {
               <Button variant="default" onClick={handleSave}>
                 Save
               </Button>
-              <Button variant="outline" onClick={handleSelectAll}>
-                Select all
-              </Button>
+              {/* <Button variant="outline" onClick={handleSelectAll}>
+                Select All
+              </Button> */}
               <Button
                 variant="outline"
                 onClick={handleDelete}
                 className="text-destructive"
+                disabled={selectedRoles.length === 0}
               >
-                Delete
+                Delete Selected ({selectedRoles.length})
+              </Button>
+              <Button variant="outline" onClick={toggleEditMode}>
+                <X className="h-4 w-4 mr-2" />
+                Cancel
               </Button>
             </>
           ) : (
             <>
-              <Button variant="outline" className="bg-blue-500 text-white w-32 items-center" onClick={() => setIsEditing(true)}>
+              <Button variant="outline" className="bg-blue-500 text-white w-32 items-center" onClick={toggleEditMode}>
                 <Edit className="h-4 w-4 mr-2 text-white" />
                 Edit
               </Button>
@@ -472,45 +545,57 @@ export default function RolesPage() {
         <table className="w-full">
           <thead>
             <tr className="border-b bg-muted/50">
+              {isEditing && (
+                <th className="p-4 w-10">
+                  <Checkbox
+                    checked={
+                      selectedRoles.length === filteredRoles.length &&
+                      filteredRoles.length > 0
+                    }
+                    onCheckedChange={handleSelectAll}
+                  />
+                </th>
+              )}
               <th className="p-4 text-left font-medium">Role Name</th>
               <th className="p-4 text-left font-medium">Assigned Policies</th>
               <th className="p-4 text-left font-medium">Role Description</th>
+              {isEditing && (
+                <th className="p-4 text-center font-medium">Actions</th>
+              )}
             </tr>
           </thead>
           <tbody>
             {filteredRoles.map((role) => (
-              <tr key={role.roleId} className="border-b">
-                <td className="p-3">
-                  {isEditing && (
+              <tr
+                key={role.roleId}
+                className={`border-b ${
+                  selectedRoles.includes(role.roleId) ? "bg-blue-50" : ""
+                }`}
+              >
+                {isEditing && (
+                  <td className="p-4 text-center">
                     <Checkbox
                       checked={selectedRoles.includes(role.roleId)}
-                      onCheckedChange={(checked) => {
-                        if (checked) {
-                          setSelectedRoles([...selectedRoles, role.roleId])
-                        } else {
-                          setSelectedRoles(
-                            selectedRoles.filter((id) => id !== role.roleId)
-                          )
-                        }
-                      }}
-                      className="mr-2"
+                      onCheckedChange={(checked) =>
+                        handleRoleSelection(role.roleId, checked)
+                      }
                     />
-                  )}
-                  {role.roleName.split("role_")[1]}
-                </td>
-                <td className="px-3">
-                    <div className="flex flex-wrap gap-1">
+                  </td>
+                )}
+                <td className="p-4">{role.roleName.split("role_")[1]}</td>
+                <td className="p-4">
+                  <div className="flex flex-wrap gap-1">
                     {role.policies.map((policy) => (
                       <div
                       key={policy.policyId}
-                      className="inline-block bg-gray-200 rounded-md px-3 py-1 text-sm font-semibold text-gray-700 flex items-center"
+                      className=" bg-gray-200 rounded-md px-3 py-1 text-sm font-semibold text-gray-700 flex items-center"
                       >
                       {policy.policyName}
                       {isEditing && (
                         <Button
                           variant="ghost"
                           size="icon"
-                          className="h-5 w-5 ml-1 p-0 hover:bg-gray-300 rounded-full"
+                          className="h-5 w-5 ml-1 p-0 hover:bg-red-300 rounded-full"
                           onClick={() => handleDeassignPolicy(role.roleId, policy.policyId)}
                         >
                           <X className="h-3 w-3" />
@@ -522,21 +607,31 @@ export default function RolesPage() {
                       <Button 
                       variant="ghost" 
                       size="sm" 
-                      className="h-3 rounded-full px-2 text-xs"
+                      className="h-7 items-center rounded-full  text-xs  my-auto text-gray-900 hover:bg-cyan-100 "
                       onClick={() => {
                         setSelectedRole(role);
                         setSelectedPolicyIds([]);
                         setShowAssignPolicyDialog(true);
                       }}
                       >
-                      <Plus className="mr-1 h-3 w-3" />
+                      <Plus className=" h-3 w-3" />
                       </Button>
                     )}
-                    </div>
+                  </div>
                 </td>
-                <td className="p-3 w-72">
-                  {role.description}
-                </td>
+                <td className="p-4 w-72">{role.description}</td>
+                {isEditing && (
+                  <td className="p-4 text-center">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-5 w-5 p-0 text-red-600 rounded-full"
+                      onClick={() => handleDeleteSingleRole(role.roleId)}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </td>
+                )}
               </tr>
             ))}
           </tbody>
@@ -570,6 +665,16 @@ export default function RolesPage() {
                   setNewRole({ ...newRole, roleName: e.target.value })
                 }
                 placeholder="New Role"
+              />
+            </div>
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Role Description:</label>
+              <Input
+                value={newRole.description}
+                onChange={(e) =>
+                  setNewRole({ ...newRole, description: e.target.value })
+                }
+                placeholder="Add Description"
               />
             </div>
             <div className="space-y-2">

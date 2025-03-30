@@ -4,7 +4,7 @@ import React, { useEffect, useState } from "react";
 import { Input } from "@/components/ui/input";
 import {toast,ToastContainer } from "react-toastify";
 import 'react-toastify/dist/ReactToastify.css'
-import Pagination from "@/components/common/pagination"; // <-- import the pagination component
+import Pagination from "@/components/common/pagination";
 
 const UserManagementPage: React.FC = () => {
   const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;

@@ -217,13 +217,14 @@ const TablesPage: React.FC = () => {
       <div className="flex justify-between items-center mb-4">
         <h1 className="text-2xl font-bold">Modules and Tables</h1>
         <div className="flex space-x-2">
-          <button
+          {!isEditMode && <button
             className="bg-blue-500 text-white px-4 py-2 rounded flex items-center"
             onClick={handleEditToggle}
           >
             <span className="mr-2">Edit</span>
             <i className="fas fa-edit"></i>
           </button>
+          }
           {isEditMode && (
             <>
               <button
