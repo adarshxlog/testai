@@ -221,13 +221,46 @@ function Utilitybar({
 
   const fetchTableData = async () => {
     try {
+      const validToken = localStorage.getItem('token');
+      
+      // If no join is specified, use the simpler API endpoint
+      if (!joinType || !joinTable) {
+        const response = await axios.get(`${url}/queryDB/tables/${selectedTable}/data`, {
+          headers: {
+            Authorization: `${validToken}`,
+            "Content-Type": "application/json",
+          },
+        });
+        
+        if (response.data && Array.isArray(response.data.data)) {
+          if (response.data.data.length > 0) {
+            setTableData(response.data.data)
+            setIsNextDisabled(false)
+            console.log("Table data fetched:", response.data.data)
+          } else {
+            console.log("No data found")
+            setTableData([])
+            setIsErrorModalVisible(true)
+            setIsNextDisabled(true)
+            setErrorMessage("No data found. Please check your query parameters.")
+          }
+        } else {
+          console.error("Invalid data format received:", response.data)
+          setTableData([])
+          setIsErrorModalVisible(true)
+          setIsNextDisabled(true)
+          setErrorMessage("Invalid data format received from the server.")
+        }
+        return;
+      }
+      
+      // For join queries, use the original API endpoint
       const selectedColumns = Object.entries(columns).reduce((acc, [table, cols]) => {
         acc[table] = cols.map((col) => col.column_name)
         return acc
       }, {})
-
+  
       const requestData = {
-        // database: selectedDatabase,
         mainTable: selectedTable,
         joinTable,
         selectedColumns,
@@ -238,16 +271,14 @@ function Utilitybar({
         endDate,
         dataType,
       }
-
-      // Use the deployment URL instead of localhost
-      const validToken = localStorage.getItem('token');
-      console.log(validToken)
+  
       const response = await axios.post(`${url}/queryDB/execute-query`, requestData, {
         headers: {
           Authorization: `${validToken}`,
           "Content-Type": "application/json",
         },
       });
+      
       if (response.data && Array.isArray(response.data.data)) {
         if (response.data.data.length > 0) {
           setTableData(response.data.data)
@@ -275,13 +306,14 @@ function Utilitybar({
       setErrorMessage(
         error.response?.data?.details || error.response?.data?.error || "An error occurred while fetching data",
       )
-
+  
       // Clear table selection if table not found
       if (error.response?.data?.details?.includes("Table not found")) {
         setSelectedTable("")
       }
     }
   }
+  
 
   const clearStateData = (currentStep) => {
     if (currentStep <= 2) {
@@ -513,8 +545,8 @@ function Utilitybar({
           <div className="space-y-4 ">
             <h2 className="text-xl font-semibold">3: Draggable Columns</h2>
             {tableData && (
-              <div className="mt-4 overflow-y-auto max-h-60">
-                <div className="grid grid-cols-2 gap-1">
+              <div className="mt-4 overflow-y-auto max-h-36">
+                <div className="grid grid-cols-1 gap-1">
                   {Object.entries(columns).flatMap(([table, cols]) =>
                     cols.map((column) => (
                       <DraggableColumn
@@ -607,7 +639,7 @@ function Utilitybar({
           errorMessage || "Empty Data returned from the Server. Please try again switching the tables or constraints."
         }
       />
-      <div className="p-2 border-2 mx-4  rounded-xl mt-4">
+      <div className="p-2 border-2 mx-4 max-h-[23%] rounded-xl mt-4">
         <p className="font-semibold text-[1rem] text-center">Page Settings</p>
         <hr className="mb-4"></hr>
         <PageManager

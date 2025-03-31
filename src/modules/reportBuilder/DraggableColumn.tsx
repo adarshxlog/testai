@@ -49,12 +49,11 @@ const DraggableColumn = ({ column, dataType, tableName, data }) => {
       ref={drag}
       className={`flex flex-col p-2 border rounded cursor-move hover:bg-gray-100 ${
         isDragging ? "opacity-50" : ""
-      } overflow-hidden min-h-[80px] max-h-[120px] w-full`}
+      } overflow-hidden min-h-[3rem] max-h-[7rem] w-full`}
     >        
     
-      <span className="text-sm font-medium truncate flex-grow mr-1">{column}</span>
-      <span className="text-xs text-gray-500 whitespace-nowrap">({formatDataType(dataType)})</span>
-      <div className="text-xs text-gray-600 mt-auto">
+      <p className="text-sm font-medium truncate flex-grow mr-1">{column} : <span className="text-xs text-gray-500 whitespace-nowrap">({formatDataType(dataType)})</span></p>
+      <div className="text-xs flex gap-1 text-gray-600 mt-auto">
         <span className="font-medium">Preview:</span>
         <p className="truncate">{getColumnPreview()}</p>
       </div>

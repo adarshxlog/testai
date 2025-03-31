@@ -26,86 +26,86 @@ function PageManager({ pages, currentPageId, onPageAdd, onPageChange, onPageRemo
   };
 
   return (
-    <div className="flex flex-col items-center h-44">
-      <div className="flex items-center justify-center mb-1 ">
-        <p className='text-sm mr-7'>Page : </p>
+    <div className="flex flex-col items-center h-auto sm:h-44 w-full px-2">
+      <div className="flex items-center justify-center mb-1">
+        <p className='text-xs sm:text-sm mr-3 sm:mr-5'>Page:</p>
         <button
-          className="px-2 py-1 mr-2 text-gray-600 border border-gray-600 rounded-md hover:bg-gray-200"
+          className="px-1.5 py-0.5 sm:px-2 sm:py-1 mr-1 sm:mr-2 text-gray-600 border border-gray-600 rounded hover:bg-gray-200"
           onClick={() => handlePageRemove(currentPageId)}
           disabled={pages.length === 1}
         >
-          <Minus size={16} />
+          <Minus size={10} />
         </button>
-        <div className="px-2 py-1 font-semibold">{pages.length}</div>
+        <div className="px-1.5 py-0.5 font-medium text-sm">{pages.length}</div>
         <button
-          className="px-2 py-1  ml-2 text-gray-600 border border-gray-600 rounded-md hover:bg-gray-200"
+          className="px-1.5 py-0.5 sm:px-2 sm:py-1 ml-1 sm:ml-2 text-gray-600 border border-gray-600 rounded hover:bg-gray-200"
           onClick={handlePageAdd}
         >
-          <Plus size={16} />
+          <Plus size={10} />
         </button>
       </div>
 
-      <div className="flex items-center justify-center mb-3 mt-1 -space-x-2">
-        <div className="flex flex-col mr-4">
+      <div className="flex items-center justify-center mb-2 mt-1 gap-2 sm:gap-4 w-full">
+        <div className="flex flex-col">
           <div className="relative">
             <input
               id="width"
               type="number"
-              className="text-right pl-8 py-1 w-24 border border-gray-400 rounded-md"
+              className="text-right text-xs sm:text-sm pl-7 py-0.5 w-20 sm:w-24 border border-gray-300 rounded"
               value={canvasSize.width}
               onChange={(e) => handleCanvasResize('width', e.target.value)}
               min="100"
               max="5000"
             />
-            <span className="absolute left-2 top-1/2 transform -translate-y-1/2 text-gray-600">
+            <span className="absolute left-1.5 top-1/2 transform -translate-y-1/2 text-gray-500 text-sm">
               Width:
             </span>
           </div>
         </div>
 
         <div className="flex flex-col">
-            <div className="relative">
-              <input
-                id="height"
-                type="number"
-                className="text-right pl-8 w-24 py-1 border border-gray-400 rounded-md"
-                value={canvasSize.height}
-                onChange={(e) => handleCanvasResize('height', e.target.value)}
-                min="100"
-                max="5000"
-              />
-              <span className="absolute left-2 top-1/2 transform -translate-y-1/2 text-gray-600">
-                Height:
-              </span>
-            </div>
+          <div className="relative">
+            <input
+              id="height"
+              type="number"
+              className="text-right text-xs sm:text-sm pl-7 py-0.5 w-20 sm:w-24 border border-gray-300 rounded"
+              value={canvasSize.height}
+              onChange={(e) => handleCanvasResize('height', e.target.value)}
+              min="100"
+              max="5000"
+            />
+            <span className="absolute left-1.5 top-1/2 transform -translate-y-1/2 text-gray-500 text-sm">
+              Height:
+            </span>
+          </div>
         </div>
       </div>
 
-      <div className="flex flex-col items-center max-h-28 overflow-y-auto w-full ">
+      <div className="flex flex-col items-center max-h-24 overflow-y-auto w-full px-1 sm:px-2">
         {pages.map((page) => (
           <div
             key={page.id}
-            className={`flex items-center justify-between w-48 px-4 py-1.5 mb-2 border border-gray-400  cursor-pointer rounded-xl ${
+            className={`flex items-center justify-between w-full max-w-[12rem] px-2 py-1 mb-1.5 border border-gray-300 cursor-pointer rounded-lg ${
               currentPageId === page.id ? 'bg-gray-200' : 'hover:bg-gray-100'
             }`}
             onClick={() => onPageChange(page.id)}
           >
-            <div className="flex items-center mx-1">
-              <span className="mr-2 font-semibold">Page {page.id}</span>
+            <div className="flex items-center">
+              <span className="mr-1.5 font-medium text-sm">Page {page.id}</span>
               {currentPageId === page.id && (
-                <span className="px-2 py-1 text-white bg-green-500 rounded-md">
+                <span className="px-1.5 py-0.5 text-sm text-white bg-green-500 rounded">
                   Current
                 </span>
               )}
             </div>
             <button
-              className="text-gray-600 hover:text-gray-800 ml-1"
+              className="text-gray-500 hover:text-gray-700 ml-0.5"
               onClick={(e) => {
                 e.stopPropagation();
                 handlePageRemove(page.id);
               }}
             >
-              <CircleX size={20}  />
+              <CircleX size={16} />
             </button>
           </div>
         ))}
