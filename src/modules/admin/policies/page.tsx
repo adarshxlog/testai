@@ -114,7 +114,7 @@ export default function PoliciesPage() {
         headers: getAuthHeaders()
       });
 
-      const fetchedModules: Module[] = response.data.data.moduleTables.map((module: any) => ({
+      const fetchedModules: Module[] = response.data.data.modules.map((module: any) => ({
         name: module.module,
         guid: module.guid,
         tables: module.tables || [],

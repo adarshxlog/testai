@@ -30,7 +30,7 @@ interface ModuleApiResponse {
   message: string;
   status: number;
   data: {
-    moduleTables: ModuleTable[];
+    modules: ModuleTable[];  // Changed from moduleTables to modules
     limit: string;
     offset: string;
     total: number;
@@ -96,7 +96,9 @@ const TablesPage: React.FC = () => {
           headers: { "accept": "*/*", Authorization: ` ${token}` },
         }
       );
-      setModuleTablesData(response.data.data.moduleTables);
+      
+      // Fix: Access 'modules' instead of 'moduleTables'
+      setModuleTablesData(response.data.data.modules);
       const total = response.data.data.total;
       setTotalPages(Math.ceil(total / limit));
       // toast.success(response.data.message);

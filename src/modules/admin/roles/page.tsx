@@ -552,7 +552,7 @@ export default function RolesPage() {
                     <Checkbox
                       checked={selectedRoles.includes(role.roleId)}
                       onCheckedChange={(checked) =>
-                        handleRoleSelection(role.roleId, checked?true:false)
+                        handleRoleSelection(role.roleId, checked)
                       }
                     />
                   </td>
