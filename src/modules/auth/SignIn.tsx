@@ -10,6 +10,7 @@ import {
 } from '@mui/material';
 import axios from 'axios';
 import { Link as RouterLink, useNavigate } from 'react-router-dom';
+import authService from './services/authService';
 
 interface SignInResponse {
   statusCode: number;
@@ -45,11 +46,19 @@ export default function SignIn({ onLogin }: SignInProps) {
       });
 
       if (response.data.statusCode === 200 && response.data.data) {
-        // Store user data in localStorage
-        console.log("Response data : ",response.data.data);
-        const { accessToken,email,guid, role, passwordUpdatedAt,refreshToken  } = response.data.data;
-        console.log("Token : ",accessToken);
-        console.log("Refresh Token : ",refreshToken);
+        const { accessToken, refreshToken, email, guid, role, passwordUpdatedAt } = response.data.data;
+        
+        // Set auth data (stores in localStorage and initializes refresh cycle)
+        authService.setAuthData({
+          accessToken,
+          refreshToken,
+          email,
+          guid,
+          role,
+          passwordUpdatedAt
+        });
+        
+        // Check password expiration
         const passwordUpdatedDate = new Date(passwordUpdatedAt);
         const currentDate = new Date();
         const daysDifference = Math.floor(
@@ -59,22 +68,10 @@ export default function SignIn({ onLogin }: SignInProps) {
         const passwordExpirationTime = Number(import.meta.env.VITE_PASSWORD_EXPIRATION_TIME);
 
         if (daysDifference >= passwordExpirationTime) {
-          // Store necessary data before redirecting
-          localStorage.setItem('token', accessToken);
-          localStorage.setItem('refreshToken', refreshToken);
-          localStorage.setItem('email', email);
-          localStorage.setItem('guid', guid);
           navigate('/reset-password');
           return;
         }
 
-        localStorage.setItem('token', accessToken);
-        localStorage.setItem('refreshToken', refreshToken);
-        localStorage.setItem('role', role);
-        localStorage.setItem('passwordUpdatedAt', passwordUpdatedAt);
-        localStorage.setItem('email', email);
-        localStorage.setItem('guid', guid);
-        
         setError('');
         setShowNotification(true);
 

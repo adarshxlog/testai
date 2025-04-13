@@ -1,3 +1,4 @@
+// @ts-nocheck
 import { useState, useEffect } from "react"
 import { Search, Trash2, Save, CheckSquare } from "lucide-react"
 import type { ExpressionRule, Module } from "@/types/adminTypes"

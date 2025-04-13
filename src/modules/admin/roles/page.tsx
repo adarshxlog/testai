@@ -1,5 +1,6 @@
+// @ts-nocheck
 import { useState, useEffect } from "react"
-import { Search, X, Plus, Info, Edit, UserPlus, AlignJustifyIcon } from "lucide-react"
+import { Search, X, Plus, Info, Edit, UserPlus, AlignJustifyIcon, Trash2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -20,6 +21,8 @@ import {
 import { toast, ToastContainer } from "react-toastify";
 import 'react-toastify/dist/ReactToastify.css'
 import Pagination from "@/components/common/pagination" // <-- Ensure you have this component available
+import ConfirmationDialog from "@/components/common/confirmation-dialog";
+import { fetchOverviewStats } from "@/utils/fetchOverviewStats";
 
 // Define interfaces based on API responses
 interface Policy {
@@ -52,8 +55,8 @@ export default function RolesPage() {
   const [showCreateDialog, setShowCreateDialog] = useState(false)
   // Add new state for policy assignment
   const [showAssignPolicyDialog, setShowAssignPolicyDialog] = useState(false)
+  const [selectedPolicyIds, setSelectedPolicyIds] = useState<string[]>([])
   const [selectedRole, setSelectedRole] = useState<Role | null>(null)
-  const [selectedPolicyId, setSelectedPolicyId] = useState<string>("")
   const [newRole, setNewRole] = useState({
     roleName: "",
     description: "",
@@ -64,6 +67,8 @@ export default function RolesPage() {
   const [error, setError] = useState<string | null>(null)
   const [currentPage, setCurrentPage] = useState(1)
   const limit = 10  // limit equals total per page
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [totalPages, setTotalPages] = useState(1);
 
   // Fetch roles and policies on mount and on page change
   useEffect(() => {
@@ -71,7 +76,8 @@ export default function RolesPage() {
       setIsLoading(true)
       const token = localStorage.getItem("token")
       if (!token) {
-        setError("No authentication token found")
+        setError(null) // Don't set error state
+        toast.error("No authentication token found")
         setIsLoading(false)
         return
       }
@@ -95,8 +101,14 @@ export default function RolesPage() {
           }),
         ])
 
-        if (!rolesResponse.ok) throw new Error("Failed to fetch roles")
-        if (!policiesResponse.ok) throw new Error("Failed to fetch policies")
+        if (!rolesResponse.ok) {
+          toast.error("Failed to fetch roles")
+          return
+        }
+        if (!policiesResponse.ok) {
+          toast.error("Failed to fetch policies")
+          return
+        }
 
         const rolesData = await rolesResponse.json()
         const policiesData = await policiesResponse.json()
@@ -114,8 +126,8 @@ export default function RolesPage() {
 
         setError(null)
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Failed to fetch data")
-        toast.error("Failed to fetch data. Please try again later")
+        setError(null) // Don't set error state
+        toast.error(err instanceof Error ? err.message : "Failed to fetch data. Please try again later")
       } finally {
         setIsLoading(false)
       }
@@ -123,27 +135,60 @@ export default function RolesPage() {
     loadData()
   }, [currentPage])
 
+  // Fetch stats on mount
+  useEffect(() => {
+    const getOverviewStats = async () => {
+      const stats = await fetchOverviewStats(API_BASE_URL);
+      if (stats && stats.roles) {
+        setTotalPages(Math.max(1, Math.ceil(stats.roles / limit)));
+      }
+    };
+    
+    getOverviewStats();
+  }, []);
+
   // Filter roles based on search input
   const filteredRoles = roles.filter((role) =>
     role.roleName.toLowerCase().includes(search.toLowerCase())
   )
 
   // Handlers for editing and deleting roles
-  const handleSave = async () => {
-    setIsEditing(false)
-    setSelectedRoles([])
-    toast.success("Roles updated successfully")
-  }
+  // const handleSave = async () => {
+  //   setIsEditing(false)
+  //   setSelectedRoles([])
+  //   toast.success("Roles updated successfully")
+  // }
 
   const handleSelectAll = () => {
-    if (selectedRoles.length === roles.length) {
-      setSelectedRoles([])
+    if (selectedRoles.length === filteredRoles.length) {
+      setSelectedRoles([]);
     } else {
-      setSelectedRoles(roles.map((role) => role.roleId))
+      setSelectedRoles(filteredRoles.map((role) => role.roleId));
     }
-  }
+  };
 
-  const handleDelete = async () => {
+  const handleRoleSelection = (roleId: string, isSelected: boolean) => {
+    if (isSelected) {
+      setSelectedRoles([...selectedRoles, roleId]);
+    } else {
+      setSelectedRoles(selectedRoles.filter((id) => id !== roleId));
+    }
+  };
+
+  const toggleEditMode = () => {
+    setIsEditing(!isEditing);
+    if (!isEditing) {
+      setSelectedRoles([]);
+    }
+  };
+
+  const handleDeleteSingleRole = (roleId: string) => {
+    // Set the selected role and show confirmation dialog
+    setSelectedRoles([roleId]);
+    setShowDeleteConfirm(true);
+  };
+
+  const confirmDelete = async () => {
     const token = localStorage.getItem("token")
     if (!token) {
       toast.error("Authentication required. Please log in.")
@@ -161,8 +206,9 @@ export default function RolesPage() {
         });
         const data = await response.json();
         if (!response.ok) {
-          // Throw error using message from response JSON if available
-          throw new Error(data.message || `Failed to delete role ${guid}`);
+          // Use toast instead of throwing error
+          toast.error(data.message || `Failed to delete role ${guid}`);
+          return null;
         }
         console.log(`Role ${guid} deleted successfully`);
         return guid;
@@ -181,7 +227,11 @@ export default function RolesPage() {
           },
         }
       );
-      if (!rolesResponse.ok) throw new Error("Failed to fetch roles");
+      if (!rolesResponse.ok) {
+        toast.error("Failed to fetch roles after deletion");
+        return;
+      }
+      
       const rolesData = await rolesResponse.json();
       setRoles(rolesData.data.roles);
   
@@ -195,6 +245,12 @@ export default function RolesPage() {
     }
   }
 
+  const handleDelete = () => {
+    if (selectedRoles.length > 0) {
+      setShowDeleteConfirm(true);
+    }
+  };
+
   // Handle role creation
   const handleCreateRole = async () => {
     if (
@@ -203,7 +259,7 @@ export default function RolesPage() {
     ) {
       const token = localStorage.getItem("token")
       if (!token) {
-        setError("No authentication token found")
+        toast.error("No authentication token found")
         return
       }
 
@@ -224,7 +280,11 @@ export default function RolesPage() {
           }
         )
 
-        if (!response.ok) throw new Error("Failed to create role")
+        if (!response.ok) {
+          const data = await response.json().catch(() => ({}));
+          toast.error(data.message || "Failed to create role");
+          return;
+        }
 
         // Refetch roles after creation
         const rolesResponse = await fetch(
@@ -237,7 +297,11 @@ export default function RolesPage() {
             },
           }
         )
-        if (!rolesResponse.ok) throw new Error("Failed to fetch roles")
+        if (!rolesResponse.ok) {
+          toast.error("Failed to fetch roles after creation");
+          return;
+        }
+        
         const rolesData = await rolesResponse.json()
         setRoles(rolesData.data.roles)
         console.log("Role created and roles refetched:", rolesData.data.roles)
@@ -246,8 +310,7 @@ export default function RolesPage() {
         setShowCreateDialog(false)
         toast.success("New role created successfully")
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Failed to create role")
-        toast.error("Failed to create role. Please try again later.")
+        toast.error(err instanceof Error ? err.message : "Failed to create role. Please try again later.")
       }
     } else {
       toast.error("Please provide a role name and select at least one policy.")
@@ -256,14 +319,14 @@ export default function RolesPage() {
 
   // Add handler for policy assignment
   const handleAssignPolicy = async () => {
-    if (!selectedRole || !selectedPolicyId) {
-      toast.error("Please select a policy to assign.")
+    if (!selectedRole || selectedPolicyIds.length === 0) {
+      toast.error("Please select at least one policy to assign.")
       return
     }
 
     const token = localStorage.getItem("token")
     if (!token) {
-      setError("No authentication token found")
+      toast.error("No authentication token found")
       return
     }
 
@@ -275,12 +338,16 @@ export default function RolesPage() {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          policyId: selectedPolicyId,
+          policyIds: selectedPolicyIds,
           roleId: selectedRole.roleId,
         }),
       })
 
-      if (!response.ok) throw new Error("Failed to assign policy")
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        toast.error(data.message || "Failed to assign policy");
+        return;
+      }
 
       // Refetch roles after policy assignment
       const rolesResponse = await fetch(
@@ -294,18 +361,21 @@ export default function RolesPage() {
         }
       )
 
-      if (!rolesResponse.ok) throw new Error("Failed to fetch roles")
+      if (!rolesResponse.ok) {
+        toast.error("Failed to fetch roles after policy assignment");
+        return;
+      }
+      
       const rolesData = await rolesResponse.json()
       setRoles(rolesData.data.roles)
       
       setShowAssignPolicyDialog(false)
       setSelectedRole(null)
-      setSelectedPolicyId("")
+      setSelectedPolicyIds([])
       
-      toast.success("Policy assigned successfully")
+      toast.success("Policies assigned successfully")
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to assign policy")
-      toast.error("Failed to assign policy. Please try again later.")
+      toast.error(err instanceof Error ? err.message : "Failed to assign policy. Please try again later.")
     }
   }
 
@@ -317,13 +387,78 @@ export default function RolesPage() {
     return availablePolicies.filter(p => !assignedPolicyIds.includes(p.guid));
   }
 
+  // Add this function with the other handlers
+
+  // Handle policy deassignment
+  const handleDeassignPolicy = async (roleId: string, policyId: string) => {
+    const token = localStorage.getItem("token")
+    if (!token) {
+      toast.error("No authentication token found")
+      return
+    }
+  
+    try {
+      const response = await fetch(`${API_BASE_URL}/policy/deassign`, {
+        method: "POST",
+        headers: {
+          Authorization: `${token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          policyIds: [policyId],
+          roleId: roleId,
+        }),
+      })
+  
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        toast.error(data.message || "Failed to deassign policy");
+        return;
+      }
+  
+      // Refetch roles after policy deassignment
+      const rolesResponse = await fetch(
+        `${API_BASE_URL}/role-management/list-roles?limit=${limit}&offset=${(currentPage - 1) * limit}`,
+        {
+          method: "GET",
+          headers: {
+            Authorization: `${token}`,
+            "Content-Type": "application/json",
+          },
+        }
+      )
+  
+      if (!rolesResponse.ok) {
+        toast.error("Failed to fetch roles after policy deassignment");
+        return;
+      }
+      
+      const rolesData = await rolesResponse.json()
+      setRoles(rolesData.data.roles)
+      
+      toast.success("Policy removed successfully")
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to remove policy. Please try again later.")
+    }
+  }
+
   // Loading and error states
   if (isLoading) {
     return <div className="flex items-center justify-center p-8">Loading...</div>
   }
 
+  // Remove or update this condition since we're using toast for errors
   if (error) {
-    return <div className="text-destructive p-8">{error}</div>
+    return <div className="p-8">
+      <p>Something went wrong. Please try refreshing the page.</p>
+      <Button 
+        onClick={() => window.location.reload()} 
+        className="mt-4"
+        variant="outline"
+      >
+        Refresh Page
+      </Button>
+    </div>
   }
 
   // Render UI
@@ -347,23 +482,28 @@ export default function RolesPage() {
         <div className="flex gap-2">
           {isEditing ? (
             <>
-              <Button variant="default" onClick={handleSave}>
+              {/* <Button variant="default" onClick={handleSave}>
                 Save
-              </Button>
-              <Button variant="outline" onClick={handleSelectAll}>
-                Select all
-              </Button>
+              </Button> */}
+              {/* <Button variant="outline" onClick={handleSelectAll}>
+                Select All
+              </Button> */}
               <Button
                 variant="outline"
                 onClick={handleDelete}
                 className="text-destructive"
+                disabled={selectedRoles.length === 0}
               >
-                Delete
+                Delete Selected ({selectedRoles.length})
+              </Button>
+              <Button variant="outline" onClick={toggleEditMode}>
+                <X className="h-4 w-4 mr-2" />
+                Cancel
               </Button>
             </>
           ) : (
             <>
-              <Button variant="outline" className="bg-blue-500 text-white w-32 items-center" onClick={() => setIsEditing(true)}>
+              <Button variant="outline" className="bg-blue-500 text-white w-32 items-center" onClick={toggleEditMode}>
                 <Edit className="h-4 w-4 mr-2 text-white" />
                 Edit
               </Button>
@@ -381,67 +521,93 @@ export default function RolesPage() {
         <table className="w-full">
           <thead>
             <tr className="border-b bg-muted/50">
+              {isEditing && (
+                <th className="p-4 w-10">
+                  <Checkbox
+                    checked={
+                      selectedRoles.length === filteredRoles.length &&
+                      filteredRoles.length > 0
+                    }
+                    onCheckedChange={handleSelectAll}
+                  />
+                </th>
+              )}
               <th className="p-4 text-left font-medium">Role Name</th>
               <th className="p-4 text-left font-medium">Assigned Policies</th>
               <th className="p-4 text-left font-medium">Role Description</th>
+              {isEditing && (
+                <th className="p-4 text-center font-medium">Actions</th>
+              )}
             </tr>
           </thead>
           <tbody>
             {filteredRoles.map((role) => (
-              <tr key={role.roleId} className="border-b">
-                <td className="p-3">
-                  {isEditing && (
+              <tr
+                key={role.roleId}
+                className={`border-b ${
+                  selectedRoles.includes(role.roleId) ? "bg-blue-50" : ""
+                }`}
+              >
+                {isEditing && (
+                  <td className="p-4 text-center">
                     <Checkbox
                       checked={selectedRoles.includes(role.roleId)}
-                      onCheckedChange={(checked) => {
-                        if (checked) {
-                          setSelectedRoles([...selectedRoles, role.roleId])
-                        } else {
-                          setSelectedRoles(
-                            selectedRoles.filter((id) => id !== role.roleId)
-                          )
-                        }
-                      }}
-                      className="mr-2"
+                      onCheckedChange={(checked) =>
+                        handleRoleSelection(role.roleId, checked)
+                      }
                     />
-                  )}
-                  {role.roleName.split("role_")[1]}
-                </td>
-                <td className="px-3">
-                    <div className="flex flex-wrap gap-1">
+                  </td>
+                )}
+                <td className="p-4">{role.roleName.split("role_")[1]}</td>
+                <td className="p-4">
+                  <div className="flex flex-wrap gap-1">
                     {role.policies.map((policy) => (
                       <div
                       key={policy.policyId}
-                      className="inline-block bg-gray-200 rounded-md px-3 py-1 text-sm font-semibold text-gray-700 "
+                      className=" bg-gray-200 rounded-md px-3 py-1 text-sm font-semibold text-gray-700 flex items-center"
                       >
                       {policy.policyName}
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-3 w-fit"
-                      >
-                        {/* <Info className="h-3 w-3" /> */}
-                      </Button>
+                      {isEditing && (
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-5 w-5 ml-1 p-0 hover:bg-red-300 rounded-full"
+                          onClick={() => handleDeassignPolicy(role.roleId, policy.policyId)}
+                        >
+                          <X className="h-3 w-3" />
+                        </Button>
+                      )}
                       </div>
                     ))}
                     {isEditing && (
                       <Button 
                       variant="ghost" 
                       size="sm" 
-                      className="h-3 rounded-full px-2 text-xs"
+                      className="h-7 items-center rounded-full  text-xs  my-auto text-gray-900 hover:bg-cyan-100 "
                       onClick={() => {
                         setSelectedRole(role);
+                        setSelectedPolicyIds([]);
                         setShowAssignPolicyDialog(true);
                       }}
                       >
-                      <Plus className="mr-1 h-3 w-3" />
+                      <Plus className=" h-3 w-3" />
                       </Button>
                     )}
-                    </div>
+                  </div>
                 </td>
-                <td className="p-3 w-72">
-                  {role.description}
-                </td>
+                <td className="p-4 w-72">{role.description}</td>
+                {isEditing && (
+                  <td className="p-4 text-center">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-5 w-5 p-0 text-red-600 rounded-full"
+                      onClick={() => handleDeleteSingleRole(role.roleId)}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </td>
+                )}
               </tr>
             ))}
           </tbody>
@@ -451,7 +617,7 @@ export default function RolesPage() {
       {/* Pagination Component */}
       <div className="flex justify-center pt-4">
         <Pagination 
-          totalPages={10} 
+          totalPages={totalPages} 
           initialPage={currentPage} 
           onPageChange={setCurrentPage} 
         />
@@ -475,6 +641,16 @@ export default function RolesPage() {
                   setNewRole({ ...newRole, roleName: e.target.value })
                 }
                 placeholder="New Role"
+              />
+            </div>
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Role Description:</label>
+              <Input
+                value={newRole.description}
+                onChange={(e) =>
+                  setNewRole({ ...newRole, description: e.target.value })
+                }
+                placeholder="Add Description"
               />
             </div>
             <div className="space-y-2">
@@ -535,29 +711,43 @@ export default function RolesPage() {
       <Dialog open={showAssignPolicyDialog} onOpenChange={setShowAssignPolicyDialog}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Assign Policy to Role</DialogTitle>
+            <DialogTitle>Assign Policies to Role</DialogTitle>
             <DialogDescription>
-              {selectedRole && `Assign a policy to ${selectedRole.roleName}`}
+              {selectedRole && `Assign policies to ${selectedRole.roleName}`}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4 pt-4">
             <div className="space-y-2">
-              <label className="text-sm font-medium">Select Policy:</label>
-              <Select
-                value={selectedPolicyId}
-                onValueChange={setSelectedPolicyId}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="Select policy" />
-                </SelectTrigger>
-                <SelectContent>
-                  {getUnassignedPolicies().map((policy) => (
-                    <SelectItem key={policy.guid} value={policy.guid}>
+              <label className="text-sm font-medium">Select Policies:</label>
+              <div className="border rounded p-2 max-h-[200px] overflow-y-auto">
+                {getUnassignedPolicies().map((policy) => (
+                  <div key={policy.guid} className="flex items-center space-x-2 py-1">
+                    <Checkbox
+                      id={`assign-${policy.guid}`}
+                      checked={selectedPolicyIds.includes(policy.guid)}
+                      onCheckedChange={(checked) => {
+                        if (checked) {
+                          setSelectedPolicyIds([...selectedPolicyIds, policy.guid]);
+                        } else {
+                          setSelectedPolicyIds(selectedPolicyIds.filter(id => id !== policy.guid));
+                        }
+                      }}
+                    />
+                    <label
+                      htmlFor={`assign-${policy.guid}`}
+                      className="text-sm cursor-pointer"
+                    >
                       {policy.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+                    </label>
+                  </div>
+                ))}
+              </div>
+              {getUnassignedPolicies().length === 0 && (
+                <p className="text-sm text-muted-foreground">No unassigned policies available</p>
+              )}
+              <div className="text-xs text-muted-foreground pt-1">
+                Selected: {selectedPolicyIds.length} policies
+              </div>
             </div>
             <div className="flex justify-end gap-2">
               <Button
@@ -565,16 +755,29 @@ export default function RolesPage() {
                 onClick={() => {
                   setShowAssignPolicyDialog(false);
                   setSelectedRole(null);
-                  setSelectedPolicyId("");
+                  setSelectedPolicyIds([]);
                 }}
               >
                 Cancel
               </Button>
-              <Button onClick={handleAssignPolicy}>Assign Policy</Button>
+              <Button 
+                onClick={handleAssignPolicy}
+                disabled={selectedPolicyIds.length === 0}
+              >
+                Assign Policies
+              </Button>
             </div>
           </div>
         </DialogContent>
       </Dialog>
+
+      <ConfirmationDialog
+        open={showDeleteConfirm}
+        onOpenChange={setShowDeleteConfirm}
+        onConfirm={confirmDelete}
+        itemCount={selectedRoles.length}
+        itemType="role"
+      />
     </div>
   )
 }

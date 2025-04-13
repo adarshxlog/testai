@@ -1,26 +1,48 @@
-import { BrowserRouter as Router, Routes, Route, Navigate,Outlet } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, Outlet } from 'react-router-dom';
 import SignIn from '@/modules/auth/SignIn';
 import ForgotPassword from '@/modules/auth/ForgotPassword';
 import SignUp from '@/modules/auth/SignUp';
 import ActivateAccount from '@/modules/auth/ActivateAccount';
 import ResetPassword from '@/modules/auth/ResetPassword';
 import { Dashboard } from '@/modules/dashboard/App';
-// import MainLayout from './MainLayout'; // Import the new layout component
 import ChatbotPage from '@/modules/chatbot/App';
 import ReportBuilder from '@/modules/reportBuilder/App';
 import AdminDashboard from "@/modules/admin/App";
 import RolesPage from '@/modules/admin/roles/page';
 import PoliciesPage from '@/modules/admin/policies/page';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Sidebar from '@/components/Sidebar/App';
 import Overview from '@/modules/admin/overview/page';
 import UserManagementPage from '@/components/admin-page/userManagement/page';
 import TablesPage from '@/components/admin-page/tables/page';
+import { useTokenRefresh } from '@/hooks/useTokenRefresh';
+import authService from '@/modules/auth/services/authService';
 
 const App = () => {
   const [isAuthenticated, setIsAuthenticated] = useState(() => {
     return !!localStorage.getItem('token');
   });
+
+  useTokenRefresh();
+
+  useEffect(() => {
+    const checkAuth = () => {
+      setIsAuthenticated(authService.isAuthenticated());
+    };
+
+    const interval = setInterval(checkAuth, 30000);
+
+    window.addEventListener('storage', (e) => {
+      if (e.key === 'token' || e.key === null) {
+        checkAuth();
+      }
+    });
+
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener('storage', checkAuth);
+    };
+  }, []);
 
   const handleLogin = () => {
     setIsAuthenticated(true);
@@ -70,7 +92,6 @@ const App = () => {
             <Route path="roles" element={<RolesPage />} />
             <Route path="policies" element={<PoliciesPage />} />
             <Route index element={<Overview/>} />
-            <Route index element={<Overview />} />
             <Route path="users" element={<UserManagementPage />} />
             <Route path="tables" element={<TablesPage />} />
           </Route>
