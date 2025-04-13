@@ -1,5 +1,5 @@
 import { Button } from "@/components/ui/button";
-import { AlignJustifyIcon, Search, Edit, UserPlus, X, Trash2 } from "lucide-react";
+import { AlignJustifyIcon, Search, Edit, UserPlus, X, Trash2, Plus } from "lucide-react";
 import React, { useEffect, useState } from "react";
 import { Input } from "@/components/ui/input";
 import {toast,ToastContainer } from "react-toastify";
@@ -52,7 +52,7 @@ const UserManagementPage: React.FC = () => {
         const limit = 10;
         const offset = (currentPage - 1) * limit;
         const response = await fetch(
-          `${API_BASE_URL}/role-management/list-user-access-details?limit=${limit}&offset=${offset}`,
+          `${API_BASE_URL}/role-management/users?limit=${limit}&offset=${offset}`,
           {
             method: "GET",
             headers: {
@@ -515,7 +515,7 @@ const UserManagementPage: React.FC = () => {
                       )}
                       {isEditing && (
                         <button
-                          className="bg-green-500 text-white rounded-sm px-1 w-fit h-6 flex items-center justify-center text-sm ml-2"
+                          className=" text-black hover:bg-slate-200 rounded-full w-8 h-6 flex items-center justify-center text-sm"
                           onClick={() => {
                             setSelectedUser(user);
                             setSelectedRoleIds([]);
@@ -523,7 +523,7 @@ const UserManagementPage: React.FC = () => {
                           }}
                           aria-label="Assign Roles"
                         >
-                          Assign +
+                          <Plus className="h-4 w-4" />
                         </button>
                       )}
                     </div>

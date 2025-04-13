@@ -167,8 +167,11 @@ export default function ExpressionBuilder({
 
     try {
       setLoadingValues((prev) => ({ ...prev, [key]: true }));
+      // Encode the column name to handle special characters like slashes
+      const encodedColumnName = encodeURIComponent(columnName);
+      const encodedTableName = encodeURIComponent(tableName);
       const response = await axios.get(
-        `${API_BASE_URL}/queryDB/tables/${tableName}/columns/${columnName}/distinct`,
+        `${API_BASE_URL}/queryDB/tables/${encodedTableName}/columns/${encodedColumnName}/distinct`,
         { headers: getAuthHeaders() }
       );
       const data = Array.isArray(response.data.data) ? response.data.data : [];

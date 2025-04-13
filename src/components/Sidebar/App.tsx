@@ -1,5 +1,6 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useContext } from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import { ChatContext } from "@/context/ChatContext";
 import { 
   LayoutDashboard, 
   Bot, 
@@ -14,9 +15,14 @@ import {
   LogOut
 } from 'lucide-react';
 const Sidebar = () => {
+  const { 
+    chats, 
+    currentChatId, 
+    createNewChat, 
+    setCurrentChatId,
+    deleteChat 
+  } = useContext(ChatContext);
   const [collapsed, setCollapsed] = useState(false);
-  const [chats, setChats] = useState([]);
-  const [currentChatId, setCurrentChatId] = useState(null);
   const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
   const [selectedDataSource, setSelectedDataSource] = useState('Zoho Data');
   const [uploading, setUploading] = useState(false);
@@ -27,12 +33,16 @@ const Sidebar = () => {
   const location = useLocation();
 
   const handleNewChat = () => {
-    const newChat = {
-      id: Date.now().toString(),
-      title: `New Chat ${chats.length + 1}`,
-    };
-    setChats([newChat, ...chats]);
-    setCurrentChatId(newChat.id);
+    createNewChat();
+  };
+
+  const handleSelectChat = (chatId: string) => {
+    setCurrentChatId(chatId);
+  };
+
+  const handleDeleteChat = (e: React.MouseEvent, chatId: string) => {
+    e.stopPropagation(); // Prevent triggering chat selection
+    deleteChat(chatId);
   };
 
   const handleFileUpload = async (files) => {
@@ -245,14 +255,24 @@ const Sidebar = () => {
             <h2 className="mb-2 font-semibold text-gray-700">Recent Chats</h2>
             <div className="space-y-1">
               {chats.map((chat) => (
-                <button
+                <div 
                   key={chat.id}
-                  onClick={() => setCurrentChatId(chat.id)}
-                  className={`w-full p-2 text-left rounded-lg transition-colors text-gray-600
+                  className={`flex items-center justify-between w-full p-2 rounded-lg transition-colors text-gray-600
                     ${currentChatId === chat.id ? 'bg-gray-100' : 'hover:bg-gray-50'}`}
                 >
-                  {chat.title}
-                </button>
+                  <button
+                    onClick={() => handleSelectChat(chat.id)}
+                    className="flex-1 text-left truncate"
+                  >
+                    {chat.title}
+                  </button>
+                  <button
+                    onClick={(e) => handleDeleteChat(e, chat.id)}
+                    className="p-1 hover:text-red-500"
+                  >
+                    <X size={16} />
+                  </button>
+                </div>
               ))}
             </div>
           </div>

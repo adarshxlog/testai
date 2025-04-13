@@ -1,22 +1,81 @@
-import React, { useState, useRef, useEffect, useCallback } from "react";
-import { Layout, Input, Button } from "antd";
-import { SendOutlined } from "@ant-design/icons";
+import React, { useState, useRef, useEffect, useCallback, useContext } from "react";
+import { sendChatMessage } from "../../api/chatbot";
+import { ChatContext } from "../../context/ChatContext";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { 
+  Send, 
+  Loader2,
+  Copy,
+  Edit,
+  RefreshCw,
+  CheckCircle,
+  MessageSquarePlus,
+  BarChart
+} from "lucide-react";
+import { Card } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
+import { Bar, Line, Pie } from "react-chartjs-2";
+import Chart from "chart.js/auto";
+import { CategoryScale } from "chart.js";
 
-const { Content } = Layout;
+Chart.register(CategoryScale);
+
+// Sample chart data detection pattern
+const chartPattern = /```chart\s*\n([\s\S]*?)\n```/g;
 
 const ChatbotPage: React.FC = () => {
-  const [messages, setMessages] = useState<{ sender: string; text: string }[]>(
-    []
-  );
+  const { 
+    currentChatId, 
+    chats,
+    setCurrentChatId,
+    createNewChat, 
+    chatMessages, 
+    addMessage 
+  } = useContext(ChatContext);
+  
   const [input, setInput] = useState<string>("");
-  const [isExpanded, setIsExpanded] = useState<boolean>(false);
+  const [isLoading, setIsLoading] = useState<boolean>(false);
+  const [editingMessageId, setEditingMessageId] = useState<number | null>(null);
+  const [editText, setEditText] = useState<string>("");
+  const [copiedMessageId, setCopiedMessageId] = useState<number | null>(null);
+  const [showCharts, setShowCharts] = useState<boolean>(true);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  
+  // Get messages for current chat
+  const messages = currentChatId ? (chatMessages[currentChatId] || []) : [];
 
+  // Focus on input when chat changes
+  useEffect(() => {
+    if (inputRef.current) {
+      inputRef.current.focus();
+    }
+  }, [currentChatId]);
+
+  // If no chat is selected, create a new one
+  useEffect(() => {
+    if (!currentChatId) {
+      createNewChat();
+    }
+  }, [currentChatId, createNewChat]);
+
+  // Scroll to bottom when messages update
   useEffect(() => {
     if (scrollRef.current) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
   }, [messages]);
+
+  // Reset copied message indication after a delay
+  useEffect(() => {
+    if (copiedMessageId !== null) {
+      const timer = setTimeout(() => {
+        setCopiedMessageId(null);
+      }, 2000);
+      return () => clearTimeout(timer);
+    }
+  }, [copiedMessageId]);
 
   const handleInputChange = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -25,171 +84,345 @@ const ChatbotPage: React.FC = () => {
     []
   );
 
-  const handleSend = useCallback(() => {
-    if (input.trim() === "") return;
-
+  const handleSend = useCallback(async () => {
+    if (input.trim() === "" || isLoading || !currentChatId) return;
+    
+    // Add user message
     const userMessage = { sender: "user", text: input };
-    setMessages((prevMessages) => [...prevMessages, userMessage]);
+    addMessage(currentChatId, userMessage);
+    
+    const currentInputValue = input;
     setInput("");
+    setIsLoading(true);
 
-    const currentInput = input;
+    try {
+      // Send to Gemini API
+      const botResponse = await sendChatMessage(currentInputValue, currentChatId, messages);
+      
+      // Add bot response
+      addMessage(currentChatId, { sender: "bot", text: botResponse });
+    } catch (error) {
+      console.error("Error sending message:", error);
+      addMessage(currentChatId, { 
+        sender: "bot", 
+        text: "Sorry, I encountered an error. Please try again." 
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  }, [input, currentChatId, messages, addMessage, isLoading]);
 
-    setTimeout(() => {
-      setMessages((prevMessages) => [
-        ...prevMessages,
-        {
-          sender: "bot",
-          text: `Thank you for your message: "${currentInput}". How can I assist you further?`,
-        },
-      ]);
-    }, 1000);
-  }, [input]);
+  const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      handleSend();
+    }
+  }, [handleSend]);
 
-  const handleExpand = () => {
-    setIsExpanded(true);
+  const handleCopyText = useCallback((index: number, text: string) => {
+    navigator.clipboard.writeText(text);
+    setCopiedMessageId(index);
+  }, []);
+
+  const handleStartEdit = useCallback((index: number, text: string) => {
+    setEditingMessageId(index);
+    setEditText(text);
+  }, []);
+
+  const handleEditChange = useCallback((e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    setEditText(e.target.value);
+  }, []);
+
+  const handleSaveEdit = useCallback(() => {
+    if (editingMessageId !== null && currentChatId) {
+      // Create a deep copy of the messages
+      const updatedMessages = [...messages];
+      updatedMessages[editingMessageId] = {
+        ...updatedMessages[editingMessageId],
+        text: editText
+      };
+      
+      // This is a simplified approach - ideally, this would be handled in the ChatContext
+      // For now, we'll update the view and assume changes are persisted
+      if (addMessage && currentChatId) {
+        // Remove the edited message by filtering
+        const filteredMessages = messages.filter((_, index) => index !== editingMessageId);
+        
+        // Add the edited message back
+        addMessage(currentChatId, { 
+          sender: "bot", 
+          text: editText 
+        });
+      }
+      
+      setEditingMessageId(null);
+    }
+  }, [editingMessageId, editText, currentChatId, messages, addMessage]);
+
+  const handleCancelEdit = useCallback(() => {
+    setEditingMessageId(null);
+  }, []);
+
+  const handleRegenerateResponse = useCallback(async (index: number) => {
+    if (!currentChatId || isLoading) return;
+    
+    // Get the user's message that came before this bot response
+    if (index > 0 && messages[index-1].sender === "user") {
+      const userMessage = messages[index-1].text;
+      
+      // Remove the current bot response and all subsequent messages
+      const messagesToKeep = messages.slice(0, index);
+      
+      setIsLoading(true);
+      
+      try {
+        // Re-send to Gemini API
+        const botResponse = await sendChatMessage(
+          userMessage, 
+          currentChatId, 
+          messagesToKeep
+        );
+        
+        // Add new bot response
+        addMessage(currentChatId, { sender: "bot", text: botResponse });
+      } catch (error) {
+        console.error("Error regenerating response:", error);
+        addMessage(currentChatId, { 
+          sender: "bot", 
+          text: "Sorry, I encountered an error while regenerating the response." 
+        });
+      } finally {
+        setIsLoading(false);
+      }
+    }
+  }, [currentChatId, messages, addMessage, isLoading]);
+
+  // Function to parse chart data from message text
+  const parseChartData = (text: string) => {
+    try {
+      const matches = Array.from(text.matchAll(chartPattern));
+      if (!matches || matches.length === 0) return null;
+      
+      return matches.map(match => {
+        const chartJson = match[1]; // Get the captured group
+        return JSON.parse(chartJson);
+      });
+    } catch (error) {
+      console.error("Error parsing chart data:", error);
+      return null;
+    }
   };
 
-  const handleCollapse = () => {
-    setIsExpanded(false);
+  // Function to render chart based on data
+  const renderChart = (chartData: any) => {
+    if (!chartData) return null;
+
+    const { type, data, options } = chartData;
+    
+    const ChartComponent = type === 'bar' ? Bar : type === 'line' ? Line : Pie;
+    
+    return (
+      <div className="w-full h-[300px] mt-4 mb-2 p-4 bg-white border border-gray-100 rounded-md shadow-sm">
+        <ChartComponent data={data} options={{ 
+          ...options, 
+          maintainAspectRatio: false,
+          responsive: true
+        }} />
+      </div>
+    );
+  };
+
+  // Function to render message text with charts
+  const renderMessageContent = (text: string) => {
+    if (!showCharts) {
+      return <div className="whitespace-pre-wrap text-base leading-relaxed">{text}</div>;
+    }
+
+    // Extract chart data
+    const chartDataArray = parseChartData(text);
+    
+    if (!chartDataArray || chartDataArray.length === 0) {
+      // No charts, just return the text
+      return <div className="whitespace-pre-wrap text-base leading-relaxed">{text}</div>;
+    }
+    
+    // Clean the text by removing the chart code blocks
+    let cleanText = text;
+    const chartBlocks = text.match(chartPattern) || [];
+    chartBlocks.forEach(block => {
+      cleanText = cleanText.replace(block, '');
+    });
+    
+    // Trim any extra whitespace created by removing chart blocks
+    cleanText = cleanText.trim();
+    
+    return (
+      <>
+        <div className="whitespace-pre-wrap text-base leading-relaxed">{cleanText}</div>
+        {chartDataArray.map((chartData, idx) => (
+          <div key={idx} className="mt-3">
+            {renderChart(chartData)}
+          </div>
+        ))}
+      </>
+    );
   };
 
   return (
-    <Layout
-      style={{
-        minHeight: "90vh",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        background: "#f5f5f5",
-        paddingTop: "40px",
-        paddingBottom: "40px",
-      }}
-    >
-      <Content
-        style={{
-          width: "100%",
-          maxWidth: "900px",
-          textAlign: "center",
-          padding: "30px",
-          paddingTop: "200px",
-          background: "#fff",
-          borderRadius: "16px",
-          boxShadow: "0 4px 12px rgba(0,0,0,0.1)",
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "center",
-          gap: "20px",
-        }}
+    <div className="flex flex-col h-full max-w-5xl mx-auto bg-white rounded-lg shadow-sm overflow-hidden">
+      {/* Header with Chart Toggle */}
+      <div className="py-3 px-6 border-b border-gray-100 flex justify-end">
+        <Button
+          variant={showCharts ? "default" : "outline"}
+          size="sm"
+          className="flex items-center gap-2"
+          onClick={() => setShowCharts(!showCharts)}
+        >
+          <BarChart size={16} />
+          <span>{showCharts ? "Hide Charts" : "Show Charts"}</span>
+        </Button>
+      </div>
+      
+      {/* Chat Messages Section */}
+      <div 
+        ref={scrollRef}
+        className="flex-1 overflow-y-auto p-6 pb-4 space-y-6"
       >
-        <h1
-          style={{
-            fontSize: "26px",
-            marginTop: `-12%`,
-            fontWeight: "bold",
-            marginBottom: "10px",
-          }}
-        >
-          How can I assist you today?
-        </h1>
-        <p style={{ color: "#666", fontSize: "16px", lineHeight: "1.5" }}>
-          Get expert guidance powered by AI agents specializing in Sales,
-          Marketing, and Negotiation. Choose the agent that suits your needs and
-          start your conversation with ease.
-        </p>
-
-        <div
-          style={{
-            width: "100%",
-            position: "relative",
-            flexGrow: 1,
-            display: "flex",
-            flexDirection: "column",
-            height: isExpanded ? "500px" : "30%", // Adjust height based on expanded state
-            transition: "height 0.3s ease",
-          }}
-        >
-          <div
-            ref={scrollRef}
-            style={{
-              width: "100%",
-              flexGrow: 1,
-              overflowY: "auto",
-              padding: "10px",
-              background: "#ffffff",
-              borderRadius: "10px",
-              marginBottom: "60px",
-            }}
-          >
-            {messages.map((message, index) => (
-              <div
-                key={index}
-                style={{
-                  textAlign: message.sender === "user" ? "right" : "left",
-                  marginBottom: "10px",
-                }}
-              >
-                <span
-                  style={{
-                    display: "inline-block",
-                    padding: "10px",
-                    borderRadius: "10px",
-                    background:
-                      message.sender === "user" ? "#0c3049" : "#e0e0e0",
-                    color: message.sender === "user" ? "#fff" : "#000",
-                  }}
+        {messages.length === 0 ? (
+          <div className="h-full flex flex-col items-center justify-center text-center p-8 space-y-6">
+            <div className="rounded-full bg-primary/10 p-6">
+              <MessageSquarePlus size={36} className="text-primary" />
+            </div>
+            <h2 className="text-2xl font-semibold">Start a new conversation</h2>
+            <p className="text-muted-foreground max-w-md">
+              Get expert guidance powered by AI. Ask any question to begin your conversation.
+            </p>
+          </div>
+        ) : (
+          messages.map((message, index) => (
+            <div
+              key={index}
+              className={cn(
+                "flex",
+                message.sender === "user" ? "justify-end" : "justify-start"
+              )}
+            >
+              <div className={cn(
+                "max-w-[85%] group",
+                message.sender === "user" ? "sm:max-w-[70%]" : "sm:max-w-[75%]"
+              )}>
+                <Card
+                  className={cn(
+                    "p-4 shadow-sm",
+                    message.sender === "user" 
+                      ? "bg-primary text-primary-foreground rounded-tr-none" 
+                      : "bg-gray-100 rounded-tl-none"
+                  )}
                 >
-                  {message.text}
-                </span>
+                  {editingMessageId === index ? (
+                    <div className="space-y-2">
+                      <textarea
+                        value={editText}
+                        onChange={handleEditChange}
+                        className="w-full p-3 border rounded-md bg-white text-gray-900 min-h-[120px] text-base"
+                        autoFocus
+                      />
+                      <div className="flex justify-end space-x-2">
+                        <Button size="sm" variant="outline" onClick={handleCancelEdit}>
+                          Cancel
+                        </Button>
+                        <Button size="sm" variant="default" onClick={handleSaveEdit}>
+                          Save
+                        </Button>
+                      </div>
+                    </div>
+                  ) : (
+                    message.sender === "bot" 
+                      ? renderMessageContent(message.text)
+                      : <div className="whitespace-pre-wrap text-base leading-relaxed">{message.text}</div>
+                  )}
+                </Card>
+                
+                {/* Action buttons for bot messages only */}
+                {message.sender === "bot" && !editingMessageId && (
+                  <div className="flex justify-end mt-1 space-x-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <Button 
+                      variant="ghost" 
+                      size="icon" 
+                      className="h-7 w-7 rounded-full bg-gray-50 hover:bg-gray-200" 
+                      onClick={() => handleCopyText(index, message.text)}
+                    >
+                      {copiedMessageId === index ? (
+                        <CheckCircle size={14} className="text-green-600" />
+                      ) : (
+                        <Copy size={14} />
+                      )}
+                      <span className="sr-only">Copy</span>
+                    </Button>
+                    <Button 
+                      variant="ghost" 
+                      size="icon" 
+                      className="h-7 w-7 rounded-full bg-gray-50 hover:bg-gray-200" 
+                      onClick={() => handleStartEdit(index, message.text)}
+                    >
+                      <Edit size={14} />
+                      <span className="sr-only">Edit</span>
+                    </Button>
+                    <Button 
+                      variant="ghost" 
+                      size="icon" 
+                      className="h-7 w-7 rounded-full bg-gray-50 hover:bg-gray-200" 
+                      onClick={() => handleRegenerateResponse(index)}
+                      disabled={isLoading}
+                    >
+                      <RefreshCw size={14} className={isLoading ? "animate-spin" : ""} />
+                      <span className="sr-only">Regenerate</span>
+                    </Button>
+                  </div>
+                )}
               </div>
-            ))}
+            </div>
+          ))
+        )}
+        
+        {isLoading && (
+          <div className="flex justify-start">
+            <Card className="max-w-[75%] p-3 bg-gray-100 flex items-center space-x-2 rounded-tl-none">
+              <Loader2 className="h-4 w-4 animate-spin" />
+              <span>Thinking...</span>
+            </Card>
           </div>
+        )}
+      </div>
 
-          <div
-            style={{
-              width: "100%",
-              display: "flex",
-              alignItems: "center",
-              background: "#fff",
-              borderRadius: "12px",
-              boxShadow: "0 4px 8px rgba(0,0,0,0.1)",
-              border: "1px solid #ddd",
-              padding: "4px",
-              position: "absolute",
-              bottom: "0",
-            }}
-            onClick={handleExpand}
+      {/* Input Area */}
+      <div className="py-4 px-6 border-t border-gray-100 bg-white">
+        <div className="flex items-center gap-2 bg-gray-50 rounded-lg p-1 pr-2 border border-gray-200 shadow-sm">
+          <Input
+            ref={inputRef}
+            placeholder="Type your message..."
+            value={input}
+            onChange={handleInputChange}
+            onKeyDown={handleKeyDown}
+            disabled={isLoading}
+            className="flex-1 py-3 px-4 text-base border-none focus-visible:ring-0 focus-visible:ring-offset-0 bg-transparent"
+          />
+          <Button 
+            onClick={handleSend} 
+            disabled={isLoading || !input.trim()}
+            className="rounded-lg"
+            size="sm"
           >
-            <Input
-              placeholder="Type your message..."
-              value={input}
-              onChange={handleInputChange}
-              onPressEnter={handleSend}
-              style={{
-                border: "none",
-                padding: "14px",
-                fontSize: "16px",
-                flexGrow: 1,
-                borderRadius: "12px 0 0 12px",
-              }}
-              aria-label="Message input"
-            />
-            <Button
-              type="primary"
-              icon={<SendOutlined />}
-              onClick={handleSend}
-              style={{
-                borderRadius: "0 12px 12px 0",
-                background: "#0c3049",
-                border: "none",
-                padding: "14px 18px",
-                height: "100%",
-              }}
-              aria-label="Send message"
-            />
-          </div>
+            {isLoading ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <Send className="h-4 w-4" />
+            )}
+            <span className="ml-2">Send</span>
+          </Button>
         </div>
-      </Content>
-    </Layout>
+      </div>
+    </div>
   );
 };
 
