@@ -301,7 +301,7 @@ export default function PolicyForm({ mode, initialData, onSave, modules }: Polic
               </div>
             )}
 
-            {showExpressionBuilder ? (
+            {showExpressionBuilder && selectedModules.length != 0 ? (
               <ExpressionBuilder
                 rules={rules}
                 onAddRule={handleAddRule}

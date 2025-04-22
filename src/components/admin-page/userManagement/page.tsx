@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { AlignJustifyIcon, Search, Edit, UserPlus, X, Trash2, Plus } from "lucide-react";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useRef } from "react";
 import { Input } from "@/components/ui/input";
 import {toast,ToastContainer } from "react-toastify";
 import 'react-toastify/dist/ReactToastify.css'
@@ -44,6 +44,10 @@ const UserManagementPage: React.FC = () => {
   const limit = 10; // Add this if not already defined
 
   const token = localStorage.getItem("token");
+
+  // Add refs for the popup dialogs
+  const createRoleRef = useRef<HTMLDivElement>(null);
+  const assignRolesRef = useRef<HTMLDivElement>(null);
 
   // Fetch user data (modified)
   useEffect(() => {
@@ -335,6 +339,40 @@ const UserManagementPage: React.FC = () => {
     toast.success("Settings saved successfully");
   };
 
+  // Add this useEffect for handling clicks outside of both popups
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      // Close Create Role popup when clicking outside
+      if (
+        showRolePopup &&
+        createRoleRef.current && 
+        !createRoleRef.current.contains(event.target as Node)
+      ) {
+        setShowRolePopup(false);
+        setNewRole({ name: "", description: "" });
+      }
+      
+      // Close Assign Roles popup when clicking outside
+      if (
+        showAssignPopup &&
+        assignRolesRef.current && 
+        !assignRolesRef.current.contains(event.target as Node)
+      ) {
+        setShowAssignPopup(false);
+      }
+    };
+
+    // Add the event listener when either popup is open
+    if (showRolePopup || showAssignPopup) {
+      document.addEventListener('mousedown', handleClickOutside);
+    }
+    
+    // Cleanup function
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [showRolePopup, showAssignPopup]);
+
   if (loading) return <div className="p-4">Loading...</div>;
   if (error) return <div className="p-4">Error: {error}</div>;
 
@@ -587,8 +625,8 @@ const UserManagementPage: React.FC = () => {
 
       {/* Create Role Popup (unchanged) */}
       {showRolePopup && (
-        <div className="fixed inset-0 bg-gray-600 bg-opacity-50 flex items-center justify-center">
-          <div className="bg-white p-4 rounded shadow-lg">
+        <div className="fixed inset-0 flex items-center justify-center backdrop-blur-sm bg-black/30 z-50">
+          <div ref={createRoleRef} className="bg-white p-4 rounded-lg shadow-xl max-w-md w-full">
             <h3 className="text-lg mb-2">Create New Role</h3>
             <Input
               type="text"
@@ -615,7 +653,7 @@ const UserManagementPage: React.FC = () => {
                 Add
               </Button>
               <Button
-                className="bg-gray-300 p-2 rounded"
+                className="bg-gray-800 p-2 rounded"
                 onClick={() => {
                   setShowRolePopup(false);
                   setNewRole({ name: "", description: "" });
@@ -630,8 +668,8 @@ const UserManagementPage: React.FC = () => {
 
       {/* Assign Roles Popup */}
       {showAssignPopup && selectedUser && (
-        <div className="fixed inset-0 bg-gray-600 bg-opacity-50 flex items-center justify-center">
-          <div className="bg-white p-4 rounded shadow-lg w-96">
+        <div className="fixed -inset-7 flex items-center justify-center backdrop-blur-sm bg-black/30 z-50">
+          <div ref={assignRolesRef} className="bg-white p-4 rounded-lg shadow-xl max-w-md w-full">
             <h3 className="text-lg mb-2">Assign Roles to {selectedUser.name}</h3>
             {isFetchingRoles ? (
               <div>Loading roles...</div>
@@ -665,14 +703,14 @@ const UserManagementPage: React.FC = () => {
             )}
             <div className="flex justify-end space-x-2 mt-4">
               <Button
-                className="bg-blue-500 text-white p-2 rounded"
+                className="bg-teal-400 text-white p-2 rounded"
                 onClick={handleAssignRoles}
                 disabled={selectedRoleIds.length === 0 || isFetchingRoles}
               >
                 Assign
               </Button>
               <Button
-                className="bg-gray-300 p-2 rounded"
+                className="bg-gray-800 p-2 rounded"
                 onClick={() => setShowAssignPopup(false)}
               >
                 Cancel

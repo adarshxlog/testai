@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect, useCallback, useContext } from "react";
-import { sendChatMessage } from "../../api/chatbot";
+import { sendChatMessage, ChatbotResponse } from "../../api/chatbot";
 import { ChatContext } from "../../context/ChatContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,7 +11,9 @@ import {
   RefreshCw,
   CheckCircle,
   MessageSquarePlus,
-  BarChart
+  BarChart,
+  ThumbsUpIcon,
+  ThumbsDownIcon
 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
@@ -42,6 +44,8 @@ const ChatbotPage: React.FC = () => {
   const [showCharts, setShowCharts] = useState<boolean>(true);
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const [showDbLoader, setShowDbLoader] = useState<boolean>(false);
+  const [dbLoadingMessageId, setDbLoadingMessageId] = useState<number | null>(null);
   
   // Get messages for current chat
   const messages = currentChatId ? (chatMessages[currentChatId] || []) : [];
@@ -87,7 +91,23 @@ const ChatbotPage: React.FC = () => {
   const handleSend = useCallback(async () => {
     if (input.trim() === "" || isLoading || !currentChatId) return;
     
-    // Add user message
+    // Check if we're editing a message
+    if (editingMessageId !== null) {
+      // If editing, we'll remove the original message and its response
+      const originalMessageIndex = editingMessageId;
+      const responseIndex = originalMessageIndex + 1;
+      
+      // Filter out the original message and its response if it exists
+      // This is a simplified approach - ideally would be handled by ChatContext
+      const updatedMessages = messages.filter((_, index) => 
+        index !== originalMessageIndex && index !== responseIndex
+      );
+      
+      // Reset editing state
+      setEditingMessageId(null);
+    }
+    
+    // Add user message (edited or new)
     const userMessage = { sender: "user", text: input };
     addMessage(currentChatId, userMessage);
     
@@ -96,11 +116,50 @@ const ChatbotPage: React.FC = () => {
     setIsLoading(true);
 
     try {
-      // Send to Gemini API
-      const botResponse = await sendChatMessage(currentInputValue, currentChatId, messages);
-      
-      // Add bot response
-      addMessage(currentChatId, { sender: "bot", text: botResponse });
+      // Use API: sendChatMessage returns ChatbotResponse
+      const botResponse: ChatbotResponse = await sendChatMessage(currentInputValue, currentChatId, messages);
+
+      // Show database loader if eventQuery exists
+      if (botResponse.eventQuery) {
+        // Add initial message with loading state
+        const initialMessageId = messages.length + 1; // +1 for the user message we just added
+        setDbLoadingMessageId(initialMessageId);
+        
+        // Add a temporary message
+        addMessage(currentChatId, { 
+          sender: "bot", 
+          text: botResponse.chatMessage 
+        });
+
+        setShowDbLoader(true);
+        
+        // Wait for 1.5 seconds
+        await new Promise(resolve => setTimeout(resolve, 1500));
+        setShowDbLoader(false);
+        setDbLoadingMessageId(null);
+      }
+
+      // Compose final bot message text
+      let botText = botResponse.chatMessage;
+      if (botResponse.eventQuery) {
+        botText += `\n\n[Executing Database Call]\n\`\`\`sql\n${botResponse.eventQuery}\n\`\`\``;
+      }
+      if (botResponse.showChart && botResponse.chartType && botResponse.dataPeriod) {
+        botText += `\n\n[Chart Type: ${botResponse.chartType}] [Period: ${botResponse.dataPeriod.from_} to ${botResponse.dataPeriod.to_}]`;
+      }
+
+      // Replace the temporary message or add a new one
+      if (botResponse.eventQuery) {
+        // If we showed the loader, we need to update the message
+        // This is a simplified approach as the ChatContext may not support direct updates
+        // In a real implementation, you might want to update the message directly
+        
+        // For now, add another message with the complete content
+        addMessage(currentChatId, { sender: "bot", text: botText });
+      } else {
+        // Regular response with no database query
+        addMessage(currentChatId, { sender: "bot", text: botText });
+      }
     } catch (error) {
       console.error("Error sending message:", error);
       addMessage(currentChatId, { 
@@ -110,7 +169,7 @@ const ChatbotPage: React.FC = () => {
     } finally {
       setIsLoading(false);
     }
-  }, [input, currentChatId, messages, addMessage, isLoading]);
+  }, [input, currentChatId, messages, addMessage, isLoading, editingMessageId]);
 
   const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
     if (e.key === 'Enter' && !e.shiftKey) {
@@ -124,45 +183,97 @@ const ChatbotPage: React.FC = () => {
     setCopiedMessageId(index);
   }, []);
 
+  // Update the handleStartEdit function to only edit inline
   const handleStartEdit = useCallback((index: number, text: string) => {
-    setEditingMessageId(index);
+    // Set just the editText, not the input field value
     setEditText(text);
+    
+    // Store the message index being edited
+    setEditingMessageId(index);
   }, []);
 
-  const handleEditChange = useCallback((e: React.ChangeEvent<HTMLTextAreaElement>) => {
-    setEditText(e.target.value);
-  }, []);
-
-  const handleSaveEdit = useCallback(() => {
-    if (editingMessageId !== null && currentChatId) {
-      // Create a deep copy of the messages
-      const updatedMessages = [...messages];
-      updatedMessages[editingMessageId] = {
-        ...updatedMessages[editingMessageId],
-        text: editText
-      };
-      
-      // This is a simplified approach - ideally, this would be handled in the ChatContext
-      // For now, we'll update the view and assume changes are persisted
-      if (addMessage && currentChatId) {
-        // Remove the edited message by filtering
-        const filteredMessages = messages.filter((_, index) => index !== editingMessageId);
-        
-        // Add the edited message back
-        addMessage(currentChatId, { 
-          sender: "bot", 
-          text: editText 
-        });
-      }
-      
-      setEditingMessageId(null);
-    }
-  }, [editingMessageId, editText, currentChatId, messages, addMessage]);
-
+  // Update handleCancelEdit to only clear the editing state
   const handleCancelEdit = useCallback(() => {
     setEditingMessageId(null);
+    setEditText("");
   }, []);
 
+  // Update handleSaveEdit to handle the submission after editing
+  const handleSaveEdit = useCallback(async () => {
+    if (editingMessageId !== null && currentChatId && editText.trim()) {
+      const originalMessageIndex = editingMessageId;
+      const responseIndex = originalMessageIndex + 1;
+      
+      // Get a reference to all messages up to (but not including) the message being edited
+      const previousMessages = messages.slice(0, originalMessageIndex);
+      
+      // Remove the original message and its response if it exists
+      // Then add the edited message
+      const userMessage = { sender: "user", text: editText };
+      addMessage(currentChatId, userMessage);
+      
+      // Store the message for API call
+      const currentInputValue = editText;
+      
+      // Clear editing state
+      setEditingMessageId(null);
+      setEditText("");
+      setIsLoading(true);
+      
+      try {
+        // Use API to get a new response
+        const botResponse: ChatbotResponse = await sendChatMessage(currentInputValue, currentChatId, previousMessages);
+        
+        // Similar logic to handleSend
+        // Show database loader if eventQuery exists
+        if (botResponse.eventQuery) {
+          const initialMessageId = messages.length + 1; 
+          setDbLoadingMessageId(initialMessageId);
+          
+          // Add a temporary message
+          addMessage(currentChatId, { 
+            sender: "bot", 
+            text: botResponse.chatMessage 
+          });
+
+          setShowDbLoader(true);
+          
+          // Wait for 1.5 seconds
+          await new Promise(resolve => setTimeout(resolve, 1500));
+          setShowDbLoader(false);
+          setDbLoadingMessageId(null);
+        }
+
+        // Compose final bot message text
+        let botText = botResponse.chatMessage;
+        if (botResponse.eventQuery) {
+          botText += `\n\n[Executing Database Call]\n\`\`\`sql\n${botResponse.eventQuery}\n\`\`\``;
+        }
+        if (botResponse.showChart && botResponse.chartType && botResponse.dataPeriod) {
+          botText += `\n\n[Chart Type: ${botResponse.chartType}] [Period: ${botResponse.dataPeriod.from_} to ${botResponse.dataPeriod.to_}]`;
+        }
+
+        // Replace the temporary message or add a new one
+        if (botResponse.eventQuery) {
+          // For now, add another message with the complete content
+          addMessage(currentChatId, { sender: "bot", text: botText });
+        } else {
+          // Regular response with no database query
+          addMessage(currentChatId, { sender: "bot", text: botText });
+        }
+      } catch (error) {
+        console.error("Error sending message:", error);
+        addMessage(currentChatId, { 
+          sender: "bot", 
+          text: "Sorry, I encountered an error. Please try again." 
+        });
+      } finally {
+        setIsLoading(false);
+      }
+    }
+  }, [editingMessageId, editText, currentChatId, messages, addMessage, isLoading]);
+
+  // Fix the regenerateResponse function to work with the API
   const handleRegenerateResponse = useCallback(async (index: number) => {
     if (!currentChatId || isLoading) return;
     
@@ -176,15 +287,24 @@ const ChatbotPage: React.FC = () => {
       setIsLoading(true);
       
       try {
-        // Re-send to Gemini API
-        const botResponse = await sendChatMessage(
+        // Use the API client to regenerate response
+        const botResponse: ChatbotResponse = await sendChatMessage(
           userMessage, 
           currentChatId, 
           messagesToKeep
         );
         
+        // Compose final bot message text
+        let botText = botResponse.chatMessage;
+        if (botResponse.eventQuery) {
+          botText += `\n\n[Executing Database Call]\n\`\`\`sql\n${botResponse.eventQuery}\n\`\`\``;
+        }
+        if (botResponse.showChart && botResponse.chartType && botResponse.dataPeriod) {
+          botText += `\n\n[Chart Type: ${botResponse.chartType}] [Period: ${botResponse.dataPeriod.from_} to ${botResponse.dataPeriod.to_}]`;
+        }
+        
         // Add new bot response
-        addMessage(currentChatId, { sender: "bot", text: botResponse });
+        addMessage(currentChatId, { sender: "bot", text: botText });
       } catch (error) {
         console.error("Error regenerating response:", error);
         addMessage(currentChatId, { 
@@ -196,6 +316,19 @@ const ChatbotPage: React.FC = () => {
       }
     }
   }, [currentChatId, messages, addMessage, isLoading]);
+
+  // Add separate handler functions for thumbs up/down
+  const handleThumbsUp = useCallback((index: number) => {
+    // Implement feedback logic here
+    console.log("Thumbs up for message at index:", index);
+    // You could send feedback to your API here
+  }, []);
+
+  const handleThumbsDown = useCallback((index: number) => {
+    // Implement feedback logic here
+    console.log("Thumbs down for message at index:", index);
+    // You could send feedback to your API here
+  }, []);
 
   // Function to parse chart data from message text
   const parseChartData = (text: string) => {
@@ -268,6 +401,10 @@ const ChatbotPage: React.FC = () => {
     );
   };
 
+  const handleEditChange = useCallback((e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    setEditText(e.target.value);
+  }, []);
+
   return (
     <div className="flex flex-col h-full max-w-5xl mx-auto bg-white rounded-lg shadow-sm overflow-hidden">
       {/* Header with Chart Toggle */}
@@ -324,7 +461,8 @@ const ChatbotPage: React.FC = () => {
                       <textarea
                         value={editText}
                         onChange={handleEditChange}
-                        className="w-full p-3 border rounded-md bg-white text-gray-900 min-h-[120px] text-base"
+                        className="w-full p-3 border rounded-md bg-white text-gray-900 min-h-[40px] text-base"
+                        style={{ height: 'auto' }}
                         autoFocus
                       />
                       <div className="flex justify-end space-x-2">
@@ -337,15 +475,43 @@ const ChatbotPage: React.FC = () => {
                       </div>
                     </div>
                   ) : (
-                    message.sender === "bot" 
-                      ? renderMessageContent(message.text)
-                      : <div className="whitespace-pre-wrap text-base leading-relaxed">{message.text}</div>
+                    message.sender === "bot" && showDbLoader && dbLoadingMessageId === index ? (
+                      <div className="space-y-2">
+                        <div className="whitespace-pre-wrap text-base leading-relaxed">
+                          {message.text}
+                        </div>
+                        <div className="flex items-center space-x-2 text-primary mt-2 bg-primary/10 p-2 rounded-md">
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                          <span className="font-medium">Looking into Database...</span>
+                        </div>
+                      </div>
+                    ) : (
+                      message.sender === "bot" 
+                        ? renderMessageContent(message.text)
+                        : <div className="whitespace-pre-wrap text-base leading-relaxed">{message.text}</div>
+                    )
                   )}
                 </Card>
                 
-                {/* Action buttons for bot messages only */}
-                {message.sender === "bot" && !editingMessageId && (
-                  <div className="flex justify-end mt-1 space-x-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                {/* Action buttons based on sender type */}
+                {/* For user messages: only show edit button */}
+                {message.sender === "user" && !editingMessageId && (
+                  <div className="flex justify-end mt-1 px-4 space-x-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <Button 
+                      variant="ghost" 
+                      size="icon" 
+                      className="h-7 w-7 rounded-full bg-gray-50 hover:bg-gray-200" 
+                      onClick={() => handleStartEdit(index, message.text)}
+                    >
+                      <Edit size={14} />
+                      <span className="sr-only">Edit</span>
+                    </Button>
+                  </div>
+                )}
+                
+                {/* For bot messages: show copy and regenerate buttons, plus feedback */}
+                {message.sender === "bot" && !editingMessageId && !showDbLoader && (
+                  <div className="flex justify-end mt-1 px-4 space-x-1 opacity-0 group-hover:opacity-100 transition-opacity">
                     <Button 
                       variant="ghost" 
                       size="icon" 
@@ -363,20 +529,29 @@ const ChatbotPage: React.FC = () => {
                       variant="ghost" 
                       size="icon" 
                       className="h-7 w-7 rounded-full bg-gray-50 hover:bg-gray-200" 
-                      onClick={() => handleStartEdit(index, message.text)}
-                    >
-                      <Edit size={14} />
-                      <span className="sr-only">Edit</span>
-                    </Button>
-                    <Button 
-                      variant="ghost" 
-                      size="icon" 
-                      className="h-7 w-7 rounded-full bg-gray-50 hover:bg-gray-200" 
                       onClick={() => handleRegenerateResponse(index)}
                       disabled={isLoading}
                     >
                       <RefreshCw size={14} className={isLoading ? "animate-spin" : ""} />
                       <span className="sr-only">Regenerate</span>
+                    </Button>
+                    <Button 
+                      variant="ghost" 
+                      size="icon" 
+                      className="h-7 w-7 rounded-full bg-gray-50 hover:bg-gray-200" 
+                      onClick={() => handleThumbsUp(index)}
+                    >
+                      <ThumbsUpIcon size={14} />
+                      <span className="sr-only">Thumbs Up</span>
+                    </Button>
+                    <Button 
+                      variant="ghost" 
+                      size="icon" 
+                      className="h-7 w-7 rounded-full bg-gray-50 hover:bg-gray-200" 
+                      onClick={() => handleThumbsDown(index)}
+                    >
+                      <ThumbsDownIcon size={14} />
+                      <span className="sr-only">Thumbs Down</span>
                     </Button>
                   </div>
                 )}

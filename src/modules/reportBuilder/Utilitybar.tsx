@@ -23,6 +23,7 @@ import {
   ShareIcon,
   Save,
   Download,
+  SliceIcon,
 } from "lucide-react"
 import PageManager from "./PageManager"
 import axios from "axios"
@@ -53,6 +54,7 @@ const elementCategories = {
   ],
   charts: [
     { type: "bar", icon: BarChart, label: "Bar Chart" },
+    { type: "Slicer", icon: SliceIcon, label: "Slicers" },
     { type: "stackedBar", icon: Layers, label: "Stacked Bar" },
     { type: "stripedBar", icon: BarChartHorizontal, label: "Striped Bar" },
     { type: "line", icon: LineChart, label: "Line Chart" },

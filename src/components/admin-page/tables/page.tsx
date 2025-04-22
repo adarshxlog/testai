@@ -1,5 +1,5 @@
 // @ts-nocheck
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import axios from "axios";
 import { toast, ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
@@ -61,6 +61,9 @@ const TablesPage: React.FC = () => {
   const [showDeleteConfirm, setShowDeleteConfirm] = useState<boolean>(false);
   const limit = 10;
 
+  const addModuleRef = useRef<HTMLDivElement>(null);
+  const addTablesRef = useRef<HTMLDivElement>(null);
+
   // Fetch all tables once on mount
   useEffect(() => {
     fetchAllTables();
@@ -83,6 +86,38 @@ const TablesPage: React.FC = () => {
     
     getOverviewStats();
   }, []);
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      // Close Add Module modal when clicking outside
+      if (
+        showAddModuleModal &&
+        addModuleRef.current && 
+        !addModuleRef.current.contains(event.target as Node)
+      ) {
+        setShowAddModuleModal(false);
+      }
+      
+      // Close Add Tables popup when clicking outside
+      if (
+        showAddTablesPopup &&
+        addTablesRef.current && 
+        !addTablesRef.current.contains(event.target as Node)
+      ) {
+        setShowAddTablesPopup(false);
+      }
+    };
+  
+    // Add the event listener when either modal is open
+    if (showAddModuleModal || showAddTablesPopup) {
+      document.addEventListener('mousedown', handleClickOutside);
+    }
+    
+    // Cleanup function
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [showAddModuleModal, showAddTablesPopup]);
 
   const fetchModuleTables = async (offset: number) => {
     setLoading(true);
@@ -452,7 +487,7 @@ const TablesPage: React.FC = () => {
       {/* Add Module Modal */}
       {showAddModuleModal && (
         <div className="fixed inset-0 bg-gray-600 bg-opacity-50 flex items-center justify-center">
-          <div className="bg-white p-6 rounded shadow-lg w-1/3">
+          <div ref={addModuleRef} className="bg-white p-6 rounded shadow-lg w-1/3">
             <div className="flex justify-between items-center mb-4">
               <h2 className="text-xl font-bold">Add Module</h2>
               <button
@@ -522,7 +557,7 @@ const TablesPage: React.FC = () => {
       {/* Add Tables Popup */}
       {showAddTablesPopup && currentModule && (
         <div className="fixed inset-0 bg-gray-600 bg-opacity-50 flex items-center justify-center">
-          <div className="bg-white p-6 rounded shadow-lg w-1/3">
+          <div ref={addTablesRef} className="bg-white p-6 rounded shadow-lg w-1/3">
             <div className="flex justify-between items-center mb-4">
               <h2 className="text-xl font-bold">
                 Add Tables to {formatModuleName(currentModule.module)}

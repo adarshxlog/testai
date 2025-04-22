@@ -1,0 +1,13 @@
+# # Environment files
+# .env
+# .env.*
+# *.env
+
+# # Other files you might want to ignore
+# node_modules
+# npm-debug.log
+# yarn-debug.log
+# yarn-error.log
+# .git
+# .gitignore
+# README.md

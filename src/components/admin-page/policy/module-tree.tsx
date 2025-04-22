@@ -28,7 +28,7 @@ export default function ModuleTree({
   return (
     <div className="space-y-1 max-h-96 overflow-y-auto ">
       {modules.map((module) => (
-        <div key={module.guid} className="space-y-1">
+        <div key={module.guid} className="space-y-1 px-2 bg-white rounded-md border border-slate-200">
           <div className="flex items-center justify-between">
             <button
               onClick={() => toggleModule(module.name)}

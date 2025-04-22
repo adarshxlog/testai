@@ -210,7 +210,7 @@ export function Dashboard() {
           </div>
           <div className="flex items-center space-x-4">
             {userRole === 'ADMIN' && (
-              <Button variant="outline" size="sm" onClick={gotoAdminPage}>
+              <Button variant="outline" size="sm" onClick={gotoAdminPage} className="text-sm">
                 <User className="mr-2 h-4 w-4" />
                 Admin Dashboard
               </Button>

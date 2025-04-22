@@ -1,4 +1,4 @@
-import React, { useState, useRef, useContext } from 'react';
+import React, { useState, useRef, useContext, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { ChatContext } from "@/context/ChatContext";
 import { 
@@ -29,8 +29,20 @@ const Sidebar = () => {
   const [uploadProgress, setUploadProgress] = useState({});
   const [uploadControllers, setUploadControllers] = useState({});
   const [isProfileOpen, setIsProfileOpen] = useState(false);
+  const [showProfileModal, setShowProfileModal] = useState(false);
+  const profileModalRef = useRef(null);
   const fileInputRef = useRef(null);
   const location = useLocation();
+  const [isEditing, setIsEditing] = useState(false);
+  const [userProfile, setUserProfile] = useState({
+    fullName: "Admin User",
+    role: "Administrator",
+    department: "IT Administration",
+    memberSince: "Jan 2023",
+    email: "admin@example.com",
+    phone: "+1 (555) 123-4567"
+  });
+  const [editedProfile, setEditedProfile] = useState({...userProfile});
 
   const handleNewChat = () => {
     createNewChat();
@@ -166,6 +178,12 @@ const Sidebar = () => {
     setIsProfileOpen(!isProfileOpen);
   };
 
+  const handleViewProfile = (e) => {
+    e.preventDefault();
+    setShowProfileModal(true);
+    setIsProfileOpen(false); // Close the dropdown
+  };
+
   const userLogOut = () => {
     localStorage.clear();
     window.location.href = '/login'
@@ -177,7 +195,7 @@ const Sidebar = () => {
     }
   };
 
-  React.useEffect(() => {
+  useEffect(() => {
     if (isProfileOpen) {
       document.addEventListener('click', handleClickOutside);
     }
@@ -185,6 +203,41 @@ const Sidebar = () => {
       document.removeEventListener('click', handleClickOutside);
     };
   }, [isProfileOpen]);
+
+  useEffect(() => {
+    const handleClickOutsideModal = (e) => {
+      if (profileModalRef.current && !profileModalRef.current.contains(e.target)) {
+        setShowProfileModal(false);
+      }
+    };
+
+    if (showProfileModal) {
+      document.addEventListener('mousedown', handleClickOutsideModal);
+    }
+    
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutsideModal);
+    };
+  }, [showProfileModal]);
+
+  const handleEditProfile = () => {
+    if (isEditing) {
+      // Save changes
+      setUserProfile({...editedProfile});
+      setIsEditing(false);
+    } else {
+      // Start editing
+      setEditedProfile({...userProfile});
+      setIsEditing(true);
+    }
+  };
+
+  const handleProfileChange = (field, value) => {
+    setEditedProfile(prev => ({
+      ...prev,
+      [field]: value
+    }));
+  };
 
   const navigationItems = [
     { path: '/dashboard', icon: LayoutDashboard, label: 'Dashboards' },
@@ -290,21 +343,20 @@ const Sidebar = () => {
           </div>
           <div className={`ml-3 transition-all duration-300 ease-in-out overflow-hidden
             ${collapsed ? 'w-0 opacity-0' : 'w-32 opacity-100'}`}>
-            <div className="font-medium whitespace-nowrap text-gray-700">Project Manager</div>
+            <div className="font-medium whitespace-nowrap text-gray-700">Administrator</div>
             <div className="text-sm text-gray-500 whitespace-nowrap">View Profile</div>
           </div>
         </button>
 
-        {/* Profile Dropdown Menu */}
+        {/* Profile Dropdown Menu - Removed Settings button */}
         {isProfileOpen && !collapsed && (
           <div className="absolute bottom-full left-8 mb-2 w-48 bg-white rounded-lg shadow-lg border border-gray-200 py-1">
-            <button className="w-full px-4 py-2 text-left text-gray-700 hover:bg-gray-100 flex items-center">
+            <button 
+              className="w-full px-4 py-2 text-left text-gray-700 hover:bg-gray-100 flex items-center"
+              onClick={handleViewProfile}
+            >
               <User size={16} className="mr-2" />
               View Profile
-            </button>
-            <button className="w-full px-4 py-2 text-left text-gray-700 hover:bg-gray-100 flex items-center">
-              <Settings size={16} className="mr-2" />
-              Settings
             </button>
             <div className="border-t border-gray-200 my-1"></div>
             <button className="w-full px-4 py-2 text-left text-red-600 hover:bg-gray-100 flex items-center" onClick={userLogOut}>
@@ -315,6 +367,193 @@ const Sidebar = () => {
         )}
       </div>
 
+      {/* Profile Modal - Enhanced UI with wider landscape layout */}
+      {showProfileModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 transition-opacity">
+          <div 
+            ref={profileModalRef}
+            className="w-full max-w-3xl bg-white rounded-lg shadow-2xl overflow-hidden"
+          >
+            <div className="flex flex-col md:flex-row">
+              {/* Left side with user info and avatar */}
+              <div className="bg-gradient-to-r from-teal-400 to-teal-300 p-8 md:w-1/3">
+                <button
+                  onClick={() => {
+                    setShowProfileModal(false);
+                    if (isEditing) setIsEditing(false);
+                  }}
+                  className="absolute right-4 top-4 p-1 rounded-full bg-white/20 hover:bg-white/30 text-white transition-colors md:hidden"
+                >
+                  <X size={18} />
+                </button>
+                
+                <div className="flex flex-col items-center justify-center h-full">
+                  <div className="w-28 h-28 bg-white rounded-full flex items-center justify-center mb-5 ring-4 ring-white/30 shadow-lg">
+                    <User size={48} className="text-blue-600" />
+                  </div>
+                  <h3 className="text-2xl font-bold text-white mb-2">{userProfile.role}</h3>
+                  <p className="text-blue-100 text-sm">{userProfile.email}</p>
+                  
+                  {/* Edit button - keep this as it was */}
+                  <button 
+                    onClick={handleEditProfile}
+                    className="mt-6 px-6 py-2 bg-white/20 hover:bg-white/30 rounded-lg text-white text-sm font-medium transition-colors flex items-center"
+                  >
+                    {!isEditing && (
+                      <>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="mr-2">
+                          <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                          <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                        </svg>
+                        Edit Profile
+                      </>
+                    )}
+                  </button>
+                </div>
+              </div>
+              
+              {/* Right side with details */}
+              <div className="p-8 md:w-2/3 relative">
+                <button
+                  onClick={() => {
+                    setShowProfileModal(false);
+                    if (isEditing) setIsEditing(false);
+                  }}
+                  className="absolute right-6 top-6 p-1.5 rounded-full hover:bg-gray-100 text-gray-500 transition-colors hidden md:block"
+                >
+                  <X size={20} />
+                </button>
+                
+                <h2 className="text-2xl font-bold text-gray-800 mb-6">
+                  User Profile 
+                  {isEditing && <span className="ml-2 text-sm font-medium text-blue-600">(Editing)</span>}
+                </h2>
+                
+                <div className="space-y-8">
+                  <div>
+                    <h4 className="text-sm font-bold text-gray-500 uppercase tracking-wider mb-4 flex items-center">
+                      <span className="w-1 h-6 bg-blue-500 rounded-full mr-2.5"></span>
+                      Account Details
+                    </h4>
+                    <div className="bg-gray-50 rounded-xl p-5">
+                      <div className="grid grid-cols-2 gap-6">
+                        <div>
+                          <p className="text-xs text-gray-500 mb-1">Full Name</p>
+                          {isEditing ? (
+                            <input
+                              type="text"
+                              value={editedProfile.fullName}
+                              onChange={(e) => handleProfileChange('fullName', e.target.value)}
+                              className="w-full p-1.5 border border-gray-300 rounded-md text-gray-800 font-medium focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
+                            />
+                          ) : (
+                            <p className="font-medium text-gray-800">{userProfile.fullName}</p>
+                          )}
+                        </div>
+                        <div>
+                          <p className="text-xs text-gray-500 mb-1">Role</p>
+                          {isEditing ? (
+                            <input
+                              type="text"
+                              value={editedProfile.role}
+                              onChange={(e) => handleProfileChange('role', e.target.value)}
+                              className="w-full p-1.5 border border-gray-300 rounded-md text-gray-800 font-medium focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
+                            />
+                          ) : (
+                            <p className="font-medium text-gray-800">{userProfile.role}</p>
+                          )}
+                        </div>
+                        <div>
+                          <p className="text-xs text-gray-500 mb-1">Department</p>
+                          {isEditing ? (
+                            <input
+                              type="text"
+                              value={editedProfile.department}
+                              onChange={(e) => handleProfileChange('department', e.target.value)}
+                              className="w-full p-1.5 border border-gray-300 rounded-md text-gray-800 font-medium focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
+                            />
+                          ) : (
+                            <p className="font-medium text-gray-800">{userProfile.department}</p>
+                          )}
+                        </div>
+                        <div>
+                          <p className="text-xs text-gray-500 mb-1">Member Since</p>
+                          <p className="font-medium text-gray-800">{userProfile.memberSince}</p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  
+                  <div>
+                    <h4 className="text-sm font-bold text-gray-500 uppercase tracking-wider mb-4 flex items-center">
+                      <span className="w-1 h-6 bg-blue-500 rounded-full mr-2.5"></span>
+                      Contact Information
+                    </h4>
+                    <div className="bg-gray-50 rounded-xl p-5">
+                      <div className="grid grid-cols-2 gap-6">
+                        <div>
+                          <p className="text-xs text-gray-500 mb-1">Email</p>
+                          {isEditing ? (
+                            <input
+                              type="email"
+                              value={editedProfile.email}
+                              onChange={(e) => handleProfileChange('email', e.target.value)}
+                              className="w-full p-1.5 border border-gray-300 rounded-md text-gray-800 font-medium focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
+                            />
+                          ) : (
+                            <p className="font-medium text-gray-800">{userProfile.email}</p>
+                          )}
+                        </div>
+                        <div>
+                          <p className="text-xs text-gray-500 mb-1">Phone</p>
+                          {isEditing ? (
+                            <input
+                              type="text"
+                              value={editedProfile.phone}
+                              onChange={(e) => handleProfileChange('phone', e.target.value)}
+                              className="w-full p-1.5 border border-gray-300 rounded-md text-gray-800 font-medium focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
+                            />
+                          ) : (
+                            <p className="font-medium text-gray-800">{userProfile.phone}</p>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                
+                {/* Action buttons - show both Save and Cancel when editing */}
+                <div className="mt-4 flex justify-end space-x-3">
+                  {isEditing && (
+                    <>
+                      <button
+                        onClick={() => {
+                          setIsEditing(false);
+                          setEditedProfile({...userProfile}); // Reset to original
+                        }}
+                        className="px-3 py-1 bg-slate-200 text-slate-900 rounded-lg hover:bg-gray-300 transition-colors shadow-sm font-medium"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        onClick={handleEditProfile}
+                        className="px-3 py-1 flex items-center bg-black hover:bg-slate-700 text-white rounded-lg transition-colors shadow-sm font-medium"
+                      >
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="mr-2">
+                          <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+                          <polyline points="17 21 17 13 7 13 7 21"></polyline>
+                          <polyline points="7 3 7 8 15 8"></polyline>
+                        </svg>
+                        Save
+                      </button>
+                    </>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Upload Modal */}
       {isUploadModalOpen && (
