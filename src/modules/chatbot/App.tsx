@@ -11,20 +11,13 @@ import {
   RefreshCw,
   CheckCircle,
   MessageSquarePlus,
-  BarChart,
   ThumbsUpIcon,
   ThumbsDownIcon
 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
-import { Bar, Line, Pie } from "react-chartjs-2";
-import Chart from "chart.js/auto";
-import { CategoryScale } from "chart.js";
-
-Chart.register(CategoryScale);
-
-// Sample chart data detection pattern
-const chartPattern = /```chart\s*\n([\s\S]*?)\n```/g;
+import axios from "axios";
+import ElementRenderer from "../reportBuilder/ElementRenderer";
 
 const ChatbotPage: React.FC = () => {
   const { 
@@ -46,6 +39,8 @@ const ChatbotPage: React.FC = () => {
   const inputRef = useRef<HTMLInputElement>(null);
   const [showDbLoader, setShowDbLoader] = useState<boolean>(false);
   const [dbLoadingMessageId, setDbLoadingMessageId] = useState<number | null>(null);
+  const [chartData, setChartData] = useState<Record<number, any>>({});
+  const [fetchingChartData, setFetchingChartData] = useState<Record<number, boolean>>({});
   
   // Get messages for current chat
   const messages = currentChatId ? (chatMessages[currentChatId] || []) : [];
@@ -93,16 +88,6 @@ const ChatbotPage: React.FC = () => {
     
     // Check if we're editing a message
     if (editingMessageId !== null) {
-      // If editing, we'll remove the original message and its response
-      const originalMessageIndex = editingMessageId;
-      const responseIndex = originalMessageIndex + 1;
-      
-      // Filter out the original message and its response if it exists
-      // This is a simplified approach - ideally would be handled by ChatContext
-      const updatedMessages = messages.filter((_, index) => 
-        index !== originalMessageIndex && index !== responseIndex
-      );
-      
       // Reset editing state
       setEditingMessageId(null);
     }
@@ -125,12 +110,7 @@ const ChatbotPage: React.FC = () => {
         const initialMessageId = messages.length + 1; // +1 for the user message we just added
         setDbLoadingMessageId(initialMessageId);
         
-        // Add a temporary message
-        addMessage(currentChatId, { 
-          sender: "bot", 
-          text: botResponse.chatMessage 
-        });
-
+        // We'll show the loading state only, without adding a temporary message
         setShowDbLoader(true);
         
         // Wait for 1.5 seconds
@@ -148,18 +128,9 @@ const ChatbotPage: React.FC = () => {
         botText += `\n\n[Chart Type: ${botResponse.chartType}] [Period: ${botResponse.dataPeriod.from_} to ${botResponse.dataPeriod.to_}]`;
       }
 
-      // Replace the temporary message or add a new one
-      if (botResponse.eventQuery) {
-        // If we showed the loader, we need to update the message
-        // This is a simplified approach as the ChatContext may not support direct updates
-        // In a real implementation, you might want to update the message directly
-        
-        // For now, add another message with the complete content
-        addMessage(currentChatId, { sender: "bot", text: botText });
-      } else {
-        // Regular response with no database query
-        addMessage(currentChatId, { sender: "bot", text: botText });
-      }
+      // Add the bot message (in all cases, whether there's a chart or not)
+      addMessage(currentChatId, { sender: "bot", text: botText });
+      
     } catch (error) {
       console.error("Error sending message:", error);
       addMessage(currentChatId, { 
@@ -224,18 +195,12 @@ const ChatbotPage: React.FC = () => {
         // Use API to get a new response
         const botResponse: ChatbotResponse = await sendChatMessage(currentInputValue, currentChatId, previousMessages);
         
-        // Similar logic to handleSend
         // Show database loader if eventQuery exists
         if (botResponse.eventQuery) {
           const initialMessageId = messages.length + 1; 
           setDbLoadingMessageId(initialMessageId);
           
-          // Add a temporary message
-          addMessage(currentChatId, { 
-            sender: "bot", 
-            text: botResponse.chatMessage 
-          });
-
+          // We'll show the loading state only, without adding a temporary message
           setShowDbLoader(true);
           
           // Wait for 1.5 seconds
@@ -253,14 +218,9 @@ const ChatbotPage: React.FC = () => {
           botText += `\n\n[Chart Type: ${botResponse.chartType}] [Period: ${botResponse.dataPeriod.from_} to ${botResponse.dataPeriod.to_}]`;
         }
 
-        // Replace the temporary message or add a new one
-        if (botResponse.eventQuery) {
-          // For now, add another message with the complete content
-          addMessage(currentChatId, { sender: "bot", text: botText });
-        } else {
-          // Regular response with no database query
-          addMessage(currentChatId, { sender: "bot", text: botText });
-        }
+        // Add the bot message (in all cases, whether there's a chart or not)
+        addMessage(currentChatId, { sender: "bot", text: botText });
+        
       } catch (error) {
         console.error("Error sending message:", error);
         addMessage(currentChatId, { 
@@ -330,73 +290,195 @@ const ChatbotPage: React.FC = () => {
     // You could send feedback to your API here
   }, []);
 
-  // Function to parse chart data from message text
-  const parseChartData = (text: string) => {
+  // Add a function to execute SQL and prepare chart data
+  const executeQueryAndPrepareChart = useCallback(async (sql: string, messageId: number) => {
+    if (!sql) return;
+    
+    setFetchingChartData(prev => ({ ...prev, [messageId]: true }));
+    
     try {
-      const matches = Array.from(text.matchAll(chartPattern));
-      if (!matches || matches.length === 0) return null;
+      const apiUrl = `${import.meta.env.VITE_API_BASE_URL}/queryDB/execute-raw-sql`;
+      const validToken = localStorage.getItem('token');
       
-      return matches.map(match => {
-        const chartJson = match[1]; // Get the captured group
-        return JSON.parse(chartJson);
-      });
+      const response = await axios.post(apiUrl, 
+        { sql }, 
+        { 
+          headers: { 
+            Authorization: validToken,
+            'Content-Type': 'application/json'
+          } 
+        }
+      );
+      
+      const data = response.data.data;
+      
+      if (!data || !Array.isArray(data) || data.length === 0) {
+        console.error("No data returned from SQL query");
+        return;
+      }
+
+      // Analyze the data to find suitable columns for x and y axes
+      const columns = Object.keys(data[0]);
+      const numericColumns = columns.filter(col => 
+        !isNaN(parseFloat(data[0][col])) && 
+        typeof data[0][col] !== 'boolean'
+      );
+      
+      const dateColumns = columns.filter(col => 
+        !numericColumns.includes(col) && 
+        (String(data[0][col]).match(/^\d{4}-\d{2}-\d{2}/) || // ISO date format
+         !isNaN(Date.parse(String(data[0][col]))))           // Any parseable date
+      );
+      
+      const textColumns = columns.filter(col => 
+        !numericColumns.includes(col) && 
+        !dateColumns.includes(col)
+      );
+      
+      // Choose best columns for x and y axes
+      const xAxisColumn = dateColumns[0] || textColumns[0] || columns[0];
+      const yAxisColumns = numericColumns.length > 0 ? numericColumns.slice(0, 3) : [columns[1] || columns[0]];
+
+      // Prepare chart data
+      const chartType = detectAppropriateChartType(xAxisColumn, yAxisColumns, data);
+      
+      // Create chart data structure
+      const chartData = {
+        labels: data.map(row => String(row[xAxisColumn])),
+        datasets: yAxisColumns.map((col, idx) => ({
+          label: col,
+          data: data.map(row => parseFloat(row[col]) || 0),
+          backgroundColor: getChartColor(idx, 0.7),
+          borderColor: getChartColor(idx, 1),
+          borderWidth: 1
+        }))
+      };
+      
+      setChartData(prev => ({ 
+        ...prev, 
+        [messageId]: { 
+          data: chartData, 
+          type: chartType,
+          rawData: data,
+          xAxisColumn,
+          yAxisColumns
+        } 
+      }));
     } catch (error) {
-      console.error("Error parsing chart data:", error);
-      return null;
+      console.error("Error executing SQL query:", error);
+    } finally {
+      setFetchingChartData(prev => ({ ...prev, [messageId]: false }));
+    }
+  }, []);
+
+  // Helper function to detect appropriate chart type
+  const detectAppropriateChartType = (xAxisColumn, yAxisColumns, data) => {
+    // Check if x-axis is date-like
+    const isDateLike = data.every(row => 
+      !isNaN(Date.parse(String(row[xAxisColumn])))
+    );
+    
+    // Check if there are many unique values
+    const uniqueValuesCount = new Set(data.map(row => row[xAxisColumn])).size;
+    
+    // Check if we have multiple series
+    const hasMultipleSeries = yAxisColumns.length > 1;
+    
+    if (isDateLike) {
+      return 'line'; // Time series data often looks best as a line chart
+    } else if (uniqueValuesCount <= 10 && !hasMultipleSeries) {
+      return 'pie'; // Small number of categories, good for pie charts
+    } else {
+      return 'bar'; // Default to bar chart
     }
   };
 
-  // Function to render chart based on data
-  const renderChart = (chartData: any) => {
-    if (!chartData) return null;
-
-    const { type, data, options } = chartData;
-    
-    const ChartComponent = type === 'bar' ? Bar : type === 'line' ? Line : Pie;
-    
-    return (
-      <div className="w-full h-[300px] mt-4 mb-2 p-4 bg-white border border-gray-100 rounded-md shadow-sm">
-        <ChartComponent data={data} options={{ 
-          ...options, 
-          maintainAspectRatio: false,
-          responsive: true
-        }} />
-      </div>
-    );
+  // Helper function to get chart colors
+  const getChartColor = (index, alpha) => {
+    const colors = [
+      `rgba(75, 192, 192, ${alpha})`,
+      `rgba(255, 99, 132, ${alpha})`,
+      `rgba(54, 162, 235, ${alpha})`,
+      `rgba(255, 159, 64, ${alpha})`,
+      `rgba(153, 102, 255, ${alpha})`,
+    ];
+    return colors[index % colors.length];
   };
 
-  // Function to render message text with charts
-  const renderMessageContent = (text: string) => {
+  // First, move the SQL query detection logic outside of renderMessageContent
+  // Create a mapping between message IDs and SQL queries
+  const [messageQueries, setMessageQueries] = useState<Record<number, string>>({});
+
+  // Add this useEffect at the component level to handle SQL queries
+  useEffect(() => {
+    // Process all messages to find SQL queries
+    messages.forEach((message, index) => {
+      if (message.sender === "bot") {
+        const sqlMatch = message.text.match(/```sql\n([\s\S]*?)\n```/);
+        const sqlQuery = sqlMatch ? sqlMatch[1] : null;
+        
+        if (sqlQuery && !chartData[index] && !fetchingChartData[index]) {
+          executeQueryAndPrepareChart(sqlQuery, index);
+        }
+      }
+    });
+  }, [messages, chartData, fetchingChartData, executeQueryAndPrepareChart]);
+
+  // Then update renderMessageContent to NOT use useEffect inside it
+  const renderMessageContent = (text: string, messageId: number) => {
     if (!showCharts) {
       return <div className="whitespace-pre-wrap text-base leading-relaxed">{text}</div>;
     }
 
-    // Extract chart data
-    const chartDataArray = parseChartData(text);
+    // Extract SQL query (but don't trigger effects here)
+    const sqlMatch = text.match(/```sql\n([\s\S]*?)\n```/);
+    const sqlQuery = sqlMatch ? sqlMatch[1] : null;
     
-    if (!chartDataArray || chartDataArray.length === 0) {
-      // No charts, just return the text
-      return <div className="whitespace-pre-wrap text-base leading-relaxed">{text}</div>;
+    // Clean the text by removing SQL blocks including the "[Executing Database Call]" label
+    let cleanText = text;
+    if (sqlQuery) {
+      const sqlBlockRegex = /\[Executing Database Call\]\n```sql\n[\s\S]*?\n```/;
+      cleanText = cleanText.replace(sqlBlockRegex, '');
     }
     
-    // Clean the text by removing the chart code blocks
-    let cleanText = text;
-    const chartBlocks = text.match(chartPattern) || [];
-    chartBlocks.forEach(block => {
-      cleanText = cleanText.replace(block, '');
-    });
+    // Remove chart type and period info if present
+    const chartInfoRegex = /\[Chart Type:.*?\]/g;
+    cleanText = cleanText.replace(chartInfoRegex, '');
+    const periodInfoRegex = /\[Period:.*?\]/g;
+    cleanText = cleanText.replace(periodInfoRegex, '');
     
-    // Trim any extra whitespace created by removing chart blocks
+    // Trim any extra whitespace
     cleanText = cleanText.trim();
     
     return (
       <>
         <div className="whitespace-pre-wrap text-base leading-relaxed">{cleanText}</div>
-        {chartDataArray.map((chartData, idx) => (
-          <div key={idx} className="mt-3">
-            {renderChart(chartData)}
+        
+        {/* Render ElementRenderer chart if we have data from SQL */}
+        {fetchingChartData[messageId] && (
+          <div className="mt-3 p-4 bg-gray-50 border border-gray-200 rounded-md flex items-center justify-center">
+            <Loader2 className="h-5 w-5 animate-spin mr-2" />
+            <span>Generating chart from database query...</span>
           </div>
-        ))}
+        )}
+        
+        {chartData[messageId] && (
+          <div className="mt-3 border border-gray-200 rounded-md overflow-hidden" style={{ height: '27rem',width:'42rem' }}>
+            <ElementRenderer 
+              element={{
+                id: `chatbot-chart-${messageId}`,
+                type: chartData[messageId].type,
+                chartData: chartData[messageId].data,
+                axisInfo: {
+                  xAxis: [{ path: `.${chartData[messageId].xAxisColumn}` }],
+                  yAxis: chartData[messageId].yAxisColumns.map(col => ({ path: `.${col}` }))
+                },
+                size: { width: '100%', height: '100%' }
+              }} 
+              onUpdate={() => {}} 
+            />
+          </div>
+        )}
       </>
     );
   };
@@ -407,19 +489,6 @@ const ChatbotPage: React.FC = () => {
 
   return (
     <div className="flex flex-col h-full max-w-5xl mx-auto bg-white rounded-lg shadow-sm overflow-hidden">
-      {/* Header with Chart Toggle */}
-      <div className="py-3 px-6 border-b border-gray-100 flex justify-end">
-        <Button
-          variant={showCharts ? "default" : "outline"}
-          size="sm"
-          className="flex items-center gap-2"
-          onClick={() => setShowCharts(!showCharts)}
-        >
-          <BarChart size={16} />
-          <span>{showCharts ? "Hide Charts" : "Show Charts"}</span>
-        </Button>
-      </div>
-      
       {/* Chat Messages Section */}
       <div 
         ref={scrollRef}
@@ -487,7 +556,7 @@ const ChatbotPage: React.FC = () => {
                       </div>
                     ) : (
                       message.sender === "bot" 
-                        ? renderMessageContent(message.text)
+                        ? renderMessageContent(message.text, index) // Pass message index here
                         : <div className="whitespace-pre-wrap text-base leading-relaxed">{message.text}</div>
                     )
                   )}
@@ -510,7 +579,7 @@ const ChatbotPage: React.FC = () => {
                 )}
                 
                 {/* For bot messages: show copy and regenerate buttons, plus feedback */}
-                {message.sender === "bot" && !editingMessageId && !showDbLoader && (
+                {message.sender === "bot" && !editingMessageId && !showDbLoader &&  (
                   <div className="flex justify-end mt-1 px-4 space-x-1 opacity-0 group-hover:opacity-100 transition-opacity">
                     <Button 
                       variant="ghost" 

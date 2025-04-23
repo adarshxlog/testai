@@ -20,7 +20,7 @@ export async function sendChatMessage(
       options: ""
     };
 
-    const response = await fetch('http://3.110.194.119/chatbot', {
+    const response = await fetch(`${import.meta.env.VITE_CHATBOT_BASE_URL}/chatbot`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
