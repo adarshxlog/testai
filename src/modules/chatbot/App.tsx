@@ -313,15 +313,26 @@ const ChatbotPage: React.FC = () => {
       return;
     }
     
-    // here we are takingg chartType from the message text using regex
+    // Extract chartType and dataPeriod from the message text using regex
     const message = messages[messageId];
     let extractedChartType: string | null = null;
+    let dateFrom: string | null = null;
+    let dateTo: string | null = null;
     
     if (message && message.text) {
+      // Extract chart type
       const chartTypeMatch = message.text.match(/\[Chart Type:\s*(.*?)\]/);
       if (chartTypeMatch && chartTypeMatch[1]) {
         extractedChartType = chartTypeMatch[1].trim();
         console.log(`Extracted chart type from message: ${extractedChartType}`);
+      }
+      
+      // Extract date period
+      const periodMatch = message.text.match(/\[Period:\s*(.*?)\s+to\s+(.*?)\]/);
+      if (periodMatch && periodMatch[1] && periodMatch[2]) {
+        dateFrom = periodMatch[1].trim();
+        dateTo = periodMatch[2].trim();
+        console.log(`Extracted date period from message: ${dateFrom} to ${dateTo}`);
       }
     }
     
@@ -344,7 +355,7 @@ const ChatbotPage: React.FC = () => {
       
       // Extract data from the API response format
       const responseData = response.data;
-      const data = responseData?.data;
+      let data = responseData?.data;
       
       // Handle case when data is undefined, null, empty array, or not an array
       if (!data || !Array.isArray(data) || data.length === 0) {
@@ -358,6 +369,43 @@ const ChatbotPage: React.FC = () => {
       }
 
       console.log(`Data received for message ${messageId}:`, data.length, "rows");
+      
+      // Filter data based on date period if available
+      if (dateFrom && dateTo) {
+        const fromDate = new Date(dateFrom);
+        const toDate = new Date(dateTo);
+        
+        // Find date columns in the data
+        const columns = Object.keys(data[0]);
+        const dateColumns = columns.filter(col => {
+          const value = data[0][col];
+          if (typeof value === 'string') {
+            return !isNaN(Date.parse(value)) || value.match(/^\d{4}-\d{2}-\d{2}/);
+          }
+          return false;
+        });
+        
+        // If we have date columns, filter the data
+        if (dateColumns.length > 0) {
+          const dateColumn = dateColumns[0]; // Use the first date column for filtering
+          data = data.filter(row => {
+            const rowDate = new Date(row[dateColumn]);
+            return rowDate >= fromDate && rowDate <= toDate;
+          });
+          
+          console.log(`Filtered data to ${data.length} rows within date range ${dateFrom} to ${dateTo}`);
+        }
+      }
+      
+      // Handle case when filtered data is empty
+      if (data.length === 0) {
+        console.log(`No data available after date filtering for message ${messageId}`);
+        setChartData(prev => ({
+          ...prev,
+          [messageId]: null
+        }));
+        return;
+      }
       
       // Analyze the data to find suitable columns for x and y axes
       const columns = Object.keys(data[0]);
@@ -449,7 +497,8 @@ const ChatbotPage: React.FC = () => {
           xAxisColumn,
           yAxisColumns,
           sql: sql,
-          timestamp: Date.now()
+          timestamp: Date.now(),
+          datePeriod: dateFrom && dateTo ? { from: dateFrom, to: dateTo } : null
         } 
       }));
       
@@ -457,6 +506,7 @@ const ChatbotPage: React.FC = () => {
       
     } catch (error) {
       console.error(`Error executing SQL query for message ${messageId}:`, error);
+      // Mark this specific message as having an error
       setChartData(prev => ({
         ...prev,
         [messageId]: null
