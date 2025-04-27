@@ -812,7 +812,7 @@ const handleExportPDF = useCallback(async () => {
       // If this message has a chart, render it directly
       if (hasChart) {
         // Check if we need a new page for the chart
-        if (yPosition + 320 > pdfHeight - pageMargin) {
+        if (yPosition + 280 > pdfHeight - pageMargin) { // Reduced height requirement
           pdf.addPage();
           yPosition = pageMargin + 20; // Add some margin at the top
         }
@@ -827,32 +827,50 @@ const handleExportPDF = useCallback(async () => {
         yPosition += lineHeight + 5;
         
         try {
-          // Create canvas element for chart rendering
+          // Create canvas element with higher resolution for chart rendering
           const canvas = document.createElement('canvas');
-          canvas.width = 1200; // Higher resolution for better quality
-          canvas.height = 600;
+          
+          // Set higher resolution but maintain the aspect ratio from the UI
+          const scale = window.devicePixelRatio * 1.5; // Slightly reduced scaling for better fit
+          
+          // Use a 16:9 aspect ratio which is common for charts
+          canvas.width = 1600; 
+          canvas.height = 900;
+          canvas.style.width = '800px'; 
+          canvas.style.height = '450px';
           document.body.appendChild(canvas);
+
+          // Set canvas context to have higher resolution
+          const ctx = canvas.getContext('2d');
+          if (ctx) {
+            ctx.scale(scale, scale); // Scale the context for higher resolution
+          }
           
           // Import Chart.js dynamically
-          const { Chart } = await import('chart.js/auto');
+          const { Chart, registerables } = await import('chart.js');
+          // Make sure all necessary controllers and plugins are registered
+          Chart.register(...registerables);
           
           // Get chart configuration from the chartData
           const chart = new Chart(canvas, {
             type: chartData[i].type, // Use the stored chart type
             data: chartData[i].data, // Use the stored data
             options: {
-              responsive: false,
-              animation: false,
+              responsive: false, // Don't resize - we're setting explicit dimensions
+              animation: false,  // No animation needed for export
+              devicePixelRatio: scale, // Tell Chart.js to use our higher scale
               plugins: {
                 legend: {
                   position: 'top',
                   labels: {
                     font: {
-                      size: 12,
+                      size: 12, // Reduced from 14 to match UI better
                       family: 'Arial',
                     },
-                    padding: 20,
+                    padding: 15,
                     color: '#333',
+                    boxWidth: 10,
+                    usePointStyle: true,
                   },
                 },
                 title: {
@@ -867,53 +885,90 @@ const handleExportPDF = useCallback(async () => {
                   display: true,
                   grid: {
                     display: false,
+                    drawBorder: true,
                   },
                   ticks: {
                     font: {
-                      size: 11,
-                      color: '#333',
+                      size: 10, // Reduced size to match UI better
+                      weight: 'normal',
                     },
+                    color: '#333',
+                    maxRotation: 45,
+                    minRotation: 0,
                   },
                 },
                 y: {
                   display: true,
                   beginAtZero: true,
                   grid: {
-                    display: false,
+                    display: true,
+                    color: '#E5E5E5',
+                    drawBorder: true,
                   },
                   ticks: {
                     font: {
-                      size: 11,
-                      color: '#333',
+                      size: 10, // Reduced size to match UI better
+                      weight: 'normal',
                     },
+                    color: '#333',
+                    precision: 0,
                   },
                 },
+              },
+              layout: {
+                padding: {
+                  top: 5,
+                  right: 15,
+                  bottom: 5,
+                  left: 5
+                }
+              },
+              elements: {
+                line: {
+                  tension: 0.3,
+                  borderWidth: 2,
+                },
+                point: {
+                  radius: 3, // Smaller points
+                  hoverRadius: 4,
+                  borderWidth: 1.5,
+                },
+                bar: {
+                  borderWidth: 1,
+                  borderColor: '#fff',
+                }
               },
             }
           });
           
           // Wait for chart rendering to complete
-          await new Promise(resolve => setTimeout(resolve, 300));
+          await new Promise(resolve => setTimeout(resolve, 500));
           
-          // Get image from canvas
-          const chartImgData = canvas.toDataURL('image/png');
+          // Get image from canvas with higher quality setting
+          const chartImgData = canvas.toDataURL('image/png', 1.0);
           
           // Clean up
           chart.destroy();
           document.body.removeChild(canvas);
           
-          // Calculate chart dimensions to fit PDF width
-          const chartWidth = pdfWidth - 2 * pageMargin;
-          const chartHeight = chartWidth * 0.5; // 2:1 aspect ratio
+          // Calculate chart dimensions to fit properly on the left side
+          // Use 70% of the page width for better resemblance to UI
+          const chartWidth = (pdfWidth - 2 * pageMargin) * 0.7; 
           
-          // Add chart image to PDF
+          // Maintain the original aspect ratio from the canvas
+          const aspectRatio = canvas.height / canvas.width;
+          const chartHeight = chartWidth * aspectRatio;
+          
+          // Add chart image to PDF - positioned on the left side
           pdf.addImage(
             chartImgData,
             'PNG',
-            pageMargin,
+            pageMargin, // Left position - left-aligned
             yPosition,
             chartWidth,
-            chartHeight
+            chartHeight,
+            undefined,
+            'NONE' // No compression for highest quality
           );
           
           // Update position after chart
@@ -953,35 +1008,31 @@ const handleExportPDF = useCallback(async () => {
 }, [messages, chats, currentChatId, chartData]);
 
   return (
-    <div className="flex flex-col h-full w-[86%]  bg-white rounded-lg fixed shadow-sm overflow-hidden">
-      {/* Header with Share Button */}
-      <div className="border-b border-gray-200 px-6 py-3 flex justify-between items-center">
-        <h2 className="text-lg font-medium">Chat</h2>
-        <Button
-          variant="outline"
-          size="sm"
-          className="flex items-center gap-2 rounded-full"
-          onClick={handleExportPDF}
-          disabled={exportingPdf || messages.length === 0}
-        >
-          {exportingPdf ? (
-            <>
-              <Loader2 className="h-4 w-4 animate-spin" />
-              <span>Exporting...</span>
-            </>
-          ) : (
-            <>
-              <Share2 className="h-4 w-4" />
-              <span>Export PDF</span>
-            </>
-          )}
-        </Button>
-      </div>
+    <div className="flex flex-col h-full w-[86%] bg-white rounded-lg fixed shadow-sm overflow-hidden">
+      <Button
+        variant="outline"
+        size="sm"
+        className="flex items-center gap-2 rounded-full absolute top-4 right-6 z-10"
+        onClick={handleExportPDF}
+        disabled={exportingPdf || messages.length === 0}
+      >
+        {exportingPdf ? (
+          <>
+            <Loader2 className="h-4 w-4 animate-spin" />
+            <span>Exporting...</span>
+          </>
+        ) : (
+          <>
+            <Share2 className="h-4 w-4" />
+            <span>Export PDF</span>
+          </>
+        )}
+      </Button>
       
-      {/* Chat Messages Section */}
+      {/* Chat Messages Section - adjusted padding to use full width */}
       <div 
         ref={chatContentRef}
-        className="flex-1 overflow-y-auto p-6 px-[15%] pb-4 space-y-6"
+        className="flex-1 overflow-y-auto p-6 px-[17%] pb-4 space-y-6 mt-12" // Added mt-12 for space below the button
       >
         {messages.length === 0 ? (
           <div className="h-full flex flex-col items-center justify-center text-center p-8 space-y-6">
