@@ -69,13 +69,15 @@ const App = () => {
           <Route path="/forgetPassword/:token" element={<ResetPassword isForgotPassword={true} />} />
 
           {/* Protected Layout Route */}
+
+          {/* Protected Layout Route with fixed height structure */}
           <Route
             element={
               isAuthenticated ? (
-                <div className="flex h-screen w-full bg-gray-50">
-                <Sidebar />
-                <main className="flex-1 overflow-auto p-4">
-                  <div className="h-full w-full bg-white rounded-lg shadow-sm p-4">
+                <div className="flex h-screen w-full overflow-hidden bg-gray-50">
+                  <Sidebar />
+                  <main className="flex-1 flex flex-col overflow-hidden">
+                    <div className="flex-1 overflow-hidden">
                     <Outlet />
                   </div>
                 </main>

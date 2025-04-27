@@ -83,16 +83,16 @@ const ChatbotPage: React.FC = () => {
     []
   );
 
+  // Update handleSend to reset chart data for new messages
   const handleSend = useCallback(async () => {
     if (input.trim() === "" || isLoading || !currentChatId) return;
     
-    // Check if we're editing a message
+    // Reset editing state if needed
     if (editingMessageId !== null) {
-      // Reset editing state
       setEditingMessageId(null);
     }
     
-    // Add user message (edited or new)
+    // Add user message
     const userMessage = { sender: "user", text: input };
     addMessage(currentChatId, userMessage);
     
@@ -101,7 +101,16 @@ const ChatbotPage: React.FC = () => {
     setIsLoading(true);
 
     try {
-      // Use API: sendChatMessage returns ChatbotResponse
+      // Clear any existing chart data for the new message pair we're about to create
+      // This ensures fresh chart processing for each new interaction
+      const newBotMessageIndex = messages.length + 1; // User message + bot response
+      setChartData(prev => {
+        const newChartData = { ...prev };
+        delete newChartData[newBotMessageIndex];
+        return newChartData;
+      });
+      
+      // Get bot response
       const botResponse: ChatbotResponse = await sendChatMessage(currentInputValue, currentChatId, messages);
 
       // Show database loader if eventQuery exists
@@ -294,6 +303,29 @@ const ChatbotPage: React.FC = () => {
   const executeQueryAndPrepareChart = useCallback(async (sql: string, messageId: number) => {
     if (!sql) return;
     
+    if (fetchingChartData[messageId]) {
+      console.log(`Already fetching chart data for message ${messageId}, skipping`);
+      return;
+    }
+    
+    if (chartData[messageId] !== undefined) {
+      console.log(`Message ${messageId} already has chart data, skipping`);
+      return;
+    }
+    
+    // here we are takingg chartType from the message text using regex
+    const message = messages[messageId];
+    let extractedChartType: string | null = null;
+    
+    if (message && message.text) {
+      const chartTypeMatch = message.text.match(/\[Chart Type:\s*(.*?)\]/);
+      if (chartTypeMatch && chartTypeMatch[1]) {
+        extractedChartType = chartTypeMatch[1].trim();
+        console.log(`Extracted chart type from message: ${extractedChartType}`);
+      }
+    }
+    
+    console.log(`Starting to fetch chart data for message ${messageId}`);
     setFetchingChartData(prev => ({ ...prev, [messageId]: true }));
     
     try {
@@ -310,86 +342,146 @@ const ChatbotPage: React.FC = () => {
         }
       );
       
-      const data = response.data.data;
+      // Extract data from the API response format
+      const responseData = response.data;
+      const data = responseData?.data;
       
+      // Handle case when data is undefined, null, empty array, or not an array
       if (!data || !Array.isArray(data) || data.length === 0) {
-        console.error("No data returned from SQL query");
+        console.log(`No data returned from SQL query for message ${messageId}`);
+        // Mark this specific message as processed with null
+        setChartData(prev => ({
+          ...prev,
+          [messageId]: null
+        }));
         return;
       }
 
+      console.log(`Data received for message ${messageId}:`, data.length, "rows");
+      
       // Analyze the data to find suitable columns for x and y axes
       const columns = Object.keys(data[0]);
+      
+      // Find date columns
+      const dateColumns = columns.filter(col => {
+        const value = data[0][col];
+        if (typeof value === 'string') {
+          return !isNaN(Date.parse(value)) || value.match(/^\d{4}-\d{2}-\d{2}/);
+        }
+        return false;
+      });
+      
+      // Find numerical columns (suitable for Y-axis)
+      // Explicitly exclude date columns from numeric columns
       const numericColumns = columns.filter(col => 
         !isNaN(parseFloat(data[0][col])) && 
-        typeof data[0][col] !== 'boolean'
+        typeof data[0][col] !== 'boolean' && 
+        // Make sure date columns are never used as Y-axis values
+        !dateColumns.includes(col)
       );
       
-      const dateColumns = columns.filter(col => 
-        !numericColumns.includes(col) && 
-        (String(data[0][col]).match(/^\d{4}-\d{2}-\d{2}/) || // ISO date format
-         !isNaN(Date.parse(String(data[0][col]))))           // Any parseable date
-      );
-      
+      // Non-numeric columns that can be used for X-axis
       const textColumns = columns.filter(col => 
         !numericColumns.includes(col) && 
         !dateColumns.includes(col)
       );
       
-      // Choose best columns for x and y axes
+      // Choose X-axis: Prefer dates, then text, then numeric if nothing else
+      // X-axis can be any type (date, text, or numeric)
       const xAxisColumn = dateColumns[0] || textColumns[0] || columns[0];
-      const yAxisColumns = numericColumns.length > 0 ? numericColumns.slice(0, 3) : [columns[1] || columns[0]];
-
-      // Prepare chart data
-      const chartType = detectAppropriateChartType(xAxisColumn, yAxisColumns, data);
       
-      // Create chart data structure
-      const chartData = {
-        labels: data.map(row => String(row[xAxisColumn])),
+      // Y-axis must be numeric only
+      const yAxisColumns = numericColumns.length > 0 ? 
+        numericColumns.slice(0, 3) : // Take up to 3 numeric columns if available
+        []; // Or empty if no numeric columns
+      
+      // If no Y-axis columns, we can't create a chart
+      if (yAxisColumns.length === 0) {
+        console.log("No numeric columns found for Y-axis in message ID", messageId);
+        setChartData(prev => ({
+          ...prev,
+          [messageId]: null
+        }));
+        return;
+      }
+
+      // Use the extracted chartType from message if available, otherwise fall back to detection
+      const chartType = extractedChartType || detectAppropriateChartType(xAxisColumn, yAxisColumns, data);
+      console.log(`Using chart type: ${chartType} for message ${messageId}`);
+      
+      // Format the chart data according to the ElementRenderer's expected format
+      const formattedData = {
+        labels: data.map(row => {
+          // Handle date formatting if X-axis is a date
+          if (dateColumns.includes(xAxisColumn)) {
+            return new Date(row[xAxisColumn]).toLocaleDateString();
+          }
+          return String(row[xAxisColumn]);
+        }),
         datasets: yAxisColumns.map((col, idx) => ({
           label: col,
-          data: data.map(row => parseFloat(row[col]) || 0),
+          // Only include numeric values in the datasets
+          // Ensure we're not plotting date values as Y-values
+          data: data.map(row => {
+            // Skip this point entirely if it's the x-axis column and it's a date
+            if (col === xAxisColumn && dateColumns.includes(col)) {
+              return null; // This will create a gap in the chart
+            }
+            return parseFloat(row[col]) || 0;
+          }),
           backgroundColor: getChartColor(idx, 0.7),
           borderColor: getChartColor(idx, 1),
           borderWidth: 1
         }))
       };
       
+      // Create a unique ID for this chart instance
+      const chartInstanceId = `chart-${messageId}-${Date.now()}`;
+      
+      // Store chart data with all necessary info and a timestamp to ensure uniqueness
       setChartData(prev => ({ 
         ...prev, 
         [messageId]: { 
-          data: chartData, 
+          id: chartInstanceId,
+          data: formattedData,
           type: chartType,
           rawData: data,
           xAxisColumn,
-          yAxisColumns
+          yAxisColumns,
+          sql: sql,
+          timestamp: Date.now()
         } 
       }));
+      
+      console.log(`Chart data generated for message ${messageId} with ${data.length} rows`);
+      
     } catch (error) {
-      console.error("Error executing SQL query:", error);
+      console.error(`Error executing SQL query for message ${messageId}:`, error);
+      setChartData(prev => ({
+        ...prev,
+        [messageId]: null
+      }));
     } finally {
       setFetchingChartData(prev => ({ ...prev, [messageId]: false }));
     }
-  }, []);
+  }, [messages, chartData, fetchingChartData]);
 
   // Helper function to detect appropriate chart type
   const detectAppropriateChartType = (xAxisColumn, yAxisColumns, data) => {
-    // Check if x-axis is date-like
-    const isDateLike = data.every(row => 
-      !isNaN(Date.parse(String(row[xAxisColumn])))
+    const isDateLike = data.some(row => 
+      row[xAxisColumn] && !isNaN(Date.parse(String(row[xAxisColumn])))
     );
     
-    // Check if there are many unique values
     const uniqueValuesCount = new Set(data.map(row => row[xAxisColumn])).size;
     
-    // Check if we have multiple series
     const hasMultipleSeries = yAxisColumns.length > 1;
     
     if (isDateLike) {
-      return 'line'; // Time series data often looks best as a line chart
+      return 'line'; 
     } else if (uniqueValuesCount <= 10 && !hasMultipleSeries) {
-      return 'pie'; // Small number of categories, good for pie charts
+      return 'pie'; 
     } else {
-      return 'bar'; // Default to bar chart
+      return 'bar'; 
     }
   };
 
@@ -409,28 +501,52 @@ const ChatbotPage: React.FC = () => {
   // Create a mapping between message IDs and SQL queries
   const [messageQueries, setMessageQueries] = useState<Record<number, string>>({});
 
-  // Add this useEffect at the component level to handle SQL queries
+  // Update the useEffect that triggers SQL queries to better handle message processing
   useEffect(() => {
+    // Skip if no messages
+    if (messages.length === 0) return;
+    
+    // Track which messages have had SQL queries processed in this render cycle
+    const processedThisCycle = new Set<number>();
+    
     // Process all messages to find SQL queries
     messages.forEach((message, index) => {
-      if (message.sender === "bot") {
-        const sqlMatch = message.text.match(/```sql\n([\s\S]*?)\n```/);
-        const sqlQuery = sqlMatch ? sqlMatch[1] : null;
+      // Only process if:
+      // 1. It's a bot message
+      // 2. We haven't already processed it in this cycle
+      // 3. We don't have chart data for it yet or we haven't explicitly marked it as null
+      // 4. We're not currently fetching data for it
+      if (message.sender === "bot" && 
+          !processedThisCycle.has(index) && 
+          chartData[index] === undefined && // Only if we haven't processed it at all
+          !fetchingChartData[index]) {
         
-        if (sqlQuery && !chartData[index] && !fetchingChartData[index]) {
+        const sqlMatch = message.text?.match(/```sql\n([\s\S]*?)\n```/);
+        const sqlQuery = sqlMatch ? sqlMatch[1].trim() : null;
+        
+        if (sqlQuery) {
+          processedThisCycle.add(index);
+          console.log(`Found SQL query in message ${index}:`, sqlQuery.substring(0, 50) + "...");
+          
+          // Execute the query without checking for duplicates - each message should process its own query
           executeQueryAndPrepareChart(sqlQuery, index);
         }
       }
     });
   }, [messages, chartData, fetchingChartData, executeQueryAndPrepareChart]);
 
-  // Then update renderMessageContent to NOT use useEffect inside it
+  // Then update renderMessageContent to properly handle null chart data
   const renderMessageContent = (text: string, messageId: number) => {
+    // Guard against undefined or null text
+    if (!text) {
+      return <div className="text-red-500">Something went wrong. Please try again!</div>;
+    }
+
     if (!showCharts) {
       return <div className="whitespace-pre-wrap text-base leading-relaxed">{text}</div>;
     }
 
-    // Extract SQL query (but don't trigger effects here)
+    // Extract SQL query
     const sqlMatch = text.match(/```sql\n([\s\S]*?)\n```/);
     const sqlQuery = sqlMatch ? sqlMatch[1] : null;
     
@@ -454,7 +570,7 @@ const ChatbotPage: React.FC = () => {
       <>
         <div className="whitespace-pre-wrap text-base leading-relaxed">{cleanText}</div>
         
-        {/* Render ElementRenderer chart if we have data from SQL */}
+        {/* Only show loading spinner while actually fetching chart data */}
         {fetchingChartData[messageId] && (
           <div className="mt-3 p-4 bg-gray-50 border border-gray-200 rounded-md flex items-center justify-center">
             <Loader2 className="h-5 w-5 animate-spin mr-2" />
@@ -462,11 +578,26 @@ const ChatbotPage: React.FC = () => {
           </div>
         )}
         
-        {chartData[messageId] && (
-          <div className="mt-3 border border-gray-200 rounded-md overflow-hidden" style={{ height: '27rem',width:'42rem' }}>
+        {/* Show "No data" message when query returned no data (explicitly set to null) */}
+        {!fetchingChartData[messageId] && sqlQuery && chartData[messageId] === null && (
+          <div className="mt-3 p-6 bg-gray-50 border border-gray-200 rounded-md flex flex-col items-center justify-center">
+            <div className="text-gray-400 mb-2">
+              <svg width="64" height="64" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M21 21L3 3M10.5 10.5L13.5 13.5M10.5 13.5L13.5 10.5M12 6.5C16.14 6.5 19.5 9.86 19.5 14C19.5 18.14 16.14 21.5 12 21.5C7.86 21.5 4.5 18.14 4.5 14C4.5 9.86 7.86 6.5 12 6.5Z" 
+                      stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+              </svg>
+            </div>
+            <p className="text-gray-600 text-center">No data was found for this query.</p>
+          </div>
+        )}
+        
+        {/* Only render chart when data is actually available (not null) */}
+        {chartData[messageId] && chartData[messageId] !== null && (
+          <div className="mt-3 border border-gray-200 rounded-md overflow-hidden" style={{ height: '300px' }}>
             <ElementRenderer 
+              key={chartData[messageId].id} // Use unique key to prevent sharing between charts
               element={{
-                id: `chatbot-chart-${messageId}`,
+                id: chartData[messageId].id,
                 type: chartData[messageId].type,
                 chartData: chartData[messageId].data,
                 axisInfo: {
@@ -488,11 +619,11 @@ const ChatbotPage: React.FC = () => {
   }, []);
 
   return (
-    <div className="flex flex-col h-full max-w-5xl mx-auto bg-white rounded-lg shadow-sm overflow-hidden">
+    <div className="flex flex-col h-full w-[86%]  bg-white rounded-lg fixed shadow-sm overflow-hidden">
       {/* Chat Messages Section */}
       <div 
         ref={scrollRef}
-        className="flex-1 overflow-y-auto p-6 pb-4 space-y-6"
+        className="flex-1 overflow-y-auto p-6 px-[15%] pb-4 space-y-6"
       >
         {messages.length === 0 ? (
           <div className="h-full flex flex-col items-center justify-center text-center p-8 space-y-6">
@@ -521,12 +652,12 @@ const ChatbotPage: React.FC = () => {
                   className={cn(
                     "p-4 shadow-sm",
                     message.sender === "user" 
-                      ? "bg-primary text-primary-foreground rounded-tr-none" 
+                      ? "bg-gray-600 text-primary-foreground rounded-tr-none" 
                       : "bg-gray-100 rounded-tl-none"
                   )}
                 >
                   {editingMessageId === index ? (
-                    <div className="space-y-2">
+                    <div className="space-y-2 w-[40rem]">
                       <textarea
                         value={editText}
                         onChange={handleEditChange}
@@ -534,12 +665,12 @@ const ChatbotPage: React.FC = () => {
                         style={{ height: 'auto' }}
                         autoFocus
                       />
-                      <div className="flex justify-end space-x-2">
-                        <Button size="sm" variant="outline" onClick={handleCancelEdit}>
+                      <div className="flex justify-end space-x-3">
+                        <Button size="sm" className="text-black rounded-3xl" variant="outline" onClick={handleCancelEdit}>
                           Cancel
                         </Button>
-                        <Button size="sm" variant="default" onClick={handleSaveEdit}>
-                          Save
+                        <Button size="sm" className="bg-white text-black rounded-3xl" variant="default" onClick={handleSaveEdit}>
+                          Send
                         </Button>
                       </div>
                     </div>
@@ -640,8 +771,8 @@ const ChatbotPage: React.FC = () => {
       </div>
 
       {/* Input Area */}
-      <div className="py-4 px-6 border-t border-gray-100 bg-white">
-        <div className="flex items-center gap-2 bg-gray-50 rounded-lg p-1 pr-2 border border-gray-200 shadow-sm">
+      <div className="py-4 px-80 mb-8 border-gray-100 bg-white ">
+        <div className="flex items-center gap-8 bg-gray-50 rounded-3xl pr-2 border-2 p-2 border-gray-200 shadow-xl">
           <Input
             ref={inputRef}
             placeholder="Type your message..."
@@ -649,20 +780,20 @@ const ChatbotPage: React.FC = () => {
             onChange={handleInputChange}
             onKeyDown={handleKeyDown}
             disabled={isLoading}
-            className="flex-1 py-3 px-4 text-base border-none focus-visible:ring-0 focus-visible:ring-offset-0 bg-transparent"
+            className="flex-1 py-5 px-4 text-base border-none focus-visible:ring-0 focus-visible:ring-offset-0 bg-transparent"
           />
           <Button 
             onClick={handleSend} 
             disabled={isLoading || !input.trim()}
-            className="rounded-lg"
+            className="rounded-lg mr-4"
             size="sm"
           >
             {isLoading ? (
               <Loader2 className="h-4 w-4 animate-spin" />
             ) : (
-              <Send className="h-4 w-4" />
+              <Send className="h-4 w-4 " />
             )}
-            <span className="ml-2">Send</span>
+            {/* <span className="ml-2"></span> */}
           </Button>
         </div>
       </div>
