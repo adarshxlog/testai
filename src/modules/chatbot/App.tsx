@@ -12,14 +12,19 @@ import {
   CheckCircle,
   MessageSquarePlus,
   ThumbsUpIcon,
-  ThumbsDownIcon
+  ThumbsDownIcon,
+  Share2 // Add Share2 icon
 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import axios from "axios";
 import ElementRenderer from "../reportBuilder/ElementRenderer";
+// Import the PDF libraries
+import jsPDF from "jspdf";
+import html2canvas from "html2canvas";
 
 const ChatbotPage: React.FC = () => {
+  // Existing state variables
   const { 
     chats, 
     currentChatId, 
@@ -32,6 +37,10 @@ const ChatbotPage: React.FC = () => {
     deleteChat
   } = useContext(ChatContext);
   
+  // Add state for PDF export
+  const [exportingPdf, setExportingPdf] = useState<boolean>(false);
+  
+  // Existing state variables
   const [input, setInput] = useState<string>("");
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [editingMessageId, setEditingMessageId] = useState<number | null>(null);
@@ -44,6 +53,8 @@ const ChatbotPage: React.FC = () => {
   const [dbLoadingMessageId, setDbLoadingMessageId] = useState<number | null>(null);
   const [chartData, setChartData] = useState<Record<number, any>>({});
   const [fetchingChartData, setFetchingChartData] = useState<Record<number, boolean>>({});
+  const chatContentRef = useRef<HTMLDivElement>(null);
+  const chartContainerRefs = useRef<Map<number, HTMLDivElement>>(new Map());
   
   // Get messages for current chat
   const messages = currentChatId ? (chatMessages[currentChatId] || []) : [];
@@ -610,7 +621,7 @@ const ChatbotPage: React.FC = () => {
     });
   }, [messages, chartData, fetchingChartData, executeQueryAndPrepareChart]);
 
-  // Then update renderMessageContent to properly handle null chart data
+  // Enhanced renderMessageContent function for better PDF export
   const renderMessageContent = (text: string, messageId: number) => {
     // Guard against undefined or null text
     if (!text) {
@@ -668,7 +679,7 @@ const ChatbotPage: React.FC = () => {
         
         {/* Only render chart when data is actually available (not null) */}
         {chartData[messageId] && chartData[messageId] !== null && (
-          <div className="mt-3 border border-gray-200 rounded-md overflow-hidden" style={{ height: '300px' }}>
+          <div className="mt-3 border border-gray-200 rounded-md overflow-hidden pdf-chart" style={{ height: '300px' }}>
             <ElementRenderer 
               key={chartData[messageId].id} // Use unique key to prevent sharing between charts
               element={{
@@ -693,11 +704,283 @@ const ChatbotPage: React.FC = () => {
     setEditText(e.target.value);
   }, []);
 
+  // Reference for the printable area
+  
+  // Function to export chat as PDF with charts rendered directly
+const handleExportPDF = useCallback(async () => {
+  if (messages.length === 0) return;
+  
+  try {
+    setExportingPdf(true);
+    
+    // Create a PDF with appropriate dimensions
+    const pdf = new jsPDF('p', 'pt', 'a4');
+    const pdfWidth = pdf.internal.pageSize.getWidth();
+    const pdfHeight = pdf.internal.pageSize.getHeight();
+    const pageMargin = 40;
+    
+    // Add a title to the PDF
+    const currentChat = chats.find(chat => chat.id === currentChatId);
+    const chatTitle = currentChat ? currentChat.title : 'Chat Export';
+    
+    pdf.setFont("helvetica", "bold");
+    pdf.setFontSize(16);
+    pdf.text(chatTitle, 40, 40);
+    
+    // Add export date
+    pdf.setFont("helvetica", "normal");
+    pdf.setFontSize(10);
+    const exportDate = new Date().toLocaleDateString();
+    pdf.text(`Exported on: ${exportDate}`, 40, 60);
+    
+    let yPosition = 90; // Start position after title
+    const lineHeight = 14; // Text line height
+    const maxWidth = pdfWidth - 2 * pageMargin; // Maximum width for text
+
+    // Process each message
+    for (let i = 0; i < messages.length; i++) {
+      const message = messages[i];
+      
+      // Add some space between messages
+      yPosition += 10;
+      
+      // Calculate estimated message height
+      let messageText = message.text;
+      if (message.sender === "bot") {
+        // Clean the text for bot messages
+        const sqlBlockRegex = /\[Executing Database Call\]\n```sql\n[\s\S]*?\n```/g;
+        messageText = messageText.replace(sqlBlockRegex, '');
+        
+        const chartInfoRegex = /\[Chart Type:.*?\]/g;
+        messageText = messageText.replace(chartInfoRegex, '');
+        const periodInfoRegex = /\[Period:.*?\]/g;
+        messageText = messageText.replace(periodInfoRegex, '');
+        
+        messageText = messageText.trim();
+      }
+      
+      // Split text into lines that fit within page width
+      const textLines = pdf.splitTextToSize(messageText, 
+        message.sender === "user" ? maxWidth * 0.7 : maxWidth * 0.8);
+      
+      // Calculate approximate text height
+      const textHeight = textLines.length * lineHeight + 20; // Add some margin
+      
+      // Check if we need a new page
+      if (yPosition + textHeight > pdfHeight - pageMargin) {
+        pdf.addPage();
+        yPosition = pageMargin;
+      }
+      
+      // Set text color based on sender
+      pdf.setTextColor(message.sender === "user" ? 50 : 80);
+      
+      // Add sender label
+      pdf.setFont("helvetica", "bold");
+      pdf.setFontSize(12);
+      
+      // Position the text based on sender (right or left aligned)
+      if (message.sender === "user") {
+        pdf.text("You:", pdfWidth - pageMargin - 30, yPosition, { align: "right" });
+      } else {
+        pdf.text("AI Assistant:", pageMargin, yPosition);
+      }
+      
+      yPosition += lineHeight + 5; // Move to next line after sender label
+      
+      // Set normal font for message content
+      pdf.setFont("helvetica", "normal");
+      pdf.setFontSize(11);
+      
+      // Add the text with proper alignment
+      if (message.sender === "user") {
+        // Right align for user messages
+        pdf.text(textLines, pdfWidth - pageMargin, yPosition, { align: "right" });
+      } else {
+        // Left align for bot messages
+        pdf.text(textLines, pageMargin, yPosition);
+      }
+      
+      // Update yPosition based on number of text lines
+      yPosition += textLines.length * lineHeight + 10;
+      
+      // Check if this message has a chart
+      const hasChart = message.sender === "bot" && 
+                      chartData[i] && 
+                      chartData[i] !== null;
+      
+      // If this message has a chart, render it directly
+      if (hasChart) {
+        // Check if we need a new page for the chart
+        if (yPosition + 320 > pdfHeight - pageMargin) {
+          pdf.addPage();
+          yPosition = pageMargin + 20; // Add some margin at the top
+        }
+        
+        // Add caption for the chart
+        pdf.setFont("helvetica", "italic");
+        pdf.setFontSize(10);
+        pdf.setTextColor(100);
+        const chartCaption = `Chart for query results:`;
+        pdf.text(chartCaption, pageMargin, yPosition);
+        
+        yPosition += lineHeight + 5;
+        
+        try {
+          // Create canvas element for chart rendering
+          const canvas = document.createElement('canvas');
+          canvas.width = 1200; // Higher resolution for better quality
+          canvas.height = 600;
+          document.body.appendChild(canvas);
+          
+          // Import Chart.js dynamically
+          const { Chart } = await import('chart.js/auto');
+          
+          // Get chart configuration from the chartData
+          const chart = new Chart(canvas, {
+            type: chartData[i].type, // Use the stored chart type
+            data: chartData[i].data, // Use the stored data
+            options: {
+              responsive: false,
+              animation: false,
+              plugins: {
+                legend: {
+                  position: 'top',
+                  labels: {
+                    font: {
+                      size: 12,
+                      family: 'Arial',
+                    },
+                    padding: 20,
+                    color: '#333',
+                  },
+                },
+                title: {
+                  display: false,
+                },
+                tooltip: {
+                  enabled: false,
+                }
+              },
+              scales: {
+                x: {
+                  display: true,
+                  grid: {
+                    display: false,
+                  },
+                  ticks: {
+                    font: {
+                      size: 11,
+                      color: '#333',
+                    },
+                  },
+                },
+                y: {
+                  display: true,
+                  beginAtZero: true,
+                  grid: {
+                    display: false,
+                  },
+                  ticks: {
+                    font: {
+                      size: 11,
+                      color: '#333',
+                    },
+                  },
+                },
+              },
+            }
+          });
+          
+          // Wait for chart rendering to complete
+          await new Promise(resolve => setTimeout(resolve, 300));
+          
+          // Get image from canvas
+          const chartImgData = canvas.toDataURL('image/png');
+          
+          // Clean up
+          chart.destroy();
+          document.body.removeChild(canvas);
+          
+          // Calculate chart dimensions to fit PDF width
+          const chartWidth = pdfWidth - 2 * pageMargin;
+          const chartHeight = chartWidth * 0.5; // 2:1 aspect ratio
+          
+          // Add chart image to PDF
+          pdf.addImage(
+            chartImgData,
+            'PNG',
+            pageMargin,
+            yPosition,
+            chartWidth,
+            chartHeight
+          );
+          
+          // Update position after chart
+          yPosition += chartHeight + 20;
+          
+        } catch (error) {
+          console.error('Error rendering chart for PDF:', error);
+          
+          // Add error message if chart rendering failed
+          pdf.setTextColor(200, 0, 0);
+          pdf.text("Chart could not be included due to an error.", pageMargin, yPosition);
+          yPosition += lineHeight + 10;
+        }
+      }
+      
+      // Add a horizontal line between messages
+      if (i < messages.length - 1) {
+        pdf.setDrawColor(230);
+        pdf.line(pageMargin, yPosition, pdfWidth - pageMargin, yPosition);
+        yPosition += 10; // Space after divider
+      }
+    }
+    
+    // Generate a filename using the chat title
+    const filename = currentChat 
+      ? `${currentChat.title.replace(/[^a-zA-Z0-9]/g, '_')}_chat.pdf` 
+      : 'chat_export.pdf';
+    
+    // Save the PDF
+    pdf.save(filename);
+    
+  } catch (error) {
+    console.error('Error exporting PDF:', error);
+  } finally {
+    setExportingPdf(false);
+  }
+}, [messages, chats, currentChatId, chartData]);
+
   return (
     <div className="flex flex-col h-full w-[86%]  bg-white rounded-lg fixed shadow-sm overflow-hidden">
+      {/* Header with Share Button */}
+      <div className="border-b border-gray-200 px-6 py-3 flex justify-between items-center">
+        <h2 className="text-lg font-medium">Chat</h2>
+        <Button
+          variant="outline"
+          size="sm"
+          className="flex items-center gap-2 rounded-full"
+          onClick={handleExportPDF}
+          disabled={exportingPdf || messages.length === 0}
+        >
+          {exportingPdf ? (
+            <>
+              <Loader2 className="h-4 w-4 animate-spin" />
+              <span>Exporting...</span>
+            </>
+          ) : (
+            <>
+              <Share2 className="h-4 w-4" />
+              <span>Export PDF</span>
+            </>
+          )}
+        </Button>
+      </div>
+      
       {/* Chat Messages Section */}
       <div 
-        ref={scrollRef}
+        ref={chatContentRef}
         className="flex-1 overflow-y-auto p-6 px-[15%] pb-4 space-y-6"
       >
         {messages.length === 0 ? (
