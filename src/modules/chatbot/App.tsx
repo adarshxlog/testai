@@ -21,12 +21,15 @@ import ElementRenderer from "../reportBuilder/ElementRenderer";
 
 const ChatbotPage: React.FC = () => {
   const { 
+    chats, 
     currentChatId, 
-    chats,
-    setCurrentChatId,
-    createNewChat, 
-    chatMessages, 
-    addMessage 
+    setChats, 
+    setCurrentChatId, 
+    createNewChat,
+    chatMessages,
+    setChatMessages,
+    addMessage,
+    deleteChat
   } = useContext(ChatContext);
   
   const [input, setInput] = useState<string>("");
@@ -242,7 +245,7 @@ const ChatbotPage: React.FC = () => {
     }
   }, [editingMessageId, editText, currentChatId, messages, addMessage, isLoading]);
 
-  // Fix the regenerateResponse function to work with the API
+  // Fix the regenerateResponse function to replace the existing response
   const handleRegenerateResponse = useCallback(async (index: number) => {
     if (!currentChatId || isLoading) return;
     
@@ -250,8 +253,23 @@ const ChatbotPage: React.FC = () => {
     if (index > 0 && messages[index-1].sender === "user") {
       const userMessage = messages[index-1].text;
       
-      // Remove the current bot response and all subsequent messages
-      const messagesToKeep = messages.slice(0, index);
+      // Get previous context messages (excluding the current response)
+      const previousMessages = messages.slice(0, index);
+      
+      // Remove the bot response at this index
+      if (chatMessages[currentChatId]) {
+        // Make a copy of the current messages
+        const updatedMessages = [...chatMessages[currentChatId]];
+        
+        // Remove the message at the specified index
+        updatedMessages.splice(index, 1);
+        
+        // Update the chat messages directly
+        setChatMessages({
+          ...chatMessages,
+          [currentChatId]: updatedMessages
+        });
+      }
       
       setIsLoading(true);
       
@@ -260,7 +278,7 @@ const ChatbotPage: React.FC = () => {
         const botResponse: ChatbotResponse = await sendChatMessage(
           userMessage, 
           currentChatId, 
-          messagesToKeep
+          previousMessages
         );
         
         // Compose final bot message text
@@ -284,7 +302,7 @@ const ChatbotPage: React.FC = () => {
         setIsLoading(false);
       }
     }
-  }, [currentChatId, messages, addMessage, isLoading]);
+  }, [currentChatId, messages, chatMessages, setChatMessages, addMessage, isLoading]);
 
   // Add separate handler functions for thumbs up/down
   const handleThumbsUp = useCallback((index: number) => {

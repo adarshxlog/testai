@@ -12,6 +12,7 @@ interface ChatContextType {
   setCurrentChatId: React.Dispatch<React.SetStateAction<string | null>>;
   createNewChat: () => void;
   chatMessages: Record<string, Array<{ sender: string; text: string }>>;
+  setChatMessages: React.Dispatch<React.SetStateAction<Record<string, Array<{ sender: string; text: string }>>>>;
   addMessage: (chatId: string, message: { sender: string; text: string }) => void;
   deleteChat: (chatId: string) => void;
 }
@@ -23,6 +24,7 @@ export const ChatContext = createContext<ChatContextType>({
   setCurrentChatId: () => {},
   createNewChat: () => {},
   chatMessages: {},
+  setChatMessages: () => {},
   addMessage: () => {},
   deleteChat: () => {}
 });
@@ -122,6 +124,7 @@ export const ChatProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       setCurrentChatId, 
       createNewChat,
       chatMessages,
+      setChatMessages,
       addMessage,
       deleteChat
     }}>
