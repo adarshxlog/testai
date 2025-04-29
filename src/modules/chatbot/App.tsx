@@ -951,40 +951,33 @@ const handleExportPDF = useCallback(async () => {
           chart.destroy();
           document.body.removeChild(canvas);
           
-          // Calculate chart dimensions to fit properly on the left side
-          // Use 70% of the page width for better resemblance to UI
           const chartWidth = (pdfWidth - 2 * pageMargin) * 0.7; 
           
-          // Maintain the original aspect ratio from the canvas
           const aspectRatio = canvas.height / canvas.width;
           const chartHeight = chartWidth * aspectRatio;
           
-          // Add chart image to PDF - positioned on the left side
           pdf.addImage(
             chartImgData,
             'PNG',
-            pageMargin, // Left position - left-aligned
+            pageMargin,
             yPosition,
             chartWidth,
             chartHeight,
             undefined,
-            'NONE' // No compression for highest quality
+            'NONE' 
           );
           
-          // Update position after chart
           yPosition += chartHeight + 20;
           
         } catch (error) {
           console.error('Error rendering chart for PDF:', error);
           
-          // Add error message if chart rendering failed
           pdf.setTextColor(200, 0, 0);
           pdf.text("Chart could not be included due to an error.", pageMargin, yPosition);
           yPosition += lineHeight + 10;
         }
       }
       
-      // Add a horizontal line between messages
       if (i < messages.length - 1) {
         pdf.setDrawColor(230);
         pdf.line(pageMargin, yPosition, pdfWidth - pageMargin, yPosition);
@@ -992,7 +985,6 @@ const handleExportPDF = useCallback(async () => {
       }
     }
     
-    // Generate a filename using the chat title
     const filename = currentChat 
       ? `${currentChat.title.replace(/[^a-zA-Z0-9]/g, '_')}_chat.pdf` 
       : 'chat_export.pdf';
