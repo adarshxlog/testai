@@ -399,14 +399,26 @@ const ChatbotPage: React.FC = () => {
 
       console.log(`Data received for message ${messageId}:`, data.length, "rows");
       
+      // IMPORTANT FIX: Properly identify date columns
       const dataColumns = Object.keys(data[0]);
       const dateColumns = dataColumns.filter(col => {
-        const value = data[0][col];
-        if (typeof value === 'string') {
-          return !isNaN(Date.parse(value)) || value.match(/^\d{4}-\d{2}-\d{2}/);
-        }
-        return false;
+        const value = String(data[0][col]);
+        // More strict date detection - check for ISO date format or specific patterns
+        return (
+          value && 
+          typeof value === 'string' && 
+          (
+            // Check for ISO date format
+            /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/.test(value) || 
+            // Check for YYYY-MM-DD format
+            /^\d{4}-\d{2}-\d{2}$/.test(value) ||
+            // Check for MM/DD/YYYY format
+            /^\d{2}\/\d{2}\/\d{4}$/.test(value)
+          )
+        );
       });
+      
+      console.log(`Identified date columns: ${dateColumns.join(', ') || 'none'}`);
       
       // Sort data by date column if one exists
       if (dateColumns.length > 0) {
@@ -422,20 +434,22 @@ const ChatbotPage: React.FC = () => {
         console.log(`Data sorted by ${dateColumn} in ascending order`);
       }
       
-      if (dateFrom && dateTo) {
+      // Only apply date filtering if we actually have date columns
+      if (dateFrom && dateTo && dateColumns.length > 0) {
         const fromDate = new Date(dateFrom);
         const toDate = new Date(dateTo);
         
-        // If we have date columns, filter the data
-        if (dateColumns.length > 0) {
-          const dateColumn = dateColumns[0]; // Use the first date column for filtering
-          data = data.filter(row => {
-            const rowDate = new Date(row[dateColumn]);
-            return rowDate >= fromDate && rowDate <= toDate;
-          });
-          
-          console.log(`Filtered data to ${data.length} rows within date range ${dateFrom} to ${dateTo}`);
-        }
+        const dateColumn = dateColumns[0]; // Use the first date column for filtering
+        const originalCount = data.length;
+        
+        data = data.filter(row => {
+          const rowDate = new Date(row[dateColumn]);
+          return rowDate >= fromDate && rowDate <= toDate;
+        });
+        
+        console.log(`Filtered data from ${originalCount} to ${data.length} rows within date range ${dateFrom} to ${dateTo}`);
+      } else if (dateFrom && dateTo) {
+        console.log(`Date range specified (${dateFrom} to ${dateTo}) but no date columns found in data, skipping filtering`);
       }
       
       // Handle case when filtered data is empty
@@ -451,15 +465,16 @@ const ChatbotPage: React.FC = () => {
       // Analyze the data to find suitable columns for x and y axes
       const columns = Object.keys(data[0]);
       
-      
       // Find numerical columns (suitable for Y-axis)
-      // Explicitly exclude date columns from numeric columns
-      const numericColumns = columns.filter(col => 
-        !isNaN(parseFloat(data[0][col])) && 
-        typeof data[0][col] !== 'boolean' && 
-        // Make sure date columns are never used as Y-axis values
-        !dateColumns.includes(col)
-      );
+      const numericColumns = columns.filter(col => {
+        const value = data[0][col];
+        // Use isNaN(parseFloat()) to check if string can be parsed as a number
+        return typeof value !== 'boolean' && !isNaN(parseFloat(value)) && 
+          // Ensure it's not actually a date column
+          !dateColumns.includes(col);
+      });
+      
+      console.log(`Identified numeric columns: ${numericColumns.join(', ') || 'none'}`);
       
       // Non-numeric columns that can be used for X-axis
       const textColumns = columns.filter(col => 
@@ -467,14 +482,18 @@ const ChatbotPage: React.FC = () => {
         !dateColumns.includes(col)
       );
       
+      console.log(`Identified text columns: ${textColumns.join(', ') || 'none'}`);
+      
       // Choose X-axis: Prefer dates, then text, then numeric if nothing else
-      // X-axis can be any type (date, text, or numeric)
       const xAxisColumn = dateColumns[0] || textColumns[0] || columns[0];
+      console.log(`Selected X-axis column: ${xAxisColumn}`);
       
       // Y-axis must be numeric only
       const yAxisColumns = numericColumns.length > 0 ? 
         numericColumns.slice(0, 3) : // Take up to 3 numeric columns if available
         []; // Or empty if no numeric columns
+      
+      console.log(`Selected Y-axis columns: ${yAxisColumns.join(', ') || 'none'}`);
       
       // If no Y-axis columns, we can't create a chart
       if (yAxisColumns.length === 0) {
@@ -504,15 +523,7 @@ const ChatbotPage: React.FC = () => {
         }),
         datasets: yAxisColumns.map((col, idx) => ({
           label: col,
-          // Only include numeric values in the datasets
-          // Ensure we're not plotting date values as Y-values
-          data: data.map(row => {
-            // Skip this point entirely if it's the x-axis column and it's a date
-            if (col === xAxisColumn && dateColumns.includes(col)) {
-              return null; // This will create a gap in the chart
-            }
-            return parseFloat(row[col]) || 0;
-          }),
+          data: data.map(row => parseFloat(row[col]) || 0),
           backgroundColor: getChartColor(idx, 0.7),
           borderColor: getChartColor(idx, 1),
           borderWidth: 1
