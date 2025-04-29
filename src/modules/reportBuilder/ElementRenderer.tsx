@@ -27,30 +27,40 @@ const colorPalette = [
   '#89B9AD', '#C7DCA7', '#FFC436', '#FF8989', '#9DB2BF'
 ];
 
-const ChartControls = ({ onPeriodChange, onGoBack, currentPeriod = 'None', onDateRangeChange }) => {
+const ChartControls = ({ 
+  onPeriodChange, 
+  onGoBack, 
+  currentPeriod = 'None', 
+  onDateRangeChange,
+  hasDateColumn = true, 
+  isChatbotChart = false 
+}) => {
   const [showCalendar, setShowCalendar] = useState(false);
 
   return (
     <div className="absolute top-2 right-2 flex items-center gap-4 z-10">
-      <div className="relative">
-        <button
-          onClick={() => setShowCalendar(!showCalendar)}
-          className="bg-white border border-gray-200 rounded-md py-1 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
-        >
-          Date Range
-        </button>
-        {showCalendar && (
-          <div className="absolute right-0 mt-2">
-            <DateRangeCalendar
-              onDateRangeChange={(range) => {
-                onDateRangeChange(range);
-                setShowCalendar(false);
-              }}
-            />
-          </div>
-        )}
-      </div>
-      <div className="relative">
+      {hasDateColumn && (
+        <div className="relative">
+          <button
+            onClick={() => setShowCalendar(!showCalendar)}
+            className="bg-white border border-gray-200 rounded-md py-1 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          >
+            Date Range
+          </button>
+          {showCalendar && (
+            <div className="absolute right-0 mt-2">
+              <DateRangeCalendar
+                onDateRangeChange={(range) => {
+                  onDateRangeChange(range);
+                  setShowCalendar(false);
+                }}
+              />
+            </div>
+          )}
+        </div>
+      )}
+      
+      { hasDateColumn && <div className="relative">
         <select 
           value={currentPeriod}
           onChange={(e) => onPeriodChange(e.target.value)}
@@ -62,14 +72,17 @@ const ChartControls = ({ onPeriodChange, onGoBack, currentPeriod = 'None', onDat
           <option value="Yearly">Yearly</option>
         </select>
         <ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500 pointer-events-none" />
-      </div>
-      <button
-        onClick={onGoBack}
-        className="flex items-center gap-1 px-2 py-1 text-sm text-gray-600 hover:text-gray-900 bg-white border border-gray-200 rounded-md hover:bg-gray-50"
-      >
-        <ArrowLeft className="w-4 h-4" />
-        Back
-      </button>
+      </div>}
+      
+      {!isChatbotChart && (
+        <button
+          onClick={onGoBack}
+          className="flex items-center gap-1 px-2 py-1 text-sm text-gray-600 hover:text-gray-900 bg-white border border-gray-200 rounded-md hover:bg-gray-50"
+        >
+          <ArrowLeft className="w-4 h-4" />
+          Back
+        </button>
+      )}
     </div>
   );
 };
@@ -687,104 +700,97 @@ const transformDataByPeriod = (data, period) => {
     return ['pie', 'halfPie', 'hollowPie'].includes(chartType) ? 'rgba(255, 255, 255, 1)' : color;
   };
 
-  const renderChart = () => {
-    if (!chartData) return null;
+const renderChart = () => {
+  if (!chartData) return null;
 
-    const ChartComponent = {
-      bar: Bar,
-      stackedBar: Bar,
-      stripedBar: Bar,
-      line: Line,
-      lineWithValues: Line,
-      area: Line,
-      pie: Pie,
-      halfPie: Pie,
-      hollowPie: Doughnut,
-      barLine: BarLineChart,
-    }[element.type] || Bar;
+  const isChatbotChart = element.id && 
+                         typeof element.id === 'string' && 
+                         element.id.toString().includes('chart-');
+  
+  const hasDateColumn = detectDateColumns();
+  
+  const ChartComponent = {
+    bar: Bar,
+    stackedBar: Bar,
+    stripedBar: Bar,
+    line: Line,
+    lineWithValues: Line,
+    area: Line,
+    pie: Pie,
+    halfPie: Pie,
+    hollowPie: Doughnut,
+    barLine: BarLineChart,
+  }[element.type] || Bar;
 
-    const chartSpecificOptions = getChartOptions(currentPeriod);
+  const chartSpecificOptions = getChartOptions(currentPeriod);
 
-    // const chartSpecificOptions = {
-    //   ...chartOptions,
-    //   indexAxis: element.type === 'stripedBar' ? 'y' : 'x',
-    //   scales: {
-    //     ...chartOptions.scales,
-    //     x: {
-    //       ...chartOptions.scales.x,
-    //       stacked: element.type === 'stackedBar' || element.type === 'stripedBar',
-    //     },
-    //     y: {
-    //       ...chartOptions.scales.y,
-    //       stacked: element.type === 'stackedBar' || element.type === 'stripedBar',
-    //     },
-    //   },
-    // };
 
-    if (['pie', 'halfPie', 'hollowPie'].includes(element.type)) {
-      delete chartSpecificOptions.scales;
-    }
+  if (['pie', 'halfPie', 'hollowPie'].includes(element.type)) {
+    delete chartSpecificOptions.scales;
+  }
 
-    if (element.type === 'area') {
-      chartSpecificOptions.elements = {
-        ...chartSpecificOptions.elements,
-        line: { fill: true }
-      };
-    }
-
-    const pieChartData = {
-      labels: chartData.labels,
-      datasets: [{
-        data: chartData.datasets[0].data,
-        backgroundColor: getUniqueColors(chartData.datasets[0].data.length),
-        borderColor: 'rgba(255, 255, 255, 1)',
-        borderWidth: 2,
-        isPercentage: chartData.datasets[0].isPercentage,
-      }],
+  if (element.type === 'area') {
+    chartSpecificOptions.elements = {
+      ...chartSpecificOptions.elements,
+      line: { fill: true }
     };
+  }
 
-    const pieOptions = {
-      ...chartSpecificOptions,
-      plugins: {
-        ...chartSpecificOptions.plugins,
-        legend: {
-          ...chartSpecificOptions.plugins.legend,
-          position: 'bottom',
-        },
-        tooltip: {
-          ...chartSpecificOptions.plugins.tooltip,
-          callbacks: {
-            label: function(context) {
-              const label = context.label || '';
-              const value = context.raw;
-              const percentage = ((value / context.dataset.data.reduce((a, b) => a + b, 0)) * 100).toFixed(2);
-              return `${label}: ${value.toLocaleString()} (${percentage}%)`;
-            }
+  const pieChartData = {
+    labels: chartData.labels,
+    datasets: [{
+      data: chartData.datasets[0].data,
+      backgroundColor: getUniqueColors(chartData.datasets[0].data.length),
+      borderColor: 'rgba(255, 255, 255, 1)',
+      borderWidth: 2,
+      isPercentage: chartData.datasets[0].isPercentage,
+    }],
+  };
+
+  const pieOptions = {
+    ...chartSpecificOptions,
+    plugins: {
+      ...chartSpecificOptions.plugins,
+      legend: {
+        ...chartSpecificOptions.plugins.legend,
+        position: 'bottom',
+      },
+      tooltip: {
+        ...chartSpecificOptions.plugins.tooltip,
+        callbacks: {
+          label: function(context) {
+            const label = context.label || '';
+            const value = context.raw;
+            const percentage = ((value / context.dataset.data.reduce((a, b) => a + b, 0)) * 100).toFixed(2);
+            return `${label}: ${value.toLocaleString()} (${percentage}%)`;
           }
         }
-      },
-      ...(element.type === 'halfPie' && {
-        rotation: -90,
-        circumference: 180,
-      }),
-    };
-
-    return (
-      <div id={`chart-${element.id}`} className="relative w-full h-full p-2 pt-8 rounded-lg shadow-sm">
-        <ChartControls 
-          onPeriodChange={handlePeriodChange}
-          onGoBack={handleGoBack}
-          currentPeriod={currentPeriod}
-          onDateRangeChange={handleDateRangeChange}
-        />
-        <ChartComponent
-          ref={chartRef}
-          data={['pie', 'halfPie', 'hollowPie'].includes(element.type) ? pieChartData : chartData}
-          options={['pie', 'halfPie', 'hollowPie'].includes(element.type) ? pieOptions : chartSpecificOptions}
-        />
-      </div>
-    );
+      }
+    },
+    ...(element.type === 'halfPie' && {
+      rotation: -90,
+      circumference: 180,
+    }),
   };
+
+  return (
+    <div id={`chart-${element.id}`} className="relative w-full h-full p-2 pt-8 rounded-lg shadow-sm">
+      <ChartControls 
+        onPeriodChange={handlePeriodChange}
+        onGoBack={handleGoBack}
+        currentPeriod={currentPeriod}
+        onDateRangeChange={handleDateRangeChange}
+        hasDateColumn={hasDateColumn}
+        isChatbotChart={isChatbotChart}
+      />
+      <ChartComponent
+        ref={chartRef}
+        data={['pie', 'halfPie', 'hollowPie'].includes(element.type) ? pieChartData : chartData}
+        options={['pie', 'halfPie', 'hollowPie'].includes(element.type) ? pieOptions : chartSpecificOptions}
+      />
+    </div>
+  );
+};
 
   const renderChartOrDropZone = () => {
     if (!showDropZone && chartData) {
@@ -807,6 +813,34 @@ const transformDataByPeriod = (data, period) => {
         />
       );
     }
+  };
+
+  const detectDateColumns = () => {
+    // If no chart data is available, return false
+    if (!chartData || !chartData.labels || chartData.labels.length === 0) {
+      return false;
+    }
+    
+    // Check if any labels have date-like format
+    const dateRegex = /^\d{4}-\d{2}(-\d{2})?$|^\d{2}\/\d{2}\/\d{4}$|^\d{2}\/\d{2}\/\d{2}$/;
+    const hasDateLabels = chartData.labels.some(label => 
+      typeof label === 'string' && dateRegex.test(label)
+    );
+    
+    // If we have access to raw data (for chatbot charts), check there too
+    if (element.chartData && element.chartData.rawData) {
+      const sample = element.chartData.rawData[0];
+      if (sample) {
+        for (const key in sample) {
+          const value = String(sample[key]);
+          if (dateRegex.test(value)) {
+            return true;
+          }
+        }
+      }
+    }
+    
+    return hasDateLabels;
   };
 
   switch (element.type) {

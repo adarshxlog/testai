@@ -701,7 +701,8 @@ const ChatbotPage: React.FC = () => {
                   xAxis: [{ path: `.${chartData[messageId].xAxisColumn}` }],
                   yAxis: chartData[messageId].yAxisColumns.map(col => ({ path: `.${col}` }))
                 },
-                size: { width: '100%', height: '100%' }
+                size: { width: '100%', height: '100%' },
+                isChatbotChart: true // Explicitly mark as chatbot chart
               }} 
               onUpdate={() => {}} 
             />
