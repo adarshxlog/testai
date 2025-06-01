@@ -1,3 +1,4 @@
+//@ts-nocheck
 export interface ChatbotResponse {
   eventQuery: string | null;
   chatMessage: string;

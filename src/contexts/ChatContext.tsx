@@ -1,132 +1,184 @@
 import React, { createContext, useState, useEffect, ReactNode } from 'react';
-
-interface Chat {
-  id: string;
-  title: string;
-}
+import { chatAPI, Chat, ChatMessage } from '../api/chat';
 
 interface ChatContextType {
   chats: Chat[];
   currentChatId: string | null;
-  setChats: React.Dispatch<React.SetStateAction<Chat[]>>;
-  setCurrentChatId: React.Dispatch<React.SetStateAction<string | null>>;
-  createNewChat: () => void;
-  chatMessages: Record<string, Array<{ sender: string; text: string }>>;
-  setChatMessages: React.Dispatch<React.SetStateAction<Record<string, Array<{ sender: string; text: string }>>>>;
-  addMessage: (chatId: string, message: { sender: string; text: string }) => void;
-  deleteChat: (chatId: string) => void;
+  currentMessages: ChatMessage[];
+  isLoading: boolean;
+  setCurrentChatId: (chatId: string | null) => void;
+  createNewChat: (title?: string) => Promise<Chat>;
+  loadChats: () => Promise<void>;
+  loadChatMessages: (chatId: string) => Promise<void>;
+  addMessage: (chatId: string, message: { sender: 'user' | 'bot'; content: string; metadata?: Record<string, any> }) => Promise<ChatMessage>;
+  updateChatTitle: (chatId: string, title: string) => Promise<void>;
+  deleteChat: (chatId: string) => Promise<void>;
+  refreshCurrentChat: () => Promise<void>;
 }
 
 export const ChatContext = createContext<ChatContextType>({
   chats: [],
   currentChatId: null,
-  setChats: () => {},
+  currentMessages: [],
+  isLoading: false,
   setCurrentChatId: () => {},
-  createNewChat: () => {},
-  chatMessages: {},
-  setChatMessages: () => {},
-  addMessage: () => {},
-  deleteChat: () => {}
+  createNewChat: async () => ({} as Chat),
+  loadChats: async () => {},
+  loadChatMessages: async () => {},
+  addMessage: async () => ({} as ChatMessage),
+  updateChatTitle: async () => {},
+  deleteChat: async () => {},
+  refreshCurrentChat: async () => {},
 });
 
 export const ChatProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
-  const [chats, setChats] = useState<Chat[]>(() => {
-    const saved = localStorage.getItem('chatHistory');
-    return saved ? JSON.parse(saved) : [];
-  });
-  
+  const [chats, setChats] = useState<Chat[]>([]);
   const [currentChatId, setCurrentChatId] = useState<string | null>(() => {
-    const saved = localStorage.getItem('currentChatId');
-    return saved || null;
+    return localStorage.getItem('currentChatId') || null;
   });
-  
-  const [chatMessages, setChatMessages] = useState<Record<string, Array<{ sender: string; text: string }>>>(() => {
-    const saved = localStorage.getItem('chatMessages');
-    return saved ? JSON.parse(saved) : {};
-  });
+  const [currentMessages, setCurrentMessages] = useState<ChatMessage[]>([]);
+  const [isLoading, setIsLoading] = useState(false);
 
-  // Save to localStorage whenever state changes
-  useEffect(() => {
-    localStorage.setItem('chatHistory', JSON.stringify(chats));
-  }, [chats]);
-  
+  // Save current chat ID to localStorage
   useEffect(() => {
     if (currentChatId) {
       localStorage.setItem('currentChatId', currentChatId);
+    } else {
+      localStorage.removeItem('currentChatId');
     }
   }, [currentChatId]);
-  
-  useEffect(() => {
-    localStorage.setItem('chatMessages', JSON.stringify(chatMessages));
-  }, [chatMessages]);
 
-  const createNewChat = () => {
-    const newChat = {
-      id: Date.now().toString(),
-      title: `New Chat ${chats.length + 1}`,
-    };
-    setChats([newChat, ...chats]);
-    setCurrentChatId(newChat.id);
-  };
-  
-  const addMessage = (chatId: string, message: { sender: string; text: string }) => {
-    // Add the message
-    setChatMessages(prev => ({
-      ...prev,
-      [chatId]: [...(prev[chatId] || []), message]
-    }));
-    
-    // If this is the first user message, update the chat title
-    if (message.sender === 'user' && chatMessages[chatId]?.length === 0) {
-      const title = message.text.length > 30 
-        ? message.text.substring(0, 30) + '...' 
-        : message.text;
-      
-      setChats(prevChats => 
-        prevChats.map(chat => 
-          chat.id === chatId ? { ...chat, title } : chat
-        )
-      );
+  // Load chats on mount
+  useEffect(() => {
+    loadChats();
+  }, []);
+
+  // Load messages when current chat changes
+  useEffect(() => {
+    if (currentChatId) {
+      loadChatMessages(currentChatId);
+    } else {
+      setCurrentMessages([]);
+    }
+  }, [currentChatId]);
+
+  const loadChats = async () => {
+    try {
+      setIsLoading(true);
+      const response = await chatAPI.getUserChats({ limit: 50 });
+      setChats(response.data.chats);
+    } catch (error) {
+      console.error('Failed to load chats:', error);
+    } finally {
+      setIsLoading(false);
     }
   };
 
-  const deleteChat = (chatId: string) => {
-    setChats(prevChats => prevChats.filter(chat => chat.id !== chatId));
-    
-    // Remove messages for this chat
-    setChatMessages(prev => {
-      const newMessages = { ...prev };
-      delete newMessages[chatId];
-      return newMessages;
-    });
-    
-    // If deleted chat was current, select another chat or create new
-    if (chatId === currentChatId) {
-      if (chats.length > 1) {
-        // Find the next available chat
-        const remainingChats = chats.filter(chat => chat.id !== chatId);
-        if (remainingChats.length > 0) {
-          setCurrentChatId(remainingChats[0].id);
-        } else {
-          createNewChat();
-        }
-      } else {
-        createNewChat();
+  const loadChatMessages = async (chatId: string) => {
+    try {
+      setIsLoading(true);
+      const response = await chatAPI.getChatById(chatId);
+      setCurrentMessages(response.data.messages || []);
+    } catch (error) {
+      console.error('Failed to load chat messages:', error);
+      setCurrentMessages([]);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const createNewChat = async (title?: string): Promise<Chat> => {
+    try {
+      const chatTitle = title || `New Chat ${chats.length + 1}`;
+      const response = await chatAPI.createChat(chatTitle);
+      const newChat = response.data;
+      
+      setChats(prev => [newChat, ...prev]);
+      setCurrentChatId(newChat.guid);
+      
+      return newChat;
+    } catch (error) {
+      console.error('Failed to create chat:', error);
+      throw error;
+    }
+  };
+
+  const addMessage = async (
+    chatId: string,
+    message: { sender: 'user' | 'bot'; content: string; metadata?: Record<string, any> }
+  ): Promise<ChatMessage> => {
+    try {
+      const response = await chatAPI.addMessage(chatId, message);
+      const newMessage = response.data;
+      
+      // If this is the current chat, update messages
+      if (chatId === currentChatId) {
+        setCurrentMessages(prev => [...prev, newMessage]);
       }
+      
+      // Update chat's last activity
+      await loadChats();
+      
+      return newMessage;
+    } catch (error) {
+      console.error('Failed to add message:', error);
+      throw error;
+    }
+  };
+
+  const updateChatTitle = async (chatId: string, title: string) => {
+    try {
+      await chatAPI.updateChat(chatId, title);
+      setChats(prev => 
+        prev.map(chat => 
+          chat.guid === chatId ? { ...chat, title } : chat
+        )
+      );
+    } catch (error) {
+      console.error('Failed to update chat title:', error);
+      throw error;
+    }
+  };
+
+  const deleteChat = async (chatId: string) => {
+    try {
+      await chatAPI.deleteChat(chatId);
+      setChats(prev => prev.filter(chat => chat.guid !== chatId));
+      
+      if (chatId === currentChatId) {
+        const remainingChats = chats.filter(chat => chat.guid !== chatId);
+        if (remainingChats.length > 0) {
+          setCurrentChatId(remainingChats[0].guid);
+        } else {
+          setCurrentChatId(null);
+        }
+      }
+    } catch (error) {
+      console.error('Failed to delete chat:', error);
+      throw error;
+    }
+  };
+
+  const refreshCurrentChat = async () => {
+    if (currentChatId) {
+      await loadChatMessages(currentChatId);
     }
   };
 
   return (
-    <ChatContext.Provider value={{ 
-      chats, 
-      currentChatId, 
-      setChats, 
-      setCurrentChatId, 
+    <ChatContext.Provider value={{
+      chats,
+      currentChatId,
+      currentMessages,
+      isLoading,
+      setCurrentChatId,
       createNewChat,
-      chatMessages,
-      setChatMessages,
+      loadChats,
+      loadChatMessages,
       addMessage,
-      deleteChat
+      updateChatTitle,
+      deleteChat,
+      refreshCurrentChat,
     }}>
       {children}
     </ChatContext.Provider>

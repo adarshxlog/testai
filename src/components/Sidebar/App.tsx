@@ -1,5 +1,5 @@
 import React, { useState, useRef, useContext, useEffect } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ChatContext } from "@/contexts/ChatContext";
 import { 
   LayoutDashboard, 
@@ -16,18 +16,23 @@ import {
   MoreVertical,
   Trash2,
   Edit as EditIcon,
-  SaveIcon
+  SaveIcon,
+  Shield,
+  Mail
 } from 'lucide-react';
 import { useFeatureAccess } from '@/contexts/FeatureAccessContext';
+import { userProfileAPI, UserProfile, UpdateProfileData } from '@/services/userProfile.api';
+import { toast } from 'react-toastify';
 
 const Sidebar = () => {
+  const navigate = useNavigate();
   const { 
     chats, 
     currentChatId, 
     createNewChat,  
     setCurrentChatId,
-    deleteChat,
-    setChats // Add this to the destructured imports
+    deleteChat: deleteChatFromContext,
+    updateChatTitle
   } = useContext(ChatContext);
   const { hasFeatureAccess } = useFeatureAccess();
   const [collapsed, setCollapsed] = useState(false);
@@ -42,32 +47,72 @@ const Sidebar = () => {
   const fileInputRef = useRef(null);
   const location = useLocation();
   const [isEditing, setIsEditing] = useState(false);
-  const [userProfile, setUserProfile] = useState({
-    fullName: "Admin User",
-    role: "Administrator",
-    department: "IT Administration",
-    memberSince: "Jan 2023",
-    email: "admin@example.com",
-    phone: "+1 (555) 123-4567"
+  const [userProfile, setUserProfile] = useState<UserProfile>({
+    guid: '',
+    email: '',
+    fullName: '',
+    phone: '',
+    department: '',
+    role: '',
+    isActive: false,
+    createdAt: '',
+    passwordUpdatedAt: ''
   });
-  const [editedProfile, setEditedProfile] = useState({...userProfile});
+  const [editedProfile, setEditedProfile] = useState<UpdateProfileData>({});
+  const [loading, setLoading] = useState(false);
+  const [showEmailModal, setShowEmailModal] = useState(false);
+  const [emailForm, setEmailForm] = useState({
+    email: '',
+    currentPassword: ''
+  });
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [deletePassword, setDeletePassword] = useState('');
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const [isRenamingChat, setIsRenamingChat] = useState<string | null>(null);
   const [newChatTitle, setNewChatTitle] = useState<string>("");
   const chatMenuRef = useRef<HTMLDivElement>(null);
 
-  const handleNewChat = () => {
-    createNewChat();
+  // Load user profile on component mount
+  useEffect(() => {
+    const loadUserProfile = async () => {
+      try {
+        const response = await userProfileAPI.getUserProfile();
+        setUserProfile(response.data);
+        setEditedProfile({
+          fullName: response.data.fullName,
+          phone: response.data.phone,
+          department: response.data.department
+        });
+        setEmailForm(prev => ({ ...prev, email: response.data.email }));
+      } catch (error) {
+        console.error('Failed to load user profile:', error);
+        toast.error('Failed to load user profile');
+      }
+    };
+
+    loadUserProfile();
+  }, []);
+
+  const handleNewChat = async () => {
+    try {
+      await createNewChat();
+    } catch (error) {
+      console.error('Failed to create new chat:', error);
+    }
   };
 
   const handleSelectChat = (chatId: string) => {
     setCurrentChatId(chatId);
   };
 
-  const handleDeleteChat = (e: React.MouseEvent, chatId: string) => {
-    e.stopPropagation(); // Prevent triggering chat selection
-    deleteChat(chatId);
-    setOpenMenuId(null);
+  const handleDeleteChat = async (e: React.MouseEvent, chatId: string) => {
+    e.stopPropagation();
+    try {
+      await deleteChatFromContext(chatId);
+      setOpenMenuId(null);
+    } catch (error) {
+      console.error('Failed to delete chat:', error);
+    }
   };
 
   const handleFileUpload = async (files) => {
@@ -233,23 +278,79 @@ const Sidebar = () => {
     };
   }, [showProfileModal]);
 
-  const handleEditProfile = () => {
-    if (isEditing) {
-      // Save changes
-      setUserProfile({...editedProfile});
-      setIsEditing(false);
-    } else {
-      // Start editing
-      setEditedProfile({...userProfile});
+  const handleEditProfile = async () => {
+    if (!isEditing) {
       setIsEditing(true);
+      return;
+    }
+
+    // Save profile
+    setLoading(true);
+    try {
+      const response = await userProfileAPI.updateUserProfile(editedProfile);
+      setUserProfile(response.data);
+      setIsEditing(false);
+      toast.success('Profile updated successfully');
+    } catch (error: any) {
+      toast.error(error.response?.data?.message || 'Failed to update profile');
+    } finally {
+      setLoading(false);
     }
   };
 
-  const handleProfileChange = (field, value) => {
-    setEditedProfile(prev => ({
-      ...prev,
-      [field]: value
-    }));
+  const handleEmailUpdate = async () => {
+    if (!emailForm.email || !emailForm.currentPassword) {
+      toast.error('Please fill in all fields');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const response = await userProfileAPI.updateUserEmail(emailForm);
+      
+      // Update token in localStorage
+      localStorage.setItem('token', response.data.accessToken);
+      
+      setUserProfile(prev => ({ ...prev, email: response.data.email }));
+      setShowEmailModal(false);
+      setEmailForm({ email: response.data.email, currentPassword: '' });
+      toast.success('Email updated successfully');
+    } catch (error: any) {
+      toast.error(error.response?.data?.message || 'Failed to update email');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleDeleteAccount = async () => {
+    if (!deletePassword) {
+      toast.error('Please enter your password');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      await userProfileAPI.deleteUserAccount(deletePassword);
+      
+      // Clear auth data and redirect to login
+      localStorage.clear();
+      toast.success('Account deleted successfully');
+      navigate('/login');
+    } catch (error: any) {
+      toast.error(error.response?.data?.message || 'Failed to delete account');
+    } finally {
+      setLoading(false);
+      setShowDeleteConfirm(false);
+      setDeletePassword('');
+    }
+  };
+
+  const formatDate = (dateString: string) => {
+    if (!dateString) return 'N/A';
+    return new Date(dateString).toLocaleDateString('en-US', {
+      year: 'numeric',
+      month: 'short'
+    });
   };
 
   const toggleChatMenu = (e: React.MouseEvent, chatId: string) => {
@@ -269,20 +370,17 @@ const Sidebar = () => {
     setOpenMenuId(null);
   };
 
-  const handleRenameChat = (e: React.FormEvent, chatId: string) => {
+  const handleRenameChat = async (e: React.FormEvent, chatId: string) => {
     e.preventDefault();
     
     if (newChatTitle.trim()) {
-      // Update chat title in context
-      setChats(prevChats => 
-        prevChats.map(chat => 
-          chat.id === chatId ? { ...chat, title: newChatTitle } : chat
-        )
-      );
-      
-      // Reset renaming state
-      setIsRenamingChat(null);
-      setNewChatTitle("");
+      try {
+        await updateChatTitle(chatId, newChatTitle);
+        setIsRenamingChat(null);
+        setNewChatTitle("");
+      } catch (error) {
+        console.error('Failed to rename chat:', error);
+      }
     }
   };
 
@@ -328,6 +426,13 @@ const Sidebar = () => {
       requiresAccess: true 
     },
   ].filter(item => !item.requiresAccess || hasFeatureAccess(item.path));
+
+  const handleProfileChange = (field: keyof UpdateProfileData, value: string) => {
+    setEditedProfile(prev => ({
+      ...prev,
+      [field]: value
+    }));
+  };
 
   return (
     <div
@@ -391,7 +496,7 @@ const Sidebar = () => {
           ))}
         </div>
 
-        {/* Recent Chats - Only show on chatbot route */}
+        {/* Recent Chats - Updated to use database chats */}
         <div
           className={`transition-all duration-300 ease-in-out overflow-hidden
           ${
@@ -413,20 +518,20 @@ const Sidebar = () => {
             <div className="space-y-1 pb-20">
               {chats.map((chat) => (
                 <div
-                  key={chat.id}
+                  key={chat.guid}
                   className={`flex items-center justify-between w-full p-2 rounded-lg transition-colors text-gray-600
                     ${
-                      currentChatId === chat.id
+                      currentChatId === chat.guid
                         ? "bg-gray-100"
                         : "hover:bg-gray-50"
                     }`}
                 >
-                  {isRenamingChat === chat.id ? (
+                  {isRenamingChat === chat.guid ? (
                     <form
                       onSubmit={(e) => {
                         e.preventDefault();
                         if (newChatTitle.trim()) {
-                          handleRenameChat(e, chat.id);
+                          handleRenameChat(e, chat.guid);
                         }
                       }}
                       className="flex-1 flex items-center gap-1"
@@ -441,39 +546,20 @@ const Sidebar = () => {
                         onKeyDown={(e) => {
                           if (e.key === "Escape") {
                             handleCancelRename();
-                          } else if (e.key === "Enter") {
-                            e.preventDefault();
-                            if (newChatTitle.trim()) {
-                              handleRenameChat(e, chat.id);
-                            }
                           }
                         }}
                       />
                       <button
                         type="submit"
-                        className=" text-white p-1 rounded-md focus:outline-none flex items-center justify-center"
+                        className="text-white p-1 rounded-md focus:outline-none flex items-center justify-center"
                         disabled={!newChatTitle.trim()}
                       >
-                        {/* <svg
-                          xmlns="http://www.w3.org/2000/svg"
-                          width="16"
-                          height="16"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="2"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                        >
-                          <path d="M5 12h14"></path>
-                          <path d="M12 5v14"></path>
-                        </svg> */}
                         <SaveIcon size={16} className="text-black" />
                       </button>
                     </form>
                   ) : (
                     <button
-                      onClick={() => handleSelectChat(chat.id)}
+                      onClick={() => handleSelectChat(chat.guid)}
                       className="flex-1 text-left truncate"
                     >
                       {chat.title}
@@ -481,32 +567,27 @@ const Sidebar = () => {
                   )}
 
                   <div className="relative">
-                    {isRenamingChat !== chat.id && ( // Only show menu button when NOT renaming
-                      <button
-                        onClick={(e) => toggleChatMenu(e, chat.id)}
-                        className="p-1 hover:text-blue-500"
-                      >
-                        <MoreVertical className='' size={16} />
-                      </button>
-                    )}
+                    <button
+                      onClick={(e) => toggleChatMenu(e, chat.guid)}
+                      className="p-1 rounded-md hover:bg-gray-200"
+                    >
+                      <MoreVertical size={16} />
+                    </button>
 
-                    {/* Dropdown menu - only show when not renaming */}
-                    {openMenuId === chat.id && isRenamingChat !== chat.id && (
+                    {openMenuId === chat.guid && (
                       <div
                         ref={chatMenuRef}
-                        className="absolute -right-4 z-10 mt-1 py-1 w-36 bg-white rounded-lg shadow-lg border border-gray-200"
+                        className="absolute right-0 mt-1 w-32 bg-white border border-gray-200 rounded-md shadow-lg z-10"
                       >
                         <button
-                          onClick={(e) =>
-                            handleStartRenameChat(e, chat.id, chat.title)
-                          }
-                          className="flex items-center w-full px-3 py-2 text-left text-sm text-gray-700 hover:bg-gray-100"
+                          onClick={(e) => handleStartRenameChat(e, chat.guid, chat.title)}
+                          className="flex items-center w-full px-3 py-2 text-left text-sm hover:bg-gray-100"
                         >
                           <EditIcon size={14} className="mr-2" />
                           Rename
                         </button>
                         <button
-                          onClick={(e) => handleDeleteChat(e, chat.id)}
+                          onClick={(e) => handleDeleteChat(e, chat.guid)}
                           className="flex items-center w-full px-3 py-2 text-left text-sm text-red-600 hover:bg-gray-100"
                         >
                           <Trash2 size={14} className="mr-2" />
@@ -536,15 +617,15 @@ const Sidebar = () => {
             ${collapsed ? "w-0 opacity-0" : "w-32 opacity-100"}`}
           >
             <div className="font-medium whitespace-nowrap text-gray-700">
-              Administrator
+              {userProfile.fullName || 'User'}
             </div>
             <div className="text-sm text-gray-500 whitespace-nowrap">
-              View Profile
+              {userProfile.role}
             </div>
           </div>
         </button>
 
-        {/* Profile Dropdown Menu - Removed Settings button */}
+        {/* Profile Dropdown Menu */}
         {isProfileOpen && !collapsed && (
           <div className="absolute bottom-full left-8 mb-2 w-48 bg-white rounded-lg shadow-lg border border-gray-200 py-1">
             <button
@@ -566,22 +647,22 @@ const Sidebar = () => {
         )}
       </div>
 
-      {/* Profile Modal - Enhanced UI with wider landscape layout */}
+      {/* Enhanced Profile Modal */}
       {showProfileModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 transition-opacity">
           <div
             ref={profileModalRef}
-            className="w-full max-w-3xl bg-white rounded-lg shadow-2xl overflow-hidden"
+            className="w-full max-w-4xl bg-white rounded-lg shadow-2xl overflow-hidden"
           >
-            <div className="flex flex-col md:flex-row">
+            <div className="flex flex-col lg:flex-row">
               {/* Left side with user info and avatar */}
-              <div className="bg-gradient-to-r from-teal-400 to-teal-300 p-8 md:w-1/3">
+              <div className="bg-gradient-to-r from-teal-400 to-teal-300 p-8 lg:w-1/3">
                 <button
                   onClick={() => {
                     setShowProfileModal(false);
                     if (isEditing) setIsEditing(false);
                   }}
-                  className="absolute right-4 top-4 p-1 rounded-full bg-white/20 hover:bg-white/30 text-white transition-colors md:hidden"
+                  className="absolute right-4 top-4 p-1 rounded-full bg-white/20 hover:bg-white/30 text-white transition-colors lg:hidden"
                 >
                   <X size={18} />
                 </button>
@@ -591,33 +672,30 @@ const Sidebar = () => {
                     <User size={48} className="text-blue-600" />
                   </div>
                   <h3 className="text-2xl font-bold text-white mb-2">
-                    {userProfile.role}
+                    {userProfile.fullName || 'User'}
                   </h3>
-                  <p className="text-blue-100 text-sm">{userProfile.email}</p>
+                  <p className="text-blue-100 text-sm mb-1">{userProfile.email}</p>
+                  <div className="flex items-center text-blue-100 text-xs">
+                    <Shield size={12} className="mr-1" />
+                    {userProfile.role}
+                  </div>
 
-                  {/* Edit button - keep this as it was */}
                   <button
                     onClick={handleEditProfile}
-                    className="mt-6 px-6 py-2 bg-white/20 hover:bg-white/30 rounded-lg text-white text-sm font-medium transition-colors flex items-center"
+                    disabled={loading}
+                    className="mt-6 px-6 py-2 bg-white/20 hover:bg-white/30 rounded-lg text-white text-sm font-medium transition-colors flex items-center disabled:opacity-50"
                   >
-                    {!isEditing && (
+                    {loading ? (
+                      'Saving...'
+                    ) : !isEditing ? (
                       <>
-                        <svg
-                          xmlns="http://www.w3.org/2000/svg"
-                          width="16"
-                          height="16"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="2"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          className="mr-2"
-                        >
-                          <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
-                          <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
-                        </svg>
+                        <EditIcon size={16} className="mr-2" />
                         Edit Profile
+                      </>
+                    ) : (
+                      <>
+                        <SaveIcon size={16} className="mr-2" />
+                        Save Changes
                       </>
                     )}
                   </button>
@@ -625,13 +703,13 @@ const Sidebar = () => {
               </div>
 
               {/* Right side with details */}
-              <div className="p-8 md:w-2/3 relative">
+              <div className="p-8 lg:w-2/3 relative">
                 <button
                   onClick={() => {
                     setShowProfileModal(false);
                     if (isEditing) setIsEditing(false);
                   }}
-                  className="absolute right-6 top-6 p-1.5 rounded-full hover:bg-gray-100 text-gray-500 transition-colors hidden md:block"
+                  className="absolute right-6 top-6 p-1.5 rounded-full hover:bg-gray-100 text-gray-500 transition-colors hidden lg:block"
                 >
                   <X size={20} />
                 </button>
@@ -646,168 +724,250 @@ const Sidebar = () => {
                 </h2>
 
                 <div className="space-y-8">
+                  {/* Account Details */}
                   <div>
                     <h4 className="text-sm font-bold text-gray-500 uppercase tracking-wider mb-4 flex items-center">
                       <span className="w-1 h-6 bg-blue-500 rounded-full mr-2.5"></span>
                       Account Details
                     </h4>
                     <div className="bg-gray-50 rounded-xl p-5">
-                      <div className="grid grid-cols-2 gap-6">
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                         <div>
-                          <p className="text-xs text-gray-500 mb-1">
-                            Full Name
-                          </p>
+                          <p className="text-xs text-gray-500 mb-1">Full Name</p>
                           {isEditing ? (
                             <input
                               type="text"
-                              value={editedProfile.fullName}
+                              value={editedProfile.fullName || ''}
                               onChange={(e) =>
                                 handleProfileChange("fullName", e.target.value)
                               }
-                              className="w-full p-1.5 border border-gray-300 rounded-md text-gray-800 font-medium focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
+                              placeholder="Enter your full name"
+                              className="w-full p-2 border border-gray-300 rounded-md text-gray-800 font-medium focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
                             />
                           ) : (
                             <p className="font-medium text-gray-800">
-                              {userProfile.fullName}
+                              {userProfile.fullName || 'Not set'}
                             </p>
                           )}
                         </div>
                         <div>
                           <p className="text-xs text-gray-500 mb-1">Role</p>
-                          {isEditing ? (
-                            <input
-                              type="text"
-                              value={editedProfile.role}
-                              onChange={(e) =>
-                                handleProfileChange("role", e.target.value)
-                              }
-                              className="w-full p-1.5 border border-gray-300 rounded-md text-gray-800 font-medium focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
-                            />
-                          ) : (
-                            <p className="font-medium text-gray-800">
-                              {userProfile.role}
-                            </p>
-                          )}
-                        </div>
-                        <div>
-                          <p className="text-xs text-gray-500 mb-1">
-                            Department
-                          </p>
-                          {isEditing ? (
-                            <input
-                              type="text"
-                              value={editedProfile.department}
-                              onChange={(e) =>
-                                handleProfileChange(
-                                  "department",
-                                  e.target.value
-                                )
-                              }
-                              className="w-full p-1.5 border border-gray-300 rounded-md text-gray-800 font-medium focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
-                            />
-                          ) : (
-                            <p className="font-medium text-gray-800">
-                              {userProfile.department}
-                            </p>
-                          )}
-                        </div>
-                        <div>
-                          <p className="text-xs text-gray-500 mb-1">
-                            Member Since
-                          </p>
                           <p className="font-medium text-gray-800">
-                            {userProfile.memberSince}
+                            {userProfile.role}
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-xs text-gray-500 mb-1">Department</p>
+                          {isEditing ? (
+                            <input
+                              type="text"
+                              value={editedProfile.department || ''}
+                              onChange={(e) =>
+                                handleProfileChange("department", e.target.value)
+                              }
+                              placeholder="Enter your department"
+                              className="w-full p-2 border border-gray-300 rounded-md text-gray-800 font-medium focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
+                            />
+                          ) : (
+                            <p className="font-medium text-gray-800">
+                              {userProfile.department || 'Not set'}
+                            </p>
+                          )}
+                        </div>
+                        <div>
+                          <p className="text-xs text-gray-500 mb-1">Member Since</p>
+                          <p className="font-medium text-gray-800">
+                            {formatDate(userProfile.createdAt)}
                           </p>
                         </div>
                       </div>
                     </div>
                   </div>
 
+                  {/* Contact Information */}
                   <div>
                     <h4 className="text-sm font-bold text-gray-500 uppercase tracking-wider mb-4 flex items-center">
                       <span className="w-1 h-6 bg-blue-500 rounded-full mr-2.5"></span>
                       Contact Information
                     </h4>
                     <div className="bg-gray-50 rounded-xl p-5">
-                      <div className="grid grid-cols-2 gap-6">
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                         <div>
-                          <p className="text-xs text-gray-500 mb-1">Email</p>
-                          {isEditing ? (
-                            <input
-                              type="email"
-                              value={editedProfile.email}
-                              onChange={(e) =>
-                                handleProfileChange("email", e.target.value)
-                              }
-                              className="w-full p-1.5 border border-gray-300 rounded-md text-gray-800 font-medium focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
-                            />
-                          ) : (
-                            <p className="font-medium text-gray-800">
-                              {userProfile.email}
-                            </p>
-                          )}
+                          <div className="flex items-center justify-between mb-1">
+                            <p className="text-xs text-gray-500">Email</p>
+                            <button
+                              onClick={() => setShowEmailModal(true)}
+                              className="text-xs text-blue-600 hover:text-blue-700 flex items-center"
+                            >
+                              <Mail size={12} className="mr-1" />
+                              Change
+                            </button>
+                          </div>
+                          <p className="font-medium text-gray-800">{userProfile.email}</p>
                         </div>
                         <div>
                           <p className="text-xs text-gray-500 mb-1">Phone</p>
                           {isEditing ? (
                             <input
                               type="text"
-                              value={editedProfile.phone}
+                              value={editedProfile.phone || ''}
                               onChange={(e) =>
                                 handleProfileChange("phone", e.target.value)
                               }
-                              className="w-full p-1.5 border border-gray-300 rounded-md text-gray-800 font-medium focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
+                              placeholder="Enter your phone number"
+                              className="w-full p-2 border border-gray-300 rounded-md text-gray-800 font-medium focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
                             />
                           ) : (
                             <p className="font-medium text-gray-800">
-                              {userProfile.phone}
+                              {userProfile.phone || 'Not set'}
                             </p>
                           )}
                         </div>
                       </div>
                     </div>
                   </div>
+
+                  {/* Account Actions */}
+                  <div>
+                    <h4 className="text-sm font-bold text-gray-500 uppercase tracking-wider mb-4 flex items-center">
+                      <span className="w-1 h-6 bg-red-500 rounded-full mr-2.5"></span>
+                      Account Actions
+                    </h4>
+                    <div className="bg-red-50 rounded-xl p-5">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <p className="font-medium text-gray-800">Delete Account</p>
+                          <p className="text-sm text-gray-600">Permanently delete your account and all data</p>
+                        </div>
+                        <button
+                          onClick={() => setShowDeleteConfirm(true)}
+                          disabled={userProfile.role === 'ADMIN'}
+                          className="px-4 py-2 bg-red-600 hover:bg-red-700 disabled:bg-gray-400 disabled:cursor-not-allowed text-white rounded-lg transition-colors text-sm font-medium"
+                        >
+                          Delete Account
+                        </button>
+                      </div>
+                      {userProfile.role === 'ADMIN' && (
+                        <p className="text-xs text-gray-500 mt-2">Admin accounts cannot be deleted</p>
+                      )}
+                    </div>
+                  </div>
                 </div>
 
-                {/* Action buttons - show both Save and Cancel when editing */}
-                <div className="mt-4 flex justify-end space-x-3">
+                {/* Action buttons */}
+                <div className="mt-8 flex justify-end space-x-3">
                   {isEditing && (
-                    <>
-                      <button
-                        onClick={() => {
-                          setIsEditing(false);
-                          setEditedProfile({ ...userProfile }); // Reset to original
-                        }}
-                        className="px-3 py-1 bg-slate-200 text-slate-900 rounded-lg hover:bg-gray-300 transition-colors shadow-sm font-medium"
-                      >
-                        Cancel
-                      </button>
-                      <button
-                        onClick={handleEditProfile}
-                        className="px-3 py-1 flex items-center bg-black hover:bg-slate-700 text-white rounded-lg transition-colors shadow-sm font-medium"
-                      >
-                        <svg
-                          xmlns="http://www.w3.org/2000/svg"
-                          width="16"
-                          height="16"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="2"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          className="mr-2"
-                        >
-                          <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
-                          <polyline points="17 21 17 13 7 13 7 21"></polyline>
-                          <polyline points="7 3 7 8 15 8"></polyline>
-                        </svg>
-                        Save
-                      </button>
-                    </>
+                    <button
+                      onClick={() => {
+                        setIsEditing(false);
+                        setEditedProfile({
+                          fullName: userProfile.fullName,
+                          phone: userProfile.phone,
+                          department: userProfile.department
+                        });
+                      }}
+                      className="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors font-medium"
+                    >
+                      Cancel
+                    </button>
                   )}
                 </div>
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Email Update Modal */}
+      {showEmailModal && (
+        <div className="fixed inset-0 z-60 flex items-center justify-center bg-black bg-opacity-50">
+          <div className="w-full max-w-md bg-white rounded-lg shadow-xl p-6">
+            <h3 className="text-lg font-bold text-gray-800 mb-4">Update Email Address</h3>
+            <div className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  New Email Address
+                </label>
+                <input
+                  type="email"
+                  value={emailForm.email}
+                  onChange={(e) => setEmailForm(prev => ({ ...prev, email: e.target.value }))}
+                  className="w-full p-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+                  placeholder="Enter new email address"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Current Password
+                </label>
+                <input
+                  type="password"
+                  value={emailForm.currentPassword}
+                  onChange={(e) => setEmailForm(prev => ({ ...prev, currentPassword: e.target.value }))}
+                  className="w-full p-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+                  placeholder="Enter current password"
+                />
+              </div>
+            </div>
+            <div className="flex justify-end space-x-3 mt-6">
+              <button
+                onClick={() => {
+                  setShowEmailModal(false);
+                  setEmailForm({ email: userProfile.email, currentPassword: '' });
+                }}
+                className="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleEmailUpdate}
+                disabled={loading}
+                className="px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white rounded-lg transition-colors"
+              >
+                {loading ? 'Updating...' : 'Update Email'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Delete Account Confirmation Modal */}
+      {showDeleteConfirm && (
+        <div className="fixed inset-0 z-60 flex items-center justify-center bg-black bg-opacity-50">
+          <div className="w-full max-w-md bg-white rounded-lg shadow-xl p-6">
+            <h3 className="text-lg font-bold text-red-600 mb-4">Delete Account</h3>
+            <p className="text-gray-600 mb-4">
+              This action cannot be undone. All your data will be permanently deleted.
+            </p>
+            <div className="mb-4">
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Enter your password to confirm
+              </label>
+              <input
+                type="password"
+                value={deletePassword}
+                onChange={(e) => setDeletePassword(e.target.value)}
+                className="w-full p-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-red-500 focus:border-red-500 outline-none"
+                placeholder="Enter your password"
+              />
+            </div>
+            <div className="flex justify-end space-x-3">
+              <button
+                onClick={() => {
+                  setShowDeleteConfirm(false);
+                  setDeletePassword('');
+                }}
+                className="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleDeleteAccount}
+                disabled={loading}
+                className="px-4 py-2 bg-red-600 hover:bg-red-700 disabled:bg-red-400 text-white rounded-lg transition-colors"
+              >
+                {loading ? 'Deleting...' : 'Delete Account'}
+              </button>
             </div>
           </div>
         </div>

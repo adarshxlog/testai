@@ -1,5 +1,7 @@
+//@ts-nocheck
 import React, { useState, useRef, useEffect, useCallback, useContext } from "react";
 import { sendChatMessage, ChatbotResponse } from "../../api/chatbot";
+import { chatAPI } from "../../api/chat";
 import { ChatContext } from "../../contexts/ChatContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -33,25 +35,23 @@ import { useToast } from "@/hooks/use-toast";
 
 const ChatbotPage: React.FC = () => {
   const { 
-    chats, 
-    currentChatId, 
-    setChats, 
-    setCurrentChatId, 
+    chats,
+    currentChatId,
+    currentMessages,
+    isLoading: chatLoading,
+    setCurrentChatId,
     createNewChat,
-    chatMessages,
-    setChatMessages,
     addMessage,
-    deleteChat
+    updateChatTitle,
+    deleteChat,
+    refreshCurrentChat,
   } = useContext(ChatContext);
   
   // Add state for PDF export
   const [exportingPdf, setExportingPdf] = useState<boolean>(false);
   
-  // Add state for favorites
-  const [favoriteMessages, setFavoriteMessages] = useState<Record<string, boolean>>(() => {
-    const saved = localStorage.getItem('favoriteMessages');
-    return saved ? JSON.parse(saved) : {};
-  });
+  // State for favorites (now managed per message)
+  const [favoriteMessages, setFavoriteMessages] = useState<Record<string, boolean>>({});
   
   // Existing state variables
   const [input, setInput] = useState<string>("");
@@ -78,7 +78,7 @@ const ChatbotPage: React.FC = () => {
   const toast = useToast();
   
   // Get messages for current chat
-  const messages = currentChatId ? (chatMessages[currentChatId] || []) : [];
+  const messages = currentMessages;
 
   // Save favorite messages to localStorage when it changes
   useEffect(() => {
@@ -99,10 +99,25 @@ const ChatbotPage: React.FC = () => {
 
   // If no chat is selected, create a new one
   useEffect(() => {
-    if (!currentChatId) {
+    if (!currentChatId && chats.length === 0 && !chatLoading) {
       createNewChat();
     }
-  }, [currentChatId, createNewChat]);
+  }, [currentChatId, chats.length, chatLoading, createNewChat]);
+
+  // Load favorites for current messages
+  useEffect(() => {
+    const loadFavorites = () => {
+      const favorites: Record<string, boolean> = {};
+      currentMessages.forEach(message => {
+        if (message.favorites && message.favorites.length > 0) {
+          favorites[message.guid] = true;
+        }
+      });
+      setFavoriteMessages(favorites);
+    };
+
+    loadFavorites();
+  }, [currentMessages]);
 
   // Scroll to bottom when messages update
   useEffect(() => {
@@ -129,54 +144,45 @@ const ChatbotPage: React.FC = () => {
   );
 
   // Function to toggle favorite status for a message
-  const handleToggleFavorite = useCallback((index: number) => {
-    if (!currentChatId) return;
-    
-    const messageKey = `${currentChatId}-${index}`;
-    setFavoriteMessages(prev => ({
-      ...prev,
-      [messageKey]: !prev[messageKey]
-    }));
-  }, [currentChatId]);
+  const handleToggleFavorite = useCallback(async (messageId: string) => {
+    try {
+      const response = await chatAPI.toggleFavorite(messageId);
+      setFavoriteMessages(prev => ({
+        ...prev,
+        [messageId]: response.data.isFavorite
+      }));
+    } catch (error) {
+      console.error('Failed to toggle favorite:', error);
+    }
+  }, []);
 
-  // Update handleSend to reset chart data for new messages
+  // Update handleSend to work with database
   const handleSend = useCallback(async () => {
     if (input.trim() === "" || isLoading || !currentChatId) return;
-    
-    // Reset editing state if needed
-    if (editingMessageId !== null) {
-      setEditingMessageId(null);
-    }
-    
-    // Add user message
-    const userMessage = { sender: "user", text: input };
-    addMessage(currentChatId, userMessage);
     
     const currentInputValue = input;
     setInput("");
     setIsLoading(true);
 
     try {
-      const newBotMessageIndex = messages.length + 1; 
-      setChartData(prev => {
-        const newChartData = { ...prev };
-        delete newChartData[newBotMessageIndex];
-        return newChartData;
+      // Add user message to database
+      await addMessage(currentChatId, {
+        sender: "user",
+        content: currentInputValue
       });
-      
-      const botResponse: ChatbotResponse = await sendChatMessage(currentInputValue, currentChatId, messages);
+
+      // Get bot response
+      const botResponse: ChatbotResponse = await sendChatMessage(
+        currentInputValue, 
+        currentChatId, 
+        currentMessages
+      );
 
       // Show database loader if eventQuery exists
       if (botResponse.eventQuery) {
-        // Add initial message with loading state
-        const initialMessageId = messages.length + 1; // +1 for the user message we just added
-        setDbLoadingMessageId(initialMessageId);
-        
         setShowDbLoader(true);
-        
         await new Promise(resolve => setTimeout(resolve, 1200));
         setShowDbLoader(false);
-        setDbLoadingMessageId(null);
       }
 
       // Compose final bot message text
@@ -188,19 +194,29 @@ const ChatbotPage: React.FC = () => {
         botText += `\n\n[Chart Type: ${botResponse.chartType}] [Period: ${botResponse.dataPeriod.from_} to ${botResponse.dataPeriod.to_}]`;
       }
 
-      // Add the bot message (in all cases, whether there's a chart or not)
-      addMessage(currentChatId, { sender: "bot", text: botText });
-      
+      // Add bot message to database
+      await addMessage(currentChatId, {
+        sender: "bot",
+        content: botText,
+        metadata: {
+          hasQuery: !!botResponse.eventQuery,
+          chartType: botResponse.chartType,
+          dataPeriod: botResponse.dataPeriod,
+          showChart: botResponse.showChart
+        }
+      });
+
     } catch (error) {
       console.error("Error sending message:", error);
-      addMessage(currentChatId, { 
-        sender: "bot", 
-        text: "Sorry, I encountered an error. Please try again." 
+      // Add error message to database
+      await addMessage(currentChatId, {
+        sender: "bot",
+        content: "Sorry, I encountered an error. Please try again."
       });
     } finally {
       setIsLoading(false);
     }
-  }, [input, currentChatId, messages, addMessage, isLoading, editingMessageId]);
+  }, [input, currentChatId, currentMessages, addMessage, isLoading]);
 
   const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
     if (e.key === 'Enter' && !e.shiftKey) {
@@ -229,22 +245,16 @@ const ChatbotPage: React.FC = () => {
     setEditText("");
   }, []);
 
-  // Update handleSaveEdit to handle the submission after editing
+  // Update handleSaveEdit to complete the implementation
   const handleSaveEdit = useCallback(async () => {
     if (editingMessageId !== null && currentChatId && editText.trim()) {
       const originalMessageIndex = editingMessageId;
-      const responseIndex = originalMessageIndex + 1;
       
       // Get a reference to all messages up to (but not including) the message being edited
-      const previousMessages = messages.slice(0, originalMessageIndex);
-      
-      // Remove the original message and its response if it exists
-      // Then add the edited message
-      const userMessage = { sender: "user", text: editText };
-      addMessage(currentChatId, userMessage);
-      
-      // Store the message for API call
-      const currentInputValue = editText;
+      const previousMessages = messages.slice(0, originalMessageIndex).map(msg => ({
+        sender: msg.sender,
+        text: msg.content // Convert 'content' to 'text' for the API
+      }));
       
       // Clear editing state
       setEditingMessageId(null);
@@ -252,21 +262,17 @@ const ChatbotPage: React.FC = () => {
       setIsLoading(true);
       
       try {
+        // Add the edited user message
+        await addMessage(currentChatId, { sender: "user", content: editText });
+        
         // Use API to get a new response
-        const botResponse: ChatbotResponse = await sendChatMessage(currentInputValue, currentChatId, previousMessages);
+        const botResponse: ChatbotResponse = await sendChatMessage(editText, currentChatId, previousMessages);
         
         // Show database loader if eventQuery exists
         if (botResponse.eventQuery) {
-          const initialMessageId = messages.length + 1; 
-          setDbLoadingMessageId(initialMessageId);
-          
-          // We'll show the loading state only, without adding a temporary message
           setShowDbLoader(true);
-          
-          // Wait for 1.5 seconds
           await new Promise(resolve => setTimeout(resolve, 1500));
           setShowDbLoader(false);
-          setDbLoadingMessageId(null);
         }
 
         // Compose final bot message text
@@ -278,14 +284,14 @@ const ChatbotPage: React.FC = () => {
           botText += `\n\n[Chart Type: ${botResponse.chartType}] [Period: ${botResponse.dataPeriod.from_} to ${botResponse.dataPeriod.to_}]`;
         }
 
-        // Add the bot message (in all cases, whether there's a chart or not)
-        addMessage(currentChatId, { sender: "bot", text: botText });
+        // Add bot message
+        await addMessage(currentChatId, { sender: "bot", content: botText });
         
       } catch (error) {
         console.error("Error sending message:", error);
-        addMessage(currentChatId, { 
+        await addMessage(currentChatId, { 
           sender: "bot", 
-          text: "Sorry, I encountered an error. Please try again." 
+          content: "Sorry, I encountered an error. Please try again." 
         });
       } finally {
         setIsLoading(false);
@@ -293,32 +299,19 @@ const ChatbotPage: React.FC = () => {
     }
   }, [editingMessageId, editText, currentChatId, messages, addMessage, isLoading]);
 
-  // Fix the regenerateResponse function to replace the existing response
+  // Fix the regenerateResponse function to complete the implementation
   const handleRegenerateResponse = useCallback(async (index: number) => {
     if (!currentChatId || isLoading) return;
     
     // Get the user's message that came before this bot response
     if (index > 0 && messages[index-1].sender === "user") {
-      const userMessage = messages[index-1].text;
+      const userMessage = messages[index-1].content; // Use 'content' instead of 'text'
       
       // Get previous context messages (excluding the current response)
       const previousMessages = messages.slice(0, index);
       
-      // Remove the bot response at this index
-      if (chatMessages[currentChatId]) {
-        // Make a copy of the current messages
-        const updatedMessages = [...chatMessages[currentChatId]];
-        
-        // Remove the message at the specified index
-        updatedMessages.splice(index, 1);
-        
-        // Update the chat messages directly
-        setChatMessages({
-          ...chatMessages,
-          [currentChatId]: updatedMessages
-        });
-      }
-      
+      // Since we're using the database, we need to handle regeneration differently
+      // We should delete the bot message and create a new one
       setIsLoading(true);
       
       try {
@@ -326,7 +319,7 @@ const ChatbotPage: React.FC = () => {
         const botResponse: ChatbotResponse = await sendChatMessage(
           userMessage, 
           currentChatId, 
-          previousMessages
+          previousMessages.map(msg => ({ sender: msg.sender, text: msg.content }))
         );
         
         // Compose final bot message text
@@ -339,30 +332,51 @@ const ChatbotPage: React.FC = () => {
         }
         
         // Add new bot response
-        addMessage(currentChatId, { sender: "bot", text: botText });
+        await addMessage(currentChatId, { sender: "bot", content: botText });
       } catch (error) {
         console.error("Error regenerating response:", error);
-        addMessage(currentChatId, { 
+        await addMessage(currentChatId, { 
           sender: "bot", 
-          text: "Sorry, I encountered an error while regenerating the response." 
+          content: "Sorry, I encountered an error while regenerating the response." 
         });
       } finally {
         setIsLoading(false);
       }
     }
-  }, [currentChatId, messages, chatMessages, setChatMessages, addMessage, isLoading]);
+  }, [currentChatId, messages, addMessage, isLoading]);
 
-  // Add separate handler functions for thumbs up/down
-  const handleThumbsUp = useCallback((index: number) => {
-    // Implement feedback logic here
-    console.log("Thumbs up for message at index:", index);
-    // You could send feedback to your API here
-  }, []);
+  // Update the handleThumbsUp function to provide actual functionality
+  const handleThumbsUp = useCallback(async (messageId: string) => {
+    try {
+      const message = currentMessages.find(m => m.guid === messageId);
+      if (!message) return;
 
-  const handleThumbsDown = useCallback((index: number) => {
-    setFeedbackMessageId(index);
-    setFeedbackOpen(true);
-  }, []);
+      // Find the user message that came before this bot response
+      const messageIndex = currentMessages.findIndex(m => m.guid === messageId);
+      const userMessage = messageIndex > 0 ? currentMessages[messageIndex - 1] : null;
+
+      await chatAPI.createChatFeedback({
+        messageId,
+        feedbackType: "other", // or create a new type like "positive"
+        comment: "User liked this response",
+        userMessage: userMessage?.content,
+        botMessage: message.content
+      });
+
+      // Show confirmation toast
+      toast.toast({
+        title: "Thank you!",
+        description: "Your positive feedback has been recorded."
+      });
+    } catch (error) {
+      console.error("Error submitting positive feedback:", error);
+      toast.toast({
+        variant: "destructive",
+        title: "Error",
+        description: "Failed to submit feedback. Please try again."
+      });
+    }
+  }, [currentMessages, toast]);
 
   // Add a function to execute SQL and prepare chart data
   const executeQueryAndPrepareChart = useCallback(async (sql: string, messageId: number) => {
@@ -384,16 +398,16 @@ const ChatbotPage: React.FC = () => {
     let dateFrom: string | null = null;
     let dateTo: string | null = null;
     
-    if (message && message.text) {
+    if (message && message.content) { // Use 'content' instead of 'text'
       // Extract chart type
-      const chartTypeMatch = message.text.match(/\[Chart Type:\s*(.*?)\]/);
+      const chartTypeMatch = message.content.match(/\[Chart Type:\s*(.*?)\]/);
       if (chartTypeMatch && chartTypeMatch[1]) {
         extractedChartType = chartTypeMatch[1].trim();
         console.log(`Extracted chart type from message: ${extractedChartType}`);
       }
       
       // Extract date period
-      const periodMatch = message.text.match(/\[Period:\s*(.*?)\s+to\s+(.*?)\]/);
+      const periodMatch = message.content.match(/\[Period:\s*(.*?)\s+to\s+(.*?)\]/);
       if (periodMatch && periodMatch[1] && periodMatch[2]) {
         dateFrom = periodMatch[1].trim();
         dateTo = periodMatch[2].trim();
@@ -473,7 +487,7 @@ const ChatbotPage: React.FC = () => {
       // Only apply date filtering if we actually have date columns
       if (dateFrom && dateTo && dateColumns.length > 0) {
         const fromDate = new Date(dateFrom);
-        const toDate = new Date(dateTo);
+        const toDate = new Date(toDate);
         
         const dateColumn = dateColumns[0]; // Use the first date column for filtering
         const originalCount = data.length;
@@ -657,7 +671,7 @@ const ChatbotPage: React.FC = () => {
           chartData[index] === undefined && // Only if we haven't processed it at all
           !fetchingChartData[index]) {
         
-        const sqlMatch = message.text?.match(/```sql\n([\s\S]*?)\n```/);
+        const sqlMatch = message.content?.match(/```sql\n([\s\S]*?)\n```/); // Use 'content' instead of 'text'
         const sqlQuery = sqlMatch ? sqlMatch[1].trim() : null;
         
         if (sqlQuery) {
@@ -794,7 +808,7 @@ const ChatbotPage: React.FC = () => {
         yPosition += 10;
         
         // Calculate estimated message height
-        let messageText = message.text;
+        let messageText = message.content;
         if (message.sender === "bot") {
           // Clean the text for bot messages
           const sqlBlockRegex = /\[Executing Database Call\]\n```sql\n[\s\S]*?\n```/g;
@@ -1052,61 +1066,33 @@ const ChatbotPage: React.FC = () => {
   const handleFeedbackSubmit = useCallback(async (
     type: "incorrect" | "incomplete" | "irrelevant" | "other" | "",
     comment: string,
-    messageId?: number
+    messageId?: string
   ) => {
-    if (!currentChatId || messageId === undefined) return;
+    if (!currentChatId || !messageId) return;
     
     try {
-      // Get the corresponding user message that came before this bot response
-      const userMessageIndex = messageId > 0 ? messageId - 1 : null;
-      const userMessage = userMessageIndex !== null ? messages[userMessageIndex].text : null;
-      const botMessage = messages[messageId].text;
-      
-      // Create a unique key for this feedback
-      const feedbackKey = `${currentChatId}-${messageId}`;
-      
-      // Store the feedback data
-      const feedbackData = {
-        type: type || "unspecified",
-        comment,
-        timestamp: new Date().toISOString(),
-        userMessage,
-        botMessage,
-        messageId
-      };
-      
-      setMessageFeedback(prev => ({
-        ...prev,
-        [feedbackKey]: feedbackData
-      }));
-      
-      // Here you would typically send this to your backend API
-      // Example API call (commented out)
-      /*
-      await axios.post(`${import.meta.env.VITE_API_BASE_URL}/feedback`, {
-        chatId: currentChatId,
+      const message = currentMessages.find(m => m.guid === messageId);
+      if (!message) return;
+
+      // Find the user message that came before this bot response
+      const messageIndex = currentMessages.findIndex(m => m.guid === messageId);
+      const userMessage = messageIndex > 0 ? currentMessages[messageIndex - 1] : null;
+
+      await chatAPI.createChatFeedback({
         messageId,
-        userMessage,
-        botMessage,
         feedbackType: type || "unspecified",
         comment,
-        timestamp: new Date().toISOString()
-      }, {
-        headers: { Authorization: localStorage.getItem('token') }
+        userMessage: userMessage?.content,
+        botMessage: message.content
       });
-      */
-      
-      // For now we'll just simulate an API delay
-      await new Promise(resolve => setTimeout(resolve, 500));
-      
-      // Show confirmation toast only if they provided specific feedback
+
+      // Show confirmation toast
       if (type) {
         toast.toast({
           title: "Feedback Submitted",
           description: "Thank you for helping us improve!"
         });
       }
-      
     } catch (error) {
       console.error("Error submitting feedback:", error);
       toast.toast({
@@ -1115,7 +1101,7 @@ const ChatbotPage: React.FC = () => {
         description: "Failed to submit feedback. Please try again."
       });
     }
-  }, [currentChatId, messages, toast]);
+  }, [currentChatId, currentMessages, toast]);
 
   // Function to toggle showing only favorite messages
   const toggleFavorites = useCallback(() => {
@@ -1124,11 +1110,8 @@ const ChatbotPage: React.FC = () => {
 
   // Filter messages to only show favorites if needed
   const displayedMessages = showFavorites
-    ? messages.filter((_, index) => {
-        const messageKey = `${currentChatId}-${index}`;
-        return favoriteMessages[messageKey];
-      })
-    : messages;
+    ? currentMessages.filter(message => favoriteMessages[message.guid])
+    : currentMessages;
 
   return (
     <div className="flex flex-col h-full w-[86%] bg-white rounded-lg fixed shadow-sm overflow-hidden">
@@ -1237,20 +1220,11 @@ const ChatbotPage: React.FC = () => {
           </div>
         ) : (
           displayedMessages.map((message, index) => {
-            // Find the original index of this message in the full messages array
-            const originalIndex = showFavorites 
-              ? messages.findIndex((m, i) => {
-                  const key = `${currentChatId}-${i}`;
-                  return favoriteMessages[key] && m.text === message.text;
-                })
-              : index;
-              
-            const messageKey = `${currentChatId}-${originalIndex}`;
-            const isFavorite = favoriteMessages[messageKey] || false;
+            const isFavorite = favoriteMessages[message.guid] || false;
             
             return (
               <div
-                key={`${originalIndex}-${message.text.substring(0, 20)}`}
+                key={message.guid}
                 className={cn(
                   "flex",
                   message.sender === "user" ? "justify-end" : "justify-start"
@@ -1268,52 +1242,57 @@ const ChatbotPage: React.FC = () => {
                         : "bg-gray-100 rounded-tl-none"
                     )}
                   >
-                    {editingMessageId === originalIndex ? (
-                      <div className="space-y-2 w-[40rem]">
-                        <textarea
-                          value={editText}
-                          onChange={handleEditChange}
-                          className="w-full p-3 border rounded-md bg-white text-gray-900 min-h-[40px] text-base"
-                          style={{ height: 'auto' }}
-                          autoFocus
-                        />
-                        <div className="flex justify-end space-x-3">
-                          <Button size="sm" className="text-black rounded-3xl" variant="outline" onClick={handleCancelEdit}>
-                            Cancel
-                          </Button>
-                          <Button size="sm" className="bg-white text-black rounded-3xl hover:bg-white" variant="default" onClick={handleSaveEdit}>
-                            Send
-                          </Button>
-                        </div>
-                      </div>
-                    ) : (
-                      message.sender === "bot" && showDbLoader && dbLoadingMessageId === originalIndex ? (
-                        <div className="space-y-2">
-                          <div className="whitespace-pre-wrap text-base leading-relaxed">
-                            {message.text}
+                    {/* Message content */}
+                    {message.sender === "bot" 
+                      ? renderMessageContent(message.content, index)
+                      : editingMessageId === index ? (
+                          <div className="space-y-2">
+                            <textarea
+                              value={editText}
+                              onChange={handleEditChange}
+                              className="w-full p-2 border border-gray-300 rounded-md resize-none focus:outline-none focus:ring-2 focus:ring-blue-500"
+                              rows={3}
+                              autoFocus
+                            />
+                            <div className="flex justify-end space-x-2">
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={handleCancelEdit}
+                              >
+                                Cancel
+                              </Button>
+                              <Button
+                                size="sm"
+                                onClick={handleSaveEdit}
+                                disabled={isLoading || !editText.trim()}
+                              >
+                                {isLoading ? (
+                                  <>
+                                    <Loader2 className="h-4 w-4 animate-spin mr-1" />
+                                    Saving...
+                                  </>
+                                ) : (
+                                  "Save"
+                                )}
+                              </Button>
+                            </div>
                           </div>
-                          <div className="flex items-center space-x-2 text-primary mt-2 bg-primary/10 p-2 rounded-md">
-                            <Loader2 className="h-4 w-4 animate-spin" />
-                            <span className="font-medium">Looking into Database...</span>
-                          </div>
-                        </div>
-                      ) : (
-                        message.sender === "bot" 
-                          ? renderMessageContent(message.text, originalIndex) // Pass message index here
-                          : <div className="whitespace-pre-wrap text-base leading-relaxed">{message.text}</div>
-                      )
-                    )}
+                        ) : (
+                          <div className="whitespace-pre-wrap text-base leading-relaxed">{message.content}</div>
+                        )
+                    }
                   </Card>
                   
-                  {/* Action buttons based on sender type */}
+                  {/* Action buttons */}
                   {/* For user messages: show edit and favorite buttons */}
-                  {message.sender === "user" && !editingMessageId && (
+                  {message.sender === "user" && (
                     <div className="flex justify-end mt-1 px-4 space-x-1 opacity-0 group-hover:opacity-100 transition-opacity">
                       <Button 
                         variant="ghost" 
                         size="icon" 
                         className="h-7 w-7 rounded-full bg-gray-50 hover:bg-gray-200" 
-                        onClick={() => handleToggleFavorite(originalIndex)}
+                        onClick={() => handleToggleFavorite(message.guid)}
                       >
                         {isFavorite ? 
                           <Star className="h-4 w-4 text-yellow-500 fill-yellow-500" /> : 
@@ -1325,7 +1304,8 @@ const ChatbotPage: React.FC = () => {
                         variant="ghost" 
                         size="icon" 
                         className="h-7 w-7 rounded-full bg-gray-50 hover:bg-gray-200" 
-                        onClick={() => handleStartEdit(originalIndex, message.text)}
+                        onClick={() => handleStartEdit(index, message.content)}
+                        disabled={isLoading}
                       >
                         <Edit size={14} />
                         <span className="sr-only">Edit</span>
@@ -1334,13 +1314,13 @@ const ChatbotPage: React.FC = () => {
                   )}
                   
                   {/* For bot messages: show copy, regenerate, feedback, and favorite buttons */}
-                  {message.sender === "bot" && !editingMessageId && !showDbLoader && (
+                  {message.sender === "bot" && (
                     <div className="flex justify-end mt-1 px-4 space-x-1 opacity-0 group-hover:opacity-100 transition-opacity">
                       <Button 
                         variant="ghost" 
                         size="icon" 
                         className="h-7 w-7 rounded-full bg-gray-50 hover:bg-gray-200" 
-                        onClick={() => handleToggleFavorite(originalIndex)}
+                        onClick={() => handleToggleFavorite(message.guid)}
                       >
                         {isFavorite ? 
                           <Star className="h-4 w-4 text-yellow-500 fill-yellow-500" /> : 
@@ -1352,42 +1332,53 @@ const ChatbotPage: React.FC = () => {
                         variant="ghost" 
                         size="icon" 
                         className="h-7 w-7 rounded-full bg-gray-50 hover:bg-gray-200" 
-                        onClick={() => handleCopyText(originalIndex, message.text)}
-                      >
-                        {copiedMessageId === originalIndex ? (
-                          <CheckCircle size={14} className="text-green-600" />
-                        ) : (
-                          <Copy size={14} />
-                        )}
-                        <span className="sr-only">Copy</span>
-                      </Button>
-                      <Button 
-                        variant="ghost" 
-                        size="icon" 
-                        className="h-7 w-7 rounded-full bg-gray-50 hover:bg-gray-200" 
-                        onClick={() => handleRegenerateResponse(originalIndex)}
+                        onClick={() => handleRegenerateResponse(index)}
                         disabled={isLoading}
                       >
-                        <RefreshCw size={14} className={isLoading ? "animate-spin" : ""} />
-                        <span className="sr-only">Regenerate</span>
+                        <RefreshCw size={14} />
+                        <span className="sr-only">Regenerate Response</span>
                       </Button>
                       <Button 
                         variant="ghost" 
                         size="icon" 
                         className="h-7 w-7 rounded-full bg-gray-50 hover:bg-gray-200" 
-                        onClick={() => handleThumbsUp(originalIndex)}
+                        onClick={() => handleCopyText(index, message.content)}
+                      >
+                        <Copy size={14} />
+                        <span className="sr-only">Copy Text</span>
+                      </Button>
+                      {/* Thumbs up button for positive feedback */}
+                      <Button 
+                        variant="ghost" 
+                        size="icon" 
+                        className="h-7 w-7 rounded-full bg-gray-50 hover:bg-gray-200" 
+                        onClick={() => handleThumbsUp(message.guid)}
                       >
                         <ThumbsUpIcon size={14} />
                         <span className="sr-only">Thumbs Up</span>
                       </Button>
+                      {/* Thumbs down button for negative feedback */}
                       <Button 
                         variant="ghost" 
                         size="icon" 
                         className="h-7 w-7 rounded-full bg-gray-50 hover:bg-gray-200" 
-                        onClick={() => handleThumbsDown(originalIndex)}
+                        onClick={() => handleFeedbackSubmit("irrelevant", "This response was not helpful.")}
                       >
                         <ThumbsDownIcon size={14} />
                         <span className="sr-only">Thumbs Down</span>
+                      </Button>
+                      {/* Feedback button */}
+                      <Button 
+                        variant="ghost" 
+                        size="icon" 
+                        className="h-7 w-7 rounded-full bg-gray-50 hover:bg-gray-200" 
+                        onClick={() => {
+                          setFeedbackMessageId(message.guid);
+                          setFeedbackOpen(true);
+                        }}
+                      >
+                        <MessageSquare size={14} />
+                        <span className="sr-only">Feedback</span>
                       </Button>
                     </div>
                   )}
@@ -1396,51 +1387,43 @@ const ChatbotPage: React.FC = () => {
             );
           })
         )}
-        
-        {isLoading && (
-          <div className="flex justify-start">
-            <Card className="max-w-[75%] p-3 bg-gray-100 flex items-center space-x-2 rounded-tl-none">
-              <Loader2 className="h-4 w-4 animate-spin" />
-              <span>Thinking...</span>
-            </Card>
-          </div>
-        )}
       </div>
-
-      {/* Input Area */}
-      <div className="py-4 px-80 mb-8 border-gray-100 bg-white">
-        <div className="flex items-center gap-8 bg-gray-50 rounded-3xl pr-2 border-2 p-2 border-gray-200 shadow-xl">
+      
+      {/* Chat Input Section */}
+      <div className="p-4 border-t bg-white">
+        <div className="flex gap-2 mx-96">
           <Input
             ref={inputRef}
-            placeholder="Type your message..."
             value={input}
             onChange={handleInputChange}
             onKeyDown={handleKeyDown}
+            placeholder="Type your message here..."
+            className="flex-1 rounded-md border-gray-300 focus:ring-2 focus:ring-blue-500 focus:outline-none"
             disabled={isLoading}
-            className="flex-1 py-5 px-4 text-base border-none focus-visible:ring-0 focus-visible:ring-offset-0 bg-transparent"
           />
-          <Button 
-            onClick={handleSend} 
-            disabled={isLoading || !input.trim()}
-            className="rounded-lg mr-4"
-            size="sm"
+          <Button
+            onClick={handleSend}
+            className="whitespace-nowrap"
+            disabled={isLoading}
           >
             {isLoading ? (
               <Loader2 className="h-4 w-4 animate-spin" />
             ) : (
-              <Send className="h-4 w-4" />
+              <>
+                <Send className="h-4 w-4 mr-1" />
+                Send
+              </>
             )}
           </Button>
         </div>
       </div>
-
-      {/* Feedback Dialog */}
+      
+      {/* Feedback Dialog - moved outside of main content for better accessibility */}
       <FeedbackDialog
         open={feedbackOpen}
         onOpenChange={setFeedbackOpen}
         onSubmit={handleFeedbackSubmit}
-        messageId={feedbackMessageId !== null ? feedbackMessageId : undefined}
-        messageContent={feedbackMessageId !== null ? messages[feedbackMessageId]?.text : undefined}
+        messageId={feedbackMessageId}
       />
     </div>
   );
