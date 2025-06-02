@@ -4,6 +4,7 @@ import { DndProvider } from 'react-dnd';
 import { HTML5Backend } from 'react-dnd-html5-backend';
 import Utilitybar from './Utilitybar';
 import Canvas from './Canvas';
+import CanvasPivotTable from './CanvasPivotTable';
 import ExportModal from './exportReports/ExportModal';
 import LoadReportModal from './reportLoader/LoadReportModal';
 import SaveReportModal from './reportLoader/SaveReportModal';
@@ -17,12 +18,20 @@ function App() {
     { id: 1, elements: [], canvasSize: { width: 1200, height: 800 } }
   ]);
   const [currentPageId, setCurrentPageId] = useState(1);
+  const [showPivotTable, setShowPivotTable] = useState(false);
+  const [pivotTableData, setPivotTableData] = useState(null);
 
   const handleExport = () => {
     setShowExportModal(true);
   };
 
   const handleElementAdd = (element) => {
+    // Check if pivot table is being added
+    if (element.type === 'pivotTable') {
+      setShowPivotTable(true);
+      return;
+    }
+
     setPages(prevPages =>
       prevPages.map(page =>
         page.id === currentPageId
@@ -123,21 +132,46 @@ function App() {
     }
   };
 
+  const handlePivotTableDataUpdate = (data) => {
+    setPivotTableData(data);
+  };
+
+  const handleBackToCanvas = () => {
+    setShowPivotTable(false);
+    setPivotTableData(null);
+  };
+
   return (
     <DndProvider backend={HTML5Backend}>
       <div className="app">
         <div className="main-content">
           <div className="canvas-container">
-            {pages.map(page => (
-              <Canvas
-                key={page.id}
-                elements={page.elements}
-                setElements={(newElements) => handleElementsUpdate(page.id, newElements)}
-                canvasSize={page.canvasSize}
-                pageId={page.id}
-                isActive={page.id === currentPageId}
-              />
-            ))}
+            {showPivotTable ? (
+              <div className="w-full h-full relative">
+                <button
+                  onClick={handleBackToCanvas}
+                  className="absolute top-4 left-4 z-10 px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 transition-colors"
+                >
+                  ← Back to Canvas
+                </button>
+                <CanvasPivotTable 
+                  data={pivotTableData} 
+                  onUpdate={() => {}}
+                  elementId="pivot-table-main"
+                />
+              </div>
+            ) : (
+              pages.map(page => (
+                <Canvas
+                  key={page.id}
+                  elements={page.elements}
+                  setElements={(newElements) => handleElementsUpdate(page.id, newElements)}
+                  canvasSize={page.canvasSize}
+                  pageId={page.id}
+                  isActive={page.id === currentPageId}
+                />
+              ))
+            )}
           </div>
           <Utilitybar
             onElementAdd={handleElementAdd}
@@ -150,6 +184,8 @@ function App() {
             onExport={handleExport}
             onSave={handleSaveReport}
             onLoad={handleLoadReport}
+            onPivotTableDataUpdate={handlePivotTableDataUpdate}
+            showPivotTable={showPivotTable}
           />
         </div>
         {showExportModal && (

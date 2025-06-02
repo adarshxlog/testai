@@ -6,6 +6,7 @@ import { ChevronDown, ArrowLeft } from 'lucide-react';
 import ChartDropZone from './ChartDropZone';
 import { TableElement } from './TableElement';
 import DateRangeCalendar from './DateRangeCalendar';
+import CanvasPivotTable from './CanvasPivotTable';
 
 ChartJS.register(
   CategoryScale,
@@ -1053,6 +1054,14 @@ const renderChart = () => {
         <TableElement data={data} />
       ) : (
         <ChartDropZone onDataSelect={handleDataSelect} chartType={element.type} />
+      );
+    case 'pivotTable':
+      return data ? (
+        <CanvasPivotTable data={data} onUpdate={onUpdate} elementId={element.id} />
+      ) : (
+        <div className="w-full h-full flex items-center justify-center bg-gray-100 p-4 rounded-lg">
+          <p className="text-gray-600">No data available for pivot table</p>
+        </div>
       );
     case 'bar':
     case 'stackedBar':

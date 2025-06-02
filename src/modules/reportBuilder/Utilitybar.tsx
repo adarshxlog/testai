@@ -71,6 +71,11 @@ const elementCategories = {
       icon: Table,
       label: "Import Data",
     },
+    {
+      type: "pivotTable",
+      icon: Table,
+      label: "Pivot Table",
+    },
   ],
 }
 
@@ -87,6 +92,8 @@ function Utilitybar({
   onExport,
   onSave,
   onLoad,
+  onPivotTableDataUpdate,
+  showPivotTable,
 }) {
   const [searchTerm, setSearchTerm] = useState("")
   const [activeCategory, setActiveCategory] = useState("charts")
@@ -239,6 +246,11 @@ function Utilitybar({
             setTableData(response.data.data)
             setIsNextDisabled(false)
             console.log("Table data fetched:", response.data.data)
+            
+            // Pass data to pivot table if it's currently shown
+            if (showPivotTable && onPivotTableDataUpdate) {
+              onPivotTableDataUpdate(response.data.data);
+            }
           } else {
             console.log("No data found")
             setTableData([])
@@ -286,6 +298,11 @@ function Utilitybar({
           setTableData(response.data.data)
           setIsNextDisabled(false)
           console.log("Table data fetched:", response.data.data)
+          
+          // Pass data to pivot table if it's currently shown
+          if (showPivotTable && onPivotTableDataUpdate) {
+            onPivotTableDataUpdate(response.data.data);
+          }
         } else {
           console.log("No data found")
           setTableData([])
