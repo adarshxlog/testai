@@ -1,12 +1,24 @@
 // @ts-nocheck
-import React, { useState, useRef, useEffect, forwardRef } from 'react';
-import { Bar, Line, Pie, Doughnut } from 'react-chartjs-2';
-import { Chart as ChartJS, CategoryScale, LinearScale, PointElement, LineElement, BarElement, ArcElement, Title, Tooltip, Legend, Filler } from 'chart.js';
-import { ChevronDown, ArrowLeft } from 'lucide-react';
-import ChartDropZone from './ChartDropZone';
-import { TableElement } from './TableElement';
-import DateRangeCalendar from './DateRangeCalendar';
-import CanvasPivotTable from './CanvasPivotTable';
+import React, { useState, useRef, useEffect, forwardRef } from "react";
+import { Bar, Line, Pie, Doughnut } from "react-chartjs-2";
+import {
+  Chart as ChartJS,
+  CategoryScale,
+  LinearScale,
+  PointElement,
+  LineElement,
+  BarElement,
+  ArcElement,
+  Title,
+  Tooltip,
+  Legend,
+  Filler,
+} from "chart.js";
+import { ChevronDown, ArrowLeft } from "lucide-react";
+import ChartDropZone from "./ChartDropZone";
+import { TableElement } from "./TableElement";
+import DateRangeCalendar from "./DateRangeCalendar";
+import CanvasPivotTable from "./CanvasPivotTable";
 
 ChartJS.register(
   CategoryScale,
@@ -22,37 +34,53 @@ ChartJS.register(
 );
 
 const colorPalette = [
-  '#CDC1FF', '#FCC737', '#A8CD89', '#9694FF', '#A1EEBD', 
-  '#4CC9FE', '#2E236C', '#E68369', '#FF7EE2', '#BBE9FF', 
-  '#FFD1E3', '#FA7070', '#AD88C6', '#15F5BA', '#7ED7C1',
-  '#89B9AD', '#C7DCA7', '#FFC436', '#FF8989', '#9DB2BF'
+  "#CDC1FF",
+  "#FCC737",
+  "#A8CD89",
+  "#9694FF",
+  "#A1EEBD",
+  "#4CC9FE",
+  "#2E236C",
+  "#E68369",
+  "#FF7EE2",
+  "#BBE9FF",
+  "#FFD1E3",
+  "#FA7070",
+  "#AD88C6",
+  "#15F5BA",
+  "#7ED7C1",
+  "#89B9AD",
+  "#C7DCA7",
+  "#FFC436",
+  "#FF8989",
+  "#9DB2BF",
 ];
 
-const ChartControls = ({ 
-  onPeriodChange, 
-  onGoBack, 
-  currentPeriod = 'None', 
+const ChartControls = ({
+  onPeriodChange,
+  onGoBack,
+  currentPeriod = "None",
   onDateRangeChange,
-  hasDateColumn = true, 
+  hasDateColumn = true,
   isChatbotChart = false,
-  dateRange = { start: null, end: null }  // Add this parameter
+  dateRange = { start: null, end: null }, // Add this parameter
 }) => {
   const [showCalendar, setShowCalendar] = useState(false);
 
   const DateRangeButton = () => {
     const [isOpen, setIsOpen] = useState(false);
-    
+
     return (
       <div className="relative">
         <button
           onClick={() => setIsOpen(!isOpen)}
           className="bg-white border border-gray-200 rounded-md py-1 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
         >
-          {dateRange.start && dateRange.end 
-            ? `${dateRange.start} to ${dateRange.end}` 
+          {dateRange.start && dateRange.end
+            ? `${dateRange.start} to ${dateRange.end}`
             : "Date Range"}
         </button>
-        
+
         {isOpen && (
           <div className="absolute right-0 mt-2 z-30">
             <DateRangeCalendar
@@ -81,29 +109,31 @@ const ChartControls = ({
   return (
     <div className="absolute top-2 right-2 flex items-center gap-4 z-10">
       {hasDateColumn && <DateRangeButton />}
-      
-      {hasDateColumn && <div className="relative">
-        <select 
-          value={currentPeriod}
-          onChange={(e) => onPeriodChange(e.target.value)}
-          className="appearance-none bg-white border border-gray-200 rounded-md py-1 pl-3 pr-8 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+
+      {hasDateColumn && (
+        <div className="relative">
+          <select
+            value={currentPeriod}
+            onChange={(e) => onPeriodChange(e.target.value)}
+            className="appearance-none bg-white border border-gray-200 rounded-md py-1 pl-3 pr-8 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          >
+            <option value="None">No Period</option>
+            <option value="Monthly">Monthly</option>
+            <option value="Quarterly">Quarterly</option>
+            <option value="Yearly">Yearly</option>
+          </select>
+          <ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500 pointer-events-none" />
+        </div>
+      )}
+
+      {currentPeriod != "None" && (
+        <button
+          onClick={onGoBack}
+          className="flex items-center gap-1 px-2 py-1 text-sm text-gray-600 hover:text-gray-900 bg-white border border-gray-200 rounded-md hover:bg-gray-50"
         >
-          <option value="None">No Period</option>
-          <option value="Monthly">Monthly</option>
-          <option value="Quarterly">Quarterly</option>
-          <option value="Yearly">Yearly</option>
-        </select>
-        <ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500 pointer-events-none" />
-      </div>}
-      
-      {currentPeriod!='None' && (
-              <button
-              onClick={onGoBack}
-              className="flex items-center gap-1 px-2 py-1 text-sm text-gray-600 hover:text-gray-900 bg-white border border-gray-200 rounded-md hover:bg-gray-50"
-            >
-              <ArrowLeft className="w-4 h-4" />
-              Back
-            </button>
+          <ArrowLeft className="w-4 h-4" />
+          Back
+        </button>
       )}
     </div>
   );
@@ -132,56 +162,62 @@ const getChartOptions = (period) => ({
   maintainAspectRatio: false,
   plugins: {
     legend: {
-      position: 'top',
+      position: "top",
       labels: {
         font: {
           size: 12,
-          family: 'Inter, sans-serif',
+          family: "Inter, sans-serif",
         },
         padding: 20,
       },
     },
     tooltip: {
-      mode: 'index',
+      mode: "index",
       intersect: false,
-      backgroundColor: 'rgba(0, 0, 0, 0.8)',
-      titleColor: '#fff',
-      bodyColor: '#fff',
-      borderColor: '#fff',
+      backgroundColor: "rgba(0, 0, 0, 0.8)",
+      titleColor: "#fff",
+      bodyColor: "#fff",
+      borderColor: "#fff",
       borderWidth: 1,
       padding: 12,
       boxPadding: 6,
       usePointStyle: true,
       callbacks: {
-        label: function(context) {
-          let label = context.label || '';
+        label: function (context) {
+          let label = context.label || "";
           if (label) {
-            label += ': ';
+            label += ": ";
           }
           if (context.parsed !== null && context.parsed !== undefined) {
-            const value = context.parsed.y !== undefined ? context.parsed.y : context.parsed;
+            const value =
+              context.parsed.y !== undefined
+                ? context.parsed.y
+                : context.parsed;
             if (context.dataset.isPercentage) {
-              label += value.toFixed(2) + '%';
+              label += value.toFixed(2) + "%";
             } else {
-              label += (typeof value.toLocaleString === 'function') ? value.toLocaleString() : value;
+              label +=
+                typeof value.toLocaleString === "function"
+                  ? value.toLocaleString()
+                  : value;
             }
           }
           return label;
-        }
+        },
       },
     },
     title: {
-      display: period !== 'None',
+      display: period !== "None",
       text: `${period} View`,
       font: {
         size: 14,
-        weight: 'bold',
+        weight: "bold",
       },
       padding: {
         top: 10,
-        bottom: 30
-      }
-    }
+        bottom: 30,
+      },
+    },
   },
   scales: {
     x: {
@@ -205,9 +241,11 @@ const getChartOptions = (period) => ({
         font: {
           size: 11,
         },
-        callback: function(value, index, values) {
-          if (this.chart.data.datasets.some(dataset => dataset.isPercentage)) {
-            return value + '%';
+        callback: function (value, index, values) {
+          if (
+            this.chart.data.datasets.some((dataset) => dataset.isPercentage)
+          ) {
+            return value + "%";
           }
           return value.toLocaleString();
         },
@@ -216,7 +254,7 @@ const getChartOptions = (period) => ({
   },
   animation: {
     duration: 1000,
-    easing: 'easeInOutQuart',
+    easing: "easeInOutQuart",
   },
 });
 
@@ -228,7 +266,7 @@ const BarLineChart = forwardRef(({ data, options }, ref) => {
         ...data,
         datasets: data.datasets.map((dataset, index) => ({
           ...dataset,
-          type: index === 0 ? 'bar' : 'line',
+          type: index === 0 ? "bar" : "line",
         })),
       }}
       options={options}
@@ -242,9 +280,11 @@ function ElementRenderer({ element, onUpdate }) {
   const [chartData, setChartData] = useState(element.chartData || null);
   const [originalChartData, setOriginalChartData] = useState(null);
   const [error, setError] = useState(null);
-  const [axisInfo, setAxisInfo] = useState(element.axisInfo || { xAxis: [], yAxis: [] });
+  const [axisInfo, setAxisInfo] = useState(
+    element.axisInfo || { xAxis: [], yAxis: [] }
+  );
   const [showDropZone, setShowDropZone] = useState(!element.chartData);
-  const [currentPeriod, setCurrentPeriod] = useState('None');
+  const [currentPeriod, setCurrentPeriod] = useState("None");
   const [dateRange, setDateRange] = useState({ start: null, end: null });
   const chartRef = useRef(null);
 
@@ -256,234 +296,241 @@ function ElementRenderer({ element, onUpdate }) {
     }
   }, [chartData]);
 
-const standardizeDate = (dateStr) => {
-  if (!dateStr) return null;
-  
-  console.log("Standardizing date:", dateStr);
-  
-  // Already a Date object
-  if (dateStr instanceof Date) {
-    return dateStr;
-  }
-  
-  try {
-    // Handle DD/MM/YY format (current format from DateRangeCalendar)
-    if (/^\d{2}\/\d{2}\/\d{2}$/.test(dateStr)) {
-      const [day, month, year] = dateStr.split('/').map(Number);
-      const date = new Date(2000 + year, month - 1, day);
-      console.log(`  Parsed ${dateStr} as DD/MM/YY:`, date);
-      return date;
-    }
-    
-    // Handle MM/DD/YY format (old format from API)
-    if (/^\d{2}\/\d{2}\/\d{2}$/.test(dateStr)) {
-      const [month, day, year] = dateStr.split('/').map(Number);
-      const date = new Date(2000 + year, month - 1, day);
-      console.log(`  Parsed ${dateStr} as MM/DD/YY:`, date);
-      return date;
-    }
-    
-    // Handle ISO date format
-    const date = new Date(dateStr);
-    if (!isNaN(date.getTime())) {
-      console.log(`  Parsed ${dateStr} as standard date:`, date);
-      return date;
-    }
-    
-    console.warn(`  Unrecognized date format: ${dateStr}`);
-    return null;
-  } catch (e) {
-    console.error(`Error parsing date: ${dateStr}`, e);
-    return null;
-  }
-};
+  const standardizeDate = (dateStr) => {
+    if (!dateStr) return null;
 
-const transformDataByPeriod = (data, period) => {
-  if (!data || period === 'None') return data;
+    console.log("Standardizing date:", dateStr);
 
-  const transformed = {...data};
-  const dateRegex = /^\d{4}-\d{2}(-\d{2})?$|^\d{2}\/\d{2}\/\d{4}$|^\d{2}\/\d{2}\/\d{2}$/; // Matches YYYY-MM or YYYY-MM-DD
-
-  if (!transformed.labels.some(label => dateRegex.test(label))) {
-    return data;
-  }
-
-  const groupedData = {};
-  transformed.labels.forEach((label, index) => {
-    let periodKey;
-    const date = parseChartDate(label); // Use the parseChartDate helper
-    
-    switch(period) {
-      case 'Yearly':
-        periodKey = date.getFullYear().toString();
-        break;
-      case 'Quarterly':
-        const quarter = Math.floor(date.getMonth() / 3) + 1;
-        periodKey = `${date.getFullYear()} Q${quarter}`;
-        break;
-      case 'Monthly':
-        const month = (date.getMonth() + 1).toString().padStart(2, '0');
-        const year = date.getFullYear().toString().slice(-2);
-        periodKey = `${month}/${year}`; // MM/YY format for monthly view
-        break;
-      default:
-        // Format as DD/MM/YY
-        const day = date.getDate().toString().padStart(2, '0');
-        const m = (date.getMonth() + 1).toString().padStart(2, '0');
-        const y = date.getFullYear().toString().slice(-2);
-        periodKey = `${day}/${m}/${y}`;
+    // Already a Date object
+    if (dateStr instanceof Date) {
+      return dateStr;
     }
 
-    if (!groupedData[periodKey]) {
-      groupedData[periodKey] = {
-        values: transformed.datasets.map(() => []),
-        stats: transformed.datasets.map(() => ({
-          highest: -Infinity,
-          lowest: Infinity,
-          sum: 0,
-          count: 0
-        }))
-      };
+    try {
+      // Handle DD/MM/YY format (current format from DateRangeCalendar)
+      if (/^\d{2}\/\d{2}\/\d{2}$/.test(dateStr)) {
+        const [day, month, year] = dateStr.split("/").map(Number);
+        const date = new Date(2000 + year, month - 1, day);
+        console.log(`  Parsed ${dateStr} as DD/MM/YY:`, date);
+        return date;
+      }
+
+      // Handle MM/DD/YY format (old format from API)
+      if (/^\d{2}\/\d{2}\/\d{2}$/.test(dateStr)) {
+        const [month, day, year] = dateStr.split("/").map(Number);
+        const date = new Date(2000 + year, month - 1, day);
+        console.log(`  Parsed ${dateStr} as MM/DD/YY:`, date);
+        return date;
+      }
+
+      // Handle ISO date format
+      const date = new Date(dateStr);
+      if (!isNaN(date.getTime())) {
+        console.log(`  Parsed ${dateStr} as standard date:`, date);
+        return date;
+      }
+
+      console.warn(`  Unrecognized date format: ${dateStr}`);
+      return null;
+    } catch (e) {
+      console.error(`Error parsing date: ${dateStr}`, e);
+      return null;
     }
+  };
+
+  const transformDataByPeriod = (data, period) => {
+    if (!data || period === "None") return data;
+
+    const transformed = { ...data };
+    const dateRegex =
+      /^\d{4}-\d{2}(-\d{2})?$|^\d{2}\/\d{2}\/\d{4}$|^\d{2}\/\d{2}\/\d{2}$/; // Matches YYYY-MM or YYYY-MM-DD
+
+    if (!transformed.labels.some((label) => dateRegex.test(label))) {
+      return data;
+    }
+
+    const groupedData = {};
+    transformed.labels.forEach((label, index) => {
+      let periodKey;
+      const date = parseChartDate(label); // Use the parseChartDate helper
+
+      switch (period) {
+        case "Yearly":
+          periodKey = date.getFullYear().toString();
+          break;
+        case "Quarterly":
+          const quarter = Math.floor(date.getMonth() / 3) + 1;
+          periodKey = `${date.getFullYear()} Q${quarter}`;
+          break;
+        case "Monthly":
+          const month = (date.getMonth() + 1).toString().padStart(2, "0");
+          const year = date.getFullYear().toString().slice(-2);
+          periodKey = `${month}/${year}`; // MM/YY format for monthly view
+          break;
+        default:
+          // Format as DD/MM/YY
+          const day = date.getDate().toString().padStart(2, "0");
+          const m = (date.getMonth() + 1).toString().padStart(2, "0");
+          const y = date.getFullYear().toString().slice(-2);
+          periodKey = `${day}/${m}/${y}`;
+      }
+
+      if (!groupedData[periodKey]) {
+        groupedData[periodKey] = {
+          values: transformed.datasets.map(() => []),
+          stats: transformed.datasets.map(() => ({
+            highest: -Infinity,
+            lowest: Infinity,
+            sum: 0,
+            count: 0,
+          })),
+        };
+      }
+
+      transformed.datasets.forEach((dataset, datasetIndex) => {
+        const value = dataset.data[index];
+        groupedData[periodKey].values[datasetIndex].push(value);
+
+        // Update statistics
+        const stats = groupedData[periodKey].stats[datasetIndex];
+        stats.highest = Math.max(stats.highest, value);
+        stats.lowest = Math.min(stats.lowest, value);
+        stats.sum += value;
+        stats.count++;
+      });
+    });
+
+    const newLabels = Object.keys(groupedData);
+    const newDatasets = [];
 
     transformed.datasets.forEach((dataset, datasetIndex) => {
-      const value = dataset.data[index];
-      groupedData[periodKey].values[datasetIndex].push(value);
-      
-      // Update statistics
-      const stats = groupedData[periodKey].stats[datasetIndex];
-      stats.highest = Math.max(stats.highest, value);
-      stats.lowest = Math.min(stats.lowest, value);
-      stats.sum += value;
-      stats.count++;
+      // Create main dataset
+      const mainData = newLabels.map((label) => {
+        const stats = groupedData[label].stats[datasetIndex];
+        return stats.sum / stats.count; // Average value
+      });
+
+      // Create highest dataset
+      const highestData = newLabels.map(
+        (label) => groupedData[label].stats[datasetIndex].highest
+      );
+
+      // Create lowest dataset
+      const lowestData = newLabels.map(
+        (label) => groupedData[label].stats[datasetIndex].lowest
+      );
+
+      const baseColor = colorPalette[datasetIndex % colorPalette.length];
+      const darkenColor = (color, percent) => {
+        const num = parseInt(color.replace("#", ""), 16);
+        const amt = Math.round(2.55 * percent);
+        const R = (num >> 16) + amt;
+        const G = ((num >> 8) & 0x00ff) + amt;
+        const B = (num & 0x0000ff) + amt;
+        return (
+          "#" +
+          (
+            0x1000000 +
+            (R < 255 ? (R < 1 ? 0 : R) : 255) * 0x10000 +
+            (G < 255 ? (G < 1 ? 0 : G) : 255) * 0x100 +
+            (B < 255 ? (B < 1 ? 0 : B) : 255)
+          )
+            .toString(16)
+            .slice(1)
+        );
+      };
+
+      // Add all three datasets
+      newDatasets.push(
+        {
+          ...dataset,
+          label: `${dataset.label} (Avg)`,
+          data: mainData,
+          backgroundColor: `${baseColor}80`,
+          borderColor: baseColor,
+        },
+        {
+          ...dataset,
+          label: `${dataset.label} (High)`,
+          data: highestData,
+          backgroundColor: "transparent",
+          borderColor: darkenColor(baseColor, -20),
+          borderDash: [5, 5],
+        },
+        {
+          ...dataset,
+          label: `${dataset.label} (Low)`,
+          data: lowestData,
+          backgroundColor: "transparent",
+          borderColor: darkenColor(baseColor, 20),
+          borderDash: [2, 2],
+        }
+      );
     });
-  });
 
-  const newLabels = Object.keys(groupedData);
-  const newDatasets = [];
-
-  transformed.datasets.forEach((dataset, datasetIndex) => {
-    // Create main dataset
-    const mainData = newLabels.map(label => {
-      const stats = groupedData[label].stats[datasetIndex];
-      return stats.sum / stats.count; // Average value
-    });
-
-    // Create highest dataset
-    const highestData = newLabels.map(label => 
-      groupedData[label].stats[datasetIndex].highest
-    );
-
-    // Create lowest dataset
-    const lowestData = newLabels.map(label => 
-      groupedData[label].stats[datasetIndex].lowest
-    );
-
-    const baseColor = colorPalette[datasetIndex % colorPalette.length];
-    const darkenColor = (color, percent) => {
-      const num = parseInt(color.replace("#", ""), 16);
-      const amt = Math.round(2.55 * percent);
-      const R = (num >> 16) + amt;
-      const G = (num >> 8 & 0x00FF) + amt;
-      const B = (num & 0x0000FF) + amt;
-      return "#" + (0x1000000 + 
-        (R < 255 ? (R < 1 ? 0 : R) : 255) * 0x10000 + 
-        (G < 255 ? (G < 1 ? 0 : G) : 255) * 0x100 + 
-        (B < 255 ? (B < 1 ? 0 : B) : 255)
-      ).toString(16).slice(1);
+    return {
+      labels: newLabels,
+      datasets: newDatasets,
     };
-
-    // Add all three datasets
-    newDatasets.push(
-      {
-        ...dataset,
-        label: `${dataset.label} (Avg)`,
-        data: mainData,
-        backgroundColor: `${baseColor}80`,
-        borderColor: baseColor,
-      },
-      {
-        ...dataset,
-        label: `${dataset.label} (High)`,
-        data: highestData,
-        backgroundColor: 'transparent',
-        borderColor: darkenColor(baseColor, -20),
-        borderDash: [5, 5],
-      },
-      {
-        ...dataset,
-        label: `${dataset.label} (Low)`,
-        data: lowestData,
-        backgroundColor: 'transparent',
-        borderColor: darkenColor(baseColor, 20),
-        borderDash: [2, 2],
-      }
-    );
-  });
-
-  return {
-    labels: newLabels,
-    datasets: newDatasets
   };
-};
 
-const parseChartDate = (label) => {
-  if (typeof label !== 'string') {
-    console.warn("Non-string date encountered:", label);
-    return new Date(label);
-  }
-  
-  console.log("Parsing date:", label);
-  
-  // Check for DD/MM/YY format (current standard)
-  if (/^\d{2}\/\d{2}\/\d{2}$/.test(label)) {
-    const [day, month, year] = label.split('/').map(Number);
-    const date = new Date(2000 + year, month - 1, day);
-    console.log(`  Parsed ${label} as DD/MM/YY:`, date);
-    return date;
-  }
-  
-  // Check for MM/DD/YY format (old format)
-  if (/^\d{2}\/\d{2}\/\d{2}$/.test(label)) {
-    const [month, day, year] = label.split('/').map(Number);
-    const date = new Date(2000 + year, month - 1, day);
-    console.log(`  Parsed ${label} as MM/DD/YY:`, date);
-    return date;
-  }
-  
-  // Check for YYYY-MM-DD format
-  if (/^\d{4}-\d{2}-\d{2}$/.test(label)) {
-    const date = new Date(label);
-    console.log(`  Parsed ${label} as YYYY-MM-DD:`, date);
-    return date;
-  }
-  
-  // ISO date format attempt
-  try {
-    const date = new Date(label);
-    if (!isNaN(date.getTime())) {
-      console.log(`  Parsed ${label} as standard date:`, date);
+  const parseChartDate = (label) => {
+    if (typeof label !== "string") {
+      console.warn("Non-string date encountered:", label);
+      return new Date(label);
+    }
+
+    console.log("Parsing date:", label);
+
+    // Check for DD/MM/YY format (current standard)
+    if (/^\d{2}\/\d{2}\/\d{2}$/.test(label)) {
+      const [day, month, year] = label.split("/").map(Number);
+      const date = new Date(2000 + year, month - 1, day);
+      console.log(`  Parsed ${label} as DD/MM/YY:`, date);
       return date;
     }
-  } catch (e) {
-    console.error(`Failed to parse date: ${label}`, e);
-  }
-  
-  console.error(`  Unable to parse date: ${label}`);
-  return new Date(0); // Return epoch if parsing fails
-};
+
+    // Check for MM/DD/YY format (old format)
+    if (/^\d{2}\/\d{2}\/\d{2}$/.test(label)) {
+      const [month, day, year] = label.split("/").map(Number);
+      const date = new Date(2000 + year, month - 1, day);
+      console.log(`  Parsed ${label} as MM/DD/YY:`, date);
+      return date;
+    }
+
+    // Check for YYYY-MM-DD format
+    if (/^\d{4}-\d{2}-\d{2}$/.test(label)) {
+      const date = new Date(label);
+      console.log(`  Parsed ${label} as YYYY-MM-DD:`, date);
+      return date;
+    }
+
+    // ISO date format attempt
+    try {
+      const date = new Date(label);
+      if (!isNaN(date.getTime())) {
+        console.log(`  Parsed ${label} as standard date:`, date);
+        return date;
+      }
+    } catch (e) {
+      console.error(`Failed to parse date: ${label}`, e);
+    }
+
+    console.error(`  Unable to parse date: ${label}`);
+    return new Date(0); // Return epoch if parsing fails
+  };
 
   const handlePeriodChange = (period) => {
     setCurrentPeriod(period);
     if (!originalChartData) {
       setOriginalChartData(chartData);
     }
-    
+
     const transformedData = transformDataByPeriod(
-      originalChartData || chartData, 
+      originalChartData || chartData,
       period
     );
-    
+
     setChartData(transformedData);
     if (chartRef.current) {
       chartRef.current.update();
@@ -491,37 +538,37 @@ const parseChartDate = (label) => {
   };
   const handleDateRangeChange = (range) => {
     if (!range || !range.start || !range.end) return;
-  
+
     console.log("Date range selected:", range);
     setDateRange(range);
-    
+
     if (!originalChartData && chartData) {
       setOriginalChartData(chartData);
     }
-    
+
     const fromDate = standardizeDate(range.start);
     const toDate = standardizeDate(range.end);
-    
+
     if (!fromDate || !toDate) {
-      console.error('Invalid date range provided:', range);
+      console.error("Invalid date range provided:", range);
       return;
     }
-    
+
     console.log("Standardized dates:", fromDate, toDate);
-    
+
     // Filter chart data with parsed dates
     if (chartData) {
       const filteredData = filterDataByDateRange(
-        originalChartData || chartData, 
+        originalChartData || chartData,
         {
           from: fromDate,
-          to: toDate
+          to: toDate,
         }
       );
-      
+
       console.log("Filtered chart data:", filteredData);
       setChartData(filteredData);
-      
+
       if (chartRef.current) {
         chartRef.current.update();
       }
@@ -530,75 +577,89 @@ const parseChartDate = (label) => {
 
   const filterDataByDateRange = (data, range) => {
     if (!range.from || !range.to) return data;
-    
+
     console.log("Filtering data by range:", range);
-    
+
     // Create deep copy to avoid modifying the original data
     const filteredData = {
       labels: [...data.labels],
-      datasets: data.datasets.map(ds => ({...ds, data: [...ds.data]}))
+      datasets: data.datasets.map((ds) => ({ ...ds, data: [...ds.data] })),
     };
-    
+
     // Ensure from and to are Date objects
-    const startDate = range.from instanceof Date ? range.from : new Date(range.from);
+    const startDate =
+      range.from instanceof Date ? range.from : new Date(range.from);
     const endDate = range.to instanceof Date ? range.to : new Date(range.to);
-    
+
     console.log("Date range:", startDate, "to", endDate);
-    
+
     // Build filtered data based on date range
     const filteredIndices = [];
-    
+
     for (let i = 0; i < data.labels.length; i++) {
       try {
         const dateStr = data.labels[i];
         // Use standardized parsing function
         const date = parseChartDate(dateStr);
-        
-        console.log(`Checking date ${dateStr} (parsed as ${date}): ${date >= startDate && date <= endDate ? "IN RANGE" : "OUT OF RANGE"}`);
-        
+
+        console.log(
+          `Checking date ${dateStr} (parsed as ${date}): ${
+            date >= startDate && date <= endDate ? "IN RANGE" : "OUT OF RANGE"
+          }`
+        );
+
         // Only include dates that fall within our range
         if (date >= startDate && date <= endDate) {
           filteredIndices.push(i);
         }
       } catch (e) {
-        console.warn(`Failed to parse date at index ${i}: ${data.labels[i]}`, e);
+        console.warn(
+          `Failed to parse date at index ${i}: ${data.labels[i]}`,
+          e
+        );
       }
     }
-    
+
     // If no data points match the filter, return original data with warning
     if (filteredIndices.length === 0) {
-      console.warn("No data points found in the selected date range", data.labels);
+      console.warn(
+        "No data points found in the selected date range",
+        data.labels
+      );
       return data;
     }
-    
-    console.log(`Filtered from ${data.labels.length} to ${filteredIndices.length} points`);
-    
+
+    console.log(
+      `Filtered from ${data.labels.length} to ${filteredIndices.length} points`
+    );
+
     // Create filtered data with only points in the date range
     return {
-      labels: filteredIndices.map(i => data.labels[i]),
-      datasets: data.datasets.map(dataset => ({
+      labels: filteredIndices.map((i) => data.labels[i]),
+      datasets: data.datasets.map((dataset) => ({
         ...dataset,
-        data: filteredIndices.map(i => dataset.data[i])
-      }))
+        data: filteredIndices.map((i) => dataset.data[i]),
+      })),
     };
   };
 
   const handleGoBack = () => {
     // Check if this is a chatbot chart based on the ID
-    const isChatbotChart = element.id && 
-                         typeof element.id === 'string' && 
-                         element.id.toString().includes('chart-');
-                         
+    const isChatbotChart =
+      element.id &&
+      typeof element.id === "string" &&
+      element.id.toString().includes("chart-");
+
     if (isChatbotChart) {
       // For chatbot charts, just reset to the original data without showing drop zone
-      setCurrentPeriod('None');
+      setCurrentPeriod("None");
       if (originalChartData) {
         setChartData(originalChartData);
       }
     } else {
       // For regular report builder charts, show drop zone
       setShowDropZone(true);
-      setCurrentPeriod('None');
+      setCurrentPeriod("None");
       if (originalChartData) {
         setChartData(originalChartData);
       }
@@ -611,27 +672,30 @@ const parseChartDate = (label) => {
     setAxisInfo(newAxisInfo);
     setError(null);
     if (selectedData && selectedData.length > 0) {
-      if (element.type === 'table') {
+      if (element.type === "table") {
         setData(selectedData);
         onUpdate(element.id, { data: selectedData });
       } else {
         processChartData(selectedData, newAxisInfo);
       }
     } else {
-      setError("No data returned from the query. Please check your selection and try again.");
+      setError(
+        "No data returned from the query. Please check your selection and try again."
+      );
     }
   };
 
-
-  const processChartData = (selectedData, { xAxis, yAxis, orderBy, groupByColumns }) => {
-
+  const processChartData = (
+    selectedData,
+    { xAxis, yAxis, orderBy, groupByColumns }
+  ) => {
     console.log("Processing Chart Data: ", selectedData);
     console.log("xAxis Info: ", xAxis); // Log x-axis info
     console.log("yAxis Info: ", yAxis); // Log y-axis info
-  
 
     const xAxisArray = Array.isArray(xAxis) ? xAxis : [xAxis];
-    const isAggregatedData = selectedData[0] && selectedData[0].hasOwnProperty('period');
+    const isAggregatedData =
+      selectedData[0] && selectedData[0].hasOwnProperty("period");
 
     let labels, datasets;
 
@@ -639,52 +703,81 @@ const parseChartDate = (label) => {
       if (isAggregatedData) {
         [labels, datasets] = processAggregatedData(selectedData, yAxis);
       } else {
-        [labels, datasets] = processRegularData(selectedData, xAxisArray, yAxis, groupByColumns);
+        [labels, datasets] = processRegularData(
+          selectedData,
+          xAxisArray,
+          yAxis,
+          groupByColumns
+        );
       }
 
       if (!datasets || datasets.length === 0) {
-        throw new Error("No valid data available for the selected columns. Please ensure Y-axis columns contain numeric data.");
+        throw new Error(
+          "No valid data available for the selected columns. Please ensure Y-axis columns contain numeric data."
+        );
       }
 
       // Apply ORDER BY
       if (orderBy && orderBy.column) {
-        const orderIndex = datasets.findIndex(dataset => dataset.label === orderBy.column);
+        const orderIndex = datasets.findIndex(
+          (dataset) => dataset.label === orderBy.column
+        );
         if (orderIndex !== -1) {
-          const sortedIndices = labels.map((_, i) => i).sort((a, b) => {
-            const valueA = datasets[orderIndex].data[a];
-            const valueB = datasets[orderIndex].data[b];
-            return orderBy.direction === 'asc' ? valueA - valueB : valueB - valueA;
-          });
+          const sortedIndices = labels
+            .map((_, i) => i)
+            .sort((a, b) => {
+              const valueA = datasets[orderIndex].data[a];
+              const valueB = datasets[orderIndex].data[b];
+              return orderBy.direction === "asc"
+                ? valueA - valueB
+                : valueB - valueA;
+            });
 
-          labels = sortedIndices.map(i => labels[i]);
-          datasets = datasets.map(dataset => ({
+          labels = sortedIndices.map((i) => labels[i]);
+          datasets = datasets.map((dataset) => ({
             ...dataset,
-            data: sortedIndices.map(i => dataset.data[i])
+            data: sortedIndices.map((i) => dataset.data[i]),
           }));
         }
       }
 
       const newChartData = { labels, datasets };
       setChartData(newChartData);
-      onUpdate(element.id, { chartData: newChartData, axisInfo: { xAxis, yAxis, orderBy, groupByColumns } });
+      onUpdate(element.id, {
+        chartData: newChartData,
+        axisInfo: { xAxis, yAxis, orderBy, groupByColumns },
+      });
     } catch (error) {
-      console.error('Error processing chart data:', error);
-      setError(`Error processing data: ${error.message}. Please check if the selected columns are compatible with the chart type.`);
+      console.error("Error processing chart data:", error);
+      setError(
+        `Error processing data: ${error.message}. Please check if the selected columns are compatible with the chart type.`
+      );
       return;
     }
   };
 
   const processAggregatedData = (selectedData, yAxis) => {
-    const labels = selectedData.map(item => item.period);
-    const metrics = yAxis.map(y => y.path.split('.')[1]);
-    
+    const labels = selectedData.map((item) => item.period);
+    const metrics = yAxis.map((y) => y.path.split(".")[1]);
+
     const datasets = metrics.flatMap((metric, metricIndex) => {
-      if (selectedData[0][metric] && typeof selectedData[0][metric] === 'string') {
+      if (
+        selectedData[0][metric] &&
+        typeof selectedData[0][metric] === "string"
+      ) {
         try {
-          const parsedData = selectedData.map(item => JSON.parse(item[metric]));
-          const highestData = parsedData.map(item => parseFloat(item.highest) || 0);
-          const lowestData = parsedData.map(item => parseFloat(item.lowest) || 0);
-          const averageData = parsedData.map(item => parseFloat(item.average) || 0);
+          const parsedData = selectedData.map((item) =>
+            JSON.parse(item[metric])
+          );
+          const highestData = parsedData.map(
+            (item) => parseFloat(item.highest) || 0
+          );
+          const lowestData = parsedData.map(
+            (item) => parseFloat(item.lowest) || 0
+          );
+          const averageData = parsedData.map(
+            (item) => parseFloat(item.average) || 0
+          );
 
           const colors = getColors(3);
           const baseIndex = metricIndex * 3;
@@ -693,302 +786,406 @@ const parseChartDate = (label) => {
             {
               label: `${metric} (Highest)`,
               data: highestData,
-              backgroundColor: colors[baseIndex] + '80',
+              backgroundColor: colors[baseIndex] + "80",
               borderColor: colors[baseIndex],
               borderWidth: 2,
-              fill: element.type === 'area',
+              fill: element.type === "area",
             },
             {
               label: `${metric} (Lowest)`,
               data: lowestData,
-              backgroundColor: colors[baseIndex + 1] + '80',
+              backgroundColor: colors[baseIndex + 1] + "80",
               borderColor: colors[baseIndex + 1],
               borderWidth: 2,
-              fill: element.type === 'area',
+              fill: element.type === "area",
             },
             {
               label: `${metric} (Average)`,
               data: averageData,
-              backgroundColor: colors[baseIndex + 2] + '80',
+              backgroundColor: colors[baseIndex + 2] + "80",
               borderColor: colors[baseIndex + 2],
               borderWidth: 2,
-              fill: element.type === 'area',
-            }
+              fill: element.type === "area",
+            },
           ];
         } catch (error) {
           console.error(`Error parsing data for ${metric}:`, error);
           return [];
         }
       } else {
-        const data = selectedData.map(item => parseFloat(item[metric]) || 0);
+        const data = selectedData.map((item) => parseFloat(item[metric]) || 0);
         const color = colorPalette[metricIndex % colorPalette.length];
-        return [{
-          label: metric,
-          data: data,
-          backgroundColor: color + '80',
-          borderColor: color,
-          borderWidth: 2,
-          fill: element.type === 'area',
-        }];
+        return [
+          {
+            label: metric,
+            data: data,
+            backgroundColor: color + "80",
+            borderColor: color,
+            borderWidth: 2,
+            fill: element.type === "area",
+          },
+        ];
       }
     });
 
     return [labels, datasets];
   };
 
-  const processRegularData = (selectedData, xAxisArray, yAxis, groupByColumns) => {
+  const processRegularData = (
+    selectedData,
+    xAxisArray,
+    yAxis,
+    groupByColumns
+  ) => {
     let groupedData = selectedData;
-    
+
     if (groupByColumns && groupByColumns.length > 0) {
-      const groupByPaths = groupByColumns.map(col => col.path);
-      groupedData = Object.values(selectedData.reduce((acc, row) => {
-        const key = groupByPaths.map(path => row[path.split('.')[1]]).join('|');
-        if (!acc[key]) {
-          acc[key] = { ...row };
+      const groupByPaths = groupByColumns.map((col) => col.path);
+      groupedData = Object.values(
+        selectedData.reduce((acc, row) => {
+          const key = groupByPaths
+            .map((path) => row[path.split(".")[1]])
+            .join("|");
+          if (!acc[key]) {
+            acc[key] = { ...row };
+          } else {
+            yAxis.forEach((y) => {
+              if (y.aggregationFunction) {
+                const [, column] = y.path.split(".");
+                acc[key][column] =
+                  (acc[key][column] || 0) + (parseFloat(row[column]) || 0);
+              }
+            });
+          }
+          return acc;
+        }, {})
+      );
+    }
+
+    const labels = [
+      ...new Set(
+        xAxisArray.flatMap((x) => {
+          const [, xColumn] = x.path.split(".");
+          return groupedData.map((row) => row[xColumn]);
+        })
+      ),
+    ];
+
+    const datasets = yAxis
+      .map((y, index) => {
+        let yData;
+
+        if (
+          ["ADD", "SUBTRACT", "MULTIPLY", "DIVIDE", "PERCENTAGE"].includes(
+            y.aggregationFunction
+          )
+        ) {
+          const [func, args] = y.path.split("(");
+          const [col1, col2] = args
+            .slice(0, -1)
+            .split(",")
+            .map((s) => s.trim());
+          const [, column1] = col1.split(".");
+          const [, column2] = col2.split(".");
+
+          yData = labels.map((label) => {
+            const matchingRows = groupedData.filter((row) =>
+              xAxisArray.some((x) => {
+                const [, xColumn] = x.path.split(".");
+                return row[xColumn] === label;
+              })
+            );
+
+            const value1 = matchingRows.reduce(
+              (sum, row) => sum + (parseFloat(row[column1]) || 0),
+              0
+            );
+            const value2 = matchingRows.reduce(
+              (sum, row) => sum + (parseFloat(row[column2]) || 0),
+              0
+            );
+
+            switch (y.aggregationFunction) {
+              case "ADD":
+                return value1 + value2;
+              case "SUBTRACT":
+                return value1 - value2;
+              case "MULTIPLY":
+                return value1 * value2;
+              case "DIVIDE":
+                return value2 !== 0 ? value1 / value2 : 0;
+              case "PERCENTAGE":
+                return value2 !== 0 ? (value1 / value2) * 100 : 0;
+              default:
+                return 0;
+            }
+          });
+        } else if (y.aggregationFunction === "COUNT_BY") {
+          const [countColumn, byColumn] = y.path
+            .match(/$$(.*?)$$/)[1]
+            .split(",")
+            .map((s) => s.trim());
+          const [, countColumnName] = countColumn.split(".");
+          const [, byColumnName] = byColumn.split(".");
+
+          yData = labels.map((label) => {
+            const matchingRows = groupedData.filter((row) =>
+              xAxisArray.some((x) => {
+                const [, xColumn] = x.path.split(".");
+                return row[xColumn] === label;
+              })
+            );
+
+            const uniqueValues = new Set(
+              matchingRows.map((row) => row[byColumnName])
+            );
+            return uniqueValues.size;
+          });
         } else {
-          yAxis.forEach(y => {
-            if (y.aggregationFunction) {
-              const [, column] = y.path.split('.');
-              acc[key][column] = (acc[key][column] || 0) + (parseFloat(row[column]) || 0);
+          const [, yColumn] = y.path.split(".");
+          yData = labels.map((label) => {
+            const matchingRows = groupedData.filter((row) =>
+              xAxisArray.some((x) => {
+                const [, xColumn] = x.path.split(".");
+                return row[xColumn] === label;
+              })
+            );
+
+            switch (y.aggregationFunction) {
+              case "SUM":
+                return matchingRows.reduce(
+                  (sum, row) => sum + (parseFloat(row[yColumn]) || 0),
+                  0
+                );
+              case "AVG":
+                return matchingRows.length > 0
+                  ? matchingRows.reduce(
+                      (sum, row) => sum + (parseFloat(row[yColumn]) || 0),
+                      0
+                    ) / matchingRows.length
+                  : 0;
+              case "COUNT":
+                return matchingRows.length;
+              case "MIN":
+                return matchingRows.length > 0
+                  ? Math.min(
+                      ...matchingRows.map(
+                        (row) => parseFloat(row[yColumn]) || 0
+                      )
+                    )
+                  : 0;
+              case "MAX":
+                return matchingRows.length > 0
+                  ? Math.max(
+                      ...matchingRows.map(
+                        (row) => parseFloat(row[yColumn]) || 0
+                      )
+                    )
+                  : 0;
+              default:
+                return matchingRows.length > 0
+                  ? matchingRows.reduce(
+                      (sum, row) => sum + (parseFloat(row[yColumn]) || 0),
+                      0
+                    ) / matchingRows.length
+                  : 0;
             }
           });
         }
-        return acc;
-      }, {}));
-    }
 
-    const labels = [...new Set(xAxisArray.flatMap(x => {
-      const [, xColumn] = x.path.split('.');
-      return groupedData.map(row => row[xColumn]);
-    }))];
+        if (y.aggregationFunction === "PERCENTAGE") {
+          yData = yData.map((value) => Math.min(Math.max(value, 0), 100));
+        }
 
-    const datasets = yAxis.map((y, index) => {
-      let yData;
-
-      if (['ADD', 'SUBTRACT', 'MULTIPLY', 'DIVIDE', 'PERCENTAGE'].includes(y.aggregationFunction)) {
-        const [func, args] = y.path.split('(');
-        const [col1, col2] = args.slice(0, -1).split(',').map(s => s.trim());
-        const [, column1] = col1.split('.');
-        const [, column2] = col2.split('.');
-
-        yData = labels.map(label => {
-          const matchingRows = groupedData.filter(row => 
-            xAxisArray.some(x => {
-              const [, xColumn] = x.path.split('.');
-              return row[xColumn] === label;
-            })
+        if (yData.every((val) => val === null || isNaN(val))) {
+          console.error(
+            `No valid numeric data available for ${y.path}. Please check your selection.`
           );
+          return null;
+        }
 
-          const value1 = matchingRows.reduce((sum, row) => sum + (parseFloat(row[column1]) || 0), 0);
-          const value2 = matchingRows.reduce((sum, row) => sum + (parseFloat(row[column2]) || 0), 0);
+        const color = colorPalette[index % colorPalette.length];
 
-          switch (y.aggregationFunction) {
-            case 'ADD':
-              return value1 + value2;
-            case 'SUBTRACT':
-              return value1 - value2;
-            case 'MULTIPLY':
-              return value1 * value2;
-            case 'DIVIDE':
-              return value2 !== 0 ? value1 / value2 : 0;
-            case 'PERCENTAGE':
-              return value2 !== 0 ? ((value1 / value2) * 100) : 0;
-            default:
-              return 0;
-          }
-        });
-      } else if (y.aggregationFunction === 'COUNT_BY') {
-        const [countColumn, byColumn] = y.path.match(/$$(.*?)$$/)[1].split(',').map(s => s.trim());
-        const [, countColumnName] = countColumn.split('.');
-        const [, byColumnName] = byColumn.split('.');
+        const isPercentage = y.aggregationFunction === "PERCENTAGE";
 
-        yData = labels.map(label => {
-          const matchingRows = groupedData.filter(row => 
-            xAxisArray.some(x => {
-              const [, xColumn] = x.path.split('.');
-              return row[xColumn] === label;
-            })
-          );
-
-          const uniqueValues = new Set(matchingRows.map(row => row[byColumnName]));
-          return uniqueValues.size;
-        });
-      } else {
-        const [, yColumn] = y.path.split('.');
-        yData = labels.map(label => {
-          const matchingRows = groupedData.filter(row => 
-            xAxisArray.some(x => {
-              const [, xColumn] = x.path.split('.');
-              return row[xColumn] === label;
-            })
-          );
-          
-          switch (y.aggregationFunction) {
-            case 'SUM':
-              return matchingRows.reduce((sum, row) => sum + (parseFloat(row[yColumn]) || 0), 0);
-            case 'AVG':
-              return matchingRows.length > 0 ? matchingRows.reduce((sum, row) => sum + (parseFloat(row[yColumn]) || 0), 0) / matchingRows.length : 0;
-            case 'COUNT':
-              return matchingRows.length;
-            case 'MIN':
-              return matchingRows.length > 0 ? Math.min(...matchingRows.map(row => parseFloat(row[yColumn]) || 0)) : 0;
-            case 'MAX':
-              return matchingRows.length > 0 ? Math.max(...matchingRows.map(row => parseFloat(row[yColumn]) || 0)) : 0;
-            default:
-              return matchingRows.length > 0 ? matchingRows.reduce((sum, row) => sum + (parseFloat(row[yColumn]) || 0), 0) / matchingRows.length : 0;
-          }
-        });
-      }
-
-      if (y.aggregationFunction === 'PERCENTAGE') {
-        yData = yData.map(value => Math.min(Math.max(value, 0), 100));
-      }
-
-      if (yData.every(val => val === null || isNaN(val))) {
-        console.error(`No valid numeric data available for ${y.path}. Please check your selection.`);
-        return null;
-      }
-
-      const color = colorPalette[index % colorPalette.length];
-
-      const isPercentage = y.aggregationFunction === 'PERCENTAGE';
-
-      return {
-        label: y.path,
-        data: yData,
-        backgroundColor: getChartBackgroundColor(element.type, index, yData.length, color),
-        borderColor: getBorderColor(element.type, color),
-        borderWidth: 2,
-        fill: element.type === 'area' || element.type === 'stackedBar',
-        tension: 0.4,
-        ...(element.type === 'barLine' && index > 0 && { type: 'line' }),
-        isPercentage: isPercentage,
-      };
-    }).filter(dataset => dataset !== null);
+        return {
+          label: y.path,
+          data: yData,
+          backgroundColor: getChartBackgroundColor(
+            element.type,
+            index,
+            yData.length,
+            color
+          ),
+          borderColor: getBorderColor(element.type, color),
+          borderWidth: 2,
+          fill: element.type === "area" || element.type === "stackedBar",
+          tension: 0.4,
+          ...(element.type === "barLine" && index > 0 && { type: "line" }),
+          isPercentage: isPercentage,
+        };
+      })
+      .filter((dataset) => dataset !== null);
 
     return [labels, datasets];
   };
   const getChartBackgroundColor = (chartType, index, dataLength, color) => {
     switch (chartType) {
-      case 'bar':
-      case 'stackedBar':
-      case 'stripedBar':
+      case "bar":
+      case "stackedBar":
+      case "stripedBar":
         return color;
-      case 'pie':
-      case 'halfPie':
-      case 'hollowPie':
+      case "pie":
+      case "halfPie":
+      case "hollowPie":
         return getColors(dataLength);
-      case 'area':
+      case "area":
         return `${color}80`; // Add 50% opacity
-      case 'barLine':
-        return index === 0 ? color : 'transparent';
+      case "barLine":
+        return index === 0 ? color : "transparent";
       default:
-        return 'transparent';
+        return "transparent";
     }
   };
 
   const getBorderColor = (chartType, color) => {
-    return ['pie', 'halfPie', 'hollowPie'].includes(chartType) ? 'rgba(255, 255, 255, 1)' : color;
+    return ["pie", "halfPie", "hollowPie"].includes(chartType)
+      ? "rgba(255, 255, 255, 1)"
+      : color;
   };
 
-const renderChart = () => {
-  if (!chartData) return null;
+  const renderChart = () => {
+    if (!chartData) return null;
 
-  const isChatbotChart = element.id && 
-                         typeof element.id === 'string' && 
-                         element.id.toString().includes('chart-');
-  
-  const hasDateColumn = detectDateColumns();
-  
-  const ChartComponent = {
-    bar: Bar,
-    stackedBar: Bar,
-    stripedBar: Bar,
-    line: Line,
-    lineWithValues: Line,
-    area: Line,
-    pie: Pie,
-    halfPie: Pie,
-    hollowPie: Doughnut,
-    barLine: BarLineChart,
-  }[element.type] || Bar;
+    const isChatbotChart =
+      element.id &&
+      typeof element.id === "string" &&
+      element.id.toString().includes("chart-");
 
-  const chartSpecificOptions = getChartOptions(currentPeriod);
+    const hasDateColumn = detectDateColumns();
 
+    const ChartComponent =
+      {
+        bar: Bar,
+        stackedBar: Bar,
+        stackedColumn: Bar, // Stacked column uses Bar
+        stripedBar: Bar,
+        line: Line,
+        lineWithValues: Line,
+        area: Line,
+        pie: Pie,
+        halfPie: Pie,
+        hollowPie: Doughnut,
+        barLine: BarLineChart,
+      }[element.type] || Bar;
 
-  if (['pie', 'halfPie', 'hollowPie'].includes(element.type)) {
-    delete chartSpecificOptions.scales;
-  }
-
-  if (element.type === 'area') {
-    chartSpecificOptions.elements = {
-      ...chartSpecificOptions.elements,
-      line: { fill: true }
+    const chartSpecificOptions = {
+      ...getChartOptions(currentPeriod),
+      ...(element.type === "stackedColumn" && {
+        scales: {
+          x: {
+            ...getChartOptions(currentPeriod).scales.x,
+            stacked: true,
+          },
+          y: {
+            ...getChartOptions(currentPeriod).scales.y,
+            stacked: true,
+          },
+        },
+      }),
     };
-  }
 
-  const pieChartData = {
-    labels: chartData.labels,
-    datasets: [{
-      data: chartData.datasets[0].data,
-      backgroundColor: getUniqueColors(chartData.datasets[0].data.length),
-      borderColor: 'rgba(255, 255, 255, 1)',
-      borderWidth: 2,
-      isPercentage: chartData.datasets[0].isPercentage,
-    }],
-  };
-
-  const pieOptions = {
-    ...chartSpecificOptions,
-    plugins: {
-      ...chartSpecificOptions.plugins,
-      legend: {
-        ...chartSpecificOptions.plugins.legend,
-        position: 'bottom',
-      },
-      tooltip: {
-        ...chartSpecificOptions.plugins.tooltip,
-        callbacks: {
-          label: function(context) {
-            const label = context.label || '';
-            const value = context.raw;
-            const percentage = ((value / context.dataset.data.reduce((a, b) => a + b, 0)) * 100).toFixed(2);
-            return `${label}: ${value.toLocaleString()} (${percentage}%)`;
+    const processedChartData =
+      element.type === "stackedColumn"
+        ? {
+            ...chartData,
+            datasets: chartData.datasets.map((ds, idx) => ({
+              ...ds,
+              stack: "stack1",
+              backgroundColor: colorPalette[idx % colorPalette.length],
+            })),
           }
-        }
-      }
-    },
-    ...(element.type === 'halfPie' && {
-      rotation: -90,
-      circumference: 180,
-    }),
-  };
+        : chartData;
 
-  return (
-    <div id={`chart-${element.id}`} className="relative w-full h-full p-2 pt-8 rounded-lg shadow-sm">
-      <ChartControls 
-        onPeriodChange={handlePeriodChange}
-        onGoBack={handleGoBack}
-        currentPeriod={currentPeriod}
-        onDateRangeChange={handleDateRangeChange}
-        hasDateColumn={hasDateColumn}
-        isChatbotChart={isChatbotChart}
-        dateRange={dateRange}  // Add this prop
-      />
-      <ChartComponent
-        ref={chartRef}
-        data={['pie', 'halfPie', 'hollowPie'].includes(element.type) ? pieChartData : chartData}
-        options={['pie', 'halfPie', 'hollowPie'].includes(element.type) ? pieOptions : chartSpecificOptions}
-      />
-    </div>
-  );
-};
+    const pieChartData = {
+      labels: chartData.labels,
+      datasets: [
+        {
+          data: chartData.datasets[0].data,
+          backgroundColor: getUniqueColors(chartData.datasets[0].data.length),
+          borderColor: "rgba(255, 255, 255, 1)",
+          borderWidth: 2,
+          isPercentage: chartData.datasets[0].isPercentage,
+        },
+      ],
+    };
+
+    const pieOptions = {
+      ...chartSpecificOptions,
+      plugins: {
+        ...chartSpecificOptions.plugins,
+        legend: {
+          ...chartSpecificOptions.plugins.legend,
+          position: "bottom",
+        },
+        tooltip: {
+          ...chartSpecificOptions.plugins.tooltip,
+          callbacks: {
+            label: function (context) {
+              const label = context.label || "";
+              const value = context.raw;
+              const percentage = (
+                (value / context.dataset.data.reduce((a, b) => a + b, 0)) *
+                100
+              ).toFixed(2);
+              return `${label}: ${value.toLocaleString()} (${percentage}%)`;
+            },
+          },
+        },
+      },
+      ...(element.type === "halfPie" && {
+        rotation: -90,
+        circumference: 180,
+      }),
+    };
+
+    return (
+      <div
+        id={`chart-${element.id}`}
+        className="relative w-full h-full p-2 pt-8 rounded-lg shadow-sm"
+      >
+        <ChartControls
+          onPeriodChange={handlePeriodChange}
+          onGoBack={handleGoBack}
+          currentPeriod={currentPeriod}
+          onDateRangeChange={handleDateRangeChange}
+          hasDateColumn={hasDateColumn}
+          isChatbotChart={isChatbotChart}
+          dateRange={dateRange}
+        />
+        <ChartComponent
+          ref={chartRef}
+          data={
+            ["pie", "halfPie", "hollowPie"].includes(element.type)
+              ? pieChartData
+              : processedChartData
+          }
+          options={
+            ["pie", "halfPie", "hollowPie"].includes(element.type)
+              ? pieOptions
+              : chartSpecificOptions
+          }
+        />
+      </div>
+    );
+  };
 
   const renderChartOrDropZone = () => {
-    const isChatbotChart = element.id && 
-                         typeof element.id === 'string' && 
-                         element.id.toString().includes('chart-');
-    
+    const isChatbotChart =
+      element.id &&
+      typeof element.id === "string" &&
+      element.id.toString().includes("chart-");
+
     if (!showDropZone && chartData) {
       return renderChart();
     } else if (error) {
@@ -1025,13 +1222,14 @@ const renderChart = () => {
     if (!chartData || !chartData.labels || chartData.labels.length === 0) {
       return false;
     }
-    
+
     // Check if any labels have date-like format
-    const dateRegex = /^\d{4}-\d{2}(-\d{2})?$|^\d{2}\/\d{2}\/\d{4}$|^\d{2}\/\d{2}\/\d{2}$/;
-    const hasDateLabels = chartData.labels.some(label => 
-      typeof label === 'string' && dateRegex.test(label)
+    const dateRegex =
+      /^\d{4}-\d{2}(-\d{2})?$|^\d{2}\/\d{2}\/\d{4}$|^\d{2}\/\d{2}\/\d{2}$/;
+    const hasDateLabels = chartData.labels.some(
+      (label) => typeof label === "string" && dateRegex.test(label)
     );
-    
+
     // If we have access to raw data (for chatbot charts), check there too
     if (element.chartData && element.chartData.rawData) {
       const sample = element.chartData.rawData[0];
@@ -1044,48 +1242,58 @@ const renderChart = () => {
         }
       }
     }
-    
+
     return hasDateLabels;
   };
 
   switch (element.type) {
-    case 'table':
+    case "table":
       return data ? (
         <TableElement data={data} />
       ) : (
-        <ChartDropZone onDataSelect={handleDataSelect} chartType={element.type} />
+        <ChartDropZone
+          onDataSelect={handleDataSelect}
+          chartType={element.type}
+        />
       );
-    case 'pivotTable':
+    case "pivotTable":
       return data ? (
-        <CanvasPivotTable data={data} onUpdate={onUpdate} elementId={element.id} />
+        <CanvasPivotTable
+          data={data}
+          onUpdate={onUpdate}
+          elementId={element.id}
+        />
       ) : (
         <div className="w-full h-full flex items-center justify-center bg-gray-100 p-4 rounded-lg">
           <p className="text-gray-600">No data available for pivot table</p>
         </div>
       );
-    case 'bar':
-    case 'stackedBar':
-    case 'stripedBar':
-    case 'line':
-    case 'lineWithValues':
-    case 'area':
-    case 'pie':
-    case 'halfPie':
-    case 'hollowPie':
-    case 'barLine':
+    case "bar":
+    case "stackedBar":
+    case "stackedColumn": // <-- Add this line!
+    case "stripedBar":
+    case "line":
+    case "lineWithValues":
+    case "area":
+    case "pie":
+    case "halfPie":
+    case "hollowPie":
+    case "barLine":
       return renderChartOrDropZone();
-    case 'text':
+    case "text":
       return (
         <div
           contentEditable
           suppressContentEditableWarning
           className="w-full h-full p-2 bg-white rounded-lg shadow-sm"
-          onBlur={(e) => onUpdate(element.id, { content: e.target.textContent })}
+          onBlur={(e) =>
+            onUpdate(element.id, { content: e.target.textContent })
+          }
         >
-          {element.content || 'Double click to edit'}
+          {element.content || "Double click to edit"}
         </div>
       );
-    case 'image':
+    case "image":
       return (
         <div className="w-full h-full bg-white rounded-lg shadow-sm overflow-hidden">
           <input
@@ -1116,17 +1324,20 @@ const renderChart = () => {
           )}
         </div>
       );
-    case 'shape':
+    case "shape":
       return (
         <div
           className="w-full h-full bg-blue-500 rounded-lg"
-          style={{ clipPath: element.shape === 'circle' ? 'circle(50% at 50% 50%)' : 'none' }}
+          style={{
+            clipPath:
+              element.shape === "circle" ? "circle(50% at 50% 50%)" : "none",
+          }}
         />
       );
-    case 'emoji':
+    case "emoji":
       return (
         <div className="w-full h-full flex items-center justify-center text-6xl bg-white rounded-lg shadow-sm">
-          {element.content || '😊'}
+          {element.content || "😊"}
         </div>
       );
     default:
@@ -1135,4 +1346,3 @@ const renderChart = () => {
 }
 
 export default ElementRenderer;
-
