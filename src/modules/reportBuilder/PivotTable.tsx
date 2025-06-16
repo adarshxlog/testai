@@ -3,33 +3,9 @@ import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, Responsive
 import _ from 'lodash';
 
 const PivotTable = () => {
-  const sampleDatasets = {
-    employees: [
-      { Name: 'John', Gender: 'Male', Country: 'USA', Age: 25, Salary: 50000, Department: 'IT', JoinDate: '2020-01-15' },
-      { Name: 'Jane', Gender: 'Female', Country: 'Canada', Age: 30, Salary: 60000, Department: 'HR', JoinDate: '2019-03-20' },
-      { Name: 'Bob', Gender: 'Male', Country: 'USA', Age: 35, Salary: 70000, Department: 'IT', JoinDate: '2018-07-10' },
-      { Name: 'Alice', Gender: 'Female', Country: 'UK', Age: 28, Salary: 55000, Department: 'Finance', JoinDate: '2021-02-05' },
-      { Name: 'Charlie', Gender: 'Male', Country: 'Canada', Age: 32, Salary: 65000, Department: 'IT', JoinDate: '2020-09-12' },
-      { Name: 'Diana', Gender: 'Female', Country: 'USA', Age: 27, Salary: 58000, Department: 'HR', JoinDate: '2021-05-18' },
-    ],
-    sales: [
-      { Product: 'Laptop', Category: 'Electronics', Region: 'North', Quarter: 'Q1', Revenue: 125000, Units: 250, Cost: 87500 },
-      { Product: 'Phone', Category: 'Electronics', Region: 'South', Quarter: 'Q1', Revenue: 80000, Units: 400, Cost: 48000 },
-      { Product: 'Tablet', Category: 'Electronics', Region: 'East', Quarter: 'Q2', Revenue: 65000, Units: 180, Cost: 39000 },
-      { Product: 'Monitor', Category: 'Electronics', Region: 'West', Quarter: 'Q2', Revenue: 45000, Units: 150, Cost: 31500 },
-      { Product: 'Keyboard', Category: 'Accessories', Region: 'North', Quarter: 'Q3', Revenue: 15000, Units: 300, Cost: 9000 },
-      { Product: 'Mouse', Category: 'Accessories', Region: 'South', Quarter: 'Q3', Revenue: 12000, Units: 240, Cost: 7200 },
-    ],
-    inventory: [
-      { Item: 'Widget A', Warehouse: 'NYC', Category: 'Tools', Stock: 150, Value: 7500, Supplier: 'ABC Corp', LastUpdated: '2024-01-15' },
-      { Item: 'Widget B', Warehouse: 'LA', Category: 'Tools', Stock: 200, Value: 12000, Supplier: 'XYZ Inc', LastUpdated: '2024-01-16' },
-      { Item: 'Gadget X', Warehouse: 'Chicago', Category: 'Electronics', Stock: 75, Value: 22500, Supplier: 'ABC Corp', LastUpdated: '2024-01-17' },
-      { Item: 'Gadget Y', Warehouse: 'NYC', Category: 'Electronics', Stock: 120, Value: 18000, Supplier: 'DEF Ltd', LastUpdated: '2024-01-18' },
-    ]
-  };
-
-  const [currentDataset, setCurrentDataset] = useState('employees');
-  const [data, setData] = useState(sampleDatasets.employees);
+  const sampleDatasets = {};
+  const [currentDataset, setCurrentDataset] = useState('');
+  const [data, setData] = useState("");
   const [customData, setCustomData] = useState('');
   const [showCustomInput, setShowCustomInput] = useState(false);
 
