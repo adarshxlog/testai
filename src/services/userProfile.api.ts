@@ -24,7 +24,6 @@ export interface UpdateEmailData {
 }
 
 export const userProfileAPI = {
-  // Get user profile
   getUserProfile: async (): Promise<{ data: UserProfile }> => {
     try {
       const response = await apiClient.get('/auth/profile');
@@ -35,7 +34,6 @@ export const userProfileAPI = {
     }
   },
 
-  // Update user profile
   updateUserProfile: async (data: UpdateProfileData): Promise<{ data: UserProfile; message: string }> => {
     try {
       const response = await apiClient.put('/auth/profile', data);
@@ -46,7 +44,6 @@ export const userProfileAPI = {
     }
   },
 
-  // Update user email
   updateUserEmail: async (data: UpdateEmailData): Promise<{ data: { email: string; accessToken: string }; message: string }> => {
     try {
       const response = await apiClient.put('/auth/profile/email', data);
@@ -57,7 +54,6 @@ export const userProfileAPI = {
     }
   },
 
-  // Delete user account
   deleteUserAccount: async (currentPassword: string): Promise<{ message: string }> => {
     try {
       const response = await apiClient.delete('/auth/profile', {

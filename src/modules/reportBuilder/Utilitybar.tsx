@@ -154,8 +154,6 @@ function Utilitybar({
     element.label.toLowerCase().includes(searchTerm.toLowerCase()),
   )
   const validToken = localStorage.getItem('token');
-  // console.log('Token:', validToken);
-  // const validToken = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJlbWFpbCI6Im1vZGVzdGEuY29ucm95ODZAZXRoZXJlYWwuZW1haWwiLCJndWlkIjoiMDI3NWJmZTMtNTMzZC00Nzk5LTk2ZDEtZGZkZmMxYzdlN2IxIiwicm9sZSI6IlVTRVIiLCJpc0FjdGl2ZSI6dHJ1ZSwicGFzc3dvcmRVcGRhdGVkQXQiOiIyMDI1LTAxLTMwVDEwOjMzOjMyLjcyMloiLCJpYXQiOjE3MzgzMTk4MTcsImV4cCI6MTczODMyMzQxN30.H844M5zFAcdByMjxuM6JBNM37Clh_PjFfPHmn4OI1BI';
   const url = import.meta.env.VITE_API_BASE_URL;
 
   // const fetchDatabases = async () => {
@@ -207,7 +205,6 @@ function Utilitybar({
   
       console.log("Response data:", response.data);
   
-      // Use 'response.data.data' to match the array from your API response
       if (Array.isArray(response.data.data)) {
         setColumns((prev) => ({
           ...prev,

@@ -17,10 +17,10 @@ import {
   ThumbsDownIcon,
   Share2,
   MessageSquare,
-  Star, // Add Star icon for favorites
-  StarOff, // Add StarOff icon
-  FileText, // Add FileText icon for export
-  Settings // Add Settings icon for toolbar options
+  Star, 
+  StarOff,
+  FileText,
+  Settings
 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
@@ -47,13 +47,8 @@ const ChatbotPage: React.FC = () => {
     refreshCurrentChat,
   } = useContext(ChatContext);
   
-  // Add state for PDF export
   const [exportingPdf, setExportingPdf] = useState<boolean>(false);
-  
-  // State for favorites (now managed per message)
   const [favoriteMessages, setFavoriteMessages] = useState<Record<string, boolean>>({});
-  
-  // Existing state variables
   const [input, setInput] = useState<string>("");
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [editingMessageId, setEditingMessageId] = useState<number | null>(null);
@@ -77,34 +72,28 @@ const ChatbotPage: React.FC = () => {
   });
   const toast = useToast();
   
-  // Get messages for current chat
   const messages = currentMessages;
 
-  // Save favorite messages to localStorage when it changes
   useEffect(() => {
     localStorage.setItem('favoriteMessages', JSON.stringify(favoriteMessages));
   }, [favoriteMessages]);
 
-  // Save feedback data to localStorage when it changes
   useEffect(() => {
     localStorage.setItem('messageFeedback', JSON.stringify(messageFeedback));
   }, [messageFeedback]);
 
-  // Focus on input when chat changes
   useEffect(() => {
     if (inputRef.current) {
       inputRef.current.focus();
     }
   }, [currentChatId]);
 
-  // If no chat is selected, create a new one
   useEffect(() => {
     if (!currentChatId && chats.length === 0 && !chatLoading) {
       createNewChat();
     }
   }, [currentChatId, chats.length, chatLoading, createNewChat]);
 
-  // Load favorites for current messages
   useEffect(() => {
     const loadFavorites = () => {
       const favorites: Record<string, boolean> = {};
@@ -119,14 +108,12 @@ const ChatbotPage: React.FC = () => {
     loadFavorites();
   }, [currentMessages]);
 
-  // Scroll to bottom when messages update
   useEffect(() => {
     if (scrollRef.current) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
   }, [messages]);
 
-  // Reset copied message indication after a delay
   useEffect(() => {
     if (copiedMessageId !== null) {
       const timer = setTimeout(() => {
@@ -143,7 +130,6 @@ const ChatbotPage: React.FC = () => {
     []
   );
 
-  // Function to toggle favorite status for a message
   const handleToggleFavorite = useCallback(async (messageId: string) => {
     try {
       const response = await chatAPI.toggleFavorite(messageId);
@@ -156,7 +142,6 @@ const ChatbotPage: React.FC = () => {
     }
   }, []);
 
-  // Update handleSend to work with database
   const handleSend = useCallback(async () => {
     if (input.trim() === "" || isLoading || !currentChatId) return;
     
@@ -194,7 +179,7 @@ const ChatbotPage: React.FC = () => {
         botText += `\n\n[Chart Type: ${botResponse.chartType}] [Period: ${botResponse.dataPeriod.from_} to ${botResponse.dataPeriod.to_}]`;
       }
 
-      // Add bot message to database
+      // Add bot message to database with proper metadata including showChart
       await addMessage(currentChatId, {
         sender: "bot",
         content: botText,
@@ -202,13 +187,13 @@ const ChatbotPage: React.FC = () => {
           hasQuery: !!botResponse.eventQuery,
           chartType: botResponse.chartType,
           dataPeriod: botResponse.dataPeriod,
-          showChart: botResponse.showChart
+          showChart: botResponse.showChart, // Important: Store showChart in metadata
+          relevantColumns: botResponse.relevantColumns || []
         }
       });
 
     } catch (error) {
       console.error("Error sending message:", error);
-      // Add error message to database
       await addMessage(currentChatId, {
         sender: "bot",
         content: "Sorry, I encountered an error. Please try again."
@@ -230,52 +215,40 @@ const ChatbotPage: React.FC = () => {
     setCopiedMessageId(index);
   }, []);
 
-  // Update the handleStartEdit function to only edit inline
   const handleStartEdit = useCallback((index: number, text: string) => {
-    // Set just the editText, not the input field value
     setEditText(text);
     
-    // Store the message index being edited
     setEditingMessageId(index);
   }, []);
 
-  // Update handleCancelEdit to only clear the editing state
   const handleCancelEdit = useCallback(() => {
     setEditingMessageId(null);
     setEditText("");
   }, []);
 
-  // Update handleSaveEdit to complete the implementation
   const handleSaveEdit = useCallback(async () => {
     if (editingMessageId !== null && currentChatId && editText.trim()) {
       const originalMessageIndex = editingMessageId;
       
-      // Get a reference to all messages up to (but not including) the message being edited
       const previousMessages = messages.slice(0, originalMessageIndex).map(msg => ({
         sender: msg.sender,
-        text: msg.content // Convert 'content' to 'text' for the API
+        text: msg.content 
       }));
       
-      // Clear editing state
       setEditingMessageId(null);
       setEditText("");
       setIsLoading(true);
       
       try {
-        // Add the edited user message
         await addMessage(currentChatId, { sender: "user", content: editText });
         
-        // Use API to get a new response
-        const botResponse: ChatbotResponse = await sendChatMessage(editText, currentChatId, previousMessages);
-        
-        // Show database loader if eventQuery exists
+        const botResponse: ChatbotResponse = await sendChatMessage(editText, currentChatId, previousMessages);        
         if (botResponse.eventQuery) {
           setShowDbLoader(true);
           await new Promise(resolve => setTimeout(resolve, 1500));
           setShowDbLoader(false);
         }
 
-        // Compose final bot message text
         let botText = botResponse.chatMessage;
         if (botResponse.eventQuery) {
           botText += `\n\n[Executing Database Call]\n\`\`\`sql\n${botResponse.eventQuery}\n\`\`\``;
@@ -284,7 +257,6 @@ const ChatbotPage: React.FC = () => {
           botText += `\n\n[Chart Type: ${botResponse.chartType}] [Period: ${botResponse.dataPeriod.from_} to ${botResponse.dataPeriod.to_}]`;
         }
 
-        // Add bot message
         await addMessage(currentChatId, { sender: "bot", content: botText });
         
       } catch (error) {
@@ -299,30 +271,23 @@ const ChatbotPage: React.FC = () => {
     }
   }, [editingMessageId, editText, currentChatId, messages, addMessage, isLoading]);
 
-  // Fix the regenerateResponse function to complete the implementation
   const handleRegenerateResponse = useCallback(async (index: number) => {
     if (!currentChatId || isLoading) return;
     
-    // Get the user's message that came before this bot response
     if (index > 0 && messages[index-1].sender === "user") {
-      const userMessage = messages[index-1].content; // Use 'content' instead of 'text'
+      const userMessage = messages[index-1].content; 
       
-      // Get previous context messages (excluding the current response)
       const previousMessages = messages.slice(0, index);
-      
-      // Since we're using the database, we need to handle regeneration differently
-      // We should delete the bot message and create a new one
+
       setIsLoading(true);
       
       try {
-        // Use the API client to regenerate response
         const botResponse: ChatbotResponse = await sendChatMessage(
           userMessage, 
           currentChatId, 
           previousMessages.map(msg => ({ sender: msg.sender, text: msg.content }))
         );
         
-        // Compose final bot message text
         let botText = botResponse.chatMessage;
         if (botResponse.eventQuery) {
           botText += `\n\n[Executing Database Call]\n\`\`\`sql\n${botResponse.eventQuery}\n\`\`\``;
@@ -345,25 +310,22 @@ const ChatbotPage: React.FC = () => {
     }
   }, [currentChatId, messages, addMessage, isLoading]);
 
-  // Update the handleThumbsUp function to provide actual functionality
   const handleThumbsUp = useCallback(async (messageId: string) => {
     try {
       const message = currentMessages.find(m => m.guid === messageId);
       if (!message) return;
 
-      // Find the user message that came before this bot response
       const messageIndex = currentMessages.findIndex(m => m.guid === messageId);
       const userMessage = messageIndex > 0 ? currentMessages[messageIndex - 1] : null;
 
       await chatAPI.createChatFeedback({
         messageId,
-        feedbackType: "other", // or create a new type like "positive"
+        feedbackType: "other", 
         comment: "User liked this response",
         userMessage: userMessage?.content,
         botMessage: message.content
       });
 
-      // Show confirmation toast
       toast.toast({
         title: "Thank you!",
         description: "Your positive feedback has been recorded."
@@ -378,7 +340,6 @@ const ChatbotPage: React.FC = () => {
     }
   }, [currentMessages, toast]);
 
-  // Add a function to execute SQL and prepare chart data
   const executeQueryAndPrepareChart = useCallback(async (sql: string, messageId: number) => {
     if (!sql) return;
     
@@ -392,21 +353,31 @@ const ChatbotPage: React.FC = () => {
       return;
     }
     
-    // Extract chartType and dataPeriod from the message text using regex
+    // Extract chartType, dataPeriod, and showChart from the message metadata
     const message = messages[messageId];
     let extractedChartType: string | null = null;
     let dateFrom: string | null = null;
     let dateTo: string | null = null;
+    let showChart = true; // Default to true
     
-    if (message && message.content) { // Use 'content' instead of 'text'
-      // Extract chart type
+    // Check metadata first (preferred method)
+    if (message?.metadata) {
+      showChart = message.metadata.showChart !== false;
+      extractedChartType = message.metadata.chartType || null;
+      if (message.metadata.dataPeriod) {
+        dateFrom = message.metadata.dataPeriod.from_;
+        dateTo = message.metadata.dataPeriod.to_;
+      }
+    }
+    
+    // Fallback to text parsing if metadata not available
+    if (message && message.content && (!extractedChartType || dateFrom === null)) {
       const chartTypeMatch = message.content.match(/\[Chart Type:\s*(.*?)\]/);
       if (chartTypeMatch && chartTypeMatch[1]) {
         extractedChartType = chartTypeMatch[1].trim();
         console.log(`Extracted chart type from message: ${extractedChartType}`);
       }
       
-      // Extract date period
       const periodMatch = message.content.match(/\[Period:\s*(.*?)\s+to\s+(.*?)\]/);
       if (periodMatch && periodMatch[1] && periodMatch[2]) {
         dateFrom = periodMatch[1].trim();
@@ -415,7 +386,7 @@ const ChatbotPage: React.FC = () => {
       }
     }
     
-    console.log(`Starting to fetch chart data for message ${messageId}`);
+    console.log(`Starting to fetch data for message ${messageId}, showChart: ${showChart}`);
     setFetchingChartData(prev => ({ ...prev, [messageId]: true }));
     
     try {
@@ -432,14 +403,11 @@ const ChatbotPage: React.FC = () => {
         }
       );
       
-      // Extract data from the API response format
       const responseData = response.data;
       let data = responseData?.data;
       
-      // Handle case when data is undefined, null, empty array, or not an array
       if (!data || !Array.isArray(data) || data.length === 0) {
         console.log(`No data returned from SQL query for message ${messageId}`);
-        // Mark this specific message as processed with null
         setChartData(prev => ({
           ...prev,
           [messageId]: null
@@ -449,164 +417,139 @@ const ChatbotPage: React.FC = () => {
 
       console.log(`Data received for message ${messageId}:`, data.length, "rows");
       
-      // IMPORTANT FIX: Properly identify date columns
-      const dataColumns = Object.keys(data[0]);
-      const dateColumns = dataColumns.filter(col => {
-        const value = String(data[0][col]);
-        // More strict date detection - check for ISO date format or specific patterns
-        return (
-          value && 
-          typeof value === 'string' && 
-          (
-            // Check for ISO date format
-            /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/.test(value) || 
-            // Check for YYYY-MM-DD format
-            /^\d{4}-\d{2}-\d{2}$/.test(value) ||
-            // Check for MM/DD/YYYY format
-            /^\d{2}\/\d{2}\/\d{4}$/.test(value)
-          )
-        );
-      });
-      
-      console.log(`Identified date columns: ${dateColumns.join(', ') || 'none'}`);
-      
-      // Sort data by date column if one exists
-      if (dateColumns.length > 0) {
-        const dateColumn = dateColumns[0]; // Use the first date column for sorting
-        console.log(`Sorting data by date column: ${dateColumn}`);
-        
-        data.sort((a, b) => {
-          const dateA = new Date(a[dateColumn]);
-          const dateB = new Date(b[dateColumn]);
-          return dateA.getTime() - dateB.getTime(); // Ascending order
-        });
-        
-        console.log(`Data sorted by ${dateColumn} in ascending order`);
-      }
-      
-      // Only apply date filtering if we actually have date columns
-      if (dateFrom && dateTo && dateColumns.length > 0) {
-        const fromDate = new Date(dateFrom);
-        const toDate = new Date(toDate);
-        
-        const dateColumn = dateColumns[0]; // Use the first date column for filtering
-        const originalCount = data.length;
-        
-        data = data.filter(row => {
-          const rowDate = new Date(row[dateColumn]);
-          return rowDate >= fromDate && rowDate <= toDate;
-        });
-        
-        console.log(`Filtered data from ${originalCount} to ${data.length} rows within date range ${dateFrom} to ${dateTo}`);
-      } else if (dateFrom && dateTo) {
-        console.log(`Date range specified (${dateFrom} to ${dateTo}) but no date columns found in data, skipping filtering`);
-      }
-      
-      // Handle case when filtered data is empty
-      if (data.length === 0) {
-        console.log(`No data available after date filtering for message ${messageId}`);
-        setChartData(prev => ({
-          ...prev,
-          [messageId]: null
-        }));
-        return;
-      }
-      
-      // Analyze the data to find suitable columns for x and y axes
-      const columns = Object.keys(data[0]);
-      
-      // Find numerical columns (suitable for Y-axis)
-      const numericColumns = columns.filter(col => {
-        const value = data[0][col];
-        // Use isNaN(parseFloat()) to check if string can be parsed as a number
-        return typeof value !== 'boolean' && !isNaN(parseFloat(value)) && 
-          // Ensure it's not actually a date column
-          !dateColumns.includes(col);
-      });
-      
-      console.log(`Identified numeric columns: ${numericColumns.join(', ') || 'none'}`);
-      
-      // Non-numeric columns that can be used for X-axis
-      const textColumns = columns.filter(col => 
-        !numericColumns.includes(col) && 
-        !dateColumns.includes(col)
-      );
-      
-      console.log(`Identified text columns: ${textColumns.join(', ') || 'none'}`);
-      
-      // Choose X-axis: Prefer dates, then text, then numeric if nothing else
-      const xAxisColumn = dateColumns[0] || textColumns[0] || columns[0];
-      console.log(`Selected X-axis column: ${xAxisColumn}`);
-      
-      // Y-axis must be numeric only
-      const yAxisColumns = numericColumns.length > 0 ? 
-        numericColumns.slice(0, 3) : // Take up to 3 numeric columns if available
-        []; // Or empty if no numeric columns
-      
-      console.log(`Selected Y-axis columns: ${yAxisColumns.join(', ') || 'none'}`);
-      
-      // If no Y-axis columns, we can't create a chart
-      if (yAxisColumns.length === 0) {
-        console.log("No numeric columns found for Y-axis in message ID", messageId);
-        setChartData(prev => ({
-          ...prev,
-          [messageId]: null
-        }));
-        return;
-      }
-
-      // Use the extracted chartType from message if available, otherwise fall back to detection
-      const chartType = extractedChartType || detectAppropriateChartType(xAxisColumn, yAxisColumns, data);
-      console.log(`Using chart type: ${chartType} for message ${messageId}`);
-      
-      // Format the chart data according to the ElementRenderer's expected format
-      const formattedData = {
-        labels: data.map(row => {
-          if (dateColumns.includes(xAxisColumn)) {
-            const date = new Date(row[xAxisColumn]);
-            if (isNaN(date.getTime())) {
-              return String(row[xAxisColumn]); // Handle invalid dates
-            }
-            const day = date.getDate().toString().padStart(2, '0');
-            const month = (date.getMonth() + 1).toString().padStart(2, '0');
-            const year = date.getFullYear().toString().slice(-2);
-            return `${day}/${month}/${year}`; // DD/MM/YY format for consistency
-          }
-          return String(row[xAxisColumn]);
-        }),
-        datasets: yAxisColumns.map((col, idx) => ({
-          label: col,
-          data: data.map(row => parseFloat(row[col]) || 0),
-          backgroundColor: getChartColor(idx, 0.7),
-          borderColor: getChartColor(idx, 1),
-          borderWidth: 1
-        }))
+      // Store the raw data regardless of showChart flag
+      const processedData = {
+        id: `data-${messageId}-${Date.now()}`,
+        rawData: data,
+        sql: sql,
+        timestamp: Date.now(),
+        datePeriod: dateFrom && dateTo ? { from: dateFrom, to: dateTo } : null,
+        showChart: showChart
       };
+
+      // If showChart is true, process the data for chart visualization
+      if (showChart) {
+        const dataColumns = Object.keys(data[0]);
+        const dateColumns = dataColumns.filter(col => {
+          const value = String(data[0][col]);
+          return (
+            value && 
+            typeof value === 'string' && 
+            (
+              /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/.test(value) || 
+              /^\d{4}-\d{2}-\d{2}$/.test(value) ||
+              /^\d{2}\/\d{2}\/\d{4}$/.test(value)
+            )
+          );
+        });
+        
+        console.log(`Identified date columns: ${dateColumns.join(', ') || 'none'}`);
+        
+        // Sort data by date column if one exists
+        if (dateColumns.length > 0) {
+          const dateColumn = dateColumns[0];
+          console.log(`Sorting data by date column: ${dateColumn}`);
+          
+          data.sort((a, b) => {
+            const dateA = new Date(a[dateColumn]);
+            const dateB = new Date(b[dateColumn]);
+            return dateA.getTime() - dateB.getTime();
+          });
+        }
+        
+        // Apply date filtering if specified
+        if (dateFrom && dateTo && dateColumns.length > 0) {
+          const fromDate = new Date(dateFrom);
+          const toDate = new Date(dateTo);
+          
+          const dateColumn = dateColumns[0];
+          const originalCount = data.length;
+          
+          data = data.filter(row => {
+            const rowDate = new Date(row[dateColumn]);
+            return rowDate >= fromDate && rowDate <= toDate;
+          });
+          
+          console.log(`Filtered data from ${originalCount} to ${data.length} rows within date range ${dateFrom} to ${dateTo}`);
+        }
+        
+        if (data.length === 0) {
+          console.log(`No data available after date filtering for message ${messageId}`);
+          setChartData(prev => ({
+            ...prev,
+            [messageId]: null
+          }));
+          return;
+        }
+        
+        const columns = Object.keys(data[0]);
+        
+        const numericColumns = columns.filter(col => {
+          const value = data[0][col];
+          return typeof value !== 'boolean' && !isNaN(parseFloat(value)) && 
+            !dateColumns.includes(col);
+        });
+        
+        const textColumns = columns.filter(col => 
+          !numericColumns.includes(col) && 
+          !dateColumns.includes(col)
+        );
+        
+        const xAxisColumn = dateColumns[0] || textColumns[0] || columns[0];
+        const yAxisColumns = numericColumns.length > 0 ? 
+          numericColumns.slice(0, 3) : [];
+        
+        if (yAxisColumns.length === 0) {
+          console.log("No numeric columns found for Y-axis in message ID", messageId);
+          // Still store the raw data for table display
+          setChartData(prev => ({
+            ...prev,
+            [messageId]: processedData
+          }));
+          return;
+        }
+
+        const chartType = extractedChartType || detectAppropriateChartType(xAxisColumn, yAxisColumns, data);
+        
+        const formattedData = {
+          labels: data.map(row => {
+            if (dateColumns.includes(xAxisColumn)) {
+              const date = new Date(row[xAxisColumn]);
+              if (isNaN(date.getTime())) {
+                return String(row[xAxisColumn]);
+              }
+              const day = date.getDate().toString().padStart(2, '0');
+              const month = (date.getMonth() + 1).toString().padStart(2, '0');
+              const year = date.getFullYear().toString().slice(-2);
+              return `${day}/${month}/${year}`;
+            }
+            return String(row[xAxisColumn]);
+          }),
+          datasets: yAxisColumns.map((col, idx) => ({
+            label: col,
+            data: data.map(row => parseFloat(row[col]) || 0),
+            backgroundColor: getChartColor(idx, 0.7),
+            borderColor: getChartColor(idx, 1),
+            borderWidth: 1
+          }))
+        };
+        
+        // Add chart-specific data
+        processedData.data = formattedData;
+        processedData.type = chartType;
+        processedData.xAxisColumn = xAxisColumn;
+        processedData.yAxisColumns = yAxisColumns;
+      }
       
-      // Create a unique ID for this chart instance
-      const chartInstanceId = `chart-${messageId}-${Date.now()}`;
-      
-      // Store chart data with all necessary info and a timestamp to ensure uniqueness
       setChartData(prev => ({ 
         ...prev, 
-        [messageId]: { 
-          id: chartInstanceId,
-          data: formattedData,
-          type: chartType,
-          rawData: data,
-          xAxisColumn,
-          yAxisColumns,
-          sql: sql,
-          timestamp: Date.now(),
-          datePeriod: dateFrom && dateTo ? { from: dateFrom, to: dateTo } : null
-        } 
+        [messageId]: processedData
       }));
       
-      console.log(`Chart data generated for message ${messageId} with ${data.length} rows`);
+      console.log(`Data processed for message ${messageId} with ${data.length} rows, showChart: ${showChart}`);
       
     } catch (error) {
       console.error(`Error executing SQL query for message ${messageId}:`, error);
-      // Mark this specific message as having an error
       setChartData(prev => ({
         ...prev,
         [messageId]: null
@@ -616,7 +559,6 @@ const ChatbotPage: React.FC = () => {
     }
   }, [messages, chartData, fetchingChartData]);
 
-  // Helper function to detect appropriate chart type
   const detectAppropriateChartType = (xAxisColumn, yAxisColumns, data) => {
     const isDateLike = data.some(row => 
       row[xAxisColumn] && !isNaN(Date.parse(String(row[xAxisColumn])))
@@ -647,19 +589,15 @@ const ChatbotPage: React.FC = () => {
     return colors[index % colors.length];
   };
 
-  // First, move the SQL query detection logic outside of renderMessageContent
+
   // Create a mapping between message IDs and SQL queries
   const [messageQueries, setMessageQueries] = useState<Record<number, string>>({});
 
-  // Update the useEffect that triggers SQL queries to better handle message processing
   useEffect(() => {
-    // Skip if no messages
     if (messages.length === 0) return;
     
-    // Track which messages have had SQL queries processed in this render cycle
     const processedThisCycle = new Set<number>();
     
-    // Process all messages to find SQL queries
     messages.forEach((message, index) => {
       // Only process if:
       // 1. It's a bot message
@@ -671,23 +609,19 @@ const ChatbotPage: React.FC = () => {
           chartData[index] === undefined && // Only if we haven't processed it at all
           !fetchingChartData[index]) {
         
-        const sqlMatch = message.content?.match(/```sql\n([\s\S]*?)\n```/); // Use 'content' instead of 'text'
+        const sqlMatch = message.content?.match(/```sql\n([\s\S]*?)\n```/); 
         const sqlQuery = sqlMatch ? sqlMatch[1].trim() : null;
         
         if (sqlQuery) {
           processedThisCycle.add(index);
-          console.log(`Found SQL query in message ${index}:`, sqlQuery.substring(0, 50) + "...");
-          
-          // Execute the query without checking for duplicates - each message should process its own query
+          console.log(`Found SQL query in message ${index}:`, sqlQuery.substring(0, 50) + "...");          
           executeQueryAndPrepareChart(sqlQuery, index);
         }
       }
     });
   }, [messages, chartData, fetchingChartData, executeQueryAndPrepareChart]);
 
-  // Enhanced renderMessageContent function for better PDF export
   const renderMessageContent = (text: string, messageId: number) => {
-    // Guard against undefined or null text
     if (!text) {
       return <div className="text-red-500">Something went wrong. Please try again!</div>;
     }
@@ -699,6 +633,10 @@ const ChatbotPage: React.FC = () => {
     // Extract SQL query
     const sqlMatch = text.match(/```sql\n([\s\S]*?)\n```/);
     const sqlQuery = sqlMatch ? sqlMatch[1] : null;
+    
+    // Extract showChart info from the message metadata
+    const message = messages[messageId];
+    const shouldShowChart = message?.metadata?.showChart !== false; // Default to true if not specified
     
     // Clean the text by removing SQL blocks including the "[Executing Database Call]" label
     let cleanText = text;
@@ -720,49 +658,150 @@ const ChatbotPage: React.FC = () => {
       <>
         <div className="whitespace-pre-wrap text-base leading-relaxed">{cleanText}</div>
         
-        {/* Only show loading spinner while actually fetching chart data */}
+        {/* Loading spinner while fetching data */}
         {fetchingChartData[messageId] && (
           <div className="mt-3 p-4 bg-gray-50 border border-gray-200 rounded-md flex items-center justify-center">
             <Loader2 className="h-5 w-5 animate-spin mr-2" />
-            <span>Generating chart from database query...</span>
+            <span>
+              {shouldShowChart ? "Generating chart from database query..." : "Fetching data from database..."}
+            </span>
           </div>
         )}
         
-        {/* Show "No data" message when query returned no data (explicitly set to null) */}
+        {/* Show "No data" message when query returned no data */}
         {!fetchingChartData[messageId] && sqlQuery && chartData[messageId] === null && (
           <div className="mt-3 p-6 bg-gray-50 border border-gray-200 rounded-md flex flex-col items-center justify-center">
             <div className="text-gray-400 mb-2">
               <svg width="64" height="64" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                 <path d="M21 21L3 3M10.5 10.5L13.5 13.5M10.5 13.5L13.5 10.5M12 6.5C16.14 6.5 19.5 9.86 19.5 14C19.5 18.14 16.14 21.5 12 21.5C7.86 21.5 4.5 18.14 4.5 14C4.5 9.86 7.86 6.5 12 6.5Z" 
-                      stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                  stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
               </svg>
             </div>
             <p className="text-gray-600 text-center">No data was found for this query.</p>
           </div>
         )}
         
-        {/* Only render chart when data is actually available (not null) */}
+        {/* Render chart or table based on showChart flag */}
         {chartData[messageId] && chartData[messageId] !== null && (
-          <div className="mt-3 border border-gray-200 rounded-md overflow-hidden pdf-chart" style={{ height: '300px' }}>
-            <ElementRenderer 
-              key={chartData[messageId].id} // Use unique key to prevent sharing between charts
-              element={{
-                id: chartData[messageId].id,
-                type: chartData[messageId].type,
-                chartData: chartData[messageId].data,
-                axisInfo: {
-                  xAxis: [{ path: `.${chartData[messageId].xAxisColumn}` }],
-                  yAxis: chartData[messageId].yAxisColumns.map(col => ({ path: `.${col}` }))
-                },
-                size: { width: '100%', height: '100%' },
-                isChatbotChart: true // Explicitly mark as chatbot chart
-              }} 
-              onUpdate={() => {}} 
-            />
+          <div className="mt-3 border border-gray-200 rounded-md overflow-hidden">
+            {shouldShowChart && chartData[messageId].showChart ? (
+              // Render chart when showChart is true
+              <div className="pdf-chart" style={{ height: '300px' }}>
+                <ElementRenderer 
+                  key={chartData[messageId].id}
+                  element={{
+                    id: chartData[messageId].id,
+                    type: chartData[messageId].type,
+                    chartData: chartData[messageId].data,
+                    axisInfo: {
+                      xAxis: [{ path: `.${chartData[messageId].xAxisColumn}` }],
+                      yAxis: chartData[messageId].yAxisColumns?.map(col => ({ path: `.${col}` })) || []
+                    },
+                    size: { width: '100%', height: '100%' },
+                    isChatbotChart: true
+                  }} 
+                  onUpdate={() => {}} 
+                />
+              </div>
+            ) : (
+              // Render table when showChart is false
+              <div className="bg-white">
+                <div className="p-3 bg-gray-50 border-b">
+                  <h4 className="text-sm font-medium text-gray-700">Query Results (First 5 rows)</h4>
+                </div>
+                <div className="overflow-x-auto">
+                  <table className="min-w-full divide-y divide-gray-200">
+                    <thead className="bg-gray-50">
+                      <tr>
+                        {chartData[messageId].rawData?.length > 0 && 
+                          Object.keys(chartData[messageId].rawData[0]).map((column) => (
+                            <th
+                              key={column}
+                              className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
+                            >
+                              {column}
+                            </th>
+                          ))
+                        }
+                      </tr>
+                    </thead>
+                    <tbody className="bg-white divide-y divide-gray-200">
+                      {chartData[messageId].rawData?.slice(0, 5).map((row, index) => (
+                        <tr key={index} className={index % 2 === 0 ? 'bg-white' : 'bg-gray-50'}>
+                          {Object.values(row).map((value, cellIndex) => (
+                            <td
+                              key={cellIndex}
+                              className="px-4 py-2 text-sm text-gray-900 whitespace-nowrap"
+                            >
+                              {formatTableValue(value)}
+                            </td>
+                          ))}
+                        </tr>
+                      )) || []}
+                    </tbody>
+                  </table>
+                </div>
+                {chartData[messageId].rawData?.length > 5 && (
+                  <div className="p-3 bg-gray-50 border-t text-center">
+                    <span className="text-sm text-gray-500">
+                      Showing 5 of {chartData[messageId].rawData.length} total rows
+                    </span>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         )}
       </>
     );
+  };
+
+  // Helper function to format table values
+  const formatTableValue = (value: any): string => {
+    if (value === null || value === undefined) {
+      return '';
+    }
+    
+    if (typeof value === 'number') {
+      // Format numbers with appropriate precision
+      if (Number.isInteger(value)) {
+        return value.toLocaleString();
+      } else {
+        return value.toLocaleString(undefined, { 
+          minimumFractionDigits: 0, 
+          maximumFractionDigits: 2 
+        });
+      }
+    }
+    
+    if (typeof value === 'string') {
+      // Check if it's a date string and format it
+      const dateRegex = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/;
+      if (dateRegex.test(value)) {
+        try {
+          const date = new Date(value);
+          return date.toLocaleDateString() + ' ' + date.toLocaleTimeString([], { 
+            hour: '2-digit', 
+            minute: '2-digit' 
+          });
+        } catch (e) {
+          return value;
+        }
+      }
+      
+      // Check for simple date format
+      const simpleDateRegex = /^\d{4}-\d{2}-\d{2}$/;
+      if (simpleDateRegex.test(value)) {
+        try {
+          const date = new Date(value);
+          return date.toLocaleDateString();
+        } catch (e) {
+          return value;
+        }
+      }
+    }
+    
+    return String(value);
   };
 
   const handleEditChange = useCallback((e: React.ChangeEvent<HTMLTextAreaElement>) => {
@@ -782,7 +821,6 @@ const ChatbotPage: React.FC = () => {
       const pdfHeight = pdf.internal.pageSize.getHeight();
       const pageMargin = 40;
       
-      // Add a title to the PDF
       const currentChat = chats.find(chat => chat.id === currentChatId);
       const chatTitle = currentChat ? currentChat.title : 'Chat Export';
       
@@ -790,24 +828,20 @@ const ChatbotPage: React.FC = () => {
       pdf.setFontSize(16);
       pdf.text(chatTitle, 40, 40);
       
-      // Add export date
       pdf.setFont("helvetica", "normal");
       pdf.setFontSize(10);
       const exportDate = new Date().toLocaleDateString();
       pdf.text(`Exported on: ${exportDate}`, 40, 60);
       
-      let yPosition = 90; // Start position after title
-      const lineHeight = 14; // Text line height
-      const maxWidth = pdfWidth - 2 * pageMargin; // Maximum width for text
+      let yPosition = 90; 
+      const lineHeight = 14; 
+      const maxWidth = pdfWidth - 2 * pageMargin; 
 
-      // Process each message
       for (let i = 0; i < messages.length; i++) {
         const message = messages[i];
         
-        // Add some space between messages
         yPosition += 10;
         
-        // Calculate estimated message height
         let messageText = message.content;
         if (message.sender === "bot") {
           // Clean the text for bot messages
@@ -827,7 +861,7 @@ const ChatbotPage: React.FC = () => {
           message.sender === "user" ? maxWidth * 0.7 : maxWidth * 0.8);
         
         // Calculate approximate text height
-        const textHeight = textLines.length * lineHeight + 20; // Add some margin
+        const textHeight = textLines.length * lineHeight + 20; // add some margin here if you want to
         
         // Check if we need a new page
         if (yPosition + textHeight > pdfHeight - pageMargin) {
@@ -909,25 +943,22 @@ const ChatbotPage: React.FC = () => {
               ctx.scale(scale, scale); // Scale the context for higher resolution
             }
             
-            // Import Chart.js dynamically
             const { Chart, registerables } = await import('chart.js');
-            // Make sure all necessary controllers and plugins are registered
             Chart.register(...registerables);
             
-            // Get chart configuration from the chartData
             const chart = new Chart(canvas, {
-              type: chartData[i].type, // Use the stored chart type
-              data: chartData[i].data, // Use the stored data
+              type: chartData[i].type, 
+              data: chartData[i].data, 
               options: {
-                responsive: false, // Don't resize - we're setting explicit dimensions
-                animation: false,  // No animation needed for export
-                devicePixelRatio: scale, // Tell Chart.js to use our higher scale
+                responsive: false,
+                animation: false,  
+                devicePixelRatio: scale, 
                 plugins: {
                   legend: {
                     position: 'top',
                     labels: {
                       font: {
-                        size: 12, // Reduced from 14 to match UI better
+                        size: 12, 
                         family: 'Arial',
                       },
                       padding: 15,
@@ -952,7 +983,7 @@ const ChatbotPage: React.FC = () => {
                     },
                     ticks: {
                       font: {
-                        size: 10, // Reduced size to match UI better
+                        size: 10, 
                         weight: 'normal',
                       },
                       color: '#333',
@@ -970,7 +1001,7 @@ const ChatbotPage: React.FC = () => {
                     },
                     ticks: {
                       font: {
-                        size: 10, // Reduced size to match UI better
+                        size: 10, 
                         weight: 'normal',
                       },
                       color: '#333',
@@ -992,7 +1023,7 @@ const ChatbotPage: React.FC = () => {
                     borderWidth: 2,
                   },
                   point: {
-                    radius: 3, // Smaller points
+                    radius: 3, 
                     hoverRadius: 4,
                     borderWidth: 1.5,
                   },
@@ -1044,7 +1075,7 @@ const ChatbotPage: React.FC = () => {
         if (i < messages.length - 1) {
           pdf.setDrawColor(230);
           pdf.line(pageMargin, yPosition, pdfWidth - pageMargin, yPosition);
-          yPosition += 10; // Space after divider
+          yPosition += 10; 
         }
       }
       
@@ -1062,7 +1093,6 @@ const ChatbotPage: React.FC = () => {
     }
   }, [messages, chats, currentChatId, chartData]);
 
-  // Add this function to handle feedback submission
   const handleFeedbackSubmit = useCallback(async (
     type: "incorrect" | "incomplete" | "irrelevant" | "other" | "",
     comment: string,
@@ -1086,7 +1116,6 @@ const ChatbotPage: React.FC = () => {
         botMessage: message.content
       });
 
-      // Show confirmation toast
       if (type) {
         toast.toast({
           title: "Feedback Submitted",
@@ -1422,7 +1451,7 @@ const ChatbotPage: React.FC = () => {
         </div>
       </div>
       
-      {/* Feedback Dialog - moved outside of main content for better accessibility */}
+      {/* Feedback Dialog */}
       <FeedbackDialog
         open={feedbackOpen}
         onOpenChange={setFeedbackOpen}
