@@ -1315,7 +1315,7 @@ const ChatbotPage: React.FC = () => {
                   
                   {/* For bot messages: show copy, regenerate, feedback, and favorite buttons */}
                   {message.sender === "bot" && (
-                    <div className="flex justify-end mt-1 px-4 space-x-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <div className="flex justify-end mt-1 px-4 space-x-1 opacity-100 group-hover:opacity-100 transition-opacity">
                       <Button 
                         variant="ghost" 
                         size="icon" 
@@ -1362,13 +1362,17 @@ const ChatbotPage: React.FC = () => {
                         variant="ghost" 
                         size="icon" 
                         className="h-7 w-7 rounded-full bg-gray-50 hover:bg-gray-200" 
-                        onClick={() => handleFeedbackSubmit("irrelevant", "This response was not helpful.")}
+                        onClick={() => {
+                          handleFeedbackSubmit("irrelevant", "This response was not helpful.")
+                          setFeedbackMessageId(message.guid);
+                          setFeedbackOpen(true);
+                        }}
                       >
                         <ThumbsDownIcon size={14} />
                         <span className="sr-only">Thumbs Down</span>
                       </Button>
                       {/* Feedback button */}
-                      <Button 
+                      {/* <Button 
                         variant="ghost" 
                         size="icon" 
                         className="h-7 w-7 rounded-full bg-gray-50 hover:bg-gray-200" 
@@ -1379,7 +1383,7 @@ const ChatbotPage: React.FC = () => {
                       >
                         <MessageSquare size={14} />
                         <span className="sr-only">Feedback</span>
-                      </Button>
+                      </Button> */}
                     </div>
                   )}
                 </div>

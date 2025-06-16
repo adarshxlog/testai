@@ -109,6 +109,17 @@
   align-items: center;
   justify-content: center;
   overflow: hidden;
+  pointer-events: all; /* Ensure all interactions work */
+}
+
+.canvas-element * {
+  pointer-events: all; /* Ensure child elements can receive events */
+}
+
+.canvas-element button {
+  pointer-events: all;
+  cursor: pointer;
+  z-index: 10;
 }
 
 .canvas-element img,
@@ -303,4 +314,32 @@
 
 .element-item[data-type="table"] .lucide-table {
   margin-bottom: 0.5rem;
+}
+
+/* Ensure drop zone elements are interactive */
+.canvas-element {
+  position: absolute;
+  background: white;
+  border: 1px solid #e0e0e0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  pointer-events: all; /* Ensure all interactions work */
+}
+
+.canvas-element * {
+  pointer-events: all; /* Ensure child elements can receive events */
+}
+
+/* Ensure drop zone buttons are clickable */
+.canvas-element button {
+  pointer-events: all;
+  cursor: pointer;
+  z-index: 10;
+}
+
+/* Ensure modals appear above canvas */
+.fixed.inset-0 {
+  z-index: 9999;
 }

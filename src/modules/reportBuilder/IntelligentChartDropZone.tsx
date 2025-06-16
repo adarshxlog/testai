@@ -1,0 +1,506 @@
+// @ts-nocheck
+import React, { useState, useEffect, useMemo } from 'react';
+import { useDrop } from 'react-dnd';
+
+const IntelligentChartDropZone = ({ onDataSelect, chartType, axisInfo }) => {
+  const [xAxis, setXAxis] = useState([]);
+  const [yAxis, setYAxis] = useState([]);
+  const [droppedData, setDroppedData] = useState(null);
+  const [showAggregationModal, setShowAggregationModal] = useState(false);
+  const [currentAxisConfig, setCurrentAxisConfig] = useState(null);
+  const [orderBy, setOrderBy] = useState({ column: '', direction: 'asc' });
+
+  useEffect(() => {
+    if (axisInfo) {
+      setXAxis(axisInfo.xAxis || []);
+      setYAxis(axisInfo.yAxis || []);
+    }
+  }, [axisInfo]);
+
+  const isPieChart = ['pie', 'halfPie', 'hollowPie'].includes(chartType);
+
+  // Analyze column data type and characteristics
+  const analyzeColumn = (columnData, columnPath) => {
+    if (!columnData || columnData.length === 0) {
+      return { type: 'unknown', uniqueRatio: 0, uniqueCount: 0, dataType: 'unknown' };
+    }
+
+    const column = columnPath.split('.').pop();
+    const values = columnData.map(item => item[column]).filter(v => v !== null && v !== undefined);
+    const uniqueValues = [...new Set(values)];
+    const uniqueRatio = uniqueValues.length / values.length;
+
+    // Check if numeric
+    const numericValues = values.filter(v => !isNaN(Number(v)) && v !== '');
+    const isNumeric = numericValues.length > values.length * 0.8;
+
+    // Check if date
+    const dateValues = values.filter(v => {
+      const date = new Date(v);
+      return !isNaN(date.getTime()) && v.toString().match(/\d{4}-\d{2}-\d{2}|\d{1,2}\/\d{1,2}\/\d{4}/);
+    });
+    const isDate = dateValues.length > values.length * 0.5;
+
+    // Determine data type
+    let dataType = 'categorical';
+    if (isDate) dataType = 'date';
+    else if (isNumeric && uniqueRatio > 0.5) dataType = 'continuous';
+    else if (isNumeric && uniqueRatio <= 0.5) dataType = 'discrete_numeric';
+
+    return {
+      type: dataType,
+      uniqueRatio,
+      uniqueCount: uniqueValues.length,
+      dataType: isDate ? 'date' : (isNumeric ? 'numeric' : 'categorical'),
+      sampleValues: uniqueValues.slice(0, 5)
+    };
+  };
+
+  // Generate grouping options based on column type
+  const getGroupingOptions = (columnAnalysis, columnPath) => {
+    const baseOptions = [
+      { value: 'none', label: 'No Grouping (Show All Values)', description: 'Display all individual values' }
+    ];
+
+    switch (columnAnalysis.type) {
+      case 'date':
+        return [
+          ...baseOptions,
+          { value: 'day', label: 'Group by Day', description: 'Group data by individual days' },
+          { value: 'week', label: 'Group by Week (Sat-Sun)', description: 'Group data by weekly periods' },
+          { value: 'month', label: 'Group by Month', description: 'Group data by months' },
+          { value: 'quarter', label: 'Group by Quarter', description: 'Group data by quarters' },
+          { value: 'year', label: 'Group by Year', description: 'Group data by years' }
+        ];
+
+      case 'categorical':
+        return [
+          ...baseOptions,
+          { value: 'group', label: 'Group by Category', description: `Group by unique ${columnPath.split('.').pop()} values` }
+        ];
+
+      case 'discrete_numeric':
+      case 'continuous':
+        const options = [...baseOptions];
+        if (columnAnalysis.uniqueCount <= 50) {
+          options.push({ 
+            value: 'group', 
+            label: 'Group by Value', 
+            description: `Group by unique values (${columnAnalysis.uniqueCount} unique values)` 
+          });
+        }
+        if (columnAnalysis.type === 'continuous') {
+          options.push(
+            { value: 'range_5', label: 'Group into 5 Ranges', description: 'Create 5 equal ranges' },
+            { value: 'range_10', label: 'Group into 10 Ranges', description: 'Create 10 equal ranges' }
+          );
+        }
+        return options;
+
+      default:
+        return baseOptions;
+    }
+  };
+
+  // Generate aggregation options
+  const getAggregationOptions = (yAxisAnalysis) => {
+    if (yAxisAnalysis?.dataType === 'numeric') {
+      return [
+        { value: 'sum', label: 'SUM', description: 'Sum of all values' },
+        { value: 'avg', label: 'AVERAGE', description: 'Average of all values' },
+        { value: 'count', label: 'COUNT', description: 'Count of records' },
+        { value: 'min', label: 'MIN', description: 'Minimum value' },
+        { value: 'max', label: 'MAX', description: 'Maximum value' },
+        { value: 'distinct', label: 'COUNT DISTINCT', description: 'Count of unique values' }
+      ];
+    } else {
+      return [
+        { value: 'count', label: 'COUNT', description: 'Count of records' },
+        { value: 'distinct', label: 'COUNT DISTINCT', description: 'Count of unique values' }
+      ];
+    }
+  };
+
+  const [{ isOverX }, dropX] = useDrop(() => ({
+    accept: 'column',
+    drop: (item) => {
+      const analysis = analyzeColumn(item.data, item.columnPath);
+      const newXAxis = [...xAxis];
+      
+      if (!newXAxis.some(x => x.path === item.columnPath)) {
+        const axisConfig = {
+          path: item.columnPath,
+          columnName: item.columnName,
+          data: item.data,
+          analysis,
+          grouping: analysis.type === 'categorical' ? 'group' : 'none',
+          aggregation: null
+        };
+        
+        newXAxis.push(axisConfig);
+        setXAxis(newXAxis);
+        setDroppedData(item.data);
+        
+        // Show configuration modal for intelligent grouping
+        setCurrentAxisConfig({ ...axisConfig, axis: 'x', index: newXAxis.length - 1 });
+        setShowAggregationModal(true);
+      }
+    },
+    collect: (monitor) => ({
+      isOver: !!monitor.isOver(),
+    }),
+  }), [xAxis]);
+
+  const [{ isOverY }, dropY] = useDrop(() => ({
+    accept: 'column',
+    drop: (item) => {
+      const analysis = analyzeColumn(item.data, item.columnPath);
+      const newYAxis = [...yAxis];
+      
+      if (!newYAxis.some(y => y.path === item.columnPath)) {
+        const axisConfig = {
+          path: item.columnPath,
+          columnName: item.columnName,
+          data: item.data,
+          analysis,
+          grouping: 'none',
+          aggregation: analysis.dataType === 'numeric' ? 'sum' : 'count'
+        };
+        
+        newYAxis.push(axisConfig);
+        setYAxis(newYAxis);
+        setDroppedData(item.data);
+        
+        // Show configuration modal
+        setCurrentAxisConfig({ ...axisConfig, axis: 'y', index: newYAxis.length - 1 });
+        setShowAggregationModal(true);
+      }
+    },
+    collect: (monitor) => ({
+      isOver: !!monitor.isOver(),
+    }),
+  }), [yAxis]);
+
+  const removeAxis = (axis, index) => {
+    if (axis === 'x') {
+      const newXAxis = [...xAxis];
+      newXAxis.splice(index, 1);
+      setXAxis(newXAxis);
+    } else {
+      const newYAxis = [...yAxis];
+      newYAxis.splice(index, 1);
+      setYAxis(newYAxis);
+    }
+  };
+
+  const handleConfigurationSave = (config) => {
+    const { axis, index } = currentAxisConfig;
+    
+    if (axis === 'x') {
+      const newXAxis = [...xAxis];
+      newXAxis[index] = { ...newXAxis[index], ...config };
+      setXAxis(newXAxis);
+    } else {
+      const newYAxis = [...yAxis];
+      newYAxis[index] = { ...newYAxis[index], ...config };
+      setYAxis(newYAxis);
+    }
+    
+    setShowAggregationModal(false);
+    setCurrentAxisConfig(null);
+  };
+
+  // Update the handleDisplayGraph function to ensure proper data structure
+  const handleDisplayGraph = () => {
+    if (!droppedData) {
+      console.error("No data available");
+      return;
+    }
+    if (isPieChart && (!xAxis.length || !yAxis.length)) {
+      console.error("Pie chart requires both X and Y axis");
+      return;
+    }
+    if (!isPieChart && (!xAxis.length || !yAxis.length)) {
+      console.error("Chart requires both X and Y axis");
+      return;
+    }
+
+    // Check if X-axis has grouping and Y-axis is numeric - require aggregation
+    const needsAggregation = xAxis.some(x => x.grouping !== 'none') && 
+                           yAxis.some(y => y.analysis.dataType === 'numeric');
+    
+    if (needsAggregation && yAxis.some(y => !y.aggregation)) {
+      alert('Please configure aggregation for numeric Y-axis columns when using grouping on X-axis.');
+      return;
+    }
+
+    console.log("Sending data to chart:", {
+      data: droppedData,
+      xAxis: xAxis.map(x => ({ 
+        path: x.path, 
+        grouping: x.grouping,
+        aggregation: x.aggregation,
+        analysis: x.analysis 
+      })),
+      yAxis: yAxis.map(y => ({ 
+        path: y.path, 
+        grouping: y.grouping,
+        aggregation: y.aggregation,
+        analysis: y.analysis 
+      })),
+      orderBy
+    });
+
+    onDataSelect(droppedData, { 
+      xAxis: xAxis.map(x => ({ 
+        path: x.path, 
+        grouping: x.grouping,
+        aggregation: x.aggregation,
+        analysis: x.analysis 
+      })),
+      yAxis: yAxis.map(y => ({ 
+        path: y.path, 
+        grouping: y.grouping,
+        aggregation: y.aggregation,
+        analysis: y.analysis 
+      })),
+      orderBy
+    });
+  };
+
+  const ConfigurationModal = () => {
+    if (!showAggregationModal || !currentAxisConfig) return null;
+
+    const [tempGrouping, setTempGrouping] = useState(currentAxisConfig.grouping);
+    const [tempAggregation, setTempAggregation] = useState(currentAxisConfig.aggregation);
+
+    const groupingOptions = getGroupingOptions(currentAxisConfig.analysis, currentAxisConfig.path);
+    const aggregationOptions = getAggregationOptions(currentAxisConfig.analysis);
+    
+    // Check if we need aggregation
+    const needsAggregation = (currentAxisConfig.axis === 'x' && tempGrouping !== 'none' && 
+                             yAxis.some(y => y.analysis?.dataType === 'numeric')) ||
+                            (currentAxisConfig.axis === 'y' && currentAxisConfig.analysis.dataType === 'numeric' &&
+                             xAxis.some(x => x.grouping !== 'none'));
+
+    return (
+      <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+        <div className="bg-white p-6 rounded-lg shadow-xl max-w-md w-full mx-4">
+          <h3 className="text-lg font-semibold mb-4">
+            Configure {currentAxisConfig.axis.toUpperCase()}-Axis: {currentAxisConfig.columnName}
+          </h3>
+          
+          <div className="mb-4">
+            <div className="text-sm text-gray-600 mb-2">
+              Data Type: <span className="font-medium">{currentAxisConfig.analysis.dataType}</span>
+              {currentAxisConfig.analysis.uniqueCount && (
+                <span> • {currentAxisConfig.analysis.uniqueCount} unique values</span>
+              )}
+            </div>
+            {currentAxisConfig.analysis.sampleValues && (
+              <div className="text-xs text-gray-500">
+                Sample values: {currentAxisConfig.analysis.sampleValues.join(', ')}
+              </div>
+            )}
+          </div>
+
+          <div className="mb-4">
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              Grouping Strategy
+            </label>
+            <select
+              value={tempGrouping}
+              onChange={(e) => setTempGrouping(e.target.value)}
+              className="w-full p-2 border border-gray-300 rounded focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+            >
+              {groupingOptions.map(option => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+            <div className="text-xs text-gray-500 mt-1">
+              {groupingOptions.find(o => o.value === tempGrouping)?.description}
+            </div>
+          </div>
+
+          {(needsAggregation || currentAxisConfig.axis === 'y') && (
+            <div className="mb-4">
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Aggregation Method
+                {needsAggregation && <span className="text-red-500"> *</span>}
+              </label>
+              <select
+                value={tempAggregation || ''}
+                onChange={(e) => setTempAggregation(e.target.value)}
+                className="w-full p-2 border border-gray-300 rounded focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                required={needsAggregation}
+              >
+                <option value="">Select aggregation...</option>
+                {aggregationOptions.map(option => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+              <div className="text-xs text-gray-500 mt-1">
+                {aggregationOptions.find(o => o.value === tempAggregation)?.description}
+              </div>
+            </div>
+          )}
+
+          {needsAggregation && (
+            <div className="bg-blue-50 border border-blue-200 rounded p-3 mb-4">
+              <div className="text-sm text-blue-800">
+                <strong>Automatic Aggregation:</strong> Since you're grouping the X-axis and have numeric data on the Y-axis, 
+                aggregation is required to combine multiple values into single data points.
+              </div>
+            </div>
+          )}
+
+          <div className="flex gap-3">
+            <button
+              onClick={() => {
+                setShowAggregationModal(false);
+                setCurrentAxisConfig(null);
+              }}
+              className="flex-1 px-4 py-2 bg-gray-300 text-gray-700 rounded hover:bg-gray-400 transition-colors"
+            >
+              Cancel
+            </button>
+            <button
+              onClick={() => handleConfigurationSave({ 
+                grouping: tempGrouping, 
+                aggregation: tempAggregation 
+              })}
+              disabled={needsAggregation && !tempAggregation}
+              className="flex-1 px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors"
+            >
+              Apply
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  };
+
+  const AxisDisplay = ({ axis, items, target, title, color }) => (
+    <div className={`p-4 border-2 border-dashed ${color} rounded-lg min-h-[120px]`}>
+      <h3 className="font-medium text-gray-700 mb-2">{title}</h3>
+      <div 
+        ref={target}
+        className="min-h-[80px] flex flex-wrap gap-2"
+      >
+        {items.map((item, index) => (
+          <div key={index} className="bg-white border border-gray-300 rounded p-2 text-sm">
+            <div className="flex items-center justify-between">
+              <span className="font-medium">{item.columnName}</span>
+              <button
+                onClick={() => removeAxis(axis, index)}
+                className="ml-2 text-red-500 hover:text-red-700 font-bold"
+              >
+                ×
+              </button>
+            </div>
+            <div className="text-xs text-gray-500 mt-1">
+              {item.analysis.dataType} • {item.grouping !== 'none' ? `Group: ${item.grouping}` : 'No grouping'}
+              {item.aggregation && ` • Agg: ${item.aggregation.toUpperCase()}`}
+            </div>
+            <button
+              onClick={() => {
+                setCurrentAxisConfig({ ...item, axis, index });
+                setShowAggregationModal(true);
+              }}
+              className="text-xs text-blue-600 hover:text-blue-800 mt-1"
+            >
+              Configure
+            </button>
+          </div>
+        ))}
+        {items.length === 0 && (
+          <div className="text-gray-400 text-sm flex items-center justify-center w-full h-full">
+            Drop columns here
+          </div>
+        )}
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="p-6 bg-gray-50 rounded-lg">
+      <h2 className="text-xl font-semibold mb-4">Chart Builder</h2>
+      
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+        <AxisDisplay
+          axis="x"
+          items={xAxis}
+          target={dropX}
+          title="X-Axis (Categories/Groups)"
+          color={isOverX ? "border-blue-400 bg-blue-50" : "border-gray-300"}
+        />
+        
+        <AxisDisplay
+          axis="y"
+          items={yAxis}
+          target={dropY}
+          title="Y-Axis (Values/Measures)"
+          color={isOverY ? "border-green-400 bg-green-50" : "border-gray-300"}
+        />
+      </div>
+
+      <div className="mb-4">
+        <label className="block text-sm font-medium text-gray-700 mb-2">
+          Order Results By
+        </label>
+        <div className="flex gap-2">
+          <select
+            value={orderBy.column}
+            onChange={(e) => setOrderBy({ ...orderBy, column: e.target.value })}
+            className="flex-1 p-2 border border-gray-300 rounded"
+          >
+            <option value="">No ordering</option>
+            {[...xAxis, ...yAxis].map(item => (
+              <option key={item.path} value={item.path}>
+                {item.columnName}
+              </option>
+            ))}
+          </select>
+          <select
+            value={orderBy.direction}
+            onChange={(e) => setOrderBy({ ...orderBy, direction: e.target.value })}
+            className="p-2 border border-gray-300 rounded"
+            disabled={!orderBy.column}
+          >
+            <option value="asc">Ascending</option>
+            <option value="desc">Descending</option>
+          </select>
+        </div>
+      </div>
+
+      <button
+        onClick={handleDisplayGraph}
+        disabled={!droppedData || !xAxis.length || !yAxis.length}
+        className="w-full bg-blue-600 text-white py-3 px-4 rounded-lg font-medium hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors"
+      >
+        Generate Chart
+      </button>
+
+      {/* {!xAxis.length && !yAxis.length && (
+        <div className="mt-4 p-4 bg-yellow-50 border border-yellow-200 rounded">
+          <div className="text-sm text-yellow-800">
+            <strong>Getting Started:</strong>
+            <ul className="mt-2 space-y-1">
+              <li>• Drag categorical or date columns to X-axis for grouping</li>
+              <li>• Drag numeric columns to Y-axis for measurements</li>
+              <li>• The system will automatically suggest appropriate grouping and aggregation</li>
+            </ul>
+          </div>
+        </div>
+      )} */}
+
+      <ConfigurationModal />
+    </div>
+  );
+};
+
+export default IntelligentChartDropZone;
