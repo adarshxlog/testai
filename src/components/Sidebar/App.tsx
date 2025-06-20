@@ -71,6 +71,7 @@ const Sidebar = () => {
   const [isRenamingChat, setIsRenamingChat] = useState<string | null>(null);
   const [newChatTitle, setNewChatTitle] = useState<string>("");
   const chatMenuRef = useRef<HTMLDivElement>(null);
+  const [isCreatingChat, setIsCreatingChat] = useState(false);
 
   // Load user profile on component mount
   useEffect(() => {
@@ -95,9 +96,14 @@ const Sidebar = () => {
 
   const handleNewChat = async () => {
     try {
-      await createNewChat();
+      setIsCreatingChat(true); // Add loading state
+      const newChat = await createNewChat();
+      console.log('Successfully created new chat:', newChat.guid);
     } catch (error) {
       console.error('Failed to create new chat:', error);
+      toast.error('Failed to create new chat. Please try again.');
+    } finally {
+      setIsCreatingChat(false);
     }
   };
 
@@ -508,10 +514,13 @@ const Sidebar = () => {
           <div className="p-4 border-t border-gray-200">
             <button
               onClick={handleNewChat}
-              className="flex items-center w-full p-2 mb-4 text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors"
+              disabled={isCreatingChat}
+              className="flex items-center w-full p-2 mb-4 text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <MessageSquarePlus size={20} className="min-w-[20px]" />
-              <span className="ml-2 whitespace-nowrap">New Chat</span>
+              <span className="ml-2 whitespace-nowrap">
+                {isCreatingChat ? 'Creating...' : 'New Chat'}
+              </span>
             </button>
 
             <h2 className="mb-2 font-semibold text-gray-700">Recent Chats</h2>

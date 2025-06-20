@@ -83,16 +83,10 @@ const ChatbotPage: React.FC = () => {
   }, [messageFeedback]);
 
   useEffect(() => {
-    if (inputRef.current) {
+    if (inputRef.current && currentChatId) {
       inputRef.current.focus();
     }
   }, [currentChatId]);
-
-  useEffect(() => {
-    if (!currentChatId && chats.length === 0 && !chatLoading) {
-      createNewChat();
-    }
-  }, [currentChatId, chats.length, chatLoading, createNewChat]);
 
   useEffect(() => {
     const loadFavorites = () => {
@@ -707,7 +701,7 @@ const ChatbotPage: React.FC = () => {
               // Render table when showChart is false
               <div className="bg-white">
                 <div className="p-3 bg-gray-50 border-b">
-                  <h4 className="text-sm font-medium text-gray-700">Query Results (First 5 rows)</h4>
+                  <h4 className="text-sm font-medium text-gray-700">`Here's your requested Data (First 5 rows)`</h4>
                 </div>
                 <div className="overflow-x-auto">
                   <table className="min-w-full divide-y divide-gray-200">
@@ -1230,14 +1224,37 @@ const ChatbotPage: React.FC = () => {
               <MessageSquarePlus size={36} className="text-primary" />
             </div>
             <h2 className="text-2xl font-semibold">
-              {showFavorites ? "No favorite messages yet" : "Start a new conversation"}
+              {!currentChatId 
+                ? "Welcome to ConvBI Assistant" 
+                : showFavorites 
+                  ? "No favorite messages yet" 
+                  : "Start a new conversation"
+              }
             </h2>
             <p className="text-muted-foreground max-w-md">
-              {showFavorites 
-                ? "Mark messages as favorites by clicking the star icon next to them." 
-                : "Get expert guidance powered by AI. Ask any question to begin your conversation."}
+              {!currentChatId 
+                ? "Create a new chat to start having conversations with your AI assistant."
+                : showFavorites 
+                  ? "Mark messages as favorites by clicking the star icon next to them." 
+                  : "Get expert guidance powered by AI. Ask any question to begin your conversation."
+              }
             </p>
-            {showFavorites && (
+            {!currentChatId && (
+              <Button 
+                onClick={async () => {
+                  try {
+                    await createNewChat();
+                  } catch (error) {
+                    console.error('Failed to create chat:', error);
+                  }
+                }}
+                className="mt-4"
+              >
+                <MessageSquarePlus className="w-4 h-4 mr-2" />
+                Create New Chat
+              </Button>
+            )}
+            {showFavorites && currentChatId && (
               <Button 
                 variant="outline" 
                 className="mt-4"

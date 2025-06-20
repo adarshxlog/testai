@@ -161,6 +161,15 @@ export const chatAPI = {
     return response.data;
   },
 
+  toggleConversationFavorite: async (botMessageId: string, userMessageId: string): Promise<{ data: { isFavorite: boolean } }> => {
+    const response = await axios.post(
+      `${API_BASE_URL}/chat/favorites/toggle-conversation`,
+      { botMessageId, userMessageId },
+      { headers: getAuthHeaders() }
+    );
+    return response.data;
+  },
+
   getFavoriteMessages: async (): Promise<{ data: FavoriteMessage[] }> => {
     const response = await axios.get(`${API_BASE_URL}/chat/favorites/messages`, {
       headers: getAuthHeaders(),
