@@ -74,6 +74,9 @@ const ChatbotPage: React.FC = () => {
   
   const messages = currentMessages;
 
+  // New state variable for favorite conversations
+  const [favoriteConversations, setFavoriteConversations] = useState<Record<string, boolean>>({});
+
   useEffect(() => {
     localStorage.setItem('favoriteMessages', JSON.stringify(favoriteMessages));
   }, [favoriteMessages]);
@@ -117,6 +120,26 @@ const ChatbotPage: React.FC = () => {
     }
   }, [copiedMessageId]);
 
+  // Load favorite conversations on mount
+  useEffect(() => {
+    const loadFavoriteConversations = async () => {
+      try {
+        const response = await chatAPI.getFavoriteConversations();
+        const favMap: Record<string, boolean> = {};
+        response.data.forEach(fav => {
+          favMap[`${fav.userMessageId}-${fav.botMessageId}`] = true;
+        });
+        setFavoriteConversations(favMap);
+      } catch (error) {
+        console.error('Failed to load favorite conversations:', error);
+      }
+    };
+
+    if (currentChatId) {
+      loadFavoriteConversations();
+    }
+  }, [currentChatId]);
+
   const handleInputChange = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
       setInput(e.target.value);
@@ -135,6 +158,59 @@ const ChatbotPage: React.FC = () => {
       console.error('Failed to toggle favorite:', error);
     }
   }, []);
+
+  // Replace handleToggleFavorite with conversation favorites
+  const handleToggleConversationFavorite = useCallback(async (botMessageIndex: number) => {
+    // Find the user message that came before this bot message
+    const userMessageIndex = botMessageIndex - 1;
+    
+    if (userMessageIndex < 0 || currentMessages[userMessageIndex].sender !== 'user') {
+      console.error('Could not find corresponding user message');
+      return;
+    }
+
+    const userMessage = currentMessages[userMessageIndex];
+    const botMessage = currentMessages[botMessageIndex];
+
+    try {
+      const response = await chatAPI.toggleConversationFavorite(userMessage.guid, botMessage.guid);
+      const conversationKey = `${userMessage.guid}-${botMessage.guid}`;
+      
+      setFavoriteConversations(prev => ({
+        ...prev,
+        [conversationKey]: response.data.isFavorite
+      }));
+
+      toast.toast({
+        title: response.data.isFavorite ? "Added to Favorites" : "Removed from Favorites",
+        description: response.data.isFavorite 
+          ? "Conversation saved to your favorites" 
+          : "Conversation removed from your favorites"
+      });
+    } catch (error) {
+      console.error('Failed to toggle conversation favorite:', error);
+      toast.toast({
+        variant: "destructive",
+        title: "Error",
+        description: "Failed to update favorites. Please try again."
+      });
+    }
+  }, [currentMessages, toast]);
+
+  // Helper function to check if a conversation is favorited
+  const isConversationFavorited = useCallback((botMessageIndex: number) => {
+    const userMessageIndex = botMessageIndex - 1;
+    
+    if (userMessageIndex < 0 || currentMessages[userMessageIndex].sender !== 'user') {
+      return false;
+    }
+
+    const userMessage = currentMessages[userMessageIndex];
+    const botMessage = currentMessages[botMessageIndex];
+    const conversationKey = `${userMessage.guid}-${botMessage.guid}`;
+    
+    return favoriteConversations[conversationKey] || false;
+  }, [currentMessages, favoriteConversations]);
 
   const handleSend = useCallback(async () => {
     if (input.trim() === "" || isLoading || !currentChatId) return;
@@ -1133,7 +1209,18 @@ const ChatbotPage: React.FC = () => {
 
   // Filter messages to only show favorites if needed
   const displayedMessages = showFavorites
-    ? currentMessages.filter(message => favoriteMessages[message.guid])
+    ? currentMessages.filter((message, index) => {
+        if (message.sender === 'bot') {
+          return isConversationFavorited(index);
+        } else if (message.sender === 'user') {
+          // Show user message if the next message (bot response) is favorited
+          const nextIndex = index + 1;
+          return nextIndex < currentMessages.length && 
+                 currentMessages[nextIndex].sender === 'bot' && 
+                 isConversationFavorited(nextIndex);
+        }
+        return false;
+      })
     : currentMessages;
 
   return (
@@ -1266,28 +1353,10 @@ const ChatbotPage: React.FC = () => {
           </div>
         ) : (
           displayedMessages.map((message, index) => {
-            const isFavorite = favoriteMessages[message.guid] || false;
-            
             return (
-              <div
-                key={message.guid}
-                className={cn(
-                  "flex",
-                  message.sender === "user" ? "justify-end" : "justify-start"
-                )}
-              >
-                <div className={cn(
-                  "max-w-[85%] group",
-                  message.sender === "user" ? "sm:max-w-[70%]" : "sm:max-w-[75%]"
-                )}>
-                  <Card
-                    className={cn(
-                      "p-4 shadow-sm",
-                      message.sender === "user" 
-                        ? "bg-gray-600 text-primary-foreground rounded-tr-none" 
-                        : "bg-gray-100 rounded-tl-none"
-                    )}
-                  >
+              <div key={message.guid} className={cn("flex", message.sender === "user" ? "justify-end" : "justify-start")}>
+                <div className={cn("max-w-[85%] group", message.sender === "user" ? "sm:max-w-[70%]" : "sm:max-w-[75%]")}>
+                  <Card className={cn("p-4 shadow-sm", message.sender === "user" ? "bg-gray-600 text-primary-foreground rounded-tr-none" : "bg-gray-100 rounded-tl-none")}>
                     {/* Message content */}
                     {message.sender === "bot" 
                       ? renderMessageContent(message.content, index)
@@ -1331,21 +1400,8 @@ const ChatbotPage: React.FC = () => {
                   </Card>
                   
                   {/* Action buttons */}
-                  {/* For user messages: show edit and favorite buttons */}
                   {message.sender === "user" && (
                     <div className="flex justify-end mt-1 px-4 space-x-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                      <Button 
-                        variant="ghost" 
-                        size="icon" 
-                        className="h-7 w-7 rounded-full bg-gray-50 hover:bg-gray-200" 
-                        onClick={() => handleToggleFavorite(message.guid)}
-                      >
-                        {isFavorite ? 
-                          <Star className="h-4 w-4 text-yellow-500 fill-yellow-500" /> : 
-                          <StarOff className="h-4 w-4" />
-                        }
-                        <span className="sr-only">{isFavorite ? "Unfavorite" : "Favorite"}</span>
-                      </Button>
                       <Button 
                         variant="ghost" 
                         size="icon" 
@@ -1356,23 +1412,34 @@ const ChatbotPage: React.FC = () => {
                         <Edit size={14} />
                         <span className="sr-only">Edit</span>
                       </Button>
+                      <Button 
+                        variant="ghost" 
+                        size="icon" 
+                        className="h-7 w-7 rounded-full bg-gray-50 hover:bg-gray-200" 
+                        onClick={() => handleCopyText(index, message.content)}
+                      >
+                        {copiedMessageId === index ? <CheckCircle size={14} /> : <Copy size={14} />}
+                        <span className="sr-only">Copy Text</span>
+                      </Button>
                     </div>
                   )}
                   
-                  {/* For bot messages: show copy, regenerate, feedback, and favorite buttons */}
+                  {/* For bot messages: show copy, regenerate, feedback, and conversation favorite buttons */}
                   {message.sender === "bot" && (
                     <div className="flex justify-end mt-1 px-4 space-x-1 opacity-100 group-hover:opacity-100 transition-opacity">
                       <Button 
                         variant="ghost" 
                         size="icon" 
                         className="h-7 w-7 rounded-full bg-gray-50 hover:bg-gray-200" 
-                        onClick={() => handleToggleFavorite(message.guid)}
+                        onClick={() => handleToggleConversationFavorite(index)}
                       >
-                        {isFavorite ? 
+                        {isConversationFavorited(index) ? 
                           <Star className="h-4 w-4 text-yellow-500 fill-yellow-500" /> : 
                           <StarOff className="h-4 w-4" />
                         }
-                        <span className="sr-only">{isFavorite ? "Unfavorite" : "Favorite"}</span>
+                        <span className="sr-only">
+                          {isConversationFavorited(index) ? "Unfavorite Conversation" : "Favorite Conversation"}
+                        </span>
                       </Button>
                       <Button 
                         variant="ghost" 

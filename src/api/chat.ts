@@ -50,6 +50,16 @@ export interface GeneralFeedback {
   status: string;
 }
 
+export interface FavoriteConversation {
+  guid: string;
+  userMessageId: string;
+  botMessageId: string;
+  userId: string;
+  createdAt: string;
+  userMessage: ChatMessage;
+  botMessage: ChatMessage;
+}
+
 const getAuthHeaders = () => {
   const token = localStorage.getItem('token');
   return {
@@ -161,17 +171,24 @@ export const chatAPI = {
     return response.data;
   },
 
-  toggleConversationFavorite: async (botMessageId: string, userMessageId: string): Promise<{ data: { isFavorite: boolean } }> => {
+  getFavoriteMessages: async (): Promise<{ data: FavoriteMessage[] }> => {
+    const response = await axios.get(`${API_BASE_URL}/chat/favorites/messages`, {
+      headers: getAuthHeaders(),
+    });
+    return response.data;
+  },
+
+  toggleConversationFavorite: async (userMessageId: string, botMessageId: string): Promise<{ data: { isFavorite: boolean } }> => {
     const response = await axios.post(
       `${API_BASE_URL}/chat/favorites/toggle-conversation`,
-      { botMessageId, userMessageId },
+      { userMessageId, botMessageId },
       { headers: getAuthHeaders() }
     );
     return response.data;
   },
 
-  getFavoriteMessages: async (): Promise<{ data: FavoriteMessage[] }> => {
-    const response = await axios.get(`${API_BASE_URL}/chat/favorites/messages`, {
+  getFavoriteConversations: async (): Promise<{ data: FavoriteConversation[] }> => {
+    const response = await axios.get(`${API_BASE_URL}/chat/favorites/conversations`, {
       headers: getAuthHeaders(),
     });
     return response.data;
