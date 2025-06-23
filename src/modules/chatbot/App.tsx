@@ -346,7 +346,8 @@ const ChatbotPage: React.FC = () => {
     
     if (index > 0 && messages[index-1].sender === "user") {
       const userMessage = messages[index-1].content; 
-      
+      const botMessageToReplace = messages[index]; // Get the bot message to replace
+    
       const previousMessages = messages.slice(0, index);
 
       setIsLoading(true);
@@ -358,6 +359,13 @@ const ChatbotPage: React.FC = () => {
           previousMessages.map(msg => ({ sender: msg.sender, text: msg.content }))
         );
         
+        // Show database loader if eventQuery exists
+        if (botResponse.eventQuery) {
+          setShowDbLoader(true);
+          await new Promise(resolve => setTimeout(resolve, 1200));
+          setShowDbLoader(false);
+        }
+        
         let botText = botResponse.chatMessage;
         if (botResponse.eventQuery) {
           botText += `\n\n[Executing Database Call]\n\`\`\`sql\n${botResponse.eventQuery}\n\`\`\``;
@@ -366,19 +374,46 @@ const ChatbotPage: React.FC = () => {
           botText += `\n\n[Chart Type: ${botResponse.chartType}] [Period: ${botResponse.dataPeriod.from_} to ${botResponse.dataPeriod.to_}]`;
         }
         
-        // Add new bot response
-        await addMessage(currentChatId, { sender: "bot", content: botText });
+        // Update the existing bot message instead of adding a new one
+        await chatAPI.updateMessage(botMessageToReplace.guid, {
+          content: botText,
+          metadata: {
+            hasQuery: !!botResponse.eventQuery,
+            chartType: botResponse.chartType,
+            dataPeriod: botResponse.dataPeriod,
+            showChart: botResponse.showChart,
+            relevantColumns: botResponse.relevantColumns || []
+          }
+        });
+        
+        // Clear any existing chart data for this message to force re-processing
+        setChartData(prev => {
+          const newData = { ...prev };
+          delete newData[index];
+          return newData;
+        });
+        
+        // Refresh the current chat to get the updated message
+        await refreshCurrentChat();
+        
       } catch (error) {
         console.error("Error regenerating response:", error);
-        await addMessage(currentChatId, { 
-          sender: "bot", 
-          content: "Sorry, I encountered an error while regenerating the response." 
-        });
+        
+        // If update fails, try to update with error message
+        try {
+          await chatAPI.updateMessage(botMessageToReplace.guid, {
+            content: "Sorry, I encountered an error while regenerating the response.",
+            metadata: {}
+          });
+          await refreshCurrentChat();
+        } catch (updateError) {
+          console.error("Failed to update message with error:", updateError);
+        }
       } finally {
         setIsLoading(false);
       }
     }
-  }, [currentChatId, messages, addMessage, isLoading]);
+  }, [currentChatId, messages, refreshCurrentChat, isLoading]);
 
   const handleThumbsUp = useCallback(async (messageId: string) => {
     try {

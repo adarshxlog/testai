@@ -131,6 +131,21 @@ export const chatAPI = {
     return response.data;
   },
 
+  updateMessage: async (
+    messageId: string,
+    message: {
+      content?: string;
+      metadata?: Record<string, any>;
+    }
+  ): Promise<{ data: ChatMessage }> => {
+    const response = await axios.put(
+      `${API_BASE_URL}/chat/messages/${messageId}`,
+      message,
+      { headers: getAuthHeaders() }
+    );
+    return response.data;
+  },
+
   // Feedback operations
   createChatFeedback: async (feedback: {
     messageId: string;
