@@ -20,7 +20,8 @@ import {
   Star, 
   StarOff,
   FileText,
-  Settings
+  Settings,
+  Edit3
 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
@@ -341,6 +342,9 @@ const ChatbotPage: React.FC = () => {
     }
   }, [editingMessageId, editText, currentChatId, messages, addMessage, isLoading]);
 
+  const [regeneratingMessageIndex, setRegeneratingMessageIndex] = useState<number | null>(null);
+
+  // Update the handleRegenerateResponse function to track which message is being regenerated
   const handleRegenerateResponse = useCallback(async (index: number) => {
     if (!currentChatId || isLoading) return;
     
@@ -350,6 +354,8 @@ const ChatbotPage: React.FC = () => {
     
       const previousMessages = messages.slice(0, index);
 
+      // Set loading state for this specific message
+      setRegeneratingMessageIndex(index);
       setIsLoading(true);
       
       try {
@@ -402,8 +408,7 @@ const ChatbotPage: React.FC = () => {
         // If update fails, try to update with error message
         try {
           await chatAPI.updateMessage(botMessageToReplace.guid, {
-            content: "Sorry, I encountered an error while regenerating the response.",
-            metadata: {}
+            content: "Sorry, I encountered an error while regenerating the response."
           });
           await refreshCurrentChat();
         } catch (updateError) {
@@ -411,6 +416,7 @@ const ChatbotPage: React.FC = () => {
         }
       } finally {
         setIsLoading(false);
+        setRegeneratingMessageIndex(null); // Clear the regenerating state
       }
     }
   }, [currentChatId, messages, refreshCurrentChat, isLoading]);
@@ -1396,18 +1402,17 @@ const ChatbotPage: React.FC = () => {
                     {message.sender === "bot" 
                       ? renderMessageContent(message.content, index)
                       : editingMessageId === index ? (
-                          <div className="space-y-2">
-                            <textarea
+                          <div className="space-y-3">
+                            <Textarea
                               value={editText}
                               onChange={handleEditChange}
-                              className="w-full p-2 border border-gray-300 rounded-md resize-none focus:outline-none focus:ring-2 focus:ring-blue-500"
-                              rows={3}
-                              autoFocus
+                              className="min-h-[60px] text-sm"
+                              placeholder="Edit your message..."
                             />
-                            <div className="flex justify-end space-x-2">
+                            <div className="flex gap-2 justify-end">
                               <Button
-                                variant="outline"
                                 size="sm"
+                                variant="outline"
                                 onClick={handleCancelEdit}
                               >
                                 Cancel
@@ -1415,16 +1420,9 @@ const ChatbotPage: React.FC = () => {
                               <Button
                                 size="sm"
                                 onClick={handleSaveEdit}
-                                disabled={isLoading || !editText.trim()}
+                                disabled={!editText.trim() || isLoading}
                               >
-                                {isLoading ? (
-                                  <>
-                                    <Loader2 className="h-4 w-4 animate-spin mr-1" />
-                                    Saving...
-                                  </>
-                                ) : (
-                                  "Save"
-                                )}
+                                {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : "Save"}
                               </Button>
                             </div>
                           </div>
@@ -1434,7 +1432,7 @@ const ChatbotPage: React.FC = () => {
                     }
                   </Card>
                   
-                  {/* Action buttons */}
+                  {/* Action buttons for user messages */}
                   {message.sender === "user" && (
                     <div className="flex justify-end mt-1 px-4 space-x-1 opacity-0 group-hover:opacity-100 transition-opacity">
                       <Button 
@@ -1442,10 +1440,10 @@ const ChatbotPage: React.FC = () => {
                         size="icon" 
                         className="h-7 w-7 rounded-full bg-gray-50 hover:bg-gray-200" 
                         onClick={() => handleStartEdit(index, message.content)}
-                        disabled={isLoading}
+                        disabled={isLoading || editingMessageId !== null}
                       >
-                        <Edit size={14} />
-                        <span className="sr-only">Edit</span>
+                        <Edit3 size={14} />
+                        <span className="sr-only">Edit Message</span>
                       </Button>
                       <Button 
                         variant="ghost" 
@@ -1453,13 +1451,13 @@ const ChatbotPage: React.FC = () => {
                         className="h-7 w-7 rounded-full bg-gray-50 hover:bg-gray-200" 
                         onClick={() => handleCopyText(index, message.content)}
                       >
-                        {copiedMessageId === index ? <CheckCircle size={14} /> : <Copy size={14} />}
+                        {copiedMessageId === index ? <Check size={14} /> : <Copy size={14} />}
                         <span className="sr-only">Copy Text</span>
                       </Button>
                     </div>
                   )}
                   
-                  {/* For bot messages: show copy, regenerate, feedback, and conversation favorite buttons */}
+                  {/* Action buttons for bot messages */}
                   {message.sender === "bot" && (
                     <div className="flex justify-end mt-1 px-4 space-x-1 opacity-100 group-hover:opacity-100 transition-opacity">
                       <Button 
@@ -1467,6 +1465,7 @@ const ChatbotPage: React.FC = () => {
                         size="icon" 
                         className="h-7 w-7 rounded-full bg-gray-50 hover:bg-gray-200" 
                         onClick={() => handleToggleConversationFavorite(index)}
+                        disabled={regeneratingMessageIndex === index}
                       >
                         {isConversationFavorited(index) ? 
                           <Star className="h-4 w-4 text-yellow-500 fill-yellow-500" /> : 
@@ -1476,62 +1475,57 @@ const ChatbotPage: React.FC = () => {
                           {isConversationFavorited(index) ? "Unfavorite Conversation" : "Favorite Conversation"}
                         </span>
                       </Button>
+                      
+                      {/* Regenerate button with spinning animation */}
                       <Button 
                         variant="ghost" 
                         size="icon" 
                         className="h-7 w-7 rounded-full bg-gray-50 hover:bg-gray-200" 
                         onClick={() => handleRegenerateResponse(index)}
-                        disabled={isLoading}
+                        disabled={isLoading || regeneratingMessageIndex !== null}
                       >
-                        <RefreshCw size={14} />
-                        <span className="sr-only">Regenerate Response</span>
+                        <RefreshCw 
+                          size={14} 
+                          className={`${regeneratingMessageIndex === index ? 'animate-spin' : ''}`}
+                        />
+                        <span className="sr-only">
+                          {regeneratingMessageIndex === index ? "Regenerating..." : "Regenerate Response"}
+                        </span>
                       </Button>
+                      
                       <Button 
                         variant="ghost" 
                         size="icon" 
                         className="h-7 w-7 rounded-full bg-gray-50 hover:bg-gray-200" 
                         onClick={() => handleCopyText(index, message.content)}
+                        disabled={regeneratingMessageIndex === index}
                       >
                         <Copy size={14} />
                         <span className="sr-only">Copy Text</span>
                       </Button>
-                      {/* Thumbs up button for positive feedback */}
                       <Button 
                         variant="ghost" 
                         size="icon" 
                         className="h-7 w-7 rounded-full bg-gray-50 hover:bg-gray-200" 
                         onClick={() => handleThumbsUp(message.guid)}
+                        disabled={regeneratingMessageIndex === index}
                       >
                         <ThumbsUpIcon size={14} />
                         <span className="sr-only">Thumbs Up</span>
                       </Button>
-                      {/* Thumbs down button for negative feedback */}
                       <Button 
                         variant="ghost" 
                         size="icon" 
                         className="h-7 w-7 rounded-full bg-gray-50 hover:bg-gray-200" 
                         onClick={() => {
-                          handleFeedbackSubmit("irrelevant", "This response was not helpful.")
                           setFeedbackMessageId(message.guid);
                           setFeedbackOpen(true);
                         }}
+                        disabled={regeneratingMessageIndex === index}
                       >
                         <ThumbsDownIcon size={14} />
                         <span className="sr-only">Thumbs Down</span>
                       </Button>
-                      {/* Feedback button */}
-                      {/* <Button 
-                        variant="ghost" 
-                        size="icon" 
-                        className="h-7 w-7 rounded-full bg-gray-50 hover:bg-gray-200" 
-                        onClick={() => {
-                          setFeedbackMessageId(message.guid);
-                          setFeedbackOpen(true);
-                        }}
-                      >
-                        <MessageSquare size={14} />
-                        <span className="sr-only">Feedback</span>
-                      </Button> */}
                     </div>
                   )}
                 </div>
