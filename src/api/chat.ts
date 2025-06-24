@@ -208,4 +208,15 @@ export const chatAPI = {
     });
     return response.data;
   },
+
+  getLikedMessages: async (chatId: string): Promise<{ data: ChatFeedback[] }> => {
+    const response = await axios.get(
+      `${API_BASE_URL}/chat/feedback/chat/${chatId}`,
+      { 
+        headers: getAuthHeaders(),
+        params: { feedbackType: 'other' }
+      }
+    );
+    return response.data;
+  },
 };

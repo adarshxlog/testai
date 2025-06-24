@@ -81,6 +81,9 @@ const ChatbotPage: React.FC = () => {
   // New state variable for favorite conversations
   const [favoriteConversations, setFavoriteConversations] = useState<Record<string, boolean>>({});
 
+  // Add this state for tracking likes
+  const [likedMessages, setLikedMessages] = useState<Record<string, boolean>>({});
+
   useEffect(() => {
     localStorage.setItem('favoriteMessages', JSON.stringify(favoriteMessages));
   }, [favoriteMessages]);
@@ -141,6 +144,29 @@ const ChatbotPage: React.FC = () => {
 
     if (currentChatId) {
       loadFavoriteConversations();
+    }
+  }, [currentChatId]);
+
+  // Load liked messages when chat changes
+  useEffect(() => {
+    const loadLikedMessages = async () => {
+      try {
+        // We'll need to add an API endpoint to get liked messages
+        const response = await chatAPI.getLikedMessages(currentChatId);
+        const likedMap: Record<string, boolean> = {};
+        response.data.forEach(feedback => {
+          if (feedback.feedbackType === 'other' && feedback.comment === 'User liked this response') {
+            likedMap[feedback.messageId] = true;
+          }
+        });
+        setLikedMessages(likedMap);
+      } catch (error) {
+        console.error('Failed to load liked messages:', error);
+      }
+    };
+
+    if (currentChatId) {
+      loadLikedMessages();
     }
   }, [currentChatId]);
 
@@ -487,6 +513,15 @@ const ChatbotPage: React.FC = () => {
       const messageIndex = currentMessages.findIndex(m => m.guid === messageId);
       const userMessage = messageIndex > 0 ? currentMessages[messageIndex - 1] : null;
 
+      // Check if already liked
+      if (likedMessages[messageId]) {
+        toast.toast({
+          title: "Already Liked",
+          description: "You have already liked this response."
+        });
+        return;
+      }
+
       await chatAPI.createChatFeedback({
         messageId,
         feedbackType: "other", 
@@ -494,6 +529,12 @@ const ChatbotPage: React.FC = () => {
         userMessage: userMessage?.content,
         botMessage: message.content
       });
+
+      // Update the liked messages state
+      setLikedMessages(prev => ({
+        ...prev,
+        [messageId]: true
+      }));
 
       toast.toast({
         title: "Thank you!",
@@ -507,7 +548,7 @@ const ChatbotPage: React.FC = () => {
         description: "Failed to submit feedback. Please try again."
       });
     }
-  }, [currentMessages, toast]);
+  }, [currentMessages, likedMessages, toast]);
 
   const executeQueryAndPrepareChart = useCallback(async (sql: string, messageId: number) => {
     if (!sql) return;
@@ -1570,10 +1611,17 @@ const ChatbotPage: React.FC = () => {
                         size="icon" 
                         className="h-7 w-7 rounded-full bg-gray-50 hover:bg-gray-200" 
                         onClick={() => handleThumbsUp(message.guid)}
-                        disabled={regeneratingMessageIndex === index}
+                        disabled={regeneratingMessageIndex === index || likedMessages[message.guid]}
                       >
-                        <ThumbsUpIcon size={14} />
-                        <span className="sr-only">Thumbs Up</span>
+                        <ThumbsUpIcon 
+                          size={14} 
+                          className={cn(
+                            likedMessages[message.guid] ? "text-green-600 fill-green-600" : "text-gray-600"
+                          )}
+                        />
+                        <span className="sr-only">
+                          {likedMessages[message.guid] ? "Already Liked" : "Thumbs Up"}
+                        </span>
                       </Button>
                       <Button 
                         variant="ghost" 
