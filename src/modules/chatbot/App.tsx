@@ -303,6 +303,12 @@ const ChatbotPage: React.FC = () => {
   const handleSaveEdit = useCallback(async () => {
     if (editingMessageId !== null && currentChatId && editText.trim()) {
       const originalMessageIndex = editingMessageId;
+      const userMessage = messages[originalMessageIndex];
+      
+      // Check if there's a bot response after this user message
+      const botMessageIndex = originalMessageIndex + 1;
+      const hasBotResponse = botMessageIndex < messages.length && 
+                            messages[botMessageIndex].sender === 'bot';
       
       const previousMessages = messages.slice(0, originalMessageIndex).map(msg => ({
         sender: msg.sender,
@@ -314,12 +320,22 @@ const ChatbotPage: React.FC = () => {
       setIsLoading(true);
       
       try {
-        await addMessage(currentChatId, { sender: "user", content: editText });
+        // Update the existing user message instead of creating a new one
+        await chatAPI.updateMessage(userMessage.guid, {
+          content: editText
+        });
+
+        // Get new bot response for the edited message
+        const botResponse: ChatbotResponse = await sendChatMessage(
+          editText, 
+          currentChatId, 
+          previousMessages
+        );
         
-        const botResponse: ChatbotResponse = await sendChatMessage(editText, currentChatId, previousMessages);        
+        // Show database loader if eventQuery exists
         if (botResponse.eventQuery) {
           setShowDbLoader(true);
-          await new Promise(resolve => setTimeout(resolve, 1500));
+          await new Promise(resolve => setTimeout(resolve, 1200));
           setShowDbLoader(false);
         }
 
@@ -331,19 +347,58 @@ const ChatbotPage: React.FC = () => {
           botText += `\n\n[Chart Type: ${botResponse.chartType}] [Period: ${botResponse.dataPeriod.from_} to ${botResponse.dataPeriod.to_}]`;
         }
 
-        await addMessage(currentChatId, { sender: "bot", content: botText });
+        if (hasBotResponse) {
+          // Update the existing bot response
+          const botMessage = messages[botMessageIndex];
+          await chatAPI.updateMessage(botMessage.guid, {
+            content: botText,
+            metadata: {
+              hasQuery: !!botResponse.eventQuery,
+              chartType: botResponse.chartType,
+              dataPeriod: botResponse.dataPeriod,
+              showChart: botResponse.showChart,
+              relevantColumns: botResponse.relevantColumns || []
+            }
+          });
+          
+          // Clear any existing chart data for the bot message to force re-processing
+          setChartData(prev => {
+            const newData = { ...prev };
+            delete newData[botMessageIndex];
+            return newData;
+          });
+        } else {
+          // Create a new bot response if none exists
+          await addMessage(currentChatId, {
+            sender: "bot",
+            content: botText,
+            metadata: {
+              hasQuery: !!botResponse.eventQuery,
+              chartType: botResponse.chartType,
+              dataPeriod: botResponse.dataPeriod,
+              showChart: botResponse.showChart,
+              relevantColumns: botResponse.relevantColumns || []
+            }
+          });
+        }
+
+        // Refresh the current chat to get the updated messages
+        await refreshCurrentChat();
         
       } catch (error) {
-        console.error("Error sending message:", error);
-        await addMessage(currentChatId, { 
-          sender: "bot", 
-          content: "Sorry, I encountered an error. Please try again." 
+        console.error("Error updating message:", error);
+        
+        // If update fails, show error message
+        toast.toast({
+          variant: "destructive",
+          title: "Error",
+          description: "Failed to update message. Please try again."
         });
       } finally {
         setIsLoading(false);
       }
     }
-  }, [editingMessageId, editText, currentChatId, messages, addMessage, isLoading]);
+  }, [editingMessageId, editText, currentChatId, messages, addMessage, refreshCurrentChat, isLoading, toast]);
 
   const [regeneratingMessageIndex, setRegeneratingMessageIndex] = useState<number | null>(null);
 
@@ -1445,7 +1500,8 @@ const ChatbotPage: React.FC = () => {
                         size="icon" 
                         className="h-7 w-7 rounded-full bg-gray-50 hover:bg-gray-200" 
                         onClick={() => handleStartEdit(index, message.content)}
-                        disabled={isLoading || editingMessageId !== null}
+                        disabled={isLoading || editingMessageId !== null || regeneratingMessageIndex !== null}
+                        title={editingMessageId !== null ? "Already editing a message" : "Edit message"}
                       >
                         <Edit3 size={14} />
                         <span className="sr-only">Edit Message</span>
@@ -1455,6 +1511,7 @@ const ChatbotPage: React.FC = () => {
                         size="icon" 
                         className="h-7 w-7 rounded-full bg-gray-50 hover:bg-gray-200" 
                         onClick={() => handleCopyText(index, message.content)}
+                        disabled={regeneratingMessageIndex !== null}
                       >
                         {copiedMessageId === index ? <Check size={14} /> : <Copy size={14} />}
                         <span className="sr-only">Copy Text</span>
