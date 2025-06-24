@@ -5,11 +5,14 @@ import { chatAPI } from "../../api/chat";
 import { ChatContext } from "../../contexts/ChatContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+// import { Textarea } from "@/components/ui/textarea";
+import { EditingChatTextarea } from "@/components/ui/chat-textarea";
 import { 
   Send, 
   Loader2,
   Copy,
   Edit,
+  Check,
   RefreshCw,
   CheckCircle,
   MessageSquarePlus,
@@ -1397,16 +1400,16 @@ const ChatbotPage: React.FC = () => {
             return (
               <div key={message.guid} className={cn("flex", message.sender === "user" ? "justify-end" : "justify-start")}>
                 <div className={cn("max-w-[85%] group", message.sender === "user" ? "sm:max-w-[70%]" : "sm:max-w-[75%]")}>
-                  <Card className={cn("p-4 shadow-sm", message.sender === "user" ? "bg-gray-600 text-primary-foreground rounded-tr-none" : "bg-gray-100 rounded-tl-none")}>
+                  <Card className={cn("p-4 shadow-sm", message.sender === "user" ? "bg-slate-100 text-primary-foreground rounded-tr-none rounded-br-3xl rounded-l-3xl text-black" : "bg-gray-100 rounded-tl-none rounded-bl-3xl rounded-r-3xl")}>
                     {/* Message content */}
                     {message.sender === "bot" 
                       ? renderMessageContent(message.content, index)
                       : editingMessageId === index ? (
                           <div className="space-y-3">
-                            <Textarea
+                            <EditingChatTextarea
                               value={editText}
                               onChange={handleEditChange}
-                              className="min-h-[60px] text-sm"
+                              className="min-h-[1rem] min-w-[40rem] border-none text-md "
                               placeholder="Edit your message..."
                             />
                             <div className="flex gap-2 justify-end">
@@ -1414,6 +1417,7 @@ const ChatbotPage: React.FC = () => {
                                 size="sm"
                                 variant="outline"
                                 onClick={handleCancelEdit}
+                                className="rounded-3xl"
                               >
                                 Cancel
                               </Button>
@@ -1421,8 +1425,9 @@ const ChatbotPage: React.FC = () => {
                                 size="sm"
                                 onClick={handleSaveEdit}
                                 disabled={!editText.trim() || isLoading}
+                                className="rounded-3xl"
                               >
-                                {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : "Save"}
+                                {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : "Send"}
                               </Button>
                             </div>
                           </div>
