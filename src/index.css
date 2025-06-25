@@ -137,3 +137,10 @@ button:focus-visible {
     @apply bg-background text-foreground;
   }
 }
+
+/* Remove dialog overlay background for all dialogs */
+[data-state="open"].fixed.inset-0.bg-black\/80,
+[data-state="open"].fixed.inset-0.bg-black\/50,
+[data-state="open"].fixed.inset-0.bg-black {
+  background: transparent !important;
+}
