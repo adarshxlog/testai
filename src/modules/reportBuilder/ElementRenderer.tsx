@@ -15,7 +15,8 @@ import {
   Filler,
 } from "chart.js";
 import { ChevronDown, ArrowLeft } from "lucide-react";
-import ChartDropZone from "./ChartDropZone";
+// import ChartDropZone from "./ChartDropZone";
+import IntelligentChartDropZone from './IntelligentChartDropZone';
 import { TableElement } from "./TableElement";
 import DateRangeCalendar from "./DateRangeCalendar";
 import CanvasPivotTable from "./CanvasPivotTable";
