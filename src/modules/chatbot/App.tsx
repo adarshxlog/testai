@@ -5,11 +5,14 @@ import { chatAPI } from "../../api/chat";
 import { ChatContext } from "../../contexts/ChatContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+// import { Textarea } from "@/components/ui/textarea";
+import { EditingChatTextarea } from "@/components/ui/chat-textarea";
 import { 
   Send, 
   Loader2,
   Copy,
   Edit,
+  Check,
   RefreshCw,
   CheckCircle,
   MessageSquarePlus,
@@ -20,7 +23,8 @@ import {
   Star, 
   StarOff,
   FileText,
-  Settings
+  Settings,
+  Edit3
 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
@@ -74,6 +78,12 @@ const ChatbotPage: React.FC = () => {
   
   const messages = currentMessages;
 
+  // New state variable for favorite conversations
+  const [favoriteConversations, setFavoriteConversations] = useState<Record<string, boolean>>({});
+
+  // Add this state for tracking likes
+  const [likedMessages, setLikedMessages] = useState<Record<string, boolean>>({});
+
   useEffect(() => {
     localStorage.setItem('favoriteMessages', JSON.stringify(favoriteMessages));
   }, [favoriteMessages]);
@@ -83,16 +93,10 @@ const ChatbotPage: React.FC = () => {
   }, [messageFeedback]);
 
   useEffect(() => {
-    if (inputRef.current) {
+    if (inputRef.current && currentChatId) {
       inputRef.current.focus();
     }
   }, [currentChatId]);
-
-  useEffect(() => {
-    if (!currentChatId && chats.length === 0 && !chatLoading) {
-      createNewChat();
-    }
-  }, [currentChatId, chats.length, chatLoading, createNewChat]);
 
   useEffect(() => {
     const loadFavorites = () => {
@@ -123,6 +127,49 @@ const ChatbotPage: React.FC = () => {
     }
   }, [copiedMessageId]);
 
+  // Load favorite conversations on mount
+  useEffect(() => {
+    const loadFavoriteConversations = async () => {
+      try {
+        const response = await chatAPI.getFavoriteConversations();
+        const favMap: Record<string, boolean> = {};
+        response.data.forEach(fav => {
+          favMap[`${fav.userMessageId}-${fav.botMessageId}`] = true;
+        });
+        setFavoriteConversations(favMap);
+      } catch (error) {
+        console.error('Failed to load favorite conversations:', error);
+      }
+    };
+
+    if (currentChatId) {
+      loadFavoriteConversations();
+    }
+  }, [currentChatId]);
+
+  // Load liked messages when chat changes
+  useEffect(() => {
+    const loadLikedMessages = async () => {
+      try {
+        // We'll need to add an API endpoint to get liked messages
+        const response = await chatAPI.getLikedMessages(currentChatId);
+        const likedMap: Record<string, boolean> = {};
+        response.data.forEach(feedback => {
+          if (feedback.feedbackType === 'other' && feedback.comment === 'User liked this response') {
+            likedMap[feedback.messageId] = true;
+          }
+        });
+        setLikedMessages(likedMap);
+      } catch (error) {
+        console.error('Failed to load liked messages:', error);
+      }
+    };
+
+    if (currentChatId) {
+      loadLikedMessages();
+    }
+  }, [currentChatId]);
+
   const handleInputChange = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
       setInput(e.target.value);
@@ -141,6 +188,59 @@ const ChatbotPage: React.FC = () => {
       console.error('Failed to toggle favorite:', error);
     }
   }, []);
+
+  // Replace handleToggleFavorite with conversation favorites
+  const handleToggleConversationFavorite = useCallback(async (botMessageIndex: number) => {
+    // Find the user message that came before this bot message
+    const userMessageIndex = botMessageIndex - 1;
+    
+    if (userMessageIndex < 0 || currentMessages[userMessageIndex].sender !== 'user') {
+      console.error('Could not find corresponding user message');
+      return;
+    }
+
+    const userMessage = currentMessages[userMessageIndex];
+    const botMessage = currentMessages[botMessageIndex];
+
+    try {
+      const response = await chatAPI.toggleConversationFavorite(userMessage.guid, botMessage.guid);
+      const conversationKey = `${userMessage.guid}-${botMessage.guid}`;
+      
+      setFavoriteConversations(prev => ({
+        ...prev,
+        [conversationKey]: response.data.isFavorite
+      }));
+
+      toast.toast({
+        title: response.data.isFavorite ? "Added to Favorites" : "Removed from Favorites",
+        description: response.data.isFavorite 
+          ? "Conversation saved to your favorites" 
+          : "Conversation removed from your favorites"
+      });
+    } catch (error) {
+      console.error('Failed to toggle conversation favorite:', error);
+      toast.toast({
+        variant: "destructive",
+        title: "Error",
+        description: "Failed to update favorites. Please try again."
+      });
+    }
+  }, [currentMessages, toast]);
+
+  // Helper function to check if a conversation is favorited
+  const isConversationFavorited = useCallback((botMessageIndex: number) => {
+    const userMessageIndex = botMessageIndex - 1;
+    
+    if (userMessageIndex < 0 || currentMessages[userMessageIndex].sender !== 'user') {
+      return false;
+    }
+
+    const userMessage = currentMessages[userMessageIndex];
+    const botMessage = currentMessages[botMessageIndex];
+    const conversationKey = `${userMessage.guid}-${botMessage.guid}`;
+    
+    return favoriteConversations[conversationKey] || false;
+  }, [currentMessages, favoriteConversations]);
 
   const handleSend = useCallback(async () => {
     if (input.trim() === "" || isLoading || !currentChatId) return;
@@ -229,6 +329,12 @@ const ChatbotPage: React.FC = () => {
   const handleSaveEdit = useCallback(async () => {
     if (editingMessageId !== null && currentChatId && editText.trim()) {
       const originalMessageIndex = editingMessageId;
+      const userMessage = messages[originalMessageIndex];
+      
+      // Check if there's a bot response after this user message
+      const botMessageIndex = originalMessageIndex + 1;
+      const hasBotResponse = botMessageIndex < messages.length && 
+                            messages[botMessageIndex].sender === 'bot';
       
       const previousMessages = messages.slice(0, originalMessageIndex).map(msg => ({
         sender: msg.sender,
@@ -240,12 +346,22 @@ const ChatbotPage: React.FC = () => {
       setIsLoading(true);
       
       try {
-        await addMessage(currentChatId, { sender: "user", content: editText });
+        // Update the existing user message instead of creating a new one
+        await chatAPI.updateMessage(userMessage.guid, {
+          content: editText
+        });
+
+        // Get new bot response for the edited message
+        const botResponse: ChatbotResponse = await sendChatMessage(
+          editText, 
+          currentChatId, 
+          previousMessages
+        );
         
-        const botResponse: ChatbotResponse = await sendChatMessage(editText, currentChatId, previousMessages);        
+        // Show database loader if eventQuery exists
         if (botResponse.eventQuery) {
           setShowDbLoader(true);
-          await new Promise(resolve => setTimeout(resolve, 1500));
+          await new Promise(resolve => setTimeout(resolve, 1200));
           setShowDbLoader(false);
         }
 
@@ -257,28 +373,73 @@ const ChatbotPage: React.FC = () => {
           botText += `\n\n[Chart Type: ${botResponse.chartType}] [Period: ${botResponse.dataPeriod.from_} to ${botResponse.dataPeriod.to_}]`;
         }
 
-        await addMessage(currentChatId, { sender: "bot", content: botText });
+        if (hasBotResponse) {
+          // Update the existing bot response
+          const botMessage = messages[botMessageIndex];
+          await chatAPI.updateMessage(botMessage.guid, {
+            content: botText,
+            metadata: {
+              hasQuery: !!botResponse.eventQuery,
+              chartType: botResponse.chartType,
+              dataPeriod: botResponse.dataPeriod,
+              showChart: botResponse.showChart,
+              relevantColumns: botResponse.relevantColumns || []
+            }
+          });
+          
+          // Clear any existing chart data for the bot message to force re-processing
+          setChartData(prev => {
+            const newData = { ...prev };
+            delete newData[botMessageIndex];
+            return newData;
+          });
+        } else {
+          // Create a new bot response if none exists
+          await addMessage(currentChatId, {
+            sender: "bot",
+            content: botText,
+            metadata: {
+              hasQuery: !!botResponse.eventQuery,
+              chartType: botResponse.chartType,
+              dataPeriod: botResponse.dataPeriod,
+              showChart: botResponse.showChart,
+              relevantColumns: botResponse.relevantColumns || []
+            }
+          });
+        }
+
+        // Refresh the current chat to get the updated messages
+        await refreshCurrentChat();
         
       } catch (error) {
-        console.error("Error sending message:", error);
-        await addMessage(currentChatId, { 
-          sender: "bot", 
-          content: "Sorry, I encountered an error. Please try again." 
+        console.error("Error updating message:", error);
+        
+        // If update fails, show error message
+        toast.toast({
+          variant: "destructive",
+          title: "Error",
+          description: "Failed to update message. Please try again."
         });
       } finally {
         setIsLoading(false);
       }
     }
-  }, [editingMessageId, editText, currentChatId, messages, addMessage, isLoading]);
+  }, [editingMessageId, editText, currentChatId, messages, addMessage, refreshCurrentChat, isLoading, toast]);
 
+  const [regeneratingMessageIndex, setRegeneratingMessageIndex] = useState<number | null>(null);
+
+  // Update the handleRegenerateResponse function to track which message is being regenerated
   const handleRegenerateResponse = useCallback(async (index: number) => {
     if (!currentChatId || isLoading) return;
     
     if (index > 0 && messages[index-1].sender === "user") {
       const userMessage = messages[index-1].content; 
-      
+      const botMessageToReplace = messages[index]; // Get the bot message to replace
+    
       const previousMessages = messages.slice(0, index);
 
+      // Set loading state for this specific message
+      setRegeneratingMessageIndex(index);
       setIsLoading(true);
       
       try {
@@ -288,6 +449,13 @@ const ChatbotPage: React.FC = () => {
           previousMessages.map(msg => ({ sender: msg.sender, text: msg.content }))
         );
         
+        // Show database loader if eventQuery exists
+        if (botResponse.eventQuery) {
+          setShowDbLoader(true);
+          await new Promise(resolve => setTimeout(resolve, 1200));
+          setShowDbLoader(false);
+        }
+        
         let botText = botResponse.chatMessage;
         if (botResponse.eventQuery) {
           botText += `\n\n[Executing Database Call]\n\`\`\`sql\n${botResponse.eventQuery}\n\`\`\``;
@@ -296,19 +464,46 @@ const ChatbotPage: React.FC = () => {
           botText += `\n\n[Chart Type: ${botResponse.chartType}] [Period: ${botResponse.dataPeriod.from_} to ${botResponse.dataPeriod.to_}]`;
         }
         
-        // Add new bot response
-        await addMessage(currentChatId, { sender: "bot", content: botText });
+        // Update the existing bot message instead of adding a new one
+        await chatAPI.updateMessage(botMessageToReplace.guid, {
+          content: botText,
+          metadata: {
+            hasQuery: !!botResponse.eventQuery,
+            chartType: botResponse.chartType,
+            dataPeriod: botResponse.dataPeriod,
+            showChart: botResponse.showChart,
+            relevantColumns: botResponse.relevantColumns || []
+          }
+        });
+        
+        // Clear any existing chart data for this message to force re-processing
+        setChartData(prev => {
+          const newData = { ...prev };
+          delete newData[index];
+          return newData;
+        });
+        
+        // Refresh the current chat to get the updated message
+        await refreshCurrentChat();
+        
       } catch (error) {
         console.error("Error regenerating response:", error);
-        await addMessage(currentChatId, { 
-          sender: "bot", 
-          content: "Sorry, I encountered an error while regenerating the response." 
-        });
+        
+        // If update fails, try to update with error message
+        try {
+          await chatAPI.updateMessage(botMessageToReplace.guid, {
+            content: "Sorry, I encountered an error while regenerating the response."
+          });
+          await refreshCurrentChat();
+        } catch (updateError) {
+          console.error("Failed to update message with error:", updateError);
+        }
       } finally {
         setIsLoading(false);
+        setRegeneratingMessageIndex(null); // Clear the regenerating state
       }
     }
-  }, [currentChatId, messages, addMessage, isLoading]);
+  }, [currentChatId, messages, refreshCurrentChat, isLoading]);
 
   const handleThumbsUp = useCallback(async (messageId: string) => {
     try {
@@ -318,6 +513,15 @@ const ChatbotPage: React.FC = () => {
       const messageIndex = currentMessages.findIndex(m => m.guid === messageId);
       const userMessage = messageIndex > 0 ? currentMessages[messageIndex - 1] : null;
 
+      // Check if already liked
+      if (likedMessages[messageId]) {
+        toast.toast({
+          title: "Already Liked",
+          description: "You have already liked this response."
+        });
+        return;
+      }
+
       await chatAPI.createChatFeedback({
         messageId,
         feedbackType: "other", 
@@ -325,6 +529,12 @@ const ChatbotPage: React.FC = () => {
         userMessage: userMessage?.content,
         botMessage: message.content
       });
+
+      // Update the liked messages state
+      setLikedMessages(prev => ({
+        ...prev,
+        [messageId]: true
+      }));
 
       toast.toast({
         title: "Thank you!",
@@ -338,7 +548,7 @@ const ChatbotPage: React.FC = () => {
         description: "Failed to submit feedback. Please try again."
       });
     }
-  }, [currentMessages, toast]);
+  }, [currentMessages, likedMessages, toast]);
 
   const executeQueryAndPrepareChart = useCallback(async (sql: string, messageId: number) => {
     if (!sql) return;
@@ -707,7 +917,7 @@ const ChatbotPage: React.FC = () => {
               // Render table when showChart is false
               <div className="bg-white">
                 <div className="p-3 bg-gray-50 border-b">
-                  <h4 className="text-sm font-medium text-gray-700">Query Results (First 5 rows)</h4>
+                  <h4 className="text-sm font-medium text-gray-700">`Here's your requested Data (First 5 rows)`</h4>
                 </div>
                 <div className="overflow-x-auto">
                   <table className="min-w-full divide-y divide-gray-200">
@@ -1139,7 +1349,18 @@ const ChatbotPage: React.FC = () => {
 
   // Filter messages to only show favorites if needed
   const displayedMessages = showFavorites
-    ? currentMessages.filter(message => favoriteMessages[message.guid])
+    ? currentMessages.filter((message, index) => {
+        if (message.sender === 'bot') {
+          return isConversationFavorited(index);
+        } else if (message.sender === 'user') {
+          // Show user message if the next message (bot response) is favorited
+          const nextIndex = index + 1;
+          return nextIndex < currentMessages.length && 
+                 currentMessages[nextIndex].sender === 'bot' && 
+                 isConversationFavorited(nextIndex);
+        }
+        return false;
+      })
     : currentMessages;
 
   return (
@@ -1230,14 +1451,37 @@ const ChatbotPage: React.FC = () => {
               <MessageSquarePlus size={36} className="text-primary" />
             </div>
             <h2 className="text-2xl font-semibold">
-              {showFavorites ? "No favorite messages yet" : "Start a new conversation"}
+              {!currentChatId 
+                ? "Welcome to ConvBI Assistant" 
+                : showFavorites 
+                  ? "No favorite messages yet" 
+                  : "Start a new conversation"
+              }
             </h2>
             <p className="text-muted-foreground max-w-md">
-              {showFavorites 
-                ? "Mark messages as favorites by clicking the star icon next to them." 
-                : "Get expert guidance powered by AI. Ask any question to begin your conversation."}
+              {!currentChatId 
+                ? "Create a new chat to start having conversations with your AI assistant."
+                : showFavorites 
+                  ? "Mark messages as favorites by clicking the star icon next to them." 
+                  : "Get expert guidance powered by AI. Ask any question to begin your conversation."
+              }
             </p>
-            {showFavorites && (
+            {!currentChatId && (
+              <Button 
+                onClick={async () => {
+                  try {
+                    await createNewChat();
+                  } catch (error) {
+                    console.error('Failed to create chat:', error);
+                  }
+                }}
+                className="mt-4"
+              >
+                <MessageSquarePlus className="w-4 h-4 mr-2" />
+                Create New Chat
+              </Button>
+            )}
+            {showFavorites && currentChatId && (
               <Button 
                 variant="outline" 
                 className="mt-4"
@@ -1249,61 +1493,37 @@ const ChatbotPage: React.FC = () => {
           </div>
         ) : (
           displayedMessages.map((message, index) => {
-            const isFavorite = favoriteMessages[message.guid] || false;
-            
             return (
-              <div
-                key={message.guid}
-                className={cn(
-                  "flex",
-                  message.sender === "user" ? "justify-end" : "justify-start"
-                )}
-              >
-                <div className={cn(
-                  "max-w-[85%] group",
-                  message.sender === "user" ? "sm:max-w-[70%]" : "sm:max-w-[75%]"
-                )}>
-                  <Card
-                    className={cn(
-                      "p-4 shadow-sm",
-                      message.sender === "user" 
-                        ? "bg-gray-600 text-primary-foreground rounded-tr-none" 
-                        : "bg-gray-100 rounded-tl-none"
-                    )}
-                  >
+              <div key={message.guid} className={cn("flex", message.sender === "user" ? "justify-end" : "justify-start")}>
+                <div className={cn("max-w-[85%] group", message.sender === "user" ? "sm:max-w-[70%]" : "sm:max-w-[75%]")}>
+                  <Card className={cn("p-4 shadow-sm", message.sender === "user" ? "bg-slate-100 text-primary-foreground rounded-tr-none rounded-br-3xl rounded-l-3xl text-black" : "bg-gray-100 rounded-tl-none rounded-bl-3xl rounded-r-3xl")}>
                     {/* Message content */}
                     {message.sender === "bot" 
                       ? renderMessageContent(message.content, index)
                       : editingMessageId === index ? (
-                          <div className="space-y-2">
-                            <textarea
+                          <div className="space-y-3">
+                            <EditingChatTextarea
                               value={editText}
                               onChange={handleEditChange}
-                              className="w-full p-2 border border-gray-300 rounded-md resize-none focus:outline-none focus:ring-2 focus:ring-blue-500"
-                              rows={3}
-                              autoFocus
+                              className="min-h-[1rem] min-w-[40rem] border-none text-md "
+                              placeholder="Edit your message..."
                             />
-                            <div className="flex justify-end space-x-2">
+                            <div className="flex gap-2 justify-end">
                               <Button
-                                variant="outline"
                                 size="sm"
+                                variant="outline"
                                 onClick={handleCancelEdit}
+                                className="rounded-3xl"
                               >
                                 Cancel
                               </Button>
                               <Button
                                 size="sm"
                                 onClick={handleSaveEdit}
-                                disabled={isLoading || !editText.trim()}
+                                disabled={!editText.trim() || isLoading}
+                                className="rounded-3xl"
                               >
-                                {isLoading ? (
-                                  <>
-                                    <Loader2 className="h-4 w-4 animate-spin mr-1" />
-                                    Saving...
-                                  </>
-                                ) : (
-                                  "Save"
-                                )}
+                                {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : "Send"}
                               </Button>
                             </div>
                           </div>
@@ -1313,106 +1533,109 @@ const ChatbotPage: React.FC = () => {
                     }
                   </Card>
                   
-                  {/* Action buttons */}
-                  {/* For user messages: show edit and favorite buttons */}
+                  {/* Action buttons for user messages */}
                   {message.sender === "user" && (
                     <div className="flex justify-end mt-1 px-4 space-x-1 opacity-0 group-hover:opacity-100 transition-opacity">
                       <Button 
                         variant="ghost" 
                         size="icon" 
                         className="h-7 w-7 rounded-full bg-gray-50 hover:bg-gray-200" 
-                        onClick={() => handleToggleFavorite(message.guid)}
-                      >
-                        {isFavorite ? 
-                          <Star className="h-4 w-4 text-yellow-500 fill-yellow-500" /> : 
-                          <StarOff className="h-4 w-4" />
-                        }
-                        <span className="sr-only">{isFavorite ? "Unfavorite" : "Favorite"}</span>
-                      </Button>
-                      <Button 
-                        variant="ghost" 
-                        size="icon" 
-                        className="h-7 w-7 rounded-full bg-gray-50 hover:bg-gray-200" 
                         onClick={() => handleStartEdit(index, message.content)}
-                        disabled={isLoading}
+                        disabled={isLoading || editingMessageId !== null || regeneratingMessageIndex !== null}
+                        title={editingMessageId !== null ? "Already editing a message" : "Edit message"}
                       >
-                        <Edit size={14} />
-                        <span className="sr-only">Edit</span>
-                      </Button>
-                    </div>
-                  )}
-                  
-                  {/* For bot messages: show copy, regenerate, feedback, and favorite buttons */}
-                  {message.sender === "bot" && (
-                    <div className="flex justify-end mt-1 px-4 space-x-1 opacity-100 group-hover:opacity-100 transition-opacity">
-                      <Button 
-                        variant="ghost" 
-                        size="icon" 
-                        className="h-7 w-7 rounded-full bg-gray-50 hover:bg-gray-200" 
-                        onClick={() => handleToggleFavorite(message.guid)}
-                      >
-                        {isFavorite ? 
-                          <Star className="h-4 w-4 text-yellow-500 fill-yellow-500" /> : 
-                          <StarOff className="h-4 w-4" />
-                        }
-                        <span className="sr-only">{isFavorite ? "Unfavorite" : "Favorite"}</span>
-                      </Button>
-                      <Button 
-                        variant="ghost" 
-                        size="icon" 
-                        className="h-7 w-7 rounded-full bg-gray-50 hover:bg-gray-200" 
-                        onClick={() => handleRegenerateResponse(index)}
-                        disabled={isLoading}
-                      >
-                        <RefreshCw size={14} />
-                        <span className="sr-only">Regenerate Response</span>
+                        <Edit3 size={14} />
+                        <span className="sr-only">Edit Message</span>
                       </Button>
                       <Button 
                         variant="ghost" 
                         size="icon" 
                         className="h-7 w-7 rounded-full bg-gray-50 hover:bg-gray-200" 
                         onClick={() => handleCopyText(index, message.content)}
+                        disabled={regeneratingMessageIndex !== null}
+                      >
+                        {copiedMessageId === index ? <Check size={14} /> : <Copy size={14} />}
+                        <span className="sr-only">Copy Text</span>
+                      </Button>
+                    </div>
+                  )}
+                  
+                  {/* Action buttons for bot messages */}
+                  {message.sender === "bot" && (
+                    <div className="flex justify-end mt-1 px-4 space-x-1 opacity-100 group-hover:opacity-100 transition-opacity">
+                      <Button 
+                        variant="ghost" 
+                        size="icon" 
+                        className="h-7 w-7 rounded-full bg-gray-50 hover:bg-gray-200" 
+                        onClick={() => handleToggleConversationFavorite(index)}
+                        disabled={regeneratingMessageIndex === index}
+                      >
+                        {isConversationFavorited(index) ? 
+                          <Star className="h-4 w-4 text-yellow-500 fill-yellow-500" /> : 
+                          <StarOff className="h-4 w-4" />
+                        }
+                        <span className="sr-only">
+                          {isConversationFavorited(index) ? "Unfavorite Conversation" : "Favorite Conversation"}
+                        </span>
+                      </Button>
+                      
+                      {/* Regenerate button with spinning animation */}
+                      <Button 
+                        variant="ghost" 
+                        size="icon" 
+                        className="h-7 w-7 rounded-full bg-gray-50 hover:bg-gray-200" 
+                        onClick={() => handleRegenerateResponse(index)}
+                        disabled={isLoading || regeneratingMessageIndex !== null}
+                      >
+                        <RefreshCw 
+                          size={14} 
+                          className={`${regeneratingMessageIndex === index ? 'animate-spin' : ''}`}
+                        />
+                        <span className="sr-only">
+                          {regeneratingMessageIndex === index ? "Regenerating..." : "Regenerate Response"}
+                        </span>
+                      </Button>
+                      
+                      <Button 
+                        variant="ghost" 
+                        size="icon" 
+                        className="h-7 w-7 rounded-full bg-gray-50 hover:bg-gray-200" 
+                        onClick={() => handleCopyText(index, message.content)}
+                        disabled={regeneratingMessageIndex === index}
                       >
                         <Copy size={14} />
                         <span className="sr-only">Copy Text</span>
                       </Button>
-                      {/* Thumbs up button for positive feedback */}
                       <Button 
                         variant="ghost" 
                         size="icon" 
                         className="h-7 w-7 rounded-full bg-gray-50 hover:bg-gray-200" 
                         onClick={() => handleThumbsUp(message.guid)}
+                        disabled={regeneratingMessageIndex === index || likedMessages[message.guid]}
                       >
-                        <ThumbsUpIcon size={14} />
-                        <span className="sr-only">Thumbs Up</span>
+                        <ThumbsUpIcon 
+                          size={14} 
+                          className={cn(
+                            likedMessages[message.guid] ? "text-green-600 fill-green-600" : "text-gray-600"
+                          )}
+                        />
+                        <span className="sr-only">
+                          {likedMessages[message.guid] ? "Already Liked" : "Thumbs Up"}
+                        </span>
                       </Button>
-                      {/* Thumbs down button for negative feedback */}
                       <Button 
                         variant="ghost" 
                         size="icon" 
                         className="h-7 w-7 rounded-full bg-gray-50 hover:bg-gray-200" 
                         onClick={() => {
-                          handleFeedbackSubmit("irrelevant", "This response was not helpful.")
                           setFeedbackMessageId(message.guid);
                           setFeedbackOpen(true);
                         }}
+                        disabled={regeneratingMessageIndex === index}
                       >
                         <ThumbsDownIcon size={14} />
                         <span className="sr-only">Thumbs Down</span>
                       </Button>
-                      {/* Feedback button */}
-                      {/* <Button 
-                        variant="ghost" 
-                        size="icon" 
-                        className="h-7 w-7 rounded-full bg-gray-50 hover:bg-gray-200" 
-                        onClick={() => {
-                          setFeedbackMessageId(message.guid);
-                          setFeedbackOpen(true);
-                        }}
-                      >
-                        <MessageSquare size={14} />
-                        <span className="sr-only">Feedback</span>
-                      </Button> */}
                     </div>
                   )}
                 </div>
