@@ -16,10 +16,11 @@ import {
 } from "chart.js";
 import { ChevronDown, ArrowLeft } from "lucide-react";
 // import ChartDropZone from "./ChartDropZone";
-import IntelligentChartDropZone from './IntelligentChartDropZone';
+// import IntelligentChartDropZone from "./IntelligentChartDropZone";
 import { TableElement } from "./TableElement";
 import DateRangeCalendar from "./DateRangeCalendar";
 import CanvasPivotTable from "./CanvasPivotTable";
+import IntelligentChartDropZone from "./IntelligentChartDropZone";
 
 ChartJS.register(
   CategoryScale,
@@ -1206,7 +1207,7 @@ function ElementRenderer({ element, onUpdate }) {
     } else {
       // Only render ChartDropZone for non-chatbot charts
       return (
-        <ChartDropZone
+        <IntelligentChartDropZone
           onDataSelect={(selectedData, newAxisInfo) => {
             handleDataSelect(selectedData, newAxisInfo);
             setShowDropZone(false);
