@@ -2,13 +2,17 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useDrop } from 'react-dnd';
 
-const IntelligentChartDropZone = ({ onDataSelect, chartType, axisInfo }) => {
+const QuickChartDropZone = ({ onDataSelect, chartType, axisInfo }) => {
   const [xAxis, setXAxis] = useState([]);
   const [yAxis, setYAxis] = useState([]);
   const [droppedData, setDroppedData] = useState(null);
   const [showAggregationModal, setShowAggregationModal] = useState(false);
   const [currentAxisConfig, setCurrentAxisConfig] = useState(null);
   const [orderBy, setOrderBy] = useState({ column: '', direction: 'asc' });
+  
+  // Add these state variables for the modal
+  const [tempGrouping, setTempGrouping] = useState('none');
+  const [tempAggregation, setTempAggregation] = useState('');
 
   useEffect(() => {
     if (axisInfo) {
@@ -56,7 +60,7 @@ const IntelligentChartDropZone = ({ onDataSelect, chartType, axisInfo }) => {
     };
   };
 
-  // Generate grouping options based on column type
+  // Generate grouping options based on column type - only for X-axis
   const getGroupingOptions = (columnAnalysis, columnPath) => {
     const baseOptions = [
       { value: 'none', label: 'No Grouping (Show All Values)', description: 'Display all individual values' }
@@ -102,9 +106,9 @@ const IntelligentChartDropZone = ({ onDataSelect, chartType, axisInfo }) => {
     }
   };
 
-  // Generate aggregation options
-  const getAggregationOptions = (yAxisAnalysis) => {
-    if (yAxisAnalysis?.dataType === 'numeric') {
+  // Generate aggregation options - for Y-axis only
+  const getAggregationOptions = (columnAnalysis) => {
+    if (columnAnalysis?.dataType === 'numeric') {
       return [
         { value: 'sum', label: 'SUM', description: 'Sum of all values' },
         { value: 'avg', label: 'AVERAGE', description: 'Average of all values' },
@@ -141,7 +145,11 @@ const IntelligentChartDropZone = ({ onDataSelect, chartType, axisInfo }) => {
         setXAxis(newXAxis);
         setDroppedData(item.data);
         
-        // Show configuration modal for intelligent grouping
+        // Set the temporary state for the modal
+        setTempGrouping(axisConfig.grouping);
+        setTempAggregation(axisConfig.aggregation || '');
+        
+        // Show configuration modal for X-axis grouping
         setCurrentAxisConfig({ ...axisConfig, axis: 'x', index: newXAxis.length - 1 });
         setShowAggregationModal(true);
       }
@@ -171,9 +179,17 @@ const IntelligentChartDropZone = ({ onDataSelect, chartType, axisInfo }) => {
         setYAxis(newYAxis);
         setDroppedData(item.data);
         
-        // Show configuration modal
-        setCurrentAxisConfig({ ...axisConfig, axis: 'y', index: newYAxis.length - 1 });
-        setShowAggregationModal(true);
+        // For Y-axis, only show modal for aggregation configuration
+        // For numeric data, we can proceed with default aggregation
+        // For non-numeric data, we might want to show options
+        if (analysis.dataType !== 'numeric') {
+          // Set the temporary state for the modal
+          setTempGrouping(axisConfig.grouping);
+          setTempAggregation(axisConfig.aggregation || '');
+          
+          setCurrentAxisConfig({ ...axisConfig, axis: 'y', index: newYAxis.length - 1 });
+          setShowAggregationModal(true);
+        }
       }
     },
     collect: (monitor) => ({
@@ -206,11 +222,16 @@ const IntelligentChartDropZone = ({ onDataSelect, chartType, axisInfo }) => {
       setYAxis(newYAxis);
     }
     
-    setShowAggregationModal(false);
-    setCurrentAxisConfig(null);
+    closeAggregationModal();
   };
 
-  // Update the handleDisplayGraph function to ensure proper data structure
+  const closeAggregationModal = () => {
+    setShowAggregationModal(false);
+    setCurrentAxisConfig(null);
+    setTempGrouping('none');
+    setTempAggregation('');
+  };
+
   const handleDisplayGraph = () => {
     if (!droppedData) {
       console.error("No data available");
@@ -244,7 +265,7 @@ const IntelligentChartDropZone = ({ onDataSelect, chartType, axisInfo }) => {
       })),
       yAxis: yAxis.map(y => ({ 
         path: y.path, 
-        grouping: y.grouping,
+        grouping: y.grouping, // Will always be 'none' for Y-axis
         aggregation: y.aggregation,
         analysis: y.analysis 
       })),
@@ -268,122 +289,6 @@ const IntelligentChartDropZone = ({ onDataSelect, chartType, axisInfo }) => {
     });
   };
 
-  const ConfigurationModal = () => {
-    if (!showAggregationModal || !currentAxisConfig) return null;
-
-    const [tempGrouping, setTempGrouping] = useState(currentAxisConfig.grouping);
-    const [tempAggregation, setTempAggregation] = useState(currentAxisConfig.aggregation);
-
-    const groupingOptions = getGroupingOptions(currentAxisConfig.analysis, currentAxisConfig.path);
-    const aggregationOptions = getAggregationOptions(currentAxisConfig.analysis);
-    
-    // Check if we need aggregation
-    const needsAggregation = (currentAxisConfig.axis === 'x' && tempGrouping !== 'none' && 
-                             yAxis.some(y => y.analysis?.dataType === 'numeric')) ||
-                            (currentAxisConfig.axis === 'y' && currentAxisConfig.analysis.dataType === 'numeric' &&
-                             xAxis.some(x => x.grouping !== 'none'));
-
-    return (
-      <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-        <div className="bg-white p-6 rounded-lg shadow-xl max-w-md w-full mx-4">
-          <h3 className="text-lg font-semibold mb-4">
-            Configure {currentAxisConfig.axis.toUpperCase()}-Axis: {currentAxisConfig.columnName}
-          </h3>
-          
-          <div className="mb-4">
-            <div className="text-sm text-gray-600 mb-2">
-              Data Type: <span className="font-medium">{currentAxisConfig.analysis.dataType}</span>
-              {currentAxisConfig.analysis.uniqueCount && (
-                <span> • {currentAxisConfig.analysis.uniqueCount} unique values</span>
-              )}
-            </div>
-            {currentAxisConfig.analysis.sampleValues && (
-              <div className="text-xs text-gray-500">
-                Sample values: {currentAxisConfig.analysis.sampleValues.join(', ')}
-              </div>
-            )}
-          </div>
-
-          <div className="mb-4">
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              Grouping Strategy
-            </label>
-            <select
-              value={tempGrouping}
-              onChange={(e) => setTempGrouping(e.target.value)}
-              className="w-full p-2 border border-gray-300 rounded focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-            >
-              {groupingOptions.map(option => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-            <div className="text-xs text-gray-500 mt-1">
-              {groupingOptions.find(o => o.value === tempGrouping)?.description}
-            </div>
-          </div>
-
-          {(needsAggregation || currentAxisConfig.axis === 'y') && (
-            <div className="mb-4">
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Aggregation Method
-                {needsAggregation && <span className="text-red-500"> *</span>}
-              </label>
-              <select
-                value={tempAggregation || ''}
-                onChange={(e) => setTempAggregation(e.target.value)}
-                className="w-full p-2 border border-gray-300 rounded focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                required={needsAggregation}
-              >
-                <option value="">Select aggregation...</option>
-                {aggregationOptions.map(option => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-              <div className="text-xs text-gray-500 mt-1">
-                {aggregationOptions.find(o => o.value === tempAggregation)?.description}
-              </div>
-            </div>
-          )}
-
-          {needsAggregation && (
-            <div className="bg-blue-50 border border-blue-200 rounded p-3 mb-4">
-              <div className="text-sm text-blue-800">
-                <strong>Automatic Aggregation:</strong> Since you're grouping the X-axis and have numeric data on the Y-axis, 
-                aggregation is required to combine multiple values into single data points.
-              </div>
-            </div>
-          )}
-
-          <div className="flex gap-3">
-            <button
-              onClick={() => {
-                setShowAggregationModal(false);
-                setCurrentAxisConfig(null);
-              }}
-              className="flex-1 px-4 py-2 bg-gray-300 text-gray-700 rounded hover:bg-gray-400 transition-colors"
-            >
-              Cancel
-            </button>
-            <button
-              onClick={() => handleConfigurationSave({ 
-                grouping: tempGrouping, 
-                aggregation: tempAggregation 
-              })}
-              disabled={needsAggregation && !tempAggregation}
-              className="flex-1 px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors"
-            >
-              Apply
-            </button>
-          </div>
-        </div>
-      </div>
-    );
-  };
-
   const AxisDisplay = ({ axis, items, target, title, color }) => (
     <div className={`p-4 border-2 border-dashed ${color} rounded-lg min-h-[120px]`}>
       <h3 className="font-medium text-gray-700 mb-2">{title}</h3>
@@ -403,11 +308,16 @@ const IntelligentChartDropZone = ({ onDataSelect, chartType, axisInfo }) => {
               </button>
             </div>
             <div className="text-xs text-gray-500 mt-1">
-              {item.analysis.dataType} • {item.grouping !== 'none' ? `Group: ${item.grouping}` : 'No grouping'}
+              {item.analysis.dataType}
+              {/* Only show grouping info for X-axis */}
+              {axis === 'x' && item.grouping !== 'none' && ` • Group: ${item.grouping}`}
               {item.aggregation && ` • Agg: ${item.aggregation.toUpperCase()}`}
             </div>
             <button
               onClick={() => {
+                // Set the temporary state when opening modal for existing items
+                setTempGrouping(item.grouping || 'none');
+                setTempAggregation(item.aggregation || '');
                 setCurrentAxisConfig({ ...item, axis, index });
                 setShowAggregationModal(true);
               }}
@@ -428,7 +338,7 @@ const IntelligentChartDropZone = ({ onDataSelect, chartType, axisInfo }) => {
 
   return (
     <div className="p-6 bg-gray-50 rounded-lg">
-      <h2 className="text-xl font-semibold mb-4">Chart Builder</h2>
+      <h2 className="text-xl font-semibold mb-4">Quick Chart Builder</h2>
       
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
         <AxisDisplay
@@ -485,22 +395,134 @@ const IntelligentChartDropZone = ({ onDataSelect, chartType, axisInfo }) => {
         Generate Chart
       </button>
 
-      {/* {!xAxis.length && !yAxis.length && (
-        <div className="mt-4 p-4 bg-yellow-50 border border-yellow-200 rounded">
-          <div className="text-sm text-yellow-800">
-            <strong>Getting Started:</strong>
-            <ul className="mt-2 space-y-1">
-              <li>• Drag categorical or date columns to X-axis for grouping</li>
-              <li>• Drag numeric columns to Y-axis for measurements</li>
-              <li>• The system will automatically suggest appropriate grouping and aggregation</li>
-            </ul>
+      {/* <div className="mt-4 p-4 bg-blue-50 border border-blue-200 rounded">
+        <div className="text-sm text-blue-800">
+          <strong>How it works:</strong>
+          <ul className="mt-2 space-y-1">
+            <li>• <strong>X-Axis:</strong> Drag categorical, date, or discrete columns for grouping data</li>
+            <li>• <strong>Y-Axis:</strong> Drag numeric columns for measurements (automatically aggregated)</li>
+            <li>• Configure grouping strategies for X-axis columns to control data categorization</li>
+            <li>• Y-axis columns are automatically aggregated when X-axis grouping is applied</li>
+          </ul>
+        </div>
+      </div> */}
+
+      {/* Modal rendered conditionally like ChartDropZone */}
+      {showAggregationModal && currentAxisConfig && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-white p-6 rounded-lg shadow-xl max-w-md w-full mx-4">
+            <h3 className="text-lg font-semibold mb-4">
+              Configure {currentAxisConfig.axis.toUpperCase()}-Axis: {currentAxisConfig.columnName}
+            </h3>
+            
+            <div className="mb-4">
+              <div className="text-sm text-gray-600 mb-2">
+                Data Type: <span className="font-medium">{currentAxisConfig.analysis.dataType}</span>
+                {currentAxisConfig.analysis.uniqueCount && (
+                  <span> • {currentAxisConfig.analysis.uniqueCount} unique values</span>
+                )}
+              </div>
+              {currentAxisConfig.analysis.sampleValues && (
+                <div className="text-xs text-gray-500">
+                  Sample values: {currentAxisConfig.analysis.sampleValues.join(', ')}
+                </div>
+              )}
+            </div>
+
+            {/* Only show grouping strategy for X-axis */}
+            {currentAxisConfig.axis === 'x' && (
+              <div className="mb-4">
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Grouping Strategy
+                </label>
+                <select
+                  value={tempGrouping}
+                  onChange={(e) => setTempGrouping(e.target.value)}
+                  className="w-full p-2 border border-gray-300 rounded focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                >
+                  {getGroupingOptions(currentAxisConfig.analysis, currentAxisConfig.path).map(option => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+                <div className="text-xs text-gray-500 mt-1">
+                  {getGroupingOptions(currentAxisConfig.analysis, currentAxisConfig.path).find(o => o.value === tempGrouping)?.description}
+                </div>
+              </div>
+            )}
+
+            {/* Show aggregation for Y-axis or when X-axis grouping requires it */}
+            {((currentAxisConfig.axis === 'x' && tempGrouping !== 'none' && 
+               yAxis.some(y => y.analysis?.dataType === 'numeric')) ||
+              (currentAxisConfig.axis === 'y')) && (
+              <div className="mb-4">
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Aggregation Method
+                  {currentAxisConfig.axis === 'y' || (currentAxisConfig.axis === 'x' && tempGrouping !== 'none') ? (
+                    <span className="text-red-500"> *</span>
+                  ) : null}
+                </label>
+                <select
+                  value={tempAggregation || ''}
+                  onChange={(e) => setTempAggregation(e.target.value)}
+                  className="w-full p-2 border border-gray-300 rounded focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                >
+                  <option value="">Select aggregation...</option>
+                  {getAggregationOptions(currentAxisConfig.analysis).map(option => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+                <div className="text-xs text-gray-500 mt-1">
+                  {getAggregationOptions(currentAxisConfig.analysis).find(o => o.value === tempAggregation)?.description}
+                </div>
+              </div>
+            )}
+
+            {/* Information about automatic aggregation */}
+            {currentAxisConfig.axis === 'x' && tempGrouping !== 'none' && yAxis.some(y => y.analysis?.dataType === 'numeric') && (
+              <div className="bg-blue-50 border border-blue-200 rounded p-3 mb-4">
+                <div className="text-sm text-blue-800">
+                  <strong>Automatic Aggregation:</strong> Since you're grouping the X-axis and have numeric data on the Y-axis, 
+                  aggregation will be applied to the Y-axis automatically.
+                </div>
+              </div>
+            )}
+
+            {/* Information for Y-axis */}
+            {currentAxisConfig.axis === 'y' && (
+              <div className="bg-green-50 border border-green-200 rounded p-3 mb-4">
+                <div className="text-sm text-green-800">
+                  <strong>Y-Axis Configuration:</strong> Y-axis values represent measurements and will be aggregated when multiple data points exist for the same X-axis category.
+                </div>
+              </div>
+            )}
+
+            <div className="flex gap-3">
+              <button
+                onClick={closeAggregationModal}
+                className="flex-1 px-4 py-2 bg-gray-300 text-gray-700 rounded hover:bg-gray-400 transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={() => handleConfigurationSave({ 
+                  grouping: currentAxisConfig.axis === 'x' ? tempGrouping : 'none',
+                  aggregation: tempAggregation 
+                })}
+                disabled={(currentAxisConfig.axis === 'y' || (currentAxisConfig.axis === 'x' && tempGrouping !== 'none' && yAxis.some(y => y.analysis?.dataType === 'numeric'))) && !tempAggregation}
+                className="flex-1 px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors"
+              >
+                Apply
+              </button>
+            </div>
           </div>
         </div>
-      )} */}
-
-      <ConfigurationModal />
+      )}
     </div>
   );
 };
 
-export default IntelligentChartDropZone;
+export default QuickChartDropZone;
