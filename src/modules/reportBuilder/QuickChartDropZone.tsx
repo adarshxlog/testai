@@ -1,5 +1,5 @@
 // @ts-nocheck
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useDrop } from 'react-dnd';
 
 const QuickChartDropZone = ({ onDataSelect, chartType, axisInfo }) => {
@@ -24,7 +24,7 @@ const QuickChartDropZone = ({ onDataSelect, chartType, axisInfo }) => {
   const isPieChart = ['pie', 'halfPie', 'hollowPie'].includes(chartType);
 
   // Analyze column data type and characteristics
-  const analyzeColumn = (columnData, columnPath) => {
+  const analyzeColumn = useCallback((columnData, columnPath) => {
     if (!columnData || columnData.length === 0) {
       return { type: 'unknown', uniqueRatio: 0, uniqueCount: 0, dataType: 'unknown' };
     }
@@ -58,10 +58,10 @@ const QuickChartDropZone = ({ onDataSelect, chartType, axisInfo }) => {
       dataType: isDate ? 'date' : (isNumeric ? 'numeric' : 'categorical'),
       sampleValues: uniqueValues.slice(0, 5)
     };
-  };
+  }, []);
 
   // Generate grouping options based on column type - only for X-axis
-  const getGroupingOptions = (columnAnalysis, columnPath) => {
+  const getGroupingOptions = useCallback((columnAnalysis, columnPath) => {
     const baseOptions = [
       { value: 'none', label: 'No Grouping (Show All Values)', description: 'Display all individual values' }
     ];
@@ -104,10 +104,10 @@ const QuickChartDropZone = ({ onDataSelect, chartType, axisInfo }) => {
       default:
         return baseOptions;
     }
-  };
+  }, []);
 
   // Generate aggregation options - for Y-axis only
-  const getAggregationOptions = (columnAnalysis) => {
+  const getAggregationOptions = useCallback((columnAnalysis) => {
     if (columnAnalysis?.dataType === 'numeric') {
       return [
         { value: 'sum', label: 'SUM', description: 'Sum of all values' },
@@ -123,7 +123,7 @@ const QuickChartDropZone = ({ onDataSelect, chartType, axisInfo }) => {
         { value: 'distinct', label: 'COUNT DISTINCT', description: 'Count of unique values' }
       ];
     }
-  };
+  }, []);
 
   const [{ isOverX }, dropX] = useDrop(() => ({
     accept: 'column',
@@ -157,7 +157,7 @@ const QuickChartDropZone = ({ onDataSelect, chartType, axisInfo }) => {
     collect: (monitor) => ({
       isOver: !!monitor.isOver(),
     }),
-  }), [xAxis]);
+  }), [xAxis, analyzeColumn]);
 
   const [{ isOverY }, dropY] = useDrop(() => ({
     accept: 'column',
@@ -195,9 +195,9 @@ const QuickChartDropZone = ({ onDataSelect, chartType, axisInfo }) => {
     collect: (monitor) => ({
       isOver: !!monitor.isOver(),
     }),
-  }), [yAxis]);
+  }), [yAxis, analyzeColumn]);
 
-  const removeAxis = (axis, index) => {
+  const removeAxis = useCallback((axis, index) => {
     if (axis === 'x') {
       const newXAxis = [...xAxis];
       newXAxis.splice(index, 1);
@@ -207,9 +207,9 @@ const QuickChartDropZone = ({ onDataSelect, chartType, axisInfo }) => {
       newYAxis.splice(index, 1);
       setYAxis(newYAxis);
     }
-  };
+  }, [xAxis, yAxis]);
 
-  const handleConfigurationSave = (config) => {
+  const handleConfigurationSave = useCallback((config) => {
     const { axis, index } = currentAxisConfig;
     
     if (axis === 'x') {
@@ -223,16 +223,23 @@ const QuickChartDropZone = ({ onDataSelect, chartType, axisInfo }) => {
     }
     
     closeAggregationModal();
-  };
+  }, [currentAxisConfig, xAxis, yAxis]);
 
-  const closeAggregationModal = () => {
+  const openConfigModal = useCallback((item, axis, index) => {
+    setTempGrouping(item.grouping || 'none');
+    setTempAggregation(item.aggregation || '');
+    setCurrentAxisConfig({ ...item, axis, index });
+    setShowAggregationModal(true);
+  }, []);
+
+  const closeAggregationModal = useCallback(() => {
     setShowAggregationModal(false);
     setCurrentAxisConfig(null);
     setTempGrouping('none');
     setTempAggregation('');
-  };
+  }, []);
 
-  const handleDisplayGraph = () => {
+  const handleDisplayGraph = useCallback(() => {
     if (!droppedData) {
       console.error("No data available");
       return;
@@ -287,75 +294,141 @@ const QuickChartDropZone = ({ onDataSelect, chartType, axisInfo }) => {
       })),
       orderBy
     });
-  };
+  }, [droppedData, isPieChart, xAxis, yAxis, orderBy, onDataSelect]);
 
-  const AxisDisplay = ({ axis, items, target, title, color }) => (
-    <div className={`p-4 border-2 border-dashed ${color} rounded-lg min-h-[120px]`}>
-      <h3 className="font-medium text-gray-700 mb-2">{title}</h3>
-      <div 
-        ref={target}
-        className="min-h-[80px] flex flex-wrap gap-2"
-      >
-        {items.map((item, index) => (
-          <div key={index} className="bg-white border border-gray-300 rounded p-2 text-sm">
-            <div className="flex items-center justify-between">
-              <span className="font-medium">{item.columnName}</span>
-              <button
-                onClick={() => removeAxis(axis, index)}
-                className="ml-2 text-red-500 hover:text-red-700 font-bold"
-              >
-                ×
-              </button>
-            </div>
-            <div className="text-xs text-gray-500 mt-1">
-              {item.analysis.dataType}
-              {/* Only show grouping info for X-axis */}
-              {axis === 'x' && item.grouping !== 'none' && ` • Group: ${item.grouping}`}
-              {item.aggregation && ` • Agg: ${item.aggregation.toUpperCase()}`}
-            </div>
-            <button
-              onClick={() => {
-                // Set the temporary state when opening modal for existing items
-                setTempGrouping(item.grouping || 'none');
-                setTempAggregation(item.aggregation || '');
-                setCurrentAxisConfig({ ...item, axis, index });
-                setShowAggregationModal(true);
-              }}
-              className="text-xs text-blue-600 hover:text-blue-800 mt-1"
-            >
-              Configure
-            </button>
-          </div>
-        ))}
-        {items.length === 0 && (
-          <div className="text-gray-400 text-sm flex items-center justify-center w-full h-full">
+  const XAxisDisplay = useMemo(() => (
+    <div className={`p-4 border-2 border-dashed ${isOverX ? "border-blue-400 bg-blue-50" : "border-gray-300"} rounded-lg min-h-[120px]`}>
+      <h3 className="font-medium text-gray-700 mb-2">X-Axis (Categories/Groups)</h3>
+      <div className="min-h-[80px] flex flex-wrap gap-2">
+
+        {xAxis.length === 0 && (
+          <div 
+            ref={dropX}
+            className="text-gray-400 text-sm flex items-center justify-center w-full h-full min-h-[60px] border-2 border-dashed border-gray-200 rounded"
+          >
             Drop columns here
           </div>
         )}
+        
+        {xAxis.length > 0 && (
+          <>
+            <div 
+              ref={dropX}
+              className="absolute inset-0 pointer-events-none"
+              style={{ zIndex: -1 }}
+            />
+            
+            {xAxis.map((item, index) => (
+              <div key={`x-${index}-${item.path}`} className="bg-white border border-gray-300 rounded p-2 text-sm relative">
+                <div className="flex items-center justify-between">
+                  <span className="font-medium">{item.columnName}</span>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      removeAxis('x', index);
+                    }}
+                    className="ml-2 text-red-500 hover:text-red-700 font-bold cursor-pointer z-10"
+                    style={{ pointerEvents: 'auto' }}
+                  >
+                    ×
+                  </button>
+                </div>
+                <div className="text-xs text-gray-500 mt-1">
+                  {item.analysis.dataType}
+                  {item.grouping !== 'none' && ` • Group: ${item.grouping}`}
+                  {item.aggregation && ` • Agg: ${item.aggregation.toUpperCase()}`}
+                </div>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    openConfigModal(item, 'x', index);
+                  }}
+                  className="text-xs text-blue-600 hover:text-blue-800 mt-1 cursor-pointer z-10"
+                  style={{ pointerEvents: 'auto' }}
+                >
+                  Configure
+                </button>
+              </div>
+            ))}
+          </>
+        )}
       </div>
     </div>
-  );
+  ), [xAxis, isOverX, dropX, removeAxis, openConfigModal]);
+
+  const YAxisDisplay = useMemo(() => (
+    <div className={`p-4 border-2 border-dashed ${isOverY ? "border-green-400 bg-green-50" : "border-gray-300"} rounded-lg min-h-[120px]`}>
+      <h3 className="font-medium text-gray-700 mb-2">Y-Axis (Values/Measures)</h3>
+      <div className="min-h-[80px] flex flex-wrap gap-2">
+        {yAxis.length === 0 && (
+          <div 
+            ref={dropY}
+            className="text-gray-400 text-sm flex items-center justify-center w-full h-full min-h-[60px] border-2 border-dashed border-gray-200 rounded"
+          >
+            Drop columns here
+          </div>
+        )}
+        
+        {yAxis.length > 0 && (
+          <>
+            <div 
+              ref={dropY}
+              className="absolute inset-0 pointer-events-none"
+              style={{ zIndex: -1 }}
+            />
+            
+            {yAxis.map((item, index) => (
+              <div key={`y-${index}-${item.path}`} className="bg-white border border-gray-300 rounded p-2 text-sm relative">
+                <div className="flex items-center justify-between">
+                  <span className="font-medium">{item.columnName}</span>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      removeAxis('y', index);
+                    }}
+                    className="ml-2 text-red-500 hover:text-red-700 font-bold cursor-pointer z-10"
+                    style={{ pointerEvents: 'auto' }}
+                  >
+                    ×
+                  </button>
+                </div>
+                <div className="text-xs text-gray-500 mt-1">
+                  {item.analysis.dataType}
+                  {item.aggregation && ` • Agg: ${item.aggregation.toUpperCase()}`}
+                </div>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    openConfigModal(item, 'y', index);
+                  }}
+                  className="text-xs text-blue-600 hover:text-blue-800 mt-1 cursor-pointer z-10"
+                  style={{ pointerEvents: 'auto' }}
+                >
+                  Configure
+                </button>
+              </div>
+            ))}
+          </>
+        )}
+      </div>
+    </div>
+  ), [yAxis, isOverY, dropY, removeAxis, openConfigModal]);
 
   return (
     <div className="p-6 bg-gray-50 rounded-lg">
       <h2 className="text-xl font-semibold mb-4">Quick Chart Builder</h2>
       
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
-        <AxisDisplay
-          axis="x"
-          items={xAxis}
-          target={dropX}
-          title="X-Axis (Categories/Groups)"
-          color={isOverX ? "border-blue-400 bg-blue-50" : "border-gray-300"}
-        />
-        
-        <AxisDisplay
-          axis="y"
-          items={yAxis}
-          target={dropY}
-          title="Y-Axis (Values/Measures)"
-          color={isOverY ? "border-green-400 bg-green-50" : "border-gray-300"}
-        />
+        {XAxisDisplay}
+        {YAxisDisplay}
       </div>
 
       <div className="mb-4">
@@ -394,18 +467,6 @@ const QuickChartDropZone = ({ onDataSelect, chartType, axisInfo }) => {
       >
         Generate Chart
       </button>
-
-      {/* <div className="mt-4 p-4 bg-blue-50 border border-blue-200 rounded">
-        <div className="text-sm text-blue-800">
-          <strong>How it works:</strong>
-          <ul className="mt-2 space-y-1">
-            <li>• <strong>X-Axis:</strong> Drag categorical, date, or discrete columns for grouping data</li>
-            <li>• <strong>Y-Axis:</strong> Drag numeric columns for measurements (automatically aggregated)</li>
-            <li>• Configure grouping strategies for X-axis columns to control data categorization</li>
-            <li>• Y-axis columns are automatically aggregated when X-axis grouping is applied</li>
-          </ul>
-        </div>
-      </div> */}
 
       {/* Modal rendered conditionally like ChartDropZone */}
       {showAggregationModal && currentAxisConfig && (
