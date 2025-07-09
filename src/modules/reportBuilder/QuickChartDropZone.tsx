@@ -9,6 +9,7 @@ const QuickChartDropZone = ({ onDataSelect, chartType, axisInfo }) => {
   const [showAggregationModal, setShowAggregationModal] = useState(false);
   const [currentAxisConfig, setCurrentAxisConfig] = useState(null);
   const [orderBy, setOrderBy] = useState({ column: '', direction: 'asc' });
+  const [stackBy, setStackBy] = useState([]);
   
   // Add these state variables for the modal
   const [tempGrouping, setTempGrouping] = useState('none');
@@ -198,6 +199,29 @@ const QuickChartDropZone = ({ onDataSelect, chartType, axisInfo }) => {
     }),
   }), [yAxis, analyzeColumn]);
 
+  // Add after YAxisDisplay
+  const [{ isOverStack }, dropStack] = useDrop(() => ({
+    accept: 'column',
+    drop: (item) => {
+      if (!stackBy.some(s => s.path === item.columnPath)) {
+        const analysis = analyzeColumn(item.data, item.columnPath);
+        const axisConfig = {
+          path: item.columnPath,
+          columnName: item.columnName,
+          data: item.data,
+          analysis,
+          grouping: 'none',
+          aggregation: null
+        };
+        setStackBy([axisConfig]);
+        setDroppedData(item.data);
+      }
+    },
+    collect: (monitor) => ({
+      isOver: !!monitor.isOver(),
+    }),
+  }), [stackBy, analyzeColumn]);
+
   const removeAxis = useCallback((axis, index) => {
     if (axis === 'x') {
       const newXAxis = [...xAxis];
@@ -269,14 +293,17 @@ const QuickChartDropZone = ({ onDataSelect, chartType, axisInfo }) => {
         path: x.path, 
         grouping: x.grouping,
         aggregation: x.aggregation,
-        analysis: x.analysis 
+        analysis: x.analysis,
+        columnName: x.columnName // <-- add this
       })),
       yAxis: yAxis.map(y => ({ 
         path: y.path, 
-        grouping: y.grouping, // Will always be 'none' for Y-axis
+        grouping: y.grouping,
         aggregation: y.aggregation,
-        analysis: y.analysis 
+        analysis: y.analysis,
+        columnName: y.columnName // <-- add this
       })),
+      stackBy,
       orderBy
     });
 
@@ -285,14 +312,17 @@ const QuickChartDropZone = ({ onDataSelect, chartType, axisInfo }) => {
         path: x.path, 
         grouping: x.grouping,
         aggregation: x.aggregation,
-        analysis: x.analysis 
+        analysis: x.analysis,
+        columnName: x.columnName // <-- add this
       })),
       yAxis: yAxis.map(y => ({ 
         path: y.path, 
         grouping: y.grouping,
         aggregation: y.aggregation,
-        analysis: y.analysis 
+        analysis: y.analysis,
+        columnName: y.columnName // <-- add this
       })),
+      stackBy,
       orderBy
     });
   }, [droppedData, isPieChart, xAxis, yAxis, orderBy, onDataSelect]);

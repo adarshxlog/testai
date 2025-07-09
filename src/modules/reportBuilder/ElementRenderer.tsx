@@ -185,7 +185,7 @@ const getColors = (count) => {
 };
 
 // Updated chartOptions with period functionality
-const getChartOptions = (period) => ({
+const getChartOptions = (period, xAxisLabel, yAxisLabel) => ({
   responsive: true,
   maintainAspectRatio: false,
   plugins: {
@@ -244,6 +244,11 @@ const getChartOptions = (period) => ({
   scales: {
     x: {
       display: true,
+      title: {
+        display: !!xAxisLabel,
+        text: xAxisLabel || '',
+        font: { size: 14, weight: 'bold' }
+      },
       grid: {
         display: false,
       },
@@ -255,6 +260,11 @@ const getChartOptions = (period) => ({
     },
     y: {
       display: true,
+      title: {
+        display: !!yAxisLabel,
+        text: yAxisLabel || '',
+        font: { size: 14, weight: 'bold' }
+      },
       beginAtZero: true,
       grid: {
         display: false,
@@ -751,7 +761,7 @@ const processChartData = (selectedData, axisConfig) => {
 };
 
 // Add new function to process intelligent grouping data
-const processIntelligentGroupingData = (rawData, xAxisArray, yAxisArray) => {
+const processIntelligentGroupingData = (rawData, xAxisArray, yAxisArray, stackBy = []) => {
   console.log("Processing intelligent grouping data:", { rawData, xAxisArray, yAxisArray });
   
   if (!rawData || !Array.isArray(rawData) || rawData.length === 0) {
@@ -971,12 +981,120 @@ const processRegularData = (
         } else {
           yAxis.forEach((y) => {
             if (y.aggregationFunction) {
-              const [, column] = y.path.split(".");
-              acc[key][column] =
-                (acc[key][column] || 0) + (parseFloat(row[column]) || 0);
+              const [, column] = y.path.split("(");
+              const [col1, col2] = args
+                .slice(0, -1)
+                .split(",")
+                .map((s) => s.trim());
+              const [, column1] = col1.split(".");
+              const [, column2] = col2.split(".");
+
+              yData = labels.map((label) => {
+                const matchingRows = groupedData.filter((row) =>
+                  xAxisArray.some((x) => {
+                    const [, xColumn] = x.path.split(".");
+                    return row[xColumn] === label;
+                  })
+                );
+
+                const value1 = matchingRows.reduce(
+                  (sum, row) => sum + (parseFloat(row[column1]) || 0),
+                  0
+                );
+                const value2 = matchingRows.reduce(
+                  (sum, row) => sum + (parseFloat(row[column2]) || 0),
+                  0
+                );
+
+                switch (y.aggregationFunction) {
+                  case "ADD":
+                    return value1 + value2;
+                  case "SUBTRACT":
+                    return value1 - value2;
+                  case "MULTIPLY":
+                    return value1 * value2;
+                  case "DIVIDE":
+                    return value2 !== 0 ? value1 / value2 : 0;
+                  case "PERCENTAGE":
+                    return value2 !== 0 ? (value1 / value2) * 100 : 0;
+                  default:
+                    return 0;
+                }
+              });
+            } else if (y.aggregationFunction === "COUNT_BY") {
+              const [countColumn, byColumn] = y.path
+                .match(/\((.*?)\)/)[1]
+                .split(",")
+                .map((s) => s.trim());
+              const [, countColumnName] = countColumn.split(".");
+              const [, byColumnName] = byColumn.split(".");
+
+              yData = labels.map((label) => {
+                const matchingRows = groupedData.filter((row) =>
+                  xAxisArray.some((x) => {
+                    const [, xColumn] = x.path.split(".");
+                    return row[xColumn] === label;
+                  })
+                );
+
+                const uniqueValues = new Set(
+                  matchingRows.map((row) => row[byColumnName])
+                );
+                return uniqueValues.size;
+              });
+            } else {
+              const [, yColumn] = y.path.split(".");
+              yData = labels.map((label) => {
+                const matchingRows = groupedData.filter((row) =>
+                  xAxisArray.some((x) => {
+                    const [, xColumn] = x.path.split(".");
+                    return row[xColumn] === label;
+                  })
+                );
+
+                switch (y.aggregationFunction) {
+                  case "SUM":
+                    return matchingRows.reduce(
+                      (sum, row) => sum + (parseFloat(row[yColumn]) || 0),
+                      0
+                    );
+                  case "AVG":
+                    return matchingRows.length > 0
+                      ? matchingRows.reduce(
+                          (sum, row) => sum + (parseFloat(row[yColumn]) || 0),
+                          0
+                        ) / matchingRows.length
+                      : 0;
+                  case "COUNT":
+                    return matchingRows.length;
+                  case "MIN":
+                    return matchingRows.length > 0
+                      ? Math.min(
+                          ...matchingRows.map(
+                            (row) => parseFloat(row[yColumn]) || 0
+                          )
+                        )
+                      : 0;
+                  case "MAX":
+                    return matchingRows.length > 0
+                      ? Math.max(
+                          ...matchingRows.map(
+                            (row) => parseFloat(row[yColumn]) || 0
+                          )
+                        )
+                      : 0;
+                  default:
+                    return matchingRows.length > 0
+                      ? matchingRows.reduce(
+                          (sum, row) => sum + (parseFloat(row[yColumn]) || 0),
+                          0
+                        ) / matchingRows.length
+                      : 0;
+                }
+              });
             }
-          });
-        }
+          }
+      )}
         return acc;
       }, {})
     );
@@ -1173,8 +1291,11 @@ const processRegularData = (
       barLine: BarLineChart,
     }[element.type] || Bar;
 
+    const xAxisLabel = axisInfo?.xAxis?.[0]?.columnName || '';
+    const yAxisLabel = axisInfo?.yAxis?.map(y => y.columnName).join(', ') || '';
+
     const chartSpecificOptions = {
-      ...getChartOptions(currentPeriod),
+      ...getChartOptions(currentPeriod, xAxisLabel, yAxisLabel),
       ...(element.type === "stackedColumn" && {
         scales: {
           x: {
