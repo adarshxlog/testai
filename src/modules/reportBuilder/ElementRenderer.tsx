@@ -694,18 +694,18 @@ const parseChartDate = (label) => {
 const processChartData = (selectedData, axisConfig) => {
   console.log("Processing Chart Data: ", selectedData);
   console.log("Axis Config: ", axisConfig);
-  
+
   setError(null);
-  
-  // Handle both old format (xAxis, yAxis arrays) and new format (intelligent grouping)
-  let { xAxis, yAxis, orderBy, groupByColumns } = axisConfig;
-  
-  // Ensure xAxis and yAxis are arrays
+
+  // Extract stackBy from axisConfig
+  let { xAxis, yAxis, orderBy, groupByColumns, stackBy } = axisConfig;
+
+  // Ensure arrays
   const xAxisArray = Array.isArray(xAxis) ? xAxis : [xAxis].filter(Boolean);
   const yAxisArray = Array.isArray(yAxis) ? yAxis : [yAxis].filter(Boolean);
-  
-  // Check if this is intelligent grouping format
-  const isIntelligentGrouping = xAxisArray.some(x => x.hasOwnProperty('grouping')) || 
+  const stackByArray = Array.isArray(stackBy) ? stackBy : [stackBy].filter(Boolean);
+
+  const isIntelligentGrouping = xAxisArray.some(x => x.hasOwnProperty('grouping')) ||
                                yAxisArray.some(y => y.hasOwnProperty('aggregation'));
 
   let processedData = selectedData;
@@ -714,16 +714,14 @@ const processChartData = (selectedData, axisConfig) => {
     let labels, datasets;
 
     if (isIntelligentGrouping) {
-      // Process with intelligent grouping and aggregation
-      [labels, datasets] = processIntelligentGroupingData(selectedData, xAxisArray, yAxisArray);
+      // Pass stackByArray to the processing function
+      [labels, datasets] = processIntelligentGroupingData(selectedData, xAxisArray, yAxisArray, stackByArray);
     } else {
-      // Use existing logic for old format
       const isAggregatedData = selectedData[0] && selectedData[0].hasOwnProperty('period');
-      
       if (isAggregatedData) {
         [labels, datasets] = processAggregatedData(selectedData, yAxisArray);
       } else {
-        [labels, datasets] = processRegularData(selectedData, xAxisArray, yAxisArray, groupByColumns);
+        [labels, datasets] = processRegularData(selectedData, xAxisArray, yAxisArray, groupByColumns, stackByArray);
       }
     }
 
@@ -793,7 +791,64 @@ const processIntelligentGroupingData = (rawData, xAxisArray, yAxisArray, stackBy
 
   // Extract labels
   const labels = Object.keys(grouped);
-  
+
+  // Handle stackedColumn with stackBy
+  if (element.type === 'stackedColumn' && stackBy && stackBy.length > 0) {
+    // Combine all stackBy fields to create a composite stack key
+    const stackFields = stackBy.map(sb => sb.path.split('.').pop());
+
+    // Get unique combinations of stackBy values
+    const stackValues = [
+      ...new Set(
+        rawData.map(row =>
+          stackFields.map(field => row[field] ?? 'N/A').join('|')
+        )
+      )
+    ].filter(v => v != null);
+
+    // Create one dataset for each unique stack combination
+    const datasets = stackValues.map((stackValue, stackIndex) => {
+      const stackParts = stackValue.split('|');
+      // For each X-axis category, get the Y-axis value for this stack segment
+      const data = labels.map(label => {
+        // Filter rows for this X-axis category AND stack combination
+        const rows = grouped[label].filter(row =>
+          stackFields.every((field, i) => (row[field] ?? 'N/A') === stackParts[i])
+        );
+
+        // Sum all Y-axis values for this combination
+        let totalValue = 0;
+        yAxisArray.forEach(y => {
+          const yColumnName = y.path.split('.').pop();
+          const values = rows.map(row => row[yColumnName]).filter(v => v !== null && v !== undefined);
+
+          if (values.length > 0) {
+            if (y.aggregation) {
+              totalValue += applyAggregationLogic(values, y.aggregation);
+            } else {
+              totalValue += values.reduce((sum, val) => sum + (parseFloat(val) || 0), 0);
+            }
+          }
+        });
+
+        return totalValue;
+      });
+
+      const color = colorPalette[stackIndex % colorPalette.length];
+
+      return {
+        label: stackValue.replace(/\|/g, ' | '), // Show all stack fields in legend
+        data: data,
+        backgroundColor: `${color}CC`,
+        borderColor: color,
+        borderWidth: 1,
+        stack: 'stack1',
+      };
+    });
+
+    return [labels, datasets];
+  }
+
   // Process Y-axis data with aggregation
   const datasets = yAxisArray.map((y, index) => {
     const columnName = y.path.split('.').pop();
@@ -1291,19 +1346,19 @@ const processRegularData = (
       barLine: BarLineChart,
     }[element.type] || Bar;
 
-    const xAxisLabel = axisInfo?.xAxis?.[0]?.columnName || '';
-    const yAxisLabel = axisInfo?.yAxis?.map(y => y.columnName).join(', ') || '';
+    const xAxisLabel = axisInfo?.xAxis?.[0]?.columnName || axisInfo?.xAxis?.[0]?.label || 'X Axis';
+    const yAxisLabel = axisInfo?.yAxis?.[0]?.columnName || axisInfo?.yAxis?.[0]?.label || 'Y Axis';
 
     const chartSpecificOptions = {
       ...getChartOptions(currentPeriod, xAxisLabel, yAxisLabel),
       ...(element.type === "stackedColumn" && {
         scales: {
           x: {
-            ...getChartOptions(currentPeriod).scales.x,
+            ...getChartOptions(currentPeriod, xAxisLabel, yAxisLabel).scales.x,
             stacked: true,
           },
           y: {
-            ...getChartOptions(currentPeriod).scales.y,
+            ...getChartOptions(currentPeriod, xAxisLabel, yAxisLabel).scales.y,
             stacked: true,
           },
         },

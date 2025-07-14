@@ -213,7 +213,7 @@ const QuickChartDropZone = ({ onDataSelect, chartType, axisInfo }) => {
           grouping: 'none',
           aggregation: null
         };
-        setStackBy([axisConfig]);
+        setStackBy([...stackBy, axisConfig]);
         setDroppedData(item.data);
       }
     },
@@ -233,6 +233,12 @@ const QuickChartDropZone = ({ onDataSelect, chartType, axisInfo }) => {
       setYAxis(newYAxis);
     }
   }, [xAxis, yAxis]);
+
+  const removeStackBy = useCallback((index) => {
+    const newStackBy = [...stackBy];
+    newStackBy.splice(index, 1);
+    setStackBy(newStackBy);
+  }, [stackBy]);
 
   const handleConfigurationSave = useCallback((config) => {
     const { axis, index } = currentAxisConfig;
@@ -430,6 +436,45 @@ const QuickChartDropZone = ({ onDataSelect, chartType, axisInfo }) => {
     </div>
   ), [yAxis, isOverY, dropY, removeAxis, openConfigModal]);
 
+  // Stack By drop zone UI
+  const StackByDisplay = useMemo(() => (
+    <div
+      ref={dropStack}
+      className={`p-4 border-2 border-dashed ${isOverStack ? "border-purple-400 bg-purple-50" : "border-gray-300"} rounded-lg min-h-[80px] mt-4`}
+    >
+      <h3 className="font-medium text-gray-700 mb-2">Stack By (Series/Groups)</h3>
+      <div className="min-h-[40px] flex flex-wrap gap-2">
+        {stackBy.length === 0 && (
+          <div className="text-gray-400 text-sm flex items-center justify-center w-full h-full min-h-[40px] border-2 border-dashed border-gray-200 rounded">
+            Drop columns here to stack by their values
+          </div>
+        )}
+        {stackBy.map((item, index) => (
+          <div key={`stack-${index}-${item.path}`} className="bg-white border border-gray-300 rounded p-2 text-sm relative">
+            <div className="flex items-center justify-between">
+              <span className="font-medium">{item.columnName}</span>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  removeStackBy(index);
+                }}
+                className="ml-2 text-red-500 hover:text-red-700 font-bold cursor-pointer z-10"
+                style={{ pointerEvents: 'auto' }}
+              >
+                ×
+              </button>
+            </div>
+            <div className="text-xs text-gray-500 mt-1">
+              {item.analysis.dataType}
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  ), [stackBy, isOverStack, dropStack, removeStackBy]);
+
   return (
     <div className="p-6 bg-gray-50 rounded-lg">
       <h2 className="text-xl font-semibold mb-4">Quick Chart Builder</h2>
@@ -438,6 +483,9 @@ const QuickChartDropZone = ({ onDataSelect, chartType, axisInfo }) => {
         {XAxisDisplay}
         {YAxisDisplay}
       </div>
+
+      {/* Only show Stack By for stackedColumn */}
+      {chartType === 'stackedColumn' && StackByDisplay}
 
       <div className="mb-4">
         <label className="block text-sm font-medium text-gray-700 mb-2">
