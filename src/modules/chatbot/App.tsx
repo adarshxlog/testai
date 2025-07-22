@@ -251,6 +251,31 @@ const ChatbotPage: React.FC = () => {
     setIsLoading(true);
 
     try {
+      // **NEW**: Clear any stale chart data before adding new messages
+      const currentMessageCount = currentMessages.length;
+      setChartData(prev => {
+        const newData = { ...prev };
+        // Clear any chart data that might interfere with new responses
+        Object.keys(newData).forEach(key => {
+          const messageIndex = parseInt(key);
+          if (messageIndex >= currentMessageCount) {
+            delete newData[messageIndex];
+          }
+        });
+        return newData;
+      });
+      
+      setFetchingChartData(prev => {
+        const newData = { ...prev };
+        Object.keys(newData).forEach(key => {
+          const messageIndex = parseInt(key);
+          if (messageIndex >= currentMessageCount) {
+            delete newData[messageIndex];
+          }
+        });
+        return newData;
+      });
+
       // Add user message to database
       await addMessage(currentChatId, {
         sender: "user",
@@ -280,7 +305,7 @@ const ChatbotPage: React.FC = () => {
         botText += `\n\n[Chart Type: ${botResponse.chartType}] [Period: ${botResponse.dataPeriod.from_} to ${botResponse.dataPeriod.to_}]`;
       }
 
-      // Add bot message to database with proper metadata including showChart
+      // Add bot message to database with proper metadata
       await addMessage(currentChatId, {
         sender: "bot",
         content: botText,
@@ -288,7 +313,7 @@ const ChatbotPage: React.FC = () => {
           hasQuery: !!botResponse.eventQuery,
           chartType: botResponse.chartType,
           dataPeriod: botResponse.dataPeriod,
-          showChart: botResponse.showChart, // Important: Store showChart in metadata
+          showChart: botResponse.showChart,
           relevantColumns: botResponse.relevantColumns || []
         }
       });
