@@ -7,6 +7,19 @@ import { DashboardList } from "./dashboard-list"
 import { DashboardModal } from "./dashboard-modal"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "../../components/ui/dropdown-menu"
 import type { DashboardState, Dashboard, DashboardCard } from "../../types/dashboard"
+import OverviewDashboard from "./predefined/OverviewDashboard"
+import PayablesDashboard from "./predefined/PayableDashboard/PayablesPage1"
+import PayablesPage2 from "./predefined/PayableDashboard/PayablesPage2"
+import PayablesPage3 from "./predefined/PayableDashboard/PayablesPage3"
+import CollectionsPage1 from "./predefined/CollectionsDashboard/CollectionsPage1";
+import CollectionsPage2 from "./predefined/CollectionsDashboard/CollectionsPage2";
+import CollectionsPage3 from "./predefined/CollectionsDashboard/CollectionsPage3";
+import SalesPage1 from "./predefined/SalesDashboard/SalesPage1";
+import SalesPage3 from "./predefined/SalesDashboard/SalesPage3";
+import ProfitLossStatement from "./predefined/ProfitLossDashboard/ProfitLossPage";
+import CashflowPage1 from "./predefined/CashflowDashboard/CashflowPage1";
+import CashflowPage2 from "./predefined/CashflowDashboard/CashfowPage2";
+import BalanceSheet from "./predefined/BalanceSheetDashboard/BalanceSheetPage1";
 
 const DEFAULT_CARD: Omit<DashboardCard, "id" | "type"> = {
   title: "New Card",
@@ -17,56 +30,153 @@ const DEFAULT_CARD: Omit<DashboardCard, "id" | "type"> = {
   y: 0,
 }
 
+const PREDEFINED_DASHBOARDS: Dashboard[] = [
+  {
+    id: "overview",
+    name: "Overview",
+    cards: [],
+    type: "predefined",
+    predefinedType: "overview",
+    currentPage: 1,
+    totalPages: 1
+  },
+  {
+    id: "payables",
+    name: "Payables",
+    cards: [],
+    type: "predefined",
+    predefinedType: "payables",
+    currentPage: 1,
+    totalPages: 3
+  },
+  {
+    id:"collections",
+    name: "Collections",
+    cards: [],
+    type: "predefined",
+    predefinedType: "collections",
+    currentPage: 1,
+    totalPages: 3
+  },
+  {
+    id: "sales",
+    name: "Sales",
+    cards: [],
+    type: "predefined",
+    predefinedType: "sales",
+    currentPage: 1,
+    totalPages: 2
+  },
+  {
+    id: "profitLoss",
+    name: "Profit & Loss",
+    cards: [],
+    type: "predefined",
+    predefinedType: "profitLoss",
+    currentPage: 1,
+    totalPages: 1
+  },
+  {
+    id: "cashflow",
+    name: "Cashflow",
+    cards: [],
+    type: "predefined",
+    predefinedType: "cashflow",
+    currentPage: 1,
+    totalPages: 2
+  },
+  {
+    id: "stock",
+    name: "Stock",
+    cards: [],
+    type: "predefined",
+    predefinedType: "stock",
+    currentPage: 1,
+    totalPages:1
+  },
+  {
+    id:"receivables",
+    name:"Receivables",
+    cards:[],
+    type:"predefined",
+    predefinedType:"receivables",
+    currentPage:1,
+    totalPages:1
+  },
+  {
+    id:"balanceSheet",
+    name:"Balance Sheet",
+    cards:[],
+    type:"predefined",
+    predefinedType:"balanceSheet",
+    currentPage:1,
+    totalPages:1
+  }
+]
+
 export function Dashboard() {
   const navigate = useNavigate();
   const location = useLocation();
   
   const [state, setState] = useState<DashboardState>(() => {
     const savedState = localStorage.getItem("dashboardState")
-    return savedState
-      ? JSON.parse(savedState)
-      : {
-          dashboards: [
+    const defaultState = {
+      dashboards: [
+        ...PREDEFINED_DASHBOARDS,
+        {
+          id: "default",
+          name: "Default Dashboard",
+          type: "custom" as const,
+          cards: [
             {
-              id: "default",
-              name: "Default Dashboard",
-              cards: [
-                {
-                  id: "card-1",
-                  title: "Project Information",
-                  type: "chart",
-                  content: "",
-                  width: 300,
-                  height: 200,
-                  x: 0,
-                  y: 0,
-                },
-                {
-                  id: "card-2",
-                  title: "Budget Overview",
-                  type: "chart",
-                  content: "",
-                  width: 300,
-                  height: 200,
-                  x: 320,
-                  y: 0,
-                },
-                {
-                  id: "card-3",
-                  title: "Project Duration",
-                  type: "chart",
-                  content: "",
-                  width: 300,
-                  height: 200,
-                  x: 640,
-                  y: 0,
-                },
-              ],
+              id: "card-1",
+              title: "Project Information",
+              type: "chart",
+              content: "",
+              width: 300,
+              height: 200,
+              x: 0,
+              y: 0,
+            },
+            {
+              id: "card-2",
+              title: "Budget Overview",
+              type: "chart",
+              content: "",
+              width: 300,
+              height: 200,
+              x: 320,
+              y: 0,
+            },
+            {
+              id: "card-3",
+              title: "Project Duration",
+              type: "chart",
+              content: "",
+              width: 300,
+              height: 200,
+              x: 640,
+              y: 0,
             },
           ],
-          currentDashboardId: "default",
-          isEditing: false,
-        }
+        },
+      ],
+      currentDashboardId: "overview",
+      isEditing: false,
+    }
+    
+    if (savedState) {
+      const parsed = JSON.parse(savedState)
+      // Ensure predefined dashboards are always present with proper page state
+      const customDashboards = parsed.dashboards.filter((d: Dashboard) => d.type === "custom" || !d.type)
+      
+      return {
+        ...parsed,
+        dashboards: [...PREDEFINED_DASHBOARDS, ...customDashboards]
+      }
+    }
+    
+    return defaultState
   })
 
   const [theme, setTheme] = useState("light");
@@ -84,7 +194,13 @@ export function Dashboard() {
   }, [location, navigate]);
 
   useEffect(() => {
-    localStorage.setItem("dashboardState", JSON.stringify(state))
+    // Only save custom dashboards to localStorage
+    const customDashboards = state.dashboards.filter(d => d.type === "custom" || !d.type)
+    const stateToSave = {
+      ...state,
+      dashboards: [...PREDEFINED_DASHBOARDS, ...customDashboards]
+    }
+    localStorage.setItem("dashboardState", JSON.stringify(stateToSave))
   }, [state])
 
   useEffect(() => {
@@ -134,6 +250,7 @@ export function Dashboard() {
     const newDashboard: Dashboard = {
       id: `dashboard-${Date.now()}`,
       name,
+      type: "custom",
       cards: [],
     }
     setState((prevState) => ({
@@ -147,11 +264,44 @@ export function Dashboard() {
     setState((prevState) => ({
       ...prevState,
       currentDashboardId: id,
+      isEditing: false, // Reset editing mode when switching dashboards
     }))
   }
 
+  const handleNavigateDashboard = (direction: 'prev' | 'next') => {
+    const currentIndex = state.dashboards.findIndex(d => d.id === state.currentDashboardId)
+    
+    // Check if current dashboard is predefined and has multiple pages
+    if (currentDashboard?.type === "predefined" && currentDashboard.totalPages && currentDashboard.totalPages > 1) {
+      const currentPage = currentDashboard.currentPage || 1
+      const totalPages = currentDashboard.totalPages
+      
+      let newPage = direction === 'next' ? currentPage + 1 : currentPage - 1
+      
+      // Handle page boundaries
+      if (newPage > totalPages) newPage = 1
+      if (newPage < 1) newPage = totalPages
+      
+      // Update the current page for the predefined dashboard
+      setState((prevState) => ({
+        ...prevState,
+        dashboards: prevState.dashboards.map((d) =>
+          d.id === state.currentDashboardId ? { ...d, currentPage: newPage } : d
+        ),
+      }))
+    } else {
+      // Navigate between different dashboards
+      let newIndex = direction === 'next' ? currentIndex + 1 : currentIndex - 1
+      
+      if (newIndex >= state.dashboards.length) newIndex = 0
+      if (newIndex < 0) newIndex = state.dashboards.length - 1
+      
+      handleSelectDashboard(state.dashboards[newIndex].id)
+    }
+  }
+
   const handleAutoLayout = () => {
-    if (!currentDashboard) return
+    if (!currentDashboard || currentDashboard.type === "predefined") return
 
     const padding = 20
     const maxWidth = 1200
@@ -185,6 +335,8 @@ export function Dashboard() {
   }
 
   const toggleEditing = () => {
+    // Only allow editing for custom dashboards
+    if (currentDashboard?.type === "predefined") return
     setState((prevState) => ({ ...prevState, isEditing: !prevState.isEditing }))
   }
 
@@ -199,6 +351,108 @@ export function Dashboard() {
       alert('You are not authorized to access this page');
     }
   };
+
+  const renderPredefinedPage = (predefinedType: string, currentPage: number) => {
+    switch (predefinedType) {
+      case "overview":
+        return <OverviewDashboard />
+      case "payables":
+        switch (currentPage) {
+          case 1:
+            return <PayablesDashboard />
+          case 2:
+            return <PayablesPage2 />
+          case 3:
+            return <PayablesPage3 />
+          default:
+            return <PayablesDashboard />
+        }
+      case "collections":
+        switch (currentPage) {
+          case 1:
+            return <CollectionsPage1 />
+          case 2:
+            return <CollectionsPage2 />
+          case 3:
+            return <CollectionsPage3 />
+          default:
+            return <CollectionsPage1 />
+        }
+      case "sales":
+        switch (currentPage) {
+          case 1:
+            return <SalesPage1/>
+          case 2:
+            return <SalesPage3/>
+          default:
+            return <SalesPage1/>
+        }
+      case "profitLoss":
+        switch (currentPage){
+          case 1:
+            return <ProfitLossStatement />
+          default:
+            return <ProfitLossStatement />
+        }
+      case "cashflow":
+        switch (currentPage) {
+          case 1:
+            return <CashflowPage1 />
+          case 2:
+            return <CashflowPage2 />
+          default:
+            return <CashflowPage1 />
+        }
+      case "stock":
+        switch (currentPage){
+          case 1:
+            return <div>Stock Dashboard Page 1</div>
+          case 2:
+            return <div>Stock Dashboard Page 2</div>
+          default:
+            return <div>Stock Dashboard Page 1</div>
+        }
+        case "receivables":
+        switch (currentPage) {
+          case 1:
+            return <div>Receivables Dashboard Page 1</div>
+          case 2:
+            return <div>Receivables Dashboard Page 2</div>
+          default:
+            return <div>Receivables Dashboard Page 1</div>
+        }
+        case "balanceSheet":
+              return <BalanceSheet/>
+      default:
+        return (
+          <div className="not-found-container">
+            <h1>Dashboard Not Found</h1>
+            <p>We couldn’t find the dashboard you’re looking for.</p>
+          </div>
+        )
+    }
+  }
+
+  const renderDashboardContent = () => {
+    if (currentDashboard?.type === "predefined") {
+      const currentPage = currentDashboard.currentPage || 1
+      return renderPredefinedPage(currentDashboard.predefinedType!, currentPage)
+    }
+
+    // Render custom dashboard
+    return (
+      <div className="bg-muted rounded-lg p-4">
+        <DashboardCanvas
+          cards={currentDashboard?.cards || []}
+          isEditing={state.isEditing}
+          onUpdateCard={handleUpdateCard}
+          onRemoveCard={handleRemoveCard}
+        />
+      </div>
+    )
+  }
+
+  const isCustomDashboard = currentDashboard?.type !== "predefined"
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
@@ -228,54 +482,49 @@ export function Dashboard() {
             currentDashboardId={state.currentDashboardId}
             onSelectDashboard={handleSelectDashboard}
             onCreateDashboard={() => setIsNewDashboardModalOpen(true)}
+            onNavigateDashboard={handleNavigateDashboard}
+            currentDashboard={currentDashboard}
           />
-          <div className="flex items-center gap-2">
-            <Button variant="outline" size="sm" onClick={toggleEditing}>
-              {state.isEditing ? (
+          {isCustomDashboard && (
+            <div className="flex items-center gap-2">
+              <Button variant="outline" size="sm" onClick={toggleEditing}>
+                {state.isEditing ? (
+                  <>
+                    <Save className="mr-2 h-4 w-4" />
+                    Save Layout
+                  </>
+                ) : (
+                  <>
+                    <Pencil className="mr-2 h-4 w-4" />
+                    Edit Layout
+                  </>
+                )}
+              </Button>
+              {state.isEditing && (
                 <>
-                  <Save className="mr-2 h-4 w-4" />
-                  Save Layout
-                </>
-              ) : (
-                <>
-                  <Pencil className="mr-2 h-4 w-4" />
-                  Edit Layout
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="outline" size="sm">
+                        Add Card
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent>
+                      <DropdownMenuItem onSelect={() => handleAddCard("chart")}>Add Chart</DropdownMenuItem>
+                      <DropdownMenuItem onSelect={() => handleAddCard("text")}>Add Text</DropdownMenuItem>
+                      <DropdownMenuItem onSelect={() => handleAddCard("image")}>Add Image</DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                  <Button variant="outline" size="sm" onClick={handleAutoLayout}>
+                    <LayoutGrid className="mr-2 h-4 w-4" />
+                    Auto Layout
+                  </Button>
                 </>
               )}
-            </Button>
-            {state.isEditing && (
-              <>
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button variant="outline" size="sm">
-                      Add Card
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent>
-                    <DropdownMenuItem onSelect={() => handleAddCard("chart")}>Add Chart</DropdownMenuItem>
-                    <DropdownMenuItem onSelect={() => handleAddCard("text")}>Add Text</DropdownMenuItem>
-                    <DropdownMenuItem onSelect={() => handleAddCard("image")}>Add Image</DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-                <Button variant="outline" size="sm" onClick={handleAutoLayout}>
-                  <LayoutGrid className="mr-2 h-4 w-4" />
-                  Auto Layout
-                </Button>
-              </>
-            )}
-          </div>
+            </div>
+          )}
         </div>
 
-        {currentDashboard && (
-          <div className="bg-muted rounded-lg p-4">
-            <DashboardCanvas
-              cards={currentDashboard.cards}
-              isEditing={state.isEditing}
-              onUpdateCard={handleUpdateCard}
-              onRemoveCard={handleRemoveCard}
-            />
-          </div>
-        )}
+        {renderDashboardContent()}
       </main>
 
       <DashboardModal

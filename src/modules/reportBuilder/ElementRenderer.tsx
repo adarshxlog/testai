@@ -2,7 +2,7 @@
 import React, { useState, useRef, useEffect, forwardRef } from 'react';
 import { Bar, Line, Pie, Doughnut } from 'react-chartjs-2';
 import { Chart as ChartJS, CategoryScale, LinearScale, PointElement, LineElement, BarElement, ArcElement, Title, Tooltip, Legend, Filler } from 'chart.js';
-import { ChevronDown, ArrowLeft } from 'lucide-react';
+import { ChevronDown, ArrowLeft, Download } from 'lucide-react';
 import ChartDropZone from './ChartDropZone';
 import QuickChartDropZone from './QuickChartDropZone';
 import { TableElement } from './TableElement';
@@ -36,7 +36,8 @@ const ChartControls = ({
   onDateRangeChange,
   hasDateColumn = true, 
   isChatbotChart = false,
-  dateRange = { start: null, end: null }
+  dateRange = { start: null, end: null },
+  onDownloadChart // Add this prop
 }) => {
   const [showCalendar, setShowCalendar] = useState(false);
 
@@ -49,9 +50,10 @@ const ChartControls = ({
           onClick={() => setIsOpen(!isOpen)}
           className="bg-white border border-gray-200 rounded-md py-1 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
         >
-          {dateRange.start && dateRange.end 
-            ? `${dateRange.start} to ${dateRange.end}` 
-            : "Date Range"}
+          {dateRange.start && dateRange.end
+            ? `${dateRange.start} - ${dateRange.end}`
+            : "Select Date Range"
+          }
         </button>
         
         {isOpen && (
@@ -64,11 +66,11 @@ const ChartControls = ({
             />
             {dateRange.start && dateRange.end && (
               <button
-                className="w-full mt-2 text-xs text-blue-600 hover:text-blue-800"
                 onClick={() => {
                   onDateRangeChange({ start: null, end: null });
                   setIsOpen(false);
                 }}
+                className="mt-2 px-2 py-1 bg-red-500 text-white text-xs rounded"
               >
                 Clear Range
               </button>
@@ -80,7 +82,19 @@ const ChartControls = ({
   };
 
   return (
-    <div className="absolute top-2 right-2 flex items-center gap-4 z-10">
+    <div className="absolute top-2 right-2 flex items-center gap-2 z-10">
+      {/* Download button for chatbot charts */}
+      {isChatbotChart && onDownloadChart && (
+        <button
+          onClick={onDownloadChart}
+          className="flex items-center gap-1 px-2 py-1 text-sm text-gray-600 hover:text-gray-900 bg-white border border-gray-200 rounded-md hover:bg-gray-50"
+          title="Download Chart as Image"
+        >
+          <Download className="w-4 h-4" />
+          Download
+        </button>
+      )}
+      
       {hasDateColumn && <DateRangeButton />}
       
       {hasDateColumn && <div className="relative">
@@ -89,7 +103,9 @@ const ChartControls = ({
           onChange={(e) => onPeriodChange(e.target.value)}
           className="appearance-none bg-white border border-gray-200 rounded-md py-1 pl-3 pr-8 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
         >
-          <option value="None">No Period</option>
+          <option value="None">No Grouping</option>
+          <option value="Daily">Daily</option>
+          <option value="Weekly">Weekly</option>
           <option value="Monthly">Monthly</option>
           <option value="Quarterly">Quarterly</option>
           <option value="Yearly">Yearly</option>
@@ -97,14 +113,14 @@ const ChartControls = ({
         <ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500 pointer-events-none" />
       </div>}
       
-      {currentPeriod!='None' && (
-              <button
-              onClick={onGoBack}
-              className="flex items-center gap-1 px-2 py-1 text-sm text-gray-600 hover:text-gray-900 bg-white border border-gray-200 rounded-md hover:bg-gray-50"
-            >
-              <ArrowLeft className="w-4 h-4" />
-              Back
-            </button>
+      {currentPeriod !== 'None' && (
+        <button
+          onClick={onGoBack}
+          className="flex items-center gap-1 px-2 py-1 text-sm text-gray-600 hover:text-gray-900 bg-white border border-gray-200 rounded-md hover:bg-gray-50"
+        >
+          <ArrowLeft className="w-4 h-4" />
+          Back
+        </button>
       )}
     </div>
   );
@@ -305,7 +321,7 @@ const BarLineChart = forwardRef(({ data, options }, ref) => {
 });
 
 // Main ElementRenderer component with new period functionality
-function ElementRenderer({ element, onUpdate }) {
+function ElementRenderer({ element, onUpdate, onDownloadChart }) {
   const [data, setData] = useState(element.data || null);
   const [chartData, setChartData] = useState(element.chartData || null);
   const [originalChartData, setOriginalChartData] = useState(null);
@@ -1435,6 +1451,7 @@ const processRegularData = (
           hasDateColumn={hasDateColumn}
           isChatbotChart={isChatbotChart}
           dateRange={dateRange}
+          onDownloadChart={onDownloadChart} // Pass the download function
         />
         <ChartComponent
           ref={chartRef}

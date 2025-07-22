@@ -24,7 +24,8 @@ import {
   StarOff,
   FileText,
   Settings,
-  Edit3
+  Edit3,
+  Download
 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
@@ -310,10 +311,66 @@ const ChatbotPage: React.FC = () => {
     }
   }, [handleSend]);
 
+  // Add this helper function to convert table data to CSV format
+  const convertTableToCSV = (data: any[]): string => {
+    if (!data || data.length === 0) return '';
+    
+    const headers = Object.keys(data[0]);
+    const csvHeaders = headers.join(',');
+    
+    const csvRows = data.map(row => 
+      headers.map(header => {
+        const value = row[header];
+        // Handle values that might contain commas or quotes
+        if (typeof value === 'string' && (value.includes(',') || value.includes('"') || value.includes('\n'))) {
+          return `"${value.replace(/"/g, '""')}"`;
+        }
+        return value;
+      }).join(',')
+    );
+    
+    return [csvHeaders, ...csvRows].join('\n');
+  };
+
+  // Add this helper function to convert table data to tab-separated format (better for Excel)
+  const convertTableToTSV = (data: any[]): string => {
+    if (!data || data.length === 0) return '';
+    
+    const headers = Object.keys(data[0]);
+    const tsvHeaders = headers.join('\t');
+    
+    const tsvRows = data.map(row => 
+      headers.map(header => String(row[header] || '')).join('\t')
+    );
+    
+    return [tsvHeaders, ...tsvRows].join('\n');
+  };
+
+  // Update the handleCopyText function
   const handleCopyText = useCallback((index: number, text: string) => {
-    navigator.clipboard.writeText(text);
-    setCopiedMessageId(index);
-  }, []);
+    // Check if this message has chart data (table data)
+    if (chartData[index] && chartData[index] !== null && chartData[index].rawData) {
+      // If table data exists, copy the table data instead of the message text
+      const tableData = chartData[index].rawData;
+      const tsvData = convertTableToTSV(tableData);
+      
+      navigator.clipboard.writeText(tsvData).then(() => {
+        setCopiedMessageId(index);
+        toast.toast({
+          title: "Table Data Copied",
+          description: `Copied ${tableData.length} rows of data to clipboard. Paste in Excel or any spreadsheet application.`
+        });
+      }).catch(() => {
+        // Fallback to original text if table copy fails
+        navigator.clipboard.writeText(text);
+        setCopiedMessageId(index);
+      });
+    } else {
+      // Original functionality for text messages
+      navigator.clipboard.writeText(text);
+      setCopiedMessageId(index);
+    }
+  }, [chartData, toast]);
 
   const handleStartEdit = useCallback((index: number, text: string) => {
     setEditText(text);
@@ -896,7 +953,15 @@ const ChatbotPage: React.FC = () => {
           <div className="mt-3 border border-gray-200 rounded-md overflow-hidden">
             {shouldShowChart && chartData[messageId].showChart ? (
               // Render chart when showChart is true
-              <div className="pdf-chart" style={{ height: '300px' }}>
+              <div 
+                className="relative pdf-chart" 
+                style={{ height: '300px' }}
+                ref={(el) => {
+                  if (el) {
+                    chartContainerRefs.current.set(messageId, el);
+                  }
+                }}
+              >
                 <ElementRenderer 
                   key={chartData[messageId].id}
                   element={{
@@ -910,14 +975,31 @@ const ChatbotPage: React.FC = () => {
                     size: { width: '100%', height: '100%' },
                     isChatbotChart: true
                   }} 
-                  onUpdate={() => {}} 
+                  onUpdate={() => {}}
+                  onDownloadChart={() => handleDownloadChart(messageId)} // Pass the download function
                 />
               </div>
             ) : (
               // Render table when showChart is false
               <div className="bg-white">
-                <div className="p-3 bg-gray-50 border-b">
-                  <h4 className="text-sm font-medium text-gray-700">`Here's your requested Data (First 5 rows)`</h4>
+                <div className="p-3 bg-gray-50 border-b flex justify-between items-center">
+                  <h4 className="text-sm font-medium text-gray-700">Here's your requested Data (First 5 rows)</h4>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      const fullData = convertTableToTSV(chartData[messageId].rawData);
+                      navigator.clipboard.writeText(fullData);
+                      toast.toast({
+                        title: "Full Dataset Copied",
+                        description: `Copied ${chartData[messageId].rawData.length} rows to clipboard.`
+                      });
+                    }}
+                    className="text-xs"
+                  >
+                    <Copy className="h-3 w-3 mr-1" />
+                    Copy All Data
+                  </Button>
                 </div>
                 <div className="overflow-x-auto">
                   <table className="min-w-full divide-y divide-gray-200">
@@ -1363,6 +1445,80 @@ const ChatbotPage: React.FC = () => {
       })
     : currentMessages;
 
+  // Add this function to download chart as image
+  const handleDownloadChart = useCallback(async (messageId: number) => {
+    const chartContainer = chartContainerRefs.current.get(messageId);
+    if (!chartContainer || !chartData[messageId]) return;
+
+    try {
+      // Find the canvas element in the chart container
+      const canvas = chartContainer.querySelector('canvas');
+      if (!canvas) {
+        toast.toast({
+          variant: "destructive",
+          title: "Error",
+          description: "Chart canvas not found. Please try again."
+        });
+        return;
+      }
+
+      // Create a new canvas with white background
+      const tempCanvas = document.createElement('canvas');
+      const tempContext = tempCanvas.getContext('2d');
+      
+      // Set canvas dimensions to match the original
+      tempCanvas.width = canvas.width;
+      tempCanvas.height = canvas.height;
+      
+      // Fill with white background
+      tempContext.fillStyle = 'white';
+      tempContext.fillRect(0, 0, tempCanvas.width, tempCanvas.height);
+      
+      // Draw the original chart on top of the white background
+      tempContext.drawImage(canvas, 0, 0);
+
+      // Convert the new canvas to blob
+      tempCanvas.toBlob((blob) => {
+        if (!blob) {
+          toast.toast({
+            variant: "destructive", 
+            title: "Error",
+            description: "Failed to generate chart image."
+          });
+          return;
+        }
+
+        // Create download link
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        
+        // Generate filename based on chart type and timestamp
+        const timestamp = new Date().toISOString().slice(0, 19).replace(/[:.]/g, '-');
+        const chartType = chartData[messageId].type || 'chart';
+        link.download = `chart-${chartType}-${timestamp}.png`;
+        
+        // Trigger download
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+
+        toast.toast({
+          title: "Chart Downloaded",
+          description: "Chart saved as PNG image with white background."
+        });
+      }, 'image/png', 1.0);
+    } catch (error) {
+      console.error('Error downloading chart:', error);
+      toast.toast({
+        variant: "destructive",
+        title: "Error", 
+        description: "Failed to download chart. Please try again."
+      });
+    }
+  }, [chartData, toast]);
+
   return (
     <div className="flex flex-col h-full w-[86%] bg-white rounded-lg fixed shadow-sm overflow-hidden">
       {/* Top Toolbar with all action buttons */}
@@ -1555,7 +1711,12 @@ const ChatbotPage: React.FC = () => {
                         disabled={regeneratingMessageIndex !== null}
                       >
                         {copiedMessageId === index ? <Check size={14} /> : <Copy size={14} />}
-                        <span className="sr-only">Copy Text</span>
+                        <span className="sr-only">
+                          {chartData[index] && chartData[index] !== null && chartData[index].rawData 
+                            ? "Copy Table Data" 
+                            : "Copy Text"
+                          }
+                        </span>
                       </Button>
                     </div>
                   )}
@@ -1603,9 +1764,30 @@ const ChatbotPage: React.FC = () => {
                         onClick={() => handleCopyText(index, message.content)}
                         disabled={regeneratingMessageIndex === index}
                       >
-                        <Copy size={14} />
-                        <span className="sr-only">Copy Text</span>
+                        {copiedMessageId === index ? <Check size={14} /> : <Copy size={14} />}
+                        <span className="sr-only">
+                          {chartData[index] && chartData[index] !== null && chartData[index].rawData 
+                            ? "Copy Table Data" 
+                            : "Copy Text"
+                        }
+                        </span>
                       </Button>
+
+                      {/* Add Download Chart button - only show if there's chart data */}
+                      {chartData[index] && chartData[index] !== null && chartData[index].showChart && (
+                        <Button 
+                          variant="ghost" 
+                          size="icon" 
+                          className="h-7 w-7 rounded-full bg-gray-50 hover:bg-gray-200" 
+                          onClick={() => handleDownloadChart(index)}
+                          disabled={regeneratingMessageIndex === index}
+                          title="Download Chart as Image"
+                        >
+                          <Download size={14} />
+                          <span className="sr-only">Download Chart</span>
+                        </Button>
+                      )}
+                      
                       <Button 
                         variant="ghost" 
                         size="icon" 
@@ -1623,6 +1805,7 @@ const ChatbotPage: React.FC = () => {
                           {likedMessages[message.guid] ? "Already Liked" : "Thumbs Up"}
                         </span>
                       </Button>
+                      
                       <Button 
                         variant="ghost" 
                         size="icon" 

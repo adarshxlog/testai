@@ -17,10 +17,10 @@ interface DashboardModalProps {
   isOpen: boolean
   onClose: () => void
   onCreateDashboard: (name: string) => void
-  isLoading: boolean
+  isLoading?: boolean
 }
 
-export function DashboardModal({ isOpen, onClose, onCreateDashboard, isLoading }: NewDashboardModalProps) {
+export function DashboardModal({ isOpen, onClose, onCreateDashboard, isLoading = false }: DashboardModalProps) {
   const [name, setName] = React.useState("")
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -28,6 +28,7 @@ export function DashboardModal({ isOpen, onClose, onCreateDashboard, isLoading }
     if (name.trim()) {
       onCreateDashboard(name.trim())
       setName("")
+      onClose()
     }
   }
 
@@ -35,8 +36,8 @@ export function DashboardModal({ isOpen, onClose, onCreateDashboard, isLoading }
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Create New Dashboard</DialogTitle>
-          <DialogDescription>Enter a name for your new dashboard.</DialogDescription>
+          <DialogTitle>Create New Custom Dashboard</DialogTitle>
+          <DialogDescription>Enter a name for your new custom dashboard.</DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit}>
           <div className="grid gap-4 py-4">
@@ -50,11 +51,15 @@ export function DashboardModal({ isOpen, onClose, onCreateDashboard, isLoading }
                 onChange={(e) => setName(e.target.value)}
                 className="col-span-3"
                 disabled={isLoading}
+                placeholder="My Custom Dashboard"
               />
             </div>
           </div>
           <DialogFooter>
-            <Button type="submit" disabled={isLoading}>
+            <Button type="button" variant="outline" onClick={onClose} disabled={isLoading}>
+              Cancel
+            </Button>
+            <Button type="submit" disabled={isLoading || !name.trim()}>
               {isLoading ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
