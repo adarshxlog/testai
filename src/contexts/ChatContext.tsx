@@ -161,7 +161,16 @@ export const ChatProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
   const refreshCurrentChat = async () => {
     if (currentChatId) {
-      await loadChatMessages(currentChatId);
+      // Force reload from server
+      setIsLoading(true);
+      try {
+        const response = await chatAPI.getChatById(currentChatId);
+        setCurrentMessages(response.data.messages || []);
+      } catch (error) {
+        console.error('Failed to refresh chat messages:', error);
+      } finally {
+        setIsLoading(false);
+      }
     }
   };
 

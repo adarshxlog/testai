@@ -428,6 +428,20 @@ const ChatbotPage: React.FC = () => {
       setIsLoading(true);
       
       try {
+        // **CLEAR CHART DATA FOR THE BOT MESSAGE THAT WILL BE UPDATED**
+        if (hasBotResponse) {
+          setChartData(prev => {
+            const newData = { ...prev };
+            delete newData[botMessageIndex];
+            return newData;
+          });
+          setFetchingChartData(prev => {
+            const newData = { ...prev };
+            delete newData[botMessageIndex];
+            return newData;
+          });
+        }
+        
         // Update the existing user message instead of creating a new one
         await chatAPI.updateMessage(userMessage.guid, {
           content: editText
@@ -456,34 +470,27 @@ const ChatbotPage: React.FC = () => {
         }
 
         if (hasBotResponse) {
-          // Update the existing bot response
-          const botMessage = messages[botMessageIndex];
-          await chatAPI.updateMessage(botMessage.guid, {
+          // Update existing bot message
+          const botMessageToUpdate = messages[botMessageIndex];
+          await chatAPI.updateMessage(botMessageToUpdate.guid, {
             content: botText,
             metadata: {
               hasQuery: !!botResponse.eventQuery,
               chartType: botResponse.chartType,
-              dataPeriod: botResponse.dataPeriod,
+              datePeriod: botResponse.dataPeriod,
               showChart: botResponse.showChart,
               relevantColumns: botResponse.relevantColumns || []
             }
           });
-          
-          // Clear any existing chart data for the bot message to force re-processing
-          setChartData(prev => {
-            const newData = { ...prev };
-            delete newData[botMessageIndex];
-            return newData;
-          });
         } else {
-          // Create a new bot response if none exists
+          // Create new bot response if none exists
           await addMessage(currentChatId, {
             sender: "bot",
             content: botText,
             metadata: {
               hasQuery: !!botResponse.eventQuery,
               chartType: botResponse.chartType,
-              dataPeriod: botResponse.dataPeriod,
+              datePeriod: botResponse.dataPeriod,
               showChart: botResponse.showChart,
               relevantColumns: botResponse.relevantColumns || []
             }
@@ -517,7 +524,7 @@ const ChatbotPage: React.FC = () => {
     if (index > 0 && messages[index-1].sender === "user") {
       const userMessage = messages[index-1].content; 
       const botMessageToReplace = messages[index]; // Get the bot message to replace
-    
+
       const previousMessages = messages.slice(0, index);
 
       // Set loading state for this specific message
@@ -525,19 +532,33 @@ const ChatbotPage: React.FC = () => {
       setIsLoading(true);
       
       try {
+        // **CLEAR CHART DATA FOR THIS MESSAGE**
+        setChartData(prev => {
+          const newData = { ...prev };
+          delete newData[index];
+          return newData;
+        });
+        setFetchingChartData(prev => {
+          const newData = { ...prev };
+          delete newData[index];
+          return newData;
+        });
+        
+        // Get new bot response
         const botResponse: ChatbotResponse = await sendChatMessage(
           userMessage, 
           currentChatId, 
-          previousMessages.map(msg => ({ sender: msg.sender, text: msg.content }))
+          previousMessages
         );
-        
+
         // Show database loader if eventQuery exists
         if (botResponse.eventQuery) {
           setShowDbLoader(true);
           await new Promise(resolve => setTimeout(resolve, 1200));
           setShowDbLoader(false);
         }
-        
+
+        // Compose final bot message text
         let botText = botResponse.chatMessage;
         if (botResponse.eventQuery) {
           botText += `\n\n[Executing Database Call]\n\`\`\`sql\n${botResponse.eventQuery}\n\`\`\``;
@@ -545,24 +566,17 @@ const ChatbotPage: React.FC = () => {
         if (botResponse.showChart && botResponse.chartType && botResponse.dataPeriod) {
           botText += `\n\n[Chart Type: ${botResponse.chartType}] [Period: ${botResponse.dataPeriod.from_} to ${botResponse.dataPeriod.to_}]`;
         }
-        
-        // Update the existing bot message instead of adding a new one
+
+        // Update the existing bot message
         await chatAPI.updateMessage(botMessageToReplace.guid, {
           content: botText,
           metadata: {
             hasQuery: !!botResponse.eventQuery,
             chartType: botResponse.chartType,
-            dataPeriod: botResponse.dataPeriod,
+            datePeriod: botResponse.dataPeriod,
             showChart: botResponse.showChart,
             relevantColumns: botResponse.relevantColumns || []
           }
-        });
-        
-        // Clear any existing chart data for this message to force re-processing
-        setChartData(prev => {
-          const newData = { ...prev };
-          delete newData[index];
-          return newData;
         });
         
         // Refresh the current chat to get the updated message
@@ -581,8 +595,8 @@ const ChatbotPage: React.FC = () => {
           console.error("Failed to update message with error:", updateError);
         }
       } finally {
+        setRegeneratingMessageIndex(null);
         setIsLoading(false);
-        setRegeneratingMessageIndex(null); // Clear the regenerating state
       }
     }
   }, [currentChatId, messages, refreshCurrentChat, isLoading]);
@@ -632,53 +646,48 @@ const ChatbotPage: React.FC = () => {
     }
   }, [currentMessages, likedMessages, toast]);
 
+  // Update the executeQueryAndPrepareChart function to handle race conditions better
   const executeQueryAndPrepareChart = useCallback(async (sql: string, messageId: number) => {
     if (!sql) return;
+    
+    // Create a unique request ID to prevent race conditions
+    const requestId = `${messageId}-${Date.now()}`;
     
     if (fetchingChartData[messageId]) {
       console.log(`Already fetching chart data for message ${messageId}, skipping`);
       return;
     }
     
-    if (chartData[messageId] !== undefined) {
-      console.log(`Message ${messageId} already has chart data, skipping`);
-      return;
-    }
+    // **REMOVE THIS CHECK TO ALLOW RE-PROCESSING**
+    // This was preventing updates when chart data already existed
+    // if (chartData[messageId] !== undefined) {
+    //   console.log(`Message ${messageId} already has chart data, skipping`);
+    //   return;
+    // }
     
     // Extract chartType, dataPeriod, and showChart from the message metadata
     const message = messages[messageId];
+    if (!message) {
+      console.log(`Message ${messageId} not found, skipping chart processing`);
+      return;
+    }
+    
     let extractedChartType: string | null = null;
     let dateFrom: string | null = null;
     let dateTo: string | null = null;
-    let showChart = true; // Default to true
+    let showChart = true;
     
     // Check metadata first (preferred method)
     if (message?.metadata) {
       showChart = message.metadata.showChart !== false;
       extractedChartType = message.metadata.chartType || null;
-      if (message.metadata.dataPeriod) {
-        dateFrom = message.metadata.dataPeriod.from_;
-        dateTo = message.metadata.dataPeriod.to_;
+      if (message.metadata.datePeriod) {
+        dateFrom = message.metadata.datePeriod.from_ || null;
+        dateTo = message.metadata.datePeriod.to_ || null;
       }
     }
     
-    // Fallback to text parsing if metadata not available
-    if (message && message.content && (!extractedChartType || dateFrom === null)) {
-      const chartTypeMatch = message.content.match(/\[Chart Type:\s*(.*?)\]/);
-      if (chartTypeMatch && chartTypeMatch[1]) {
-        extractedChartType = chartTypeMatch[1].trim();
-        console.log(`Extracted chart type from message: ${extractedChartType}`);
-      }
-      
-      const periodMatch = message.content.match(/\[Period:\s*(.*?)\s+to\s+(.*?)\]/);
-      if (periodMatch && periodMatch[1] && periodMatch[2]) {
-        dateFrom = periodMatch[1].trim();
-        dateTo = periodMatch[2].trim();
-        console.log(`Extracted date period from message: ${dateFrom} to ${dateTo}`);
-      }
-    }
-    
-    console.log(`Starting to fetch data for message ${messageId}, showChart: ${showChart}`);
+    console.log(`[${requestId}] Starting to fetch data for message ${messageId}, showChart: ${showChart}`);
     setFetchingChartData(prev => ({ ...prev, [messageId]: true }));
     
     try {
@@ -695,11 +704,18 @@ const ChatbotPage: React.FC = () => {
         }
       );
       
+      // Check if this request is still valid (message still exists and hasn't been updated)
+      const currentMessage = messages[messageId];
+      if (!currentMessage || currentMessage.guid !== message.guid) {
+        console.log(`[${requestId}] Message changed during processing, discarding result`);
+        return;
+      }
+      
       const responseData = response.data;
       let data = responseData?.data;
       
       if (!data || !Array.isArray(data) || data.length === 0) {
-        console.log(`No data returned from SQL query for message ${messageId}`);
+        console.log(`[${requestId}] No data returned for message ${messageId}`);
         setChartData(prev => ({
           ...prev,
           [messageId]: null
@@ -707,7 +723,7 @@ const ChatbotPage: React.FC = () => {
         return;
       }
 
-      console.log(`Data received for message ${messageId}:`, data.length, "rows");
+      console.log(`[${requestId}] Data received for message ${messageId}:`, data.length, "rows");
       
       // Store the raw data regardless of showChart flag
       const processedData = {
@@ -716,7 +732,8 @@ const ChatbotPage: React.FC = () => {
         sql: sql,
         timestamp: Date.now(),
         datePeriod: dateFrom && dateTo ? { from: dateFrom, to: dateTo } : null,
-        showChart: showChart
+        showChart: showChart,
+        requestId: requestId
       };
 
       // If showChart is true, process the data for chart visualization
@@ -728,88 +745,30 @@ const ChatbotPage: React.FC = () => {
             value && 
             typeof value === 'string' && 
             (
-              /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/.test(value) || 
-              /^\d{4}-\d{2}-\d{2}$/.test(value) ||
-              /^\d{2}\/\d{2}\/\d{4}$/.test(value)
+              /^\d{4}-\d{2}-\d{2}/.test(value) ||
+              /^\d{2}\/\d{2}\/\d{4}/.test(value) ||
+              /^\d{2}\/\d{2}\/\d{2}/.test(value) ||
+              !isNaN(Date.parse(value))
             )
           );
         });
-        
-        console.log(`Identified date columns: ${dateColumns.join(', ') || 'none'}`);
-        
-        // Sort data by date column if one exists
-        if (dateColumns.length > 0) {
-          const dateColumn = dateColumns[0];
-          console.log(`Sorting data by date column: ${dateColumn}`);
-          
-          data.sort((a, b) => {
-            const dateA = new Date(a[dateColumn]);
-            const dateB = new Date(b[dateColumn]);
-            return dateA.getTime() - dateB.getTime();
-          });
-        }
-        
-        // Apply date filtering if specified
-        if (dateFrom && dateTo && dateColumns.length > 0) {
-          const fromDate = new Date(dateFrom);
-          const toDate = new Date(dateTo);
-          
-          const dateColumn = dateColumns[0];
-          const originalCount = data.length;
-          
-          data = data.filter(row => {
-            const rowDate = new Date(row[dateColumn]);
-            return rowDate >= fromDate && rowDate <= toDate;
-          });
-          
-          console.log(`Filtered data from ${originalCount} to ${data.length} rows within date range ${dateFrom} to ${dateTo}`);
-        }
-        
-        if (data.length === 0) {
-          console.log(`No data available after date filtering for message ${messageId}`);
-          setChartData(prev => ({
-            ...prev,
-            [messageId]: null
-          }));
-          return;
-        }
-        
-        const columns = Object.keys(data[0]);
-        
-        const numericColumns = columns.filter(col => {
-          const value = data[0][col];
-          return typeof value !== 'boolean' && !isNaN(parseFloat(value)) && 
-            !dateColumns.includes(col);
-        });
-        
-        const textColumns = columns.filter(col => 
-          !numericColumns.includes(col) && 
-          !dateColumns.includes(col)
-        );
-        
-        const xAxisColumn = dateColumns[0] || textColumns[0] || columns[0];
-        const yAxisColumns = numericColumns.length > 0 ? 
-          numericColumns.slice(0, 3) : [];
-        
-        if (yAxisColumns.length === 0) {
-          console.log("No numeric columns found for Y-axis in message ID", messageId);
-          // Still store the raw data for table display
-          setChartData(prev => ({
-            ...prev,
-            [messageId]: processedData
-          }));
-          return;
-        }
 
-        const chartType = extractedChartType || detectAppropriateChartType(xAxisColumn, yAxisColumns, data);
-        
+        const numericColumns = dataColumns.filter(col => {
+          const value = data[0][col];
+          return typeof value === 'number' || 
+                 (!isNaN(parseFloat(String(value))) && isFinite(parseFloat(String(value))));
+        });
+
+        const xAxisColumn = dateColumns.length > 0 ? dateColumns[0] : dataColumns[0];
+        const yAxisColumns = numericColumns.length > 0 ? numericColumns : dataColumns.filter(col => col !== xAxisColumn).slice(0, 3);
+
+        let chartType = extractedChartType || detectAppropriateChartType(xAxisColumn, yAxisColumns, data);
+
         const formattedData = {
           labels: data.map(row => {
-            if (dateColumns.includes(xAxisColumn)) {
-              const date = new Date(row[xAxisColumn]);
-              if (isNaN(date.getTime())) {
-                return String(row[xAxisColumn]);
-              }
+            const value = row[xAxisColumn];
+            if (dateColumns.includes(xAxisColumn) && value) {
+              const date = new Date(value);
               const day = date.getDate().toString().padStart(2, '0');
               const month = (date.getMonth() + 1).toString().padStart(2, '0');
               const year = date.getFullYear().toString().slice(-2);
@@ -833,15 +792,22 @@ const ChatbotPage: React.FC = () => {
         processedData.yAxisColumns = yAxisColumns;
       }
       
+      // Final check before setting data
+      const finalMessage = messages[messageId];
+      if (!finalMessage || finalMessage.guid !== message.guid) {
+        console.log(`[${requestId}] Message changed during processing, discarding result`);
+        return;
+      }
+      
       setChartData(prev => ({ 
         ...prev, 
         [messageId]: processedData
       }));
       
-      console.log(`Data processed for message ${messageId} with ${data.length} rows, showChart: ${showChart}`);
+      console.log(`[${requestId}] Data processed for message ${messageId} with ${data.length} rows, showChart: ${showChart}`);
       
     } catch (error) {
-      console.error(`Error executing SQL query for message ${messageId}:`, error);
+      console.error(`[${requestId}] Error executing SQL query for message ${messageId}:`, error);
       setChartData(prev => ({
         ...prev,
         [messageId]: null
@@ -888,25 +854,27 @@ const ChatbotPage: React.FC = () => {
   useEffect(() => {
     if (messages.length === 0) return;
     
-    const processedThisCycle = new Set<number>();
+    // Use message GUID for more reliable tracking
+    const processedThisCycle = new Set<string>();
     
     messages.forEach((message, index) => {
       // Only process if:
       // 1. It's a bot message
       // 2. We haven't already processed it in this cycle
-      // 3. We don't have chart data for it yet or we haven't explicitly marked it as null
+      // 3. We don't have chart data for it yet
       // 4. We're not currently fetching data for it
+      // 5. The message has SQL content
       if (message.sender === "bot" && 
-          !processedThisCycle.has(index) && 
-          chartData[index] === undefined && // Only if we haven't processed it at all
+          !processedThisCycle.has(message.guid) && 
+          chartData[index] === undefined && 
           !fetchingChartData[index]) {
         
         const sqlMatch = message.content?.match(/```sql\n([\s\S]*?)\n```/); 
         const sqlQuery = sqlMatch ? sqlMatch[1].trim() : null;
         
         if (sqlQuery) {
-          processedThisCycle.add(index);
-          console.log(`Found SQL query in message ${index}:`, sqlQuery.substring(0, 50) + "...");          
+          processedThisCycle.add(message.guid);
+          console.log(`Processing SQL for message ${index} (${message.guid}):`, sqlQuery.substring(0, 50) + "...");
           executeQueryAndPrepareChart(sqlQuery, index);
         }
       }
@@ -1008,7 +976,12 @@ const ChatbotPage: React.FC = () => {
               // Render table when showChart is false
               <div className="bg-white">
                 <div className="p-3 bg-gray-50 border-b flex justify-between items-center">
-                  <h4 className="text-sm font-medium text-gray-700">Here's your requested Data (First 5 rows)</h4>
+                  <h4 className="text-sm font-medium text-gray-700">
+                    {chartData[messageId].rawData?.length > 5 
+                      ? `Here's your requested Data (First 5 rows)` 
+                      : `Here's your requested Data`
+                    }
+                  </h4>
                   <Button
                     variant="outline"
                     size="sm"
@@ -1543,6 +1516,28 @@ const ChatbotPage: React.FC = () => {
       });
     }
   }, [chartData, toast]);
+
+  // Add useEffect to clear chart data when switching chats
+  useEffect(() => {
+    // Clear chart data when switching to a different chat
+    setChartData({});
+    setFetchingChartData({});
+    setCopiedMessageId(null);
+  }, [currentChatId]);
+
+  // Add this function to force refresh chart data
+  const forceRefreshChartData = useCallback((messageIndex: number) => {
+    setChartData(prev => {
+      const newData = { ...prev };
+      delete newData[messageIndex];
+      return newData;
+    });
+    setFetchingChartData(prev => {
+      const newData = { ...prev };
+      delete newData[messageIndex];
+      return newData;
+    });
+  }, []);
 
   return (
     <div className="flex flex-col h-full w-[86%] bg-white rounded-lg fixed shadow-sm overflow-hidden">
