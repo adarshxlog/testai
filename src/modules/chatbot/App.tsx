@@ -50,6 +50,7 @@ const ChatbotPage: React.FC = () => {
     updateChatTitle,
     deleteChat,
     refreshCurrentChat,
+    loadChats, // Add this
   } = useContext(ChatContext);
   
   const [exportingPdf, setExportingPdf] = useState<boolean>(false);
@@ -1524,6 +1525,15 @@ const ChatbotPage: React.FC = () => {
     setFetchingChartData({});
     setCopiedMessageId(null);
   }, [currentChatId]);
+
+  useEffect(() => {
+    if (chats.length === 0) {
+      const token = localStorage.getItem('token');
+      if (token) {
+        loadChats();
+      }
+    }
+  }, []);
 
   // Add this function to force refresh chart data
   const forceRefreshChartData = useCallback((messageIndex: number) => {
