@@ -57,7 +57,7 @@ const ChartControls = ({
         </button>
         
         {isOpen && (
-          <div className="absolute right-0 mt-2 z-30">
+          <div className="absolute left-0 mt-2 z-30">
             <DateRangeCalendar
               onDateRangeChange={(range) => {
                 onDateRangeChange(range);
@@ -324,7 +324,7 @@ const BarLineChart = forwardRef(({ data, options }, ref) => {
 function ElementRenderer({ element, onUpdate, onDownloadChart }) {
   const [data, setData] = useState(element.data || null);
   const [chartData, setChartData] = useState(element.chartData || null);
-  const [originalChartData, setOriginalChartData] = useState(null);
+  const [originalChartData, setOriginalChartData] = useState(element.chartData || null);
   const [error, setError] = useState(null);
   const [axisInfo, setAxisInfo] = useState(element.axisInfo || { xAxis: [], yAxis: [] });
   const [showDropZone, setShowDropZone] = useState(!element.chartData);
@@ -559,9 +559,7 @@ const parseChartDate = (label) => {
 
   const handlePeriodChange = (period) => {
     setCurrentPeriod(period);
-    if (!originalChartData) {
-      setOriginalChartData(chartData);
-    }
+    
     
     const transformedData = transformDataByPeriod(
       originalChartData || chartData, 
@@ -573,15 +571,16 @@ const parseChartDate = (label) => {
       chartRef.current.update();
     }
   };
+
+ 
+
   const handleDateRangeChange = (range) => {
     if (!range || !range.start || !range.end) return;
   
     console.log("Date range selected:", range);
     setDateRange(range);
+ 
     
-    if (!originalChartData && chartData) {
-      setOriginalChartData(chartData);
-    }
     
     const fromDate = standardizeDate(range.start);
     const toDate = standardizeDate(range.end);
@@ -594,9 +593,9 @@ const parseChartDate = (label) => {
     console.log("Standardized dates:", fromDate, toDate);
     
     // Filter chart data with parsed dates
-    if (chartData) {
+    if (originalChartData) {
       const filteredData = filterDataByDateRange(
-        originalChartData || chartData, 
+        originalChartData , 
         {
           from: fromDate,
           to: toDate
@@ -652,7 +651,10 @@ const parseChartDate = (label) => {
     // If no data points match the filter, return original data with warning
     if (filteredIndices.length === 0) {
       console.warn("No data points found in the selected date range", data.labels);
-      return data;
+      return {
+        labels: [],
+        datasets: data.datasets.map(dataset => ({ ...dataset, data: [] }))
+      };
     }
     
     console.log(`Filtered from ${data.labels.length} to ${filteredIndices.length} points`);
@@ -681,7 +683,7 @@ const parseChartDate = (label) => {
       }
     } else {
       // For regular report builder charts, show drop zone
-      setShowDropZone(true);
+      
       setCurrentPeriod('None');
       if (originalChartData) {
         setChartData(originalChartData);
@@ -1340,8 +1342,8 @@ const processRegularData = (
 };
 
   const renderChart = () => {
-    if (!chartData) return null;
-
+    
+    const isDataEmpty = !chartData || chartData.labels.length === 0 || chartData.datasets.every(ds => ds.data.length === 0);
     const isChatbotChart = element.id && 
                          typeof element.id === 'string' && 
                          element.id.toString().includes('chart-');
@@ -1453,11 +1455,17 @@ const processRegularData = (
           dateRange={dateRange}
           onDownloadChart={onDownloadChart} // Pass the download function
         />
-        <ChartComponent
+         {isDataEmpty ? (
+          <div className="w-full h-full flex items-center justify-center bg-gray-50 p-4 rounded-lg">
+            <p className="text-gray-500">No data available for the given date range.</p>
+          </div>
+        ) : (
+          <ChartComponent
           ref={chartRef}
           data={['pie', 'halfPie', 'hollowPie'].includes(element.type) ? pieChartData : processedChartData}
           options={['pie', 'halfPie', 'hollowPie'].includes(element.type) ? pieOptions : chartSpecificOptions}
         />
+        )}
       </div>
     );
   };
@@ -1498,13 +1506,13 @@ const processRegularData = (
 
   const detectDateColumns = () => {
     // If no chart data is available, return false
-    if (!chartData || !chartData.labels || chartData.labels.length === 0) {
-      return false;
-    }
+    if (!originalChartData || !originalChartData.labels || originalChartData.labels.length === 0) {
+     return false;
+   }
     
     // Check if any labels have date-like format
     const dateRegex = /^\d{4}-\d{2}(-\d{2})?$|^\d{2}\/\d{2}\/\d{4}$|^\d{2}\/\d{2}\/\d{2}$/;
-    const hasDateLabels = chartData.labels.some(label => 
+    const hasDateLabels = originalChartData.labels.some(label => 
       typeof label === 'string' && dateRegex.test(label)
     );
     

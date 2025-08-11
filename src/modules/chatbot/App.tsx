@@ -761,7 +761,8 @@ const ChatbotPage: React.FC = () => {
         });
 
         const xAxisColumn = dateColumns.length > 0 ? dateColumns[0] : dataColumns[0];
-        const yAxisColumns = numericColumns.length > 0 ? numericColumns : dataColumns.filter(col => col !== xAxisColumn).slice(0, 3);
+        let yAxisColumns = numericColumns.length > 0 ? numericColumns : dataColumns.filter(col => col !== xAxisColumn).slice(0, 3);
+        yAxisColumns = yAxisColumns.filter(col => col !== xAxisColumn);
 
         let chartType = extractedChartType || detectAppropriateChartType(xAxisColumn, yAxisColumns, data);
 
@@ -893,31 +894,57 @@ const ChatbotPage: React.FC = () => {
 
     // Extract SQL query
     const sqlMatch = text.match(/```sql\n([\s\S]*?)\n```/);
-    const sqlQuery = sqlMatch ? sqlMatch[1] : null;
+    const sqlQuery = sqlMatch ? sqlMatch[1] : null; 
+
+     if (sqlQuery && chartData[messageId] === null && !fetchingChartData[messageId]) {
+    return <div className="text-gray-700">The Data is not available</div>;
+    }
     
     // Extract showChart info from the message metadata
     const message = messages[messageId];
     const shouldShowChart = message?.metadata?.showChart !== false; // Default to true if not specified
-    
-    // Clean the text by removing SQL blocks including the "[Executing Database Call]" label
-    let cleanText = text;
-    if (sqlQuery) {
-      const sqlBlockRegex = /\[Executing Database Call\]\n```sql\n[\s\S]*?\n```/;
-      cleanText = cleanText.replace(sqlBlockRegex, '');
+
+    // --- START OF CORRECTED LOGIC ---
+
+    const result = chartData[messageId];
+    const resultData = result?.rawData;
+    let processedText = text; // We create a single variable to modify
+
+    // This block fills in the {month} and {total_revenue} placeholders
+    if (resultData && resultData.length > 0 && text.includes('{')) {
+      const firstRow = resultData[0];
+      processedText = text.replace(/\{([^}]+)\}/g, (match, key) => {
+        const lowerKey = key.toLowerCase();
+        if (Object.prototype.hasOwnProperty.call(firstRow, lowerKey)) {
+          const value = firstRow[lowerKey];
+          if (lowerKey === 'month' && typeof value === 'string' && /^\d{4}-\d{2}$/.test(value)) {
+            return new Date(`${value}-02`).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+          }
+          if (lowerKey === 'total_revenue' && typeof value === 'number') {
+            return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(value);
+          }
+          return value;
+        }
+        return match;
+      });
     }
     
-    // Remove chart type and period info if present
+    // Now, we continue cleaning the same 'processedText' variable
+    if (sqlQuery) {
+      const sqlBlockRegex = /\[Executing Database Call\]\n```sql\n[\s\S]*?\n```/;
+      processedText = processedText.replace(sqlBlockRegex, '');
+    }
+    
     const chartInfoRegex = /\[Chart Type:.*?\]/g;
-    cleanText = cleanText.replace(chartInfoRegex, '');
+    processedText = processedText.replace(chartInfoRegex, '');
     const periodInfoRegex = /\[Period:.*?\]/g;
-    cleanText = cleanText.replace(periodInfoRegex, '');
+    processedText = processedText.replace(periodInfoRegex, '');
     
-    // Trim any extra whitespace
-    cleanText = cleanText.trim();
-    
+    processedText = processedText.trim();
+
     return (
       <>
-        <div className="whitespace-pre-wrap text-base leading-relaxed">{cleanText}</div>
+        <div className="whitespace-pre-wrap text-base leading-relaxed">{processedText}</div>
         
         {/* Loading spinner while fetching data */}
         {fetchingChartData[messageId] && (
@@ -971,6 +998,7 @@ const ChatbotPage: React.FC = () => {
                   }} 
                   onUpdate={() => {}}
                   onDownloadChart={() => handleDownloadChart(messageId)} // Pass the download function
+                  
                 />
               </div>
             ) : (
@@ -983,22 +1011,25 @@ const ChatbotPage: React.FC = () => {
                       : `Here's your requested Data`
                     }
                   </h4>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => {
-                      const fullData = convertTableToTSV(chartData[messageId].rawData);
-                      navigator.clipboard.writeText(fullData);
+                  <Button variant="outline" size="sm" onClick={() => {
+                    const fullData = convertTableToTSV(chartData[messageId].rawData);
+                    navigator.clipboard.writeText(fullData).then(() => {
+                      setCopiedMessageId(messageId); 
                       toast.toast({
                         title: "Full Dataset Copied",
                         description: `Copied ${chartData[messageId].rawData.length} rows to clipboard.`
                       });
-                    }}
-                    className="text-xs"
-                  >
-                    <Copy className="h-3 w-3 mr-1" />
-                    Copy All Data
-                  </Button>
+                      setTimeout(() => {
+                         setCopiedMessageId(null);
+                        }, 2000);});
+                      }}
+                      className="text-xs">
+                        {copiedMessageId === messageId ? (
+                          <>✓ Copied</>) : (
+                          <><Copy className="h-3 w-3 mr-1" />
+                          Copy All Data</>
+                        )}
+                    </Button>
                 </div>
                 <div className="overflow-x-auto">
                   <table className="min-w-full divide-y divide-gray-200">
@@ -1019,12 +1050,15 @@ const ChatbotPage: React.FC = () => {
                     <tbody className="bg-white divide-y divide-gray-200">
                       {chartData[messageId].rawData?.slice(0, 5).map((row, index) => (
                         <tr key={index} className={index % 2 === 0 ? 'bg-white' : 'bg-gray-50'}>
-                          {Object.values(row).map((value, cellIndex) => (
+                          {Object.entries(row).map(([key, value]) => (
                             <td
-                              key={cellIndex}
+                              key={key}
                               className="px-4 py-2 text-sm text-gray-900 whitespace-nowrap"
-                            >
-                              {formatTableValue(value)}
+                            > 
+                              {/* If the column is 'MONTH', format the date. Otherwise, use the normal formatter. */}
+                              {key.toUpperCase() === 'MONTH' && typeof value === 'string' && /^\d{4}-\d{2}$/.test(value)
+                                ? new Date(`${value}-02`).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
+                                : formatTableValue(value)}
                             </td>
                           ))}
                         </tr>
