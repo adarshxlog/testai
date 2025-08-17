@@ -1,47 +1,38 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { Area, AreaChart, Bar, BarChart, Line, LineChart, XAxis, YAxis, ResponsiveContainer } from "recharts"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart"
-
-// Sample data matching the image
-const monthlyCollectionData = [
-  { month: "Nov-24", value: 18607283 },
-  { month: "Dec-24", value: 21248065 },
-  { month: "Jan-25", value: 20298032 },
-  { month: "Feb-25", value: 24072008 },
-  { month: "Mar-25", value: 21270173 },
-  { month: "Apr-25", value: 23823880 },
-]
-
-const monthlySalesVsCollectionData = [
-  { month: "Nov-24", sales: 23391573, collections: 18607283 },
-  { month: "Dec-24", sales: 23700518, collections: 21248065 },
-  { month: "Jan-25", sales: 23423139, collections: 20298032 },
-  { month: "Feb-25", sales: 23335935, collections: 24072008 },
-  { month: "Mar-25", sales: 30492684, collections: 21270173 },
-  { month: "Apr-25", sales: 28593021, collections: 23823880 },
-]
-
-const dailyCollectionData = [
-  { date: "5/1/2025", value: 147500 },
-  { date: "5/2/2025", value: 1449360 },
-  { date: "5/3/2025", value: 289100 },
-  { date: "5/4/2025", value: 477900 },
-  { date: "5/5/2025", value: 3240432 },
-  { date: "5/6/2025", value: 1298500 },
-  { date: "5/7/2025", value: 709666 },
-  { date: "5/8/2025", value: 1992529 },
-  { date: "5/9/2025", value: 395300 },
-  { date: "5/15/2025", value: 269237 },
-]
+import { dashboardAPI, CollectionsData } from "@/services/dashboard.api"
+import { Loader2 } from "lucide-react"
 
 type CurrencyFormat = "none" | "thousands" | "lakhs" | "crores"
 
 export default function CollectionsPage1() {
+  const [dashboardData, setDashboardData] = useState<CollectionsData | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
   const [currencyFormat, setCurrencyFormat] = useState<CurrencyFormat>("none")
+
+  useEffect(() => {
+    fetchDashboardData()
+  }, [])
+
+  const fetchDashboardData = async () => {
+    try {
+      setLoading(true)
+      setError(null)
+      const response = await dashboardAPI.getCollectionsDashboard()
+      setDashboardData(response.data)
+    } catch (err: any) {
+      setError(err.message || 'Failed to load dashboard data')
+      console.error('Error fetching collections dashboard:', err)
+    } finally {
+      setLoading(false)
+    }
+  }
 
   const formatCurrency = (value: number): string => {
     switch (currencyFormat) {
@@ -67,6 +58,78 @@ export default function CollectionsPage1() {
     return value.toString()
   }
 
+  if (loading) {
+    return (
+      <div className="p-6 bg-gray-50 min-h-screen flex items-center justify-center">
+        <div className="flex items-center space-x-2">
+          <Loader2 className="h-6 w-6 animate-spin" />
+          <span>Loading collections data...</span>
+        </div>
+      </div>
+    )
+  }
+
+  if (error) {
+    return (
+      <div className="p-6 bg-gray-50 min-h-screen flex items-center justify-center">
+        <div className="text-center">
+          <p className="text-red-600 mb-4">Error loading dashboard: {error}</p>
+          <button 
+            onClick={fetchDashboardData}
+            className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700"
+          >
+            Retry
+          </button>
+        </div>
+      </div>
+    )
+  }
+
+  if (!dashboardData) {
+    return null
+  }
+
+  // Use actual data or fallback to dummy data
+  const monthlyCollectionData = dashboardData.monthlySalesVsCollection.length > 0 
+    ? dashboardData.monthlySalesVsCollection.map(item => ({
+        month: item.month,
+        value: item.collections
+      }))
+    : [
+        { month: "Nov-24", value: 18607283 },
+        { month: "Dec-24", value: 21248065 },
+        { month: "Jan-25", value: 20298032 },
+        { month: "Feb-25", value: 24072008 },
+        { month: "Mar-25", value: 21270173 },
+        { month: "Apr-25", value: 23823880 },
+      ];
+
+  const monthlySalesVsCollectionData = dashboardData.monthlySalesVsCollection.length > 0
+    ? dashboardData.monthlySalesVsCollection
+    : [
+        { month: "Nov-24", sales: 23391573, collections: 18607283 },
+        { month: "Dec-24", sales: 23700518, collections: 21248065 },
+        { month: "Jan-25", sales: 23423139, collections: 20298032 },
+        { month: "Feb-25", sales: 23335935, collections: 24072008 },
+        { month: "Mar-25", sales: 30492684, collections: 21270173 },
+        { month: "Apr-25", sales: 28593021, collections: 23823880 },
+      ];
+
+  const dailyCollectionData = dashboardData.dailyCollectionsTrend.length > 0
+    ? dashboardData.dailyCollectionsTrend
+    : [
+        { date: "5/1/2025", value: 147500 },
+        { date: "5/2/2025", value: 1449360 },
+        { date: "5/3/2025", value: 289100 },
+        { date: "5/4/2025", value: 477900 },
+        { date: "5/5/2025", value: 3240432 },
+        { date: "5/6/2025", value: 1298500 },
+        { date: "5/7/2025", value: 709666 },
+        { date: "5/8/2025", value: 1992529 },
+        { date: "5/9/2025", value: 395300 },
+        { date: "5/15/2025", value: 269237 },
+      ];
+
   return (
     <div className="p-6 bg-gray-50 min-h-screen">
       <div className="max-w-7xl mx-auto space-y-6">
@@ -77,7 +140,9 @@ export default function CollectionsPage1() {
               <CardTitle className="text-sm font-medium">Collections - MTD</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">23.82M</div>
+              <div className="text-2xl font-bold">
+                {formatDisplayValue(dashboardData.collectionsMTD)}
+              </div>
             </CardContent>
           </Card>
 
@@ -95,7 +160,9 @@ export default function CollectionsPage1() {
               <CardTitle className="text-sm font-medium">Avg Velocity Days</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">20.73</div>
+              <div className="text-2xl font-bold">
+                {dashboardData.avgVelocityDays.toFixed(2)}
+              </div>
             </CardContent>
           </Card>
 
@@ -104,7 +171,9 @@ export default function CollectionsPage1() {
               <CardTitle className="text-sm font-medium">Sales to Collection %</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">93.77%</div>
+              <div className="text-2xl font-bold">
+                {dashboardData.salesToCollectionPercentage.toFixed(2)}%
+              </div>
             </CardContent>
           </Card>
 
@@ -149,8 +218,8 @@ export default function CollectionsPage1() {
                   <AreaChart data={monthlyCollectionData}>
                     <defs>
                       <linearGradient id="colorValue" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="#8b5cf6" stopOpacity={0.8} />
-                        <stop offset="95%" stopColor="#8b5cf6" stopOpacity={0.3} />
+                        <stop offset="5%" stopColor="#8b5cf6" stopOpacity={0.8}/>
+                        <stop offset="95%" stopColor="#8b5cf6" stopOpacity={0.1}/>
                       </linearGradient>
                     </defs>
                     <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fontSize: 12 }} />
@@ -209,7 +278,7 @@ export default function CollectionsPage1() {
                 className="h-[300px]"
               >
                 <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={monthlySalesVsCollectionData} barCategoryGap="20%">
+                  <BarChart data={monthlySalesVsCollectionData}>
                     <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fontSize: 12 }} />
                     <YAxis
                       axisLine={false}
@@ -221,8 +290,8 @@ export default function CollectionsPage1() {
                       content={<ChartTooltipContent />}
                       formatter={(value: number, name: string) => [formatCurrency(value), name]}
                     />
-                    <Bar dataKey="sales" fill="#dc2626" radius={[2, 2, 0, 0]} />
-                    <Bar dataKey="collections" fill="#eab308" radius={[2, 2, 0, 0]} />
+                    <Bar dataKey="sales" fill="#dc2626" />
+                    <Bar dataKey="collections" fill="#eab308" />
                   </BarChart>
                 </ResponsiveContainer>
               </ChartContainer>
