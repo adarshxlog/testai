@@ -57,7 +57,7 @@ const ChartControls = ({
         </button>
         
         {isOpen && (
-          <div className="absolute left-0 mt-2 z-30">
+          <div className="absolute left-0 mt-2 z-30 flex flex-col gap-1 p-2 bg-white rounded-lg shadow-lg ">
             <DateRangeCalendar
               onDateRangeChange={(range) => {
                 onDateRangeChange(range);
@@ -70,7 +70,7 @@ const ChartControls = ({
                   onDateRangeChange({ start: null, end: null });
                   setIsOpen(false);
                 }}
-                className="mt-2 px-2 py-1 bg-red-500 text-white text-xs rounded"
+                className=" px-3 py-1.5 bg-red-500 text-white text-sm font-semibold rounded-md hover:bg-red-600 transition-colors"
               >
                 Clear Range
               </button>
@@ -82,7 +82,7 @@ const ChartControls = ({
   };
 
   return (
-    <div className="absolute top-2 right-2 flex items-center gap-2 z-10">
+     <div className="flex items-center gap-2">
       {/* Download button for chatbot charts */}
       {isChatbotChart && onDownloadChart && (
         <button
@@ -245,7 +245,7 @@ const getChartOptions = (period, xAxisLabel, yAxisLabel) => ({
       },
     },
     title: {
-      display: period !== 'None',
+      display: false,
       text: `${period} View`,
       font: {
         size: 14,
@@ -272,6 +272,16 @@ const getChartOptions = (period, xAxisLabel, yAxisLabel) => ({
         font: {
           size: 11,
         },
+         callback: function(value) {
+          
+          const label = this.getLabelForValue(value);
+          
+          if (typeof label === 'string' && label.length > 12) {
+            return label.substring(0, 12) + '...'; 
+          }
+          
+          return label; // Return the original label if it's short enough
+        }
       },
     },
     y: {
@@ -575,39 +585,36 @@ const parseChartDate = (label) => {
  
 
   const handleDateRangeChange = (range) => {
-    if (!range || !range.start || !range.end) return;
-  
-    console.log("Date range selected:", range);
-    setDateRange(range);
- 
     
-    
-    const fromDate = standardizeDate(range.start);
-    const toDate = standardizeDate(range.end);
-    
-    if (!fromDate || !toDate) {
-      console.error('Invalid date range provided:', range);
-      return;
-    }
-    
-    console.log("Standardized dates:", fromDate, toDate);
-    
-    // Filter chart data with parsed dates
-    if (originalChartData) {
-      const filteredData = filterDataByDateRange(
-        originalChartData , 
-        {
-          from: fromDate,
-          to: toDate
-        }
-      );
-      
-      console.log("Filtered chart data:", filteredData);
-      setChartData(filteredData);
-      
-      if (chartRef.current) {
-        chartRef.current.update();
+    if (!range || !range.start || !range.end) {
+      setDateRange({ start: null, end: null });
+      // Restore the chart to its original, unfiltered state
+      if (originalChartData) {
+        setChartData(originalChartData);
       }
+    } else {
+      
+      console.log("Date range selected:", range);
+      setDateRange(range);
+  
+      const fromDate = standardizeDate(range.start);
+      const toDate = standardizeDate(range.end);
+      
+      if (!fromDate || !toDate) {
+        console.error('Invalid date range provided:', range);
+        return;
+      }
+      
+      if (originalChartData) {
+        const filteredData = filterDataByDateRange(
+          originalChartData, 
+          { from: fromDate, to: toDate }
+        );
+        setChartData(filteredData);
+      }
+    }
+    if (chartRef.current) {
+      chartRef.current.update();
     }
   };
 
@@ -1444,28 +1451,41 @@ const processRegularData = (
     };
 
     return (
-      <div id={`chart-${element.id}`} className="relative w-full h-full p-2 pt-8 rounded-lg shadow-sm">
-        <ChartControls 
-          onPeriodChange={handlePeriodChange}
-          onGoBack={handleGoBack}
-          currentPeriod={currentPeriod}
-          onDateRangeChange={handleDateRangeChange}
-          hasDateColumn={hasDateColumn}
-          isChatbotChart={isChatbotChart}
-          dateRange={dateRange}
-          onDownloadChart={onDownloadChart} // Pass the download function
-        />
-         {isDataEmpty ? (
-          <div className="w-full h-full flex items-center justify-center bg-gray-50 p-4 rounded-lg">
-            <p className="text-gray-500">No data available for the given date range.</p>
-          </div>
-        ) : (
-          <ChartComponent
-          ref={chartRef}
-          data={['pie', 'halfPie', 'hollowPie'].includes(element.type) ? pieChartData : processedChartData}
-          options={['pie', 'halfPie', 'hollowPie'].includes(element.type) ? pieOptions : chartSpecificOptions}
-        />
-        )}
+      
+      <div id={`chart-${element.id}`} className="w-full h-full p-4 rounded-lg shadow-sm flex flex-col ">
+        
+        
+        <div className="flex justify-between items-center mb-4">
+          <h3 className="text-lg font-semibold text-gray-700">
+            {currentPeriod !== 'None' ? `${currentPeriod} View` : ''}
+          </h3>
+          <ChartControls 
+            onPeriodChange={handlePeriodChange}
+            onGoBack={handleGoBack}
+            currentPeriod={currentPeriod}
+            onDateRangeChange={handleDateRangeChange}
+            hasDateColumn={hasDateColumn}
+            isChatbotChart={isChatbotChart}
+            dateRange={dateRange}
+            onDownloadChart={onDownloadChart}
+          />
+        </div>
+        
+        
+       
+        <div className="flex-grow relative h-full">
+          {isDataEmpty ? (
+            <div className="w-full h-full flex items-center justify-center bg-gray-50 p-4 rounded-lg">
+              <p className="text-gray-500">No data available for the given date range.</p>
+            </div>
+          ) : (
+            <ChartComponent
+              ref={chartRef}
+              data={['pie', 'halfPie', 'hollowPie'].includes(element.type) ? pieChartData : processedChartData}
+              options={['pie', 'halfPie', 'hollowPie'].includes(element.type) ? pieOptions : chartSpecificOptions}
+            />
+          )}
+        </div>
       </div>
     );
   };

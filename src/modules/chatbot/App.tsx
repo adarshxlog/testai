@@ -244,7 +244,7 @@ const ChatbotPage: React.FC = () => {
     return favoriteConversations[conversationKey] || false;
   }, [currentMessages, favoriteConversations]);
 
-  const handleSend = useCallback(async () => {
+const handleSend = useCallback(async () => {
     if (input.trim() === "" || isLoading || !currentChatId) return;
     
     const currentInputValue = input;
@@ -917,6 +917,10 @@ const ChatbotPage: React.FC = () => {
         const lowerKey = key.toLowerCase();
         if (Object.prototype.hasOwnProperty.call(firstRow, lowerKey)) {
           const value = firstRow[lowerKey];
+          if (typeof value === 'number') {
+              return value.toLocaleString('en-US', {minimumFractionDigits: 2,maximumFractionDigits: 2,});
+          }
+          
           if (lowerKey === 'month' && typeof value === 'string' && /^\d{4}-\d{2}$/.test(value)) {
             return new Date(`${value}-02`).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
           }
@@ -939,7 +943,7 @@ const ChatbotPage: React.FC = () => {
     processedText = processedText.replace(chartInfoRegex, '');
     const periodInfoRegex = /\[Period:.*?\]/g;
     processedText = processedText.replace(periodInfoRegex, '');
-    
+    const isSingleMetric = resultData?.length === 1;
     processedText = processedText.trim();
 
     return (
@@ -970,7 +974,7 @@ const ChatbotPage: React.FC = () => {
         )}
         
         {/* Render chart or table based on showChart flag */}
-        {chartData[messageId] && chartData[messageId] !== null && (
+        {!isSingleMetric && chartData[messageId] && chartData[messageId] !== null && (
           <div className="mt-3 border border-gray-200 rounded-md overflow-hidden">
             {shouldShowChart && chartData[messageId].showChart ? (
               // Render chart when showChart is true
@@ -1893,6 +1897,7 @@ const ChatbotPage: React.FC = () => {
       </div>
       
       {/* Chat Input Section */}
+      {currentChatId && (
       <div className="p-4 border-t bg-white">
         <div className="flex gap-2 mx-96">
           <Input
@@ -1919,7 +1924,8 @@ const ChatbotPage: React.FC = () => {
             )}
           </Button>
         </div>
-      </div>
+      </div>)
+      }
       
       {/* Feedback Dialog */}
       <FeedbackDialog
