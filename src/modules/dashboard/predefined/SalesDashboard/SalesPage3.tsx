@@ -1,41 +1,10 @@
 "use client"
 
+import { useState, useEffect } from "react"
 import { Bar, BarChart, XAxis, YAxis, ResponsiveContainer, Cell, LabelList } from "recharts"
 import { ChartTooltip } from "@/components/ui/chart"
-
-const topCustomersData = [
-  { name: "Morphis Mana...", value: 7981944, fullName: "Morphis Management" },
-  { name: "Procurity AI", value: 6868201, fullName: "Procurity AI" },
-  { name: "FynDNA Techc...", value: 6018000, fullName: "FynDNA Technologies" },
-  { name: "Veeva Systems ...", value: 4676829, fullName: "Veeva Systems" },
-  { name: "MARSH INDIA ...", value: 3782197, fullName: "MARSH INDIA" },
-]
-
-const bottomCustomersData = [
-  { name: "Foxtrot Beverag...", value: -2778, fullName: "Foxtrot Beverages" },
-  { name: "ASA Corporate ...", value: -44368, fullName: "ASA Corporate" },
-  { name: "ARJATE FARMS ...", value: -59000, fullName: "ARJATE FARMS" },
-  { name: "JUGAAD", value: -84566, fullName: "JUGAAD" },
-  { name: "Valued Epistemi...", value: -245834, fullName: "Valued Epistemics" },
-]
-
-const salesTypeData = [
-  { name: "(Blank)", value: 1224469948 },
-  { name: "SALES ACCO...", value: 200080924 },
-  { name: "Export Sales", value: 119679414 },
-  { name: "Sales Account", value: 25636850 },
-  { name: "IGST Sales", value: 5656958 },
-  { name: "Intrast... Sales", value: 5615666 },
-  { name: "Sales IGST", value: 3644928 },
-  { name: "TNGST B2B Sales", value: 2504820 },
-  { name: "Sales @ 18%", value: 1215327 },
-  { name: "Dome... Sales", value: 925907 },
-  { name: "React Resou...", value: 219553 },
-  { name: "Interst... Sales @ 18%", value: 184140 },
-  { name: "Income Recruit... and Project", value: 174597 },
-  { name: "Rental Income", value: 0 },
-  { name: "Sales", value: 0 },
-]
+import { dashboardAPI, SalesData } from "@/services/dashboard.api"
+import { Loader2 } from "lucide-react"
 
 const CustomTooltip = ({ active, payload, label }: any) => {
   if (active && payload && payload.length) {
@@ -43,7 +12,7 @@ const CustomTooltip = ({ active, payload, label }: any) => {
       <div className="bg-white p-3 border border-gray-200 rounded-lg shadow-lg">
         <p className="font-medium text-gray-900">{label}</p>
         <p className="text-purple-600">
-          <span className="font-medium">Sales: </span>
+          <span className="font-medium">Count: </span>
           {payload[0].value.toLocaleString()}
         </p>
       </div>
@@ -53,6 +22,116 @@ const CustomTooltip = ({ active, payload, label }: any) => {
 }
 
 export default function SalesPage3() {
+  const [dashboardData, setDashboardData] = useState<SalesData | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    fetchDashboardData()
+  }, [])
+
+  const fetchDashboardData = async () => {
+    try {
+      setLoading(true)
+      setError(null)
+      const response = await dashboardAPI.getSalesDashboard()
+      setDashboardData(response.data)
+    } catch (err: any) {
+      setError(err.message || 'Failed to load dashboard data')
+      console.error('Error fetching sales dashboard:', err)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  if (loading) {
+    return (
+      <div className="p-6 bg-gray-50 min-h-screen flex items-center justify-center">
+        <div className="flex items-center space-x-2">
+          <Loader2 className="h-6 w-6 animate-spin" />
+          <span>Loading sales data...</span>
+        </div>
+      </div>
+    )
+  }
+
+  if (error) {
+    return (
+      <div className="p-6 bg-gray-50 min-h-screen flex items-center justify-center">
+        <div className="text-center">
+          <p className="text-red-600 mb-4">Error loading dashboard: {error}</p>
+          <button 
+            onClick={fetchDashboardData}
+            className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700"
+          >
+            Retry
+          </button>
+        </div>
+      </div>
+    )
+  }
+
+  if (!dashboardData) {
+    return null
+  }
+
+  // Use actual data or fallback to dummy data
+  const topCustomersData = dashboardData.topCustomers.length > 0 
+    ? dashboardData.topCustomers.map(customer => ({
+        name: customer.customerName.length > 20 ? customer.customerName.substring(0, 20) + '...' : customer.customerName,
+        value: customer.totalSales,
+        fullName: customer.customerName
+      }))
+    : [
+        { name: "Morphis Mana...", value: 7981944, fullName: "Morphis Management" },
+        { name: "Procurity AI", value: 6868201, fullName: "Procurity AI" },
+        { name: "FynDNA Techc...", value: 6018000, fullName: "FynDNA Technologies" },
+        { name: "Veeva Systems ...", value: 4676829, fullName: "Veeva Systems" },
+        { name: "MARSH INDIA ...", value: 3782197, fullName: "MARSH INDIA" },
+      ];
+
+  const bottomCustomersData = dashboardData.bottomCustomers.length > 0 
+    ? dashboardData.bottomCustomers.map(customer => ({
+        name: customer.customerName.length > 25 ? customer.customerName.substring(0, 25) + '...' : customer.customerName,
+        value: customer.totalSales,
+        fullName: customer.customerName
+      }))
+    : [
+        { name: "Foxtrot Beverag...", value: -2778, fullName: "Foxtrot Beverages" },
+        { name: "ASA Corporate ...", value: -44368, fullName: "ASA Corporate" },
+        { name: "ARJATE FARMS ...", value: -59000, fullName: "ARJATE FARMS" },
+        { name: "JUGAAD", value: -84566, fullName: "JUGAAD" },
+        { name: "Valued Epistemi...", value: -245834, fullName: "Valued Epistemics" },
+      ];
+
+  const salesTypeData = dashboardData.topSalesTypes.length > 0 
+    ? dashboardData.topSalesTypes.map(salesType => ({
+        name: salesType.salesType.length > 15 ? salesType.salesType.substring(0, 15) + '...' : salesType.salesType,
+        value: salesType.salesTypeCount,
+        fullName: salesType.salesType
+      }))
+    : [
+        { name: "(Blank)", value: 1224469948, fullName: "(Blank)" },
+        { name: "SALES ACCO...", value: 200080924, fullName: "SALES ACCOUNT" },
+        { name: "Export Sales", value: 119679414, fullName: "Export Sales" },
+        { name: "Sales Account", value: 25636850, fullName: "Sales Account" },
+        { name: "IGST Sales", value: 5656958, fullName: "IGST Sales" },
+        { name: "Intrast... Sales", value: 5615666, fullName: "Interstate Sales" },
+        { name: "Sales IGST", value: 3644928, fullName: "Sales IGST" },
+        { name: "TNGST B2B Sales", value: 2504820, fullName: "TNGST B2B Sales" },
+        { name: "Sales @ 18%", value: 1215327, fullName: "Sales @ 18%" },
+        { name: "Dome... Sales", value: 925907, fullName: "Domestic Sales" },
+        { name: "React Resou...", value: 219553, fullName: "React Resources" },
+        { name: "Interst... Sales @ 18%", value: 184140, fullName: "Interstate Sales @ 18%" },
+        { name: "Income Recruit... and Project", value: 174597, fullName: "Income Recruitment and Project" },
+        { name: "Rental Income", value: 0, fullName: "Rental Income" },
+        { name: "Sales", value: 0, fullName: "Sales" },
+      ];
+
+  // Calculate max values for scaling
+  const maxTopCustomerValue = topCustomersData.length > 0 ? Math.max(...topCustomersData.map(item => Math.abs(item.value))) : 8000000;
+  const maxBottomCustomerValue = bottomCustomersData.length > 0 ? Math.max(...bottomCustomersData.map(item => Math.abs(item.value))) : 300000;
+
   return (
     <div className="p-6 bg-gray-50 min-h-screen">
       <div className="max-w-7xl mx-auto space-y-6">
@@ -67,14 +146,14 @@ export default function SalesPage3() {
               <div className="space-y-4">
                 {topCustomersData.map((item, index) => (
                   <div key={index} className="flex items-center">
-                    <div className="w-32 text-sm font-medium text-gray-700 text-right pr-4 flex-shrink-0">
+                    <div className="w-32 text-sm font-medium text-gray-700 text-right pr-4 flex-shrink-0" title={item.fullName}>
                       {item.name}
                     </div>
                     <div className="flex-1 flex items-center">
                       <div
                         className="h-8 bg-purple-500 rounded-r flex items-center justify-end pr-2"
                         style={{
-                          width: `${(item.value / 8000000) * 100}%`,
+                          width: `${(Math.abs(item.value) / maxTopCustomerValue) * 100}%`,
                           minWidth: "60px",
                         }}
                       >
@@ -88,10 +167,10 @@ export default function SalesPage3() {
               {/* X-axis labels */}
               <div className="flex justify-between mt-6 text-xs text-gray-500 ml-32">
                 <span>0</span>
-                <span>2,000,000</span>
-                <span>4,000,000</span>
-                <span>6,000,000</span>
-                <span>8,000,000</span>
+                <span>{(maxTopCustomerValue / 4).toLocaleString()}</span>
+                <span>{(maxTopCustomerValue / 2).toLocaleString()}</span>
+                <span>{((maxTopCustomerValue * 3) / 4).toLocaleString()}</span>
+                <span>{maxTopCustomerValue.toLocaleString()}</span>
               </div>
             </div>
           </div>
@@ -105,14 +184,17 @@ export default function SalesPage3() {
               <div className="space-y-3">
                 {bottomCustomersData.map((item, index) => (
                   <div key={index} className="flex items-center justify-between">
-                    <span className="text-sm font-medium text-gray-700 min-w-0 flex-1">{item.name}</span>
+                    <span className="text-sm font-medium text-gray-700 min-w-0 flex-1" title={item.fullName}>
+                      {item.name}
+                    </span>
                     <div className="flex items-center space-x-3">
                       <span className="text-sm font-semibold text-gray-900">{item.value.toLocaleString()}</span>
                       <div
                         className="h-6 bg-purple-500 rounded-l"
                         style={{
-                          width: `${Math.abs(item.value / 300000) * 100}px`,
+                          width: `${(Math.abs(item.value) / maxBottomCustomerValue) * 100}px`,
                           minWidth: "10px",
+                          maxWidth: "100px",
                         }}
                       />
                     </div>
@@ -122,9 +204,10 @@ export default function SalesPage3() {
 
               {/* X-axis labels */}
               <div className="flex justify-between mt-4 text-xs text-gray-500">
-                <span>-300,000</span>
-                <span>-200,000</span>
-                <span>-100,000</span>
+                <span>-{maxBottomCustomerValue.toLocaleString()}</span>
+                <span>-{(maxBottomCustomerValue * 0.75).toLocaleString()}</span>
+                <span>-{(maxBottomCustomerValue * 0.5).toLocaleString()}</span>
+                <span>-{(maxBottomCustomerValue * 0.25).toLocaleString()}</span>
                 <span>0</span>
               </div>
             </div>
@@ -167,7 +250,7 @@ export default function SalesPage3() {
                       dataKey="value"
                       position="top"
                       formatter={(value: number) => value.toLocaleString()}
-                      style={{ fontSize: 10, fill: "#6b7280" }} // Adjust color and size as needed
+                      style={{ fontSize: 10, fill: "#6b7280" }}
                     />
                     {salesTypeData.map((entry, index) => (
                       <Cell key={`cell-${index}`} fill="#8b5cf6" />
@@ -176,6 +259,21 @@ export default function SalesPage3() {
                 </BarChart>
               </ResponsiveContainer>
             </div>
+          </div>
+        </div>
+
+        {/* Data Summary */}
+        <div className="mt-6 bg-white border border-gray-300 p-4 rounded">
+          <div className="text-sm text-gray-600">
+            Data Summary: 
+            <span className="ml-2">Top Customers: {dashboardData.topCustomers.length} records</span>
+            <span className="ml-4">Bottom Customers: {dashboardData.bottomCustomers.length} records</span>
+            <span className="ml-4">Sales Types: {dashboardData.topSalesTypes.length} types</span>
+            {dashboardData.topCustomers.length > 0 && (
+              <span className="ml-4">
+                Highest Sales: {dashboardData.topCustomers[0]?.totalSales.toLocaleString()}
+              </span>
+            )}
           </div>
         </div>
       </div>

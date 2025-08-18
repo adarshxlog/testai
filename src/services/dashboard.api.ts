@@ -107,6 +107,74 @@ export interface CollectionsData {
   }>;
 }
 
+export interface SalesData {
+  monthlySalesTrend: Array<{
+    month: string;
+    totalSales: number;
+  }>;
+  salesByRegion: Array<{
+    state: string;
+    totalSales: number;
+  }>;
+  ytdSales: number;
+  mtdSales: number;
+  revenueComparison: Array<{
+    year: number;
+    month: number;
+    revenue: number;
+  }>;
+  previousDaySales: {
+    billDate: string;
+    totalSales: number;
+  } | null;
+  dailySalesTrend: Array<{
+    billDate: string;
+    totalAmount: number;
+  }>;
+  // Add new data for Sales Page 3
+  topCustomers: Array<{
+    customerName: string;
+    totalSales: number;
+  }>;
+  bottomCustomers: Array<{
+    customerName: string;
+    totalSales: number;
+  }>;
+  topSalesTypes: Array<{
+    salesType: string;
+    salesTypeCount: number;
+  }>;
+}
+
+export interface CashflowData {
+  totalOpeningBalance: number;
+  totalReceipt: number;
+  totalPayment: number;
+  totalClosingBalance: number;
+  cashflowStatement: Array<{
+    ledgerSecondaryGroup: string;
+    ledgerName: string;
+    april2025Lakhs: number;
+    may2025Lakhs: number;
+    totalLakhs: number;
+  }>;
+  // Add new data for Page 2
+  monthlyReceiptsByGroup: Array<{
+    month: string;
+    ledgerSecondaryGroup: string;
+    totalReceipts: number;
+  }>;
+  monthlyPaymentsByGroup: Array<{
+    month: string;
+    ledgerSecondaryGroup: string;
+    totalPayments: number;
+  }>;
+  waterfallChartData: Array<{
+    ledgerSecondaryGroup: string;
+    totalValue: number;
+  }>;
+}
+
 export const dashboardAPI = {
   getOverviewDashboard: async (): Promise<{ data: OverviewDashboardData; message: string }> => {
     try {
@@ -134,6 +202,26 @@ export const dashboardAPI = {
       return response.data;
     } catch (error) {
       console.error('Error fetching collections dashboard data:', error);
+      throw error;
+    }
+  },
+
+  getSalesDashboard: async (): Promise<{ data: SalesData; message: string }> => {
+    try {
+      const response = await apiClient.get('/dashboards/sales');
+      return response.data;
+    } catch (error) {
+      console.error('Error fetching sales dashboard data:', error);
+      throw error;
+    }
+  },
+
+  getCashflowDashboard: async (): Promise<{ data: CashflowData; message: string }> => {
+    try {
+      const response = await apiClient.get('/dashboards/cashflow');
+      return response.data;
+    } catch (error) {
+      console.error('Error fetching cashflow dashboard data:', error);
       throw error;
     }
   },

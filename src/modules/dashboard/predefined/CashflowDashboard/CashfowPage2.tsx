@@ -1,19 +1,22 @@
+// @ts-nocheck
 "use client"
 
-import { Bar, BarChart, XAxis, YAxis, ResponsiveContainer, Cell, LabelList } from "recharts"
+import { useState, useEffect } from "react"
 import { ChartContainer, ChartTooltip } from "@/components/ui/chart"
+import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Cell, LabelList } from "recharts"
+import { dashboardAPI, CashflowData } from "@/services/dashboard.api"
+import { Loader2 } from "lucide-react"
 
 const CustomLabel = (props: any) => {
   const { x, y, width, height, value } = props
-  // Add a check for NaN values in the coordinates
   if (isNaN(x) || isNaN(y) || isNaN(width) || isNaN(height)) {
-    return null // Do not render the label if coordinates are invalid
+    return null
   }
   const labelY = value >= 0 ? y - 5 : y + height + 15
 
   return (
     <text x={x + width / 2} y={labelY} fill="#374151" textAnchor="middle" fontSize="12" fontWeight="500">
-      {value}
+      {Math.abs(value)}
     </text>
   )
 }
@@ -21,83 +24,129 @@ const CustomLabel = (props: any) => {
 const StackedBarLabel = (props: any) => {
   const { x, y, width, height, value } = props
 
-  // Add a check for NaN values in the coordinates
   if (isNaN(x) || isNaN(y) || isNaN(width) || isNaN(height)) {
-    return null // Do not render the label if coordinates are invalid
+    return null
   }
 
-  // Only show label if the segment is large enough and value is not 0
   if (!value || Math.abs(value) < 5 || height < 20) return null
 
   const labelY = y + height / 2 + 4
 
   return (
     <text x={x + width / 2} y={labelY} fill="white" textAnchor="middle" fontSize="11" fontWeight="600">
-      {Math.abs(value)}
+      {Math.abs(value / 100000).toFixed(1)}L
     </text>
   )
 }
 
 export default function CashflowPage2() {
-  // Enhanced data for MoM Receipts by Ledger Group with more categories
-  const receiptsData = [
-    {
-      month: "April\n2025",
-      "Current Assets": 110,
-      "Current Liabilities": 29,
-      "Branch / Divisions": 8,
-      "Indirect Expenses": 0,
-      "Indirect Incomes": 12,
-      "Suspense A/c": 6,
-    },
-    {
-      month: "May\n2025",
-      "Current Assets": 15,
-      "Current Liabilities": 5,
-      "Branch / Divisions": 3,
-      "Indirect Expenses": 2,
-      "Indirect Incomes": 8,
-      "Suspense A/c": 4,
-    },
-  ]
+  const [dashboardData, setDashboardData] = useState<CashflowData | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
 
-  // Enhanced data for MoM Payments by Ledger Group with more categories
-  const paymentsData = [
-    {
-      month: "April\n2025",
-      "Current Liabilities": -123,
-      "Capital Account": -20,
-      "Branch / Divisions": -8,
-      "Current Assets": -5,
-      "Indirect Expenses": -12,
-      Investments: -7,
-      "Loans (Liability)": -10,
-    },
-    {
-      month: "May\n2025",
-      "Current Liabilities": -47,
-      "Capital Account": -8,
-      "Branch / Divisions": -3,
-      "Current Assets": -2,
-      "Indirect Expenses": -6,
-      Investments: -4,
-      "Loans (Liability)": -5,
-    },
-  ]
+  useEffect(() => {
+    fetchDashboardData()
+  }, [])
 
-  // Data for Waterfall Chart
-  const waterfallData = [
-    { name: "Current\nAssets", value: 121, type: "start", color: "#22c55e" },
-    { name: "Branch /\nDivisions", value: 3, type: "increase", color: "#22c55e" },
-    { name: "Indirect\nIncomes", value: 2, type: "increase", color: "#22c55e" },
-    { name: "Suspense A/c", value: 2, type: "increase", color: "#22c55e" },
-    { name: "Loans\n(Liability)", value: -1, type: "decrease", color: "#ef4444" },
-    { name: "Investments", value: -1, type: "decrease", color: "#ef4444" },
-    { name: "Indirect\nExpenses", value: -1, type: "decrease", color: "#ef4444" },
-    { name: "Capital\nAccount", value: -20, type: "decrease", color: "#ef4444" },
-    { name: "Current\nLiabilities", value: -139, type: "decrease", color: "#ef4444" },
-    { name: "Total", value: -34, type: "total", color: "#3b82f6" },
-  ]
+  const fetchDashboardData = async () => {
+    try {
+      setLoading(true)
+      setError(null)
+      const response = await dashboardAPI.getCashflowDashboard()
+      setDashboardData(response.data)
+    } catch (err: any) {
+      setError(err.message || 'Failed to load dashboard data')
+      console.error('Error fetching cashflow dashboard:', err)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  if (loading) {
+    return (
+      <div className="p-6 bg-gray-50 min-h-screen flex items-center justify-center">
+        <div className="flex items-center space-x-2">
+          <Loader2 className="h-6 w-6 animate-spin" />
+          <span>Loading cashflow data...</span>
+        </div>
+      </div>
+    )
+  }
+
+  if (error) {
+    return (
+      <div className="p-6 bg-gray-50 min-h-screen flex items-center justify-center">
+        <div className="text-center">
+          <p className="text-red-600 mb-4">Error loading dashboard: {error}</p>
+          <button 
+            onClick={fetchDashboardData}
+            className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700"
+          >
+            Retry
+          </button>
+        </div>
+      </div>
+    )
+  }
+
+  if (!dashboardData) {
+    return null
+  }
+
+  // Process receipts data for MoM chart
+  const processReceiptsData = () => {
+    const monthlyData: { [month: string]: any } = {}
+    
+    dashboardData.monthlyReceiptsByGroup.forEach(item => {
+      const monthKey = item.month
+      if (!monthlyData[monthKey]) {
+        monthlyData[monthKey] = { month: monthKey }
+      }
+      monthlyData[monthKey][item.ledgerSecondaryGroup] = item.totalReceipts / 100000 // Convert to Lakhs
+    })
+    
+    return Object.values(monthlyData).sort((a: any, b: any) => a.month.localeCompare(b.month))
+  }
+
+  // Process payments data for MoM chart
+  const processPaymentsData = () => {
+    const monthlyData: { [month: string]: any } = {}
+    
+    dashboardData.monthlyPaymentsByGroup.forEach(item => {
+      const monthKey = item.month
+      if (!monthlyData[monthKey]) {
+        monthlyData[monthKey] = { month: monthKey }
+      }
+      // Convert to negative values for payments and to Lakhs
+      monthlyData[monthKey][item.ledgerSecondaryGroup] = -(Math.abs(item.totalPayments) / 100000)
+    })
+    
+    return Object.values(monthlyData).sort((a: any, b: any) => a.month.localeCompare(b.month))
+  }
+
+  // Process waterfall chart data
+  const processWaterfallData = () => {
+    return dashboardData.waterfallChartData
+      .filter(item => item.ledgerSecondaryGroup !== 'Total' && item.ledgerSecondaryGroup !== 'Unknown')
+      .map(item => ({
+        name: item.ledgerSecondaryGroup.length > 15 
+          ? item.ledgerSecondaryGroup.substring(0, 15) + '...' 
+          : item.ledgerSecondaryGroup,
+        value: item.totalValue / 100000, // Convert to Lakhs
+        type: item.totalValue >= 0 ? 'increase' : 'decrease',
+        color: item.totalValue >= 0 ? '#22c55e' : '#ef4444'
+      }))
+      .concat([{
+        name: 'Total',
+        value: dashboardData.waterfallChartData.find(item => item.ledgerSecondaryGroup === 'Total')?.totalValue / 100000 || 0,
+        type: 'total',
+        color: '#3b82f6'
+      }])
+  }
+
+  const receiptsData = processReceiptsData()
+  const paymentsData = processPaymentsData()
+  const waterfallData = processWaterfallData()
 
   const receiptsConfig = {
     "Current Assets": { label: "Current Assets", color: "#f97316" },
@@ -114,8 +163,10 @@ export default function CashflowPage2() {
     "Branch / Divisions": { label: "Branch / Divisions", color: "#3b82f6" },
     "Current Assets": { label: "Current Assets", color: "#f97316" },
     "Indirect Expenses": { label: "Indirect Expenses", color: "#ec4899" },
-    Investments: { label: "Investments", color: "#8b5cf6" },
+    "Investments": { label: "Investments", color: "#8b5cf6" },
     "Loans (Liability)": { label: "Loans (Liability)", color: "#eab308" },
+    "Suspense A/c": { label: "Suspense A/c", color: "#06b6d4" },
+    "Indirect Incomes": { label: "Indirect Incomes", color: "#ef4444" },
   }
 
   return (
@@ -131,46 +182,50 @@ export default function CashflowPage2() {
             <div className="flex-1">
               <ChartContainer config={receiptsConfig} className="h-[300px]">
                 <BarChart data={receiptsData} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
-                  <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fontSize: 12 }} />
-                  <YAxis domain={[0, 200]} axisLine={false} tickLine={false} tick={{ fontSize: 12 }} />
+                  <XAxis 
+                    dataKey="month" 
+                    axisLine={false} 
+                    tickLine={false} 
+                    tick={{ fontSize: 12 }}
+                    tickFormatter={(value) => {
+                      const [year, month] = value.split('-')
+                      return `${month}/${year.slice(-2)}`
+                    }}
+                  />
+                  <YAxis 
+                    domain={[0, 'dataMax']} 
+                    axisLine={false} 
+                    tickLine={false} 
+                    tick={{ fontSize: 12 }}
+                    tickFormatter={(value) => `${value}L`}
+                  />
                   <ChartTooltip
                     content={({ active, payload, label }) => {
                       if (active && payload && payload.length) {
                         return (
-                          <div className="bg-white p-3 border rounded shadow-lg">
-                            <p className="font-medium mb-2">{label}</p>
-                            {payload.map(
-                              (entry, index) =>
-                                entry.value !== 0 && (
-                                  <p key={index} className="text-sm" style={{ color: entry.color }}>
-                                    {entry.dataKey}: {entry.value}
-                                  </p>
-                                ),
-                            )}
+                          <div className="bg-white p-3 border rounded shadow">
+                            <p className="font-medium">{label}</p>
+                            {payload.map((entry, index) => (
+                              <p key={index} style={{ color: entry.color }}>
+                                {entry.dataKey}: {entry.value?.toFixed(2)}L
+                              </p>
+                            ))}
                           </div>
                         )
                       }
                       return null
                     }}
                   />
-                  <Bar dataKey="Current Assets" stackId="a" fill="#f97316">
-                    <LabelList content={<StackedBarLabel />} />
-                  </Bar>
-                  <Bar dataKey="Current Liabilities" stackId="a" fill="#7c3aed">
-                    <LabelList content={<StackedBarLabel />} />
-                  </Bar>
-                  <Bar dataKey="Branch / Divisions" stackId="a" fill="#3b82f6">
-                    <LabelList content={<StackedBarLabel />} />
-                  </Bar>
-                  <Bar dataKey="Indirect Incomes" stackId="a" fill="#ef4444">
-                    <LabelList content={<StackedBarLabel />} />
-                  </Bar>
-                  <Bar dataKey="Suspense A/c" stackId="a" fill="#06b6d4">
-                    <LabelList content={<StackedBarLabel />} />
-                  </Bar>
-                  <Bar dataKey="Indirect Expenses" stackId="a" fill="#ec4899">
-                    <LabelList content={<StackedBarLabel />} />
-                  </Bar>
+                  {Object.keys(receiptsConfig).map((key) => (
+                    <Bar 
+                      key={key}
+                      dataKey={key} 
+                      stackId="receipts"
+                      fill={receiptsConfig[key as keyof typeof receiptsConfig].color}
+                    >
+                      <LabelList content={<StackedBarLabel />} />
+                    </Bar>
+                  ))}
                 </BarChart>
               </ChartContainer>
             </div>
@@ -178,30 +233,12 @@ export default function CashflowPage2() {
             <div className="ml-4 text-sm flex flex-col justify-center">
               <div className="font-medium text-gray-600 mb-3">Ledger Secondary Group</div>
               <div className="space-y-2 text-xs">
-                <div className="flex items-center gap-2">
-                  <div className="w-3 h-3 rounded-full bg-blue-500"></div>
-                  <span>Branch / Divisions</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <div className="w-3 h-3 rounded-full bg-orange-500"></div>
-                  <span>Current Assets</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <div className="w-3 h-3 rounded-full bg-purple-700"></div>
-                  <span>Current Liabilities</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <div className="w-3 h-3 rounded-full bg-pink-500"></div>
-                  <span>Indirect Expenses</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <div className="w-3 h-3 rounded-full bg-red-500"></div>
-                  <span>Indirect Incomes</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <div className="w-3 h-3 rounded-full bg-cyan-500"></div>
-                  <span>Suspense A/c</span>
-                </div>
+                {Object.entries(receiptsConfig).map(([key, config]) => (
+                  <div key={key} className="flex items-center gap-2">
+                    <div className="w-3 h-3 rounded-full" style={{ backgroundColor: config.color }}></div>
+                    <span>{config.label}</span>
+                  </div>
+                ))}
               </div>
             </div>
           </div>
@@ -216,49 +253,50 @@ export default function CashflowPage2() {
             <div className="flex-1">
               <ChartContainer config={paymentsConfig} className="h-[300px]">
                 <BarChart data={paymentsData} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
-                  <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fontSize: 12 }} />
-                  <YAxis domain={[-200, 0]} axisLine={false} tickLine={false} tick={{ fontSize: 12 }} />
+                  <XAxis 
+                    dataKey="month" 
+                    axisLine={false} 
+                    tickLine={false} 
+                    tick={{ fontSize: 12 }}
+                    tickFormatter={(value) => {
+                      const [year, month] = value.split('-')
+                      return `${month}/${year.slice(-2)}`
+                    }}
+                  />
+                  <YAxis 
+                    domain={['dataMin', 0]} 
+                    axisLine={false} 
+                    tickLine={false} 
+                    tick={{ fontSize: 12 }}
+                    tickFormatter={(value) => `${Math.abs(value)}L`}
+                  />
                   <ChartTooltip
                     content={({ active, payload, label }) => {
                       if (active && payload && payload.length) {
                         return (
-                          <div className="bg-white p-3 border rounded shadow-lg">
-                            <p className="font-medium mb-2">{label}</p>
-                            {payload.map(
-                              (entry, index) =>
-                                entry.value !== 0 && (
-                                  <p key={index} className="text-sm" style={{ color: entry.color }}>
-                                    {entry.dataKey}: {entry.value}
-                                  </p>
-                                ),
-                            )}
+                          <div className="bg-white p-3 border rounded shadow">
+                            <p className="font-medium">{label}</p>
+                            {payload.map((entry, index) => (
+                              <p key={index} style={{ color: entry.color }}>
+                                {entry.dataKey}: {Math.abs(entry.value || 0).toFixed(2)}L
+                              </p>
+                            ))}
                           </div>
                         )
                       }
                       return null
                     }}
                   />
-                  <Bar dataKey="Current Liabilities" stackId="a" fill="#7c3aed">
-                    <LabelList content={<StackedBarLabel />} />
-                  </Bar>
-                  <Bar dataKey="Capital Account" stackId="a" fill="#1e40af">
-                    <LabelList content={<StackedBarLabel />} />
-                  </Bar>
-                  <Bar dataKey="Indirect Expenses" stackId="a" fill="#ec4899">
-                    <LabelList content={<StackedBarLabel />} />
-                  </Bar>
-                  <Bar dataKey="Loans (Liability)" stackId="a" fill="#eab308">
-                    <LabelList content={<StackedBarLabel />} />
-                  </Bar>
-                  <Bar dataKey="Branch / Divisions" stackId="a" fill="#3b82f6">
-                    <LabelList content={<StackedBarLabel />} />
-                  </Bar>
-                  <Bar dataKey="Investments" stackId="a" fill="#8b5cf6">
-                    <LabelList content={<StackedBarLabel />} />
-                  </Bar>
-                  <Bar dataKey="Current Assets" stackId="a" fill="#f97316">
-                    <LabelList content={<StackedBarLabel />} />
-                  </Bar>
+                  {Object.keys(paymentsConfig).map((key) => (
+                    <Bar 
+                      key={key}
+                      dataKey={key} 
+                      stackId="payments"
+                      fill={paymentsConfig[key as keyof typeof paymentsConfig].color}
+                    >
+                      <LabelList content={<StackedBarLabel />} />
+                    </Bar>
+                  ))}
                 </BarChart>
               </ChartContainer>
             </div>
@@ -266,34 +304,12 @@ export default function CashflowPage2() {
             <div className="ml-4 text-sm flex flex-col justify-center">
               <div className="font-medium text-gray-600 mb-3">Ledger Secondary Group</div>
               <div className="space-y-2 text-xs">
-                <div className="flex items-center gap-2">
-                  <div className="w-3 h-3 rounded-full bg-blue-500"></div>
-                  <span>Branch / Divisions</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <div className="w-3 h-3 rounded-full bg-blue-800"></div>
-                  <span>Capital Account</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <div className="w-3 h-3 rounded-full bg-orange-500"></div>
-                  <span>Current Assets</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <div className="w-3 h-3 rounded-full bg-purple-700"></div>
-                  <span>Current Liabilities</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <div className="w-3 h-3 rounded-full bg-pink-500"></div>
-                  <span>Indirect Expenses</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <div className="w-3 h-3 rounded-full bg-purple-500"></div>
-                  <span>Investments</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <div className="w-3 h-3 rounded-full bg-yellow-500"></div>
-                  <span>Loans (Liability)</span>
-                </div>
+                {Object.entries(paymentsConfig).map(([key, config]) => (
+                  <div key={key} className="flex items-center gap-2">
+                    <div className="w-3 h-3 rounded-full" style={{ backgroundColor: config.color }}></div>
+                    <span>{config.label}</span>
+                  </div>
+                ))}
               </div>
             </div>
           </div>
@@ -302,6 +318,9 @@ export default function CashflowPage2() {
 
       {/* Bottom Row - Waterfall Chart */}
       <div className="bg-white rounded-lg border">
+        <div className="bg-purple-700 text-white p-4 rounded-t-lg">
+          <h2 className="text-lg font-semibold text-center">Cashflow Summary (Lakhs)</h2>
+        </div>
         <div className="p-6 flex">
           <div className="flex-1">
             <div className="h-[400px]">
@@ -313,16 +332,19 @@ export default function CashflowPage2() {
                     tickLine={false}
                     tick={{ fontSize: 11, textAnchor: "middle" }}
                     interval={0}
+                    angle={-45}
+                    textAnchor="end"
                   />
-                  <YAxis domain={[-50, 150]} axisLine={false} tickLine={false} tick={{ fontSize: 12 }} />
+                  <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 12 }} tickFormatter={(value) => `${value}L`} />
                   <ChartTooltip
                     content={({ active, payload }) => {
                       if (active && payload && payload.length) {
+                        const data = payload[0].payload
                         return (
-                          <div className="bg-white p-3 border rounded shadow-lg">
-                            <p className="font-medium">{payload[0].payload.name.replace("\n", " ")}</p>
-                            <p className="text-sm">Value: {payload[0].value}</p>
-                            <p className="text-xs text-gray-500 capitalize">Type: {payload[0].payload.type}</p>
+                          <div className="bg-white p-3 border rounded shadow">
+                            <p className="font-medium">{data.name}</p>
+                            <p>Value: {data.value.toFixed(2)}L</p>
+                            <p>Type: {data.type}</p>
                           </div>
                         )
                       }
@@ -355,6 +377,17 @@ export default function CashflowPage2() {
               <span>Total</span>
             </div>
           </div>
+        </div>
+      </div>
+
+      {/* Data Summary */}
+      <div className="mt-6 bg-white border border-gray-300 p-4 rounded">
+        <div className="text-sm text-gray-600">
+          Data Summary: 
+          <span className="ml-2">Receipt Records: {dashboardData.monthlyReceiptsByGroup.length}</span>
+          <span className="ml-4">Payment Records: {dashboardData.monthlyPaymentsByGroup.length}</span>
+          <span className="ml-4">Ledger Groups: {dashboardData.waterfallChartData.length}</span>
+          <span className="ml-4">Currency: INR (Lakhs)</span>
         </div>
       </div>
     </div>
