@@ -740,19 +740,29 @@ const handleSend = useCallback(async () => {
       // If showChart is true, process the data for chart visualization
       if (showChart) {
         const dataColumns = Object.keys(data[0]);
-        const dateColumns = dataColumns.filter(col => {
-          const value = String(data[0][col]);
-          return (
-            value && 
-            typeof value === 'string' && 
-            (
-              /^\d{4}-\d{2}-\d{2}/.test(value) ||
-              /^\d{2}\/\d{2}\/\d{4}/.test(value) ||
-              /^\d{2}\/\d{2}\/\d{2}/.test(value) ||
-              !isNaN(Date.parse(value))
-            )
-          );
-        });
+        // Replace the existing dateColumns filter with this more robust logic
+
+      const dateColumns = dataColumns.filter(col => {
+        const value = String(data[0][col]);
+        if (!value) return false;
+        const isoDateRegex = /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}:\d{2}(\.\d+)?Z?)?$/;
+        if (isoDateRegex.test(value)) {
+          return true; // It's definitely a date.
+        }
+        const yearMonthRegex = /^\d{4}-\d{2}$/;
+        const yearOnlyRegex = /^\d{4}$/;
+    
+        const isPotentiallyPartialDate = yearMonthRegex.test(value) || yearOnlyRegex.test(value);
+    
+        if (isPotentiallyPartialDate) {
+        // CONTEXT CHECK: Does the column name imply it's a date?
+        const colName = col.toLowerCase();
+        if (colName.includes('year') || colName.includes('month') || colName.includes('period') || colName.includes('date')) {
+            return true; 
+        }
+        }
+        return false;
+      });
 
         const numericColumns = dataColumns.filter(col => {
           const value = data[0][col];
