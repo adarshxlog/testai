@@ -1,5 +1,5 @@
 //@ts-nocheck
-import React, { useState, useRef, useEffect, useCallback, useContext } from "react";
+import React, { useState, useRef, useEffect, useCallback, useContext, useLayoutEffect } from "react";
 import { sendChatMessage, ChatbotResponse } from "../../api/chatbot";
 import { chatAPI } from "../../api/chat";
 import { ChatContext } from "../../contexts/ChatContext";
@@ -25,6 +25,7 @@ import {
   FileText,
   Settings,
   Edit3,
+  ArrowDownCircle,
   Download
 } from "lucide-react";
 import { Card } from "@/components/ui/card";
@@ -62,6 +63,7 @@ const ChatbotPage: React.FC = () => {
   const [copiedMessageId, setCopiedMessageId] = useState<number | null>(null);
   const [showCharts, setShowCharts] = useState<boolean>(true);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const [showScrollToBottom, setShowScrollToBottom] = useState<boolean>(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const [showDbLoader, setShowDbLoader] = useState<boolean>(false);
   const [dbLoadingMessageId, setDbLoadingMessageId] = useState<number | null>(null);
@@ -94,12 +96,37 @@ const ChatbotPage: React.FC = () => {
     localStorage.setItem('messageFeedback', JSON.stringify(messageFeedback));
   }, [messageFeedback]);
 
+ useEffect(() => {
+  const chatContainer = chatContentRef.current;
+
+  const handleScroll = () => {
+    if (chatContainer) {
+      const { scrollTop, scrollHeight, clientHeight } = chatContainer;
+      if (scrollHeight - scrollTop > clientHeight + 300) {
+        setShowScrollToBottom(true);
+      } else {
+        setShowScrollToBottom(false);
+      }
+    }
+  };
+
+  // Add the event listener only if the container exists
+  if (chatContainer) {
+    chatContainer.addEventListener('scroll', handleScroll);
+  }
+  return () => {
+    if (chatContainer) {
+      chatContainer.removeEventListener('scroll', handleScroll);
+    }
+  };
+}, []);
+
   useEffect(() => {
     if (inputRef.current && currentChatId) {
       inputRef.current.focus();
     }
   }, [currentChatId]);
-
+  
   useEffect(() => {
     const loadFavorites = () => {
       const favorites: Record<string, boolean> = {};
@@ -114,11 +141,13 @@ const ChatbotPage: React.FC = () => {
     loadFavorites();
   }, [currentMessages]);
 
-  useEffect(() => {
-    if (scrollRef.current) {
-      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
-    }
-  }, [messages]);
+
+
+ useEffect(() => {
+  if (scrollRef.current) {
+    scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+  }
+}, [messages]);
 
   useEffect(() => {
     if (copiedMessageId !== null) {
@@ -129,6 +158,12 @@ const ChatbotPage: React.FC = () => {
     }
   }, [copiedMessageId]);
 
+  useLayoutEffect(() => {
+  if (chatContentRef.current) {
+    const scrollableDiv = chatContentRef.current;
+    scrollableDiv.scrollTop = scrollableDiv.scrollHeight;
+  }
+}, [currentMessages]); 
   // Load favorite conversations on mount
   useEffect(() => {
     const loadFavoriteConversations = async () => {
@@ -1905,7 +1940,34 @@ const handleSend = useCallback(async () => {
           })
         )}
       </div>
-      
+
+      {showScrollToBottom && (
+        <div className="absolute bottom-24 left-1/2 -translate-x-1/2 z-30">
+          <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant="outline"
+                  size="icon"
+                  className="rounded-full shadow-lg h-12 w-12 bg-white"
+                  onClick={() => {
+                    chatContentRef.current?.scrollTo({
+                      top: chatContentRef.current.scrollHeight,
+                      behavior: "smooth"
+                    });
+                  }}
+                >
+                  <ArrowDownCircle className="h-6 w-6" />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>
+                <p>Scroll to recent messages</p>
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
+        </div>
+      )}
+
       {/* Chat Input Section */}
       {currentChatId && (
       <div className="p-4 border-t bg-white">

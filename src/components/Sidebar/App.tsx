@@ -524,7 +524,7 @@ const Sidebar = () => {
             </button>
 
             <h2 className="mb-2 font-semibold text-gray-700">Recent Chats</h2>
-            <div className="space-y-1 pb-20">
+            <div className="space-y-1 h-[300px] overflow-y-auto">
               {chats.map((chat) => (
                 <div
                   key={chat.guid}
