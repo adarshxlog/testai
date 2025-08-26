@@ -175,6 +175,27 @@ export interface CashflowData {
   }>;
 }
 
+export interface BalanceSheetData {
+  assets: Array<{
+    assetLedgerSecondaryGroup: string;
+    ledgerName: string;
+    secondaryLedgerName: string;
+    ledgerGroup: string | null;
+    may25: number;
+    apr25: number;
+    may24: number;
+    apr24: number;
+  }>;
+  liabilities: Array<{
+    ledgerSecondaryGroup: string;
+    ledgerName: string;
+    ledgerGroup: string;
+    may25: number;
+    apr25: number;
+    may24: number;
+  }>;
+}
+
 export const dashboardAPI = {
   getOverviewDashboard: async (): Promise<{ data: OverviewDashboardData; message: string }> => {
     try {
@@ -222,6 +243,16 @@ export const dashboardAPI = {
       return response.data;
     } catch (error) {
       console.error('Error fetching cashflow dashboard data:', error);
+      throw error;
+    }
+  },
+
+  getBalanceSheetDashboard: async (): Promise<{ data: BalanceSheetData; message: string }> => {
+    try {
+      const response = await apiClient.get('/dashboards/balance-sheet');
+      return response.data;
+    } catch (error) {
+      console.error('Error fetching balance sheet dashboard data:', error);
       throw error;
     }
   },

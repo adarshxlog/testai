@@ -180,7 +180,7 @@ export default function CashflowPage1() {
   return (
     <div className="p-6 bg-gray-50 min-h-screen">
       {/* Cashflow Summary Cards */}
-      <div className="mb-8">
+      <div className="mb-4">
         <div className="bg-white rounded-2xl border-2 border-blue-300 p-6">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
             <div className="text-center">
@@ -219,10 +219,10 @@ export default function CashflowPage1() {
       {/* Detailed Cashflow Statement */}
       <div className="bg-white rounded-lg shadow-lg overflow-hidden">
         <div className="bg-blue-600 text-white p-4">
-          <h2 className="text-xl font-bold text-center">CASHFLOW STATEMENT</h2>
-          <p className="text-center text-blue-100 text-sm">
+          <h2 className="text-xl font-bold text-center">CASHFLOW STATEMENT (All amounts in Lakhs)</h2>
+          {/* <p className="text-center text-blue-100 text-sm">
             April 2025 - May 2025 (All amounts in Lakhs)
-          </p>
+          </p> */}
         </div>
 
         {/* Table Header */}
@@ -235,7 +235,7 @@ export default function CashflowPage1() {
         </div>
 
         {/* Table Body */}
-        <div className="max-h-[600px] overflow-y-auto">
+        <div className="max-h-[24rem] overflow-y-auto">
           {groupTotals.length > 0 ? (
             groupTotals.map((group) => {
               const isExpanded = expandedGroups.has(group.groupName)
@@ -314,7 +314,7 @@ export default function CashflowPage1() {
       </div>
 
       {/* Data Summary */}
-      <div className="mt-6 bg-white border border-gray-300 p-4 rounded">
+      {/* <div className="mt-6 bg-white border border-gray-300 p-4 rounded">
         <div className="text-sm text-gray-600">
           Data Summary: 
           <span className="ml-2">Groups: {Object.keys(groupedCashflowData).length}</span>
@@ -322,7 +322,7 @@ export default function CashflowPage1() {
           <span className="ml-4">Period: April 2025 - May 2025</span>
           <span className="ml-4">Currency: INR (Lakhs)</span>
         </div>
-      </div>
+      </div> */}
     </div>
   )
 }

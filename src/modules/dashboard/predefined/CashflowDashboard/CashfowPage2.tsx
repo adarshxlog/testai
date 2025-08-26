@@ -175,7 +175,7 @@ export default function CashflowPage2() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* MoM Receipts Chart */}
         <div className="bg-white rounded-lg border">
-          <div className="bg-purple-700 text-white p-4 rounded-t-lg">
+          <div className="bg-purple-700 text-white p-2 rounded-t-lg">
             <h2 className="text-lg font-semibold text-center">MoM Receipts by Ledger Group</h2>
           </div>
           <div className="p-4 flex">
@@ -246,7 +246,7 @@ export default function CashflowPage2() {
 
         {/* MoM Payments Chart */}
         <div className="bg-white rounded-lg border">
-          <div className="bg-purple-700 text-white p-4 rounded-t-lg">
+          <div className="bg-purple-700 text-white p-2 rounded-t-lg">
             <h2 className="text-lg font-semibold text-center">MoM Payments by Ledger Group</h2>
           </div>
           <div className="p-4 flex">
@@ -318,12 +318,12 @@ export default function CashflowPage2() {
 
       {/* Bottom Row - Waterfall Chart */}
       <div className="bg-white rounded-lg border">
-        <div className="bg-purple-700 text-white p-4 rounded-t-lg">
+        <div className="bg-purple-700 text-white p-2 rounded-t-lg">
           <h2 className="text-lg font-semibold text-center">Cashflow Summary (Lakhs)</h2>
         </div>
         <div className="p-6 flex">
           <div className="flex-1">
-            <div className="h-[400px]">
+            <div className="h-[22rem]">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={waterfallData} margin={{ top: 30, right: 30, left: 20, bottom: 60 }}>
                   <XAxis
@@ -332,7 +332,7 @@ export default function CashflowPage2() {
                     tickLine={false}
                     tick={{ fontSize: 11, textAnchor: "middle" }}
                     interval={0}
-                    angle={-45}
+                    angle={-60}
                     textAnchor="end"
                   />
                   <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 12 }} tickFormatter={(value) => `${value}L`} />
@@ -381,7 +381,7 @@ export default function CashflowPage2() {
       </div>
 
       {/* Data Summary */}
-      <div className="mt-6 bg-white border border-gray-300 p-4 rounded">
+      {/* <div className="mt-6 bg-white border border-gray-300 p-4 rounded">
         <div className="text-sm text-gray-600">
           Data Summary: 
           <span className="ml-2">Receipt Records: {dashboardData.monthlyReceiptsByGroup.length}</span>
@@ -389,7 +389,7 @@ export default function CashflowPage2() {
           <span className="ml-4">Ledger Groups: {dashboardData.waterfallChartData.length}</span>
           <span className="ml-4">Currency: INR (Lakhs)</span>
         </div>
-      </div>
+      </div> */}
     </div>
   )
 }

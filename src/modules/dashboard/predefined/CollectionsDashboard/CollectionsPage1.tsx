@@ -96,23 +96,23 @@ export default function CollectionsPage1() {
         value: item.collections
       }))
     : [
-        { month: "Nov-24", value: 18607283 },
-        { month: "Dec-24", value: 21248065 },
-        { month: "Jan-25", value: 20298032 },
-        { month: "Feb-25", value: 24072008 },
-        { month: "Mar-25", value: 21270173 },
-        { month: "Apr-25", value: 23823880 },
+        // { month: "Nov-24", value: 18607283 },
+        // { month: "Dec-24", value: 21248065 },
+        // { month: "Jan-25", value: 20298032 },
+        // { month: "Feb-25", value: 24072008 },
+        // { month: "Mar-25", value: 21270173 },
+        // { month: "Apr-25", value: 23823880 },
       ];
 
   const monthlySalesVsCollectionData = dashboardData.monthlySalesVsCollection.length > 0
     ? dashboardData.monthlySalesVsCollection
     : [
-        { month: "Nov-24", sales: 23391573, collections: 18607283 },
-        { month: "Dec-24", sales: 23700518, collections: 21248065 },
-        { month: "Jan-25", sales: 23423139, collections: 20298032 },
-        { month: "Feb-25", sales: 23335935, collections: 24072008 },
-        { month: "Mar-25", sales: 30492684, collections: 21270173 },
-        { month: "Apr-25", sales: 28593021, collections: 23823880 },
+        // { month: "Nov-24", sales: 23391573, collections: 18607283 },
+        // { month: "Dec-24", sales: 23700518, collections: 21248065 },
+        // { month: "Jan-25", sales: 23423139, collections: 20298032 },
+        // { month: "Feb-25", sales: 23335935, collections: 24072008 },
+        // { month: "Mar-25", sales: 30492684, collections: 21270173 },
+        // { month: "Apr-25", sales: 28593021, collections: 23823880 },
       ];
 
   const dailyCollectionData = dashboardData.dailyCollectionsTrend.length > 0
@@ -128,14 +128,20 @@ export default function CollectionsPage1() {
         { date: "5/8/2025", value: 1992529 },
         { date: "5/9/2025", value: 395300 },
         { date: "5/15/2025", value: 269237 },
+        { date: "5/16/2025", value: 1500000 },
+        { date: "5/17/2025", value: 2000000 },
+        { date: "5/18/2025", value: 3000000 },
+        { date: "5/19/2025", value: 4000000 },
+        { date: "5/20/2025", value: 5000000 },
+        { date: "5/21/2025", value: 6000000 },
       ];
 
   return (
     <div className="p-6 bg-gray-50 min-h-screen">
-      <div className="max-w-7xl mx-auto space-y-6">
+      <div className="max-w-8xl mx-auto space-y-3">
         {/* Top KPI Cards */}
         <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
-          <Card className="bg-purple-700 text-white">
+          <Card className="bg-purple-700 text-white max-h-24">
             <CardHeader className="pb-2">
               <CardTitle className="text-sm font-medium">Collections - MTD</CardTitle>
             </CardHeader>
@@ -146,16 +152,16 @@ export default function CollectionsPage1() {
             </CardContent>
           </Card>
 
-          <Card className="bg-gray-200">
+          <Card className="bg-gray-200 max-h-24">
             <CardHeader className="pb-2">
               <CardTitle className="text-sm font-medium text-purple-700">Previous Day Collection</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-gray-600">(Blank)</div>
+              <div className="text-2xl font-bold text-gray-600">{dashboardData.collectionsMTD.toFixed(2)}</div>
             </CardContent>
           </Card>
 
-          <Card className="bg-purple-700 text-white">
+          <Card className="bg-purple-700 text-white max-h-24">
             <CardHeader className="pb-2">
               <CardTitle className="text-sm font-medium">Avg Velocity Days</CardTitle>
             </CardHeader>
@@ -166,7 +172,7 @@ export default function CollectionsPage1() {
             </CardContent>
           </Card>
 
-          <Card className="bg-purple-700 text-white">
+          <Card className="bg-purple-700 text-white max-h-24">
             <CardHeader className="pb-2">
               <CardTitle className="text-sm font-medium">Sales to Collection %</CardTitle>
             </CardHeader>
@@ -177,7 +183,7 @@ export default function CollectionsPage1() {
             </CardContent>
           </Card>
 
-          <Card className="bg-white border-2 border-purple-300">
+          <Card className="bg-white border-2 border-purple-300 max-h-24">
             <CardHeader className="pb-2">
               <CardTitle className="text-sm font-medium text-purple-700">Currency Format</CardTitle>
             </CardHeader>
@@ -198,10 +204,10 @@ export default function CollectionsPage1() {
         </div>
 
         {/* Middle Charts Row */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 max-h-80">
           {/* Monthly Collection Trend */}
-          <Card>
-            <CardHeader className="bg-purple-700 text-white">
+          <Card className="max-h-80">
+            <CardHeader className="bg-purple-700 text-white max-h-6">
               <CardTitle className="text-center">Monthly Collection Trend</CardTitle>
             </CardHeader>
             <CardContent className="p-6">
@@ -212,7 +218,7 @@ export default function CollectionsPage1() {
                     color: "hsl(280, 100%, 70%)",
                   },
                 }}
-                className="h-[300px]"
+                className="h-[14rem]"
               >
                 <ResponsiveContainer width="100%" height="100%">
                   <AreaChart data={monthlyCollectionData}>
@@ -237,10 +243,10 @@ export default function CollectionsPage1() {
                       type="monotone"
                       dataKey="value"
                       stroke="#8b5cf6"
-                      strokeWidth={3}
+                      strokeWidth={2}
                       fillOpacity={1}
                       fill="url(#colorValue)"
-                      dot={{ fill: "#8b5cf6", strokeWidth: 2, r: 4 }}
+                      dot={{ fill: "#8b5cf6", strokeWidth: 1, r: 3 }}
                     />
                   </AreaChart>
                 </ResponsiveContainer>
@@ -249,8 +255,8 @@ export default function CollectionsPage1() {
           </Card>
 
           {/* Monthly Sales vs Collection */}
-          <Card>
-            <CardHeader className="bg-purple-700 text-white">
+          <Card className="max-h-80">
+            <CardHeader className="bg-purple-700 text-white  max-h-6">
               <CardTitle className="text-center">Monthly Sales vs Collection</CardTitle>
             </CardHeader>
             <CardContent className="p-6">
@@ -275,7 +281,7 @@ export default function CollectionsPage1() {
                     color: "#eab308",
                   },
                 }}
-                className="h-[300px]"
+                className="h-[12rem]"
               >
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={monthlySalesVsCollectionData}>
@@ -301,7 +307,7 @@ export default function CollectionsPage1() {
 
         {/* Daily Collection Trend */}
         <Card>
-          <CardHeader className="bg-purple-700 text-white">
+          <CardHeader className="bg-purple-700 text-white  max-h-6">
             <CardTitle className="text-center">Daily Collection Trend</CardTitle>
           </CardHeader>
           <CardContent className="p-6">
@@ -312,7 +318,7 @@ export default function CollectionsPage1() {
                   color: "hsl(280, 100%, 70%)",
                 },
               }}
-              className="h-[300px]"
+              className="h-[13rem] w-[100%]"
             >
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={dailyCollectionData}>

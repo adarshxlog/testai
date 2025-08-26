@@ -20,6 +20,13 @@ import ProfitLossStatement from "./predefined/ProfitLossDashboard/ProfitLossPage
 import CashflowPage1 from "./predefined/CashflowDashboard/CashflowPage1";
 import CashflowPage2 from "./predefined/CashflowDashboard/CashfowPage2";
 import BalanceSheet from "./predefined/BalanceSheetDashboard/BalanceSheetPage1";
+import StockPage1 from './predefined/StockDashboard/StockPage1'
+import StockPage2 from './predefined/StockDashboard/StockPage2'
+import  ReceivablesPage1  from './predefined/ReceivablesDashboard/ReceivablesPage1'
+import ReceivablesPage2 from './predefined/ReceivablesDashboard/ReceivablesPage2'
+import  ReceivablesPage3  from './predefined/ReceivablesDashboard/ReceivablesPage3'
+import  ReceivablesPage4  from './predefined/ReceivablesDashboard/ReceivablesPage4'
+import  ReceivablesPage5  from './predefined/ReceivablesDashboard/ReceivablesPage5'
 
 const DEFAULT_CARD: Omit<DashboardCard, "id" | "type"> = {
   title: "New Card",
@@ -92,7 +99,7 @@ const PREDEFINED_DASHBOARDS: Dashboard[] = [
     type: "predefined",
     predefinedType: "stock",
     currentPage: 1,
-    totalPages:1
+    totalPages: 2
   },
   {
     id:"receivables",
@@ -101,7 +108,7 @@ const PREDEFINED_DASHBOARDS: Dashboard[] = [
     type:"predefined",
     predefinedType:"receivables",
     currentPage:1,
-    totalPages:1
+    totalPages:5  // Updated to 5 pages
   },
   {
     id:"balanceSheet",
@@ -356,6 +363,7 @@ export function Dashboard() {
     switch (predefinedType) {
       case "overview":
         return <OverviewDashboard />
+
       case "payables":
         switch (currentPage) {
           case 1:
@@ -367,6 +375,7 @@ export function Dashboard() {
           default:
             return <PayablesDashboard />
         }
+
       case "collections":
         switch (currentPage) {
           case 1:
@@ -378,6 +387,7 @@ export function Dashboard() {
           default:
             return <CollectionsPage1 />
         }
+
       case "sales":
         switch (currentPage) {
           case 1:
@@ -404,30 +414,40 @@ export function Dashboard() {
             return <CashflowPage1 />
         }
       case "stock":
-        switch (currentPage){
-          case 1:
-            return <div>Stock Dashboard Page 1</div>
-          case 2:
-            return <div>Stock Dashboard Page 2</div>
-          default:
-            return <div>Stock Dashboard Page 1</div>
-        }
-        case "receivables":
         switch (currentPage) {
           case 1:
-            return <div>Receivables Dashboard Page 1</div>
+            return <StockPage1 />
           case 2:
-            return <div>Receivables Dashboard Page 2</div>
+            return <StockPage2 />
           default:
-            return <div>Receivables Dashboard Page 1</div>
+            return <StockPage1 />
         }
-        case "balanceSheet":
-              return <BalanceSheet/>
+
+      case "receivables":
+        switch (currentPage) {
+          case 1:
+            return <ReceivablesPage1 />
+          case 2:
+            return <ReceivablesPage2 />
+          case 3:
+            return <ReceivablesPage3 />
+          case 4:
+            return <ReceivablesPage4 />
+          case 5:
+            return <ReceivablesPage5 />
+          default:
+            return <ReceivablesPage1 />
+        }
+
+      case "balanceSheet":
+            return <BalanceSheet/>
       default:
         return (
-          <div className="not-found-container">
-            <h1>Dashboard Not Found</h1>
-            <p>We couldn’t find the dashboard you’re looking for.</p>
+          <div className="p-6 bg-gray-50 min-h-screen flex items-center justify-center">
+            <div className="text-center">
+              <h3 className="text-lg font-semibold text-gray-800 mb-2">Dashboard Not Found</h3>
+              <p className="text-gray-600">The requested dashboard type "{predefinedType}" is not available.</p>
+            </div>
           </div>
         )
     }

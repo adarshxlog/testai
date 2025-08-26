@@ -1,7 +1,20 @@
+"use client"
+
 import { useState, useEffect } from "react"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { dashboardAPI, OverviewDashboardData } from "@/services/dashboard.api"
-import { Loader2 } from "lucide-react"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Button } from "@/components/ui/button"
+import { dashboardAPI, type OverviewDashboardData } from "@/services/dashboard.api"
+import {
+  Loader2,
+  TrendingUp,
+  TrendingDown,
+  DollarSign,
+  CreditCard,
+  Wallet,
+  ArrowUpRight,
+  ArrowDownRight,
+} from "lucide-react"
 
 export default function OverviewDashboard() {
   const [dashboardData, setDashboardData] = useState<OverviewDashboardData | null>(null)
@@ -19,8 +32,8 @@ export default function OverviewDashboard() {
       const response = await dashboardAPI.getOverviewDashboard()
       setDashboardData(response.data)
     } catch (err: any) {
-      setError(err.message || 'Failed to load dashboard data')
-      console.error('Error fetching overview dashboard:', err)
+      setError(err.message || "Failed to load dashboard data")
+      console.error("Error fetching overview dashboard:", err)
     } finally {
       setLoading(false)
     }
@@ -32,10 +45,10 @@ export default function OverviewDashboard() {
 
   if (loading) {
     return (
-      <div className="bg-slate-50 p-24 min-h-screen flex items-center justify-center">
-        <div className="flex items-center space-x-2">
-          <Loader2 className="h-6 w-6 animate-spin" />
-          <span>Loading dashboard data...</span>
+      <div className="min-h-screen bg-background flex items-center justify-center p-6">
+        <div className="flex items-center space-x-3 text-muted-foreground">
+          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+          <span className="text-lg font-medium">Loading dashboard data...</span>
         </div>
       </div>
     )
@@ -43,16 +56,21 @@ export default function OverviewDashboard() {
 
   if (error) {
     return (
-      <div className="bg-slate-50 p-24 min-h-screen flex items-center justify-center">
-        <div className="text-center">
-          <p className="text-red-600 mb-4">Error loading dashboard: {error}</p>
-          <button 
-            onClick={fetchDashboardData}
-            className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700"
-          >
-            Retry
-          </button>
-        </div>
+      <div className="min-h-screen bg-background flex items-center justify-center p-6">
+        <Card className="w-full max-w-md">
+          <CardContent className="pt-6 text-center">
+            <div className="mb-4">
+              <div className="w-12 h-12 bg-destructive/10 rounded-full flex items-center justify-center mx-auto mb-3">
+                <TrendingDown className="h-6 w-6 text-destructive" />
+              </div>
+              <p className="text-destructive font-medium mb-2">Error loading dashboard</p>
+              <p className="text-sm text-muted-foreground">{error}</p>
+            </div>
+            <Button onClick={fetchDashboardData} className="w-full">
+              Try Again
+            </Button>
+          </CardContent>
+        </Card>
       </div>
     )
   }
@@ -62,103 +80,158 @@ export default function OverviewDashboard() {
   }
 
   return (
-    <div className="bg-slate-50 p-24">
-      <div className="max-w-7xl mx-auto">
-        {/* Header */}
-        <div className="flex justify-between items-center mb-8">
-          <h1 className="text-4xl font-bold text-gray-800">OVERVIEW</h1>
-          <div className="w-64">
-            <Select defaultValue="current-data">
-              <SelectTrigger className="bg-white border-2 border-purple-300 rounded-lg px-4 py-3">
-                <div className="text-left">
-                  <div className="text-sm text-purple-600 font-medium">Data View</div>
-                  <SelectValue />
-                </div>
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="current-data">Current Data</SelectItem>
-                <SelectItem value="real-time">Real Time</SelectItem>
-              </SelectContent>
-            </Select>
+    <div className="min-h-screen bg-background">
+      <div className="border-b bg-card/50 backdrop-blur-sm sticky top-0 z-10">
+        <div className="max-w-7xl mx-auto px-6 py-6">
+          <div className="flex justify-between items-center">
+            <div>
+              <h1 className="text-3xl font-bold text-foreground tracking-tight">Dashboard Overview</h1>
+              <p className="text-muted-foreground mt-1">Monitor your business performance at a glance</p>
+            </div>
+            <div className="w-64">
+              <Select defaultValue="current-data">
+                <SelectTrigger className="bg-background border-border shadow-sm">
+                  <div className="text-left">
+                    <div className="text-xs text-muted-foreground font-medium uppercase tracking-wide">Data View</div>
+                    <SelectValue className="text-sm font-medium" />
+                  </div>
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="current-data">Current Data</SelectItem>
+                  <SelectItem value="real-time">Real Time</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
           </div>
         </div>
+      </div>
 
-        {/* Dashboard Grid */}
+      <div className="max-w-7xl mx-auto px-6 py-8">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {/* Revenue Card */}
-          <div className="bg-gray-200 rounded-lg border-2 border-gray-400 p-6">
-            <h3 className="text-lg font-semibold text-gray-800 mb-2">Revenue</h3>
-            <div className="text-2xl font-bold text-gray-900 mb-4">
-              {formatCurrency(dashboardData.revenue.current)}L
-            </div>
-            <div className="text-sm text-gray-600">
-              Total Revenue from Sales
-            </div>
-          </div>
+          <Card className="border-border shadow-sm hover:shadow-md transition-shadow duration-200">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium text-muted-foreground">Revenue</CardTitle>
+              <div className="w-8 h-8 bg-primary/10 rounded-lg flex items-center justify-center">
+                <DollarSign className="h-4 w-4 text-primary" />
+              </div>
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold text-foreground mb-1">
+                ₹{formatCurrency(dashboardData.revenue.current)}L
+              </div>
+              <p className="text-xs text-muted-foreground">Total Revenue from Sales</p>
+            </CardContent>
+          </Card>
 
           {/* Profit/Loss Card */}
-          <div className="bg-gray-200 rounded-lg border-2 border-gray-400 p-6">
-            <h3 className="text-lg font-semibold text-gray-800 mb-2">Profit / Loss</h3>
-            <div className="text-2xl font-bold text-gray-900 mb-4">
-              {formatCurrency(dashboardData.profitLoss.current)}L
-            </div>
-            <div className="text-sm text-gray-600">
-              Net Profit from P&L
-            </div>
-          </div>
+          <Card className="border-border shadow-sm hover:shadow-md transition-shadow duration-200">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium text-muted-foreground">Profit / Loss</CardTitle>
+              <div className="w-8 h-8 bg-primary/10 rounded-lg flex items-center justify-center">
+                <TrendingUp className="h-4 w-4 text-primary" />
+              </div>
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold text-foreground mb-1">
+                ₹{formatCurrency(dashboardData.profitLoss.current)}L
+              </div>
+              <p className="text-xs text-muted-foreground">Net Profit from P&L</p>
+            </CardContent>
+          </Card>
 
           {/* Net Receivables Card */}
-          <div className="bg-gray-200 rounded-lg border-2 border-gray-400 p-6">
-            <h3 className="text-lg font-semibold text-gray-800 mb-2">Net Receivables</h3>
-            <div className="text-2xl font-bold text-gray-900 mb-8">
-              {formatCurrency(dashboardData.netReceivables.current)}L
-            </div>
-            <div className="mt-8">
-              <div className="text-2xl font-bold text-red-600 mb-2">
-                {formatCurrency(dashboardData.netReceivables.netPayables)}L
+          <Card className="border-border shadow-sm hover:shadow-md transition-shadow duration-200">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium text-muted-foreground">Net Receivables</CardTitle>
+              <div className="w-8 h-8 bg-primary/10 rounded-lg flex items-center justify-center">
+                <CreditCard className="h-4 w-4 text-primary" />
               </div>
-              <div className="text-lg font-semibold text-gray-800">Net Payables</div>
-            </div>
-          </div>
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold text-foreground mb-4">
+                ₹{formatCurrency(dashboardData.netReceivables.current)}L
+              </div>
+              <div className="border-t pt-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <div className="text-lg font-semibold text-destructive flex items-center gap-1">
+                      <ArrowDownRight className="h-4 w-4" />₹{formatCurrency(dashboardData.netReceivables.netPayables)}L
+                    </div>
+                    <p className="text-xs text-muted-foreground">Net Payables</p>
+                  </div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
 
           {/* Collections Card */}
-          <div className="bg-gray-200 rounded-lg border-2 border-gray-400 p-6">
-            <h3 className="text-lg font-semibold text-gray-800 mb-2">Collections</h3>
-            <div className="text-2xl font-bold text-gray-900 mb-4">
-              {formatCurrency(dashboardData.collections.current)}L
-            </div>
-            <div className="text-sm text-gray-600">
-              Total Collections Received
-            </div>
-          </div>
+          <Card className="border-border shadow-sm hover:shadow-md transition-shadow duration-200">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium text-muted-foreground">Collections</CardTitle>
+              <div className="w-8 h-8 bg-primary/10 rounded-lg flex items-center justify-center">
+                <Wallet className="h-4 w-4 text-primary" />
+              </div>
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold text-foreground mb-1">
+                ₹{formatCurrency(dashboardData.collections.current)}L
+              </div>
+              <p className="text-xs text-muted-foreground">Total Collections Received</p>
+            </CardContent>
+          </Card>
 
           {/* Cash Flow Card */}
-          <div className="bg-gray-200 rounded-lg border-2 border-gray-400 p-6">
-            <h3 className="text-lg font-semibold text-gray-800 mb-4">Cash Inflow</h3>
-            <div className="text-2xl font-bold text-green-600 mb-6">
-              {formatCurrency(dashboardData.cashFlow.inflow)}L
-            </div>
-            <div className="mt-6">
-              <div className="text-2xl font-bold text-red-600 mb-2">
-                {formatCurrency(dashboardData.cashFlow.outflow)}L
+          <Card className="border-border shadow-sm hover:shadow-md transition-shadow duration-200">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium text-muted-foreground">Cash Flow</CardTitle>
+              <div className="w-8 h-8 bg-primary/10 rounded-lg flex items-center justify-center">
+                <TrendingUp className="h-4 w-4 text-primary" />
               </div>
-              <div className="text-lg font-semibold text-gray-800">Cash Outflow</div>
-            </div>
-          </div>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                <div>
+                  <div className="text-xl font-bold text-primary flex items-center gap-1 mb-1">
+                    <ArrowUpRight className="h-4 w-4" />₹{formatCurrency(dashboardData.cashFlow.inflow)}L
+                  </div>
+                  <p className="text-xs text-muted-foreground">Cash Inflow</p>
+                </div>
+                <div className="border-t pt-4">
+                  <div className="text-xl font-bold text-destructive flex items-center gap-1 mb-1">
+                    <ArrowDownRight className="h-4 w-4" />₹{formatCurrency(dashboardData.cashFlow.outflow)}L
+                  </div>
+                  <p className="text-xs text-muted-foreground">Cash Outflow</p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
 
           {/* Cash Balance Card */}
-          <div className="bg-gray-200 rounded-lg border-2 border-gray-400 p-6">
-            <h3 className="text-lg font-semibold text-gray-800 mb-2">Opening Cash Balance</h3>
-            <div className="text-2xl font-bold text-green-600 mb-6">
-              {formatCurrency(dashboardData.cashFlow.openingBalance)}L
-            </div>
-            <div className="mt-6">
-              <div className="text-2xl font-bold text-red-600 mb-2">
-                {formatCurrency(dashboardData.cashFlow.closingBalance)}L
+          <Card className="border-border shadow-sm hover:shadow-md transition-shadow duration-200">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium text-muted-foreground">Cash Balance</CardTitle>
+              <div className="w-8 h-8 bg-primary/10 rounded-lg flex items-center justify-center">
+                <Wallet className="h-4 w-4 text-primary" />
               </div>
-              <div className="text-lg font-semibold text-gray-800">Closing Cash Balance</div>
-            </div>
-          </div>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                <div>
+                  <div className="text-xl font-bold text-primary mb-1">
+                    ₹{formatCurrency(dashboardData.cashFlow.openingBalance)}L
+                  </div>
+                  <p className="text-xs text-muted-foreground">Opening Balance</p>
+                </div>
+                <div className="border-t pt-4">
+                  <div className="text-xl font-bold text-destructive mb-1">
+                    ₹{formatCurrency(dashboardData.cashFlow.closingBalance)}L
+                  </div>
+                  <p className="text-xs text-muted-foreground">Closing Balance</p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
         </div>
       </div>
     </div>

@@ -162,8 +162,8 @@ export default function SalesPage1() {
         {/* Left Column - Monthly Sales Trend + Revenue Comparison */}
         <div className="col-span-12 lg:col-span-5 space-y-4">
           {/* Monthly Sales Trend */}
-          <Card className="h-64">
-            <CardHeader className="bg-purple-700 text-white py-3">
+          <Card className="h-60">
+            <CardHeader className="bg-purple-700 text-white py-1">
               <CardTitle className="text-center text-lg font-semibold">Monthly Sales Trend</CardTitle>
             </CardHeader>
             <CardContent className="p-4 h-48">
@@ -210,13 +210,13 @@ export default function SalesPage1() {
           </Card>
 
           {/* Revenue Comparison */}
-          <Card className="h-64">
-            <CardHeader className="bg-purple-700 text-white py-3">
+          <Card className="h-56">
+            <CardHeader className="bg-purple-700 text-white py-1">
               <CardTitle className="text-center text-lg font-semibold">
                 Revenue Comparison: This Year vs Last Year
               </CardTitle>
             </CardHeader>
-            <CardContent className="p-4 h-48">
+            <CardContent className="p-4 h-0">
               <ChartContainer
                 config={{
                   currentYear: {
@@ -277,8 +277,8 @@ export default function SalesPage1() {
         </div>
 
         {/* Center Column - Sales by Region */}
-        <Card className="col-span-12 lg:col-span-4 h-[544px]">
-          <CardHeader className="bg-purple-700 text-white py-3">
+        <Card className="col-span-12 lg:col-span-4 h-[30rem]">
+          <CardHeader className="bg-purple-700 text-white py-1">
             <CardTitle className="text-center text-lg font-semibold">Sales by Region</CardTitle>
           </CardHeader>
           <CardContent className="p-6 h-[496px] flex flex-col justify-center">
@@ -336,51 +336,53 @@ export default function SalesPage1() {
 
         {/* Right Column - Controls and Metrics */}
         <div className="col-span-12 lg:col-span-3 space-y-4">
-          {/* Currency Format */}
-          <Card>
-            <CardHeader className="bg-purple-700 text-white py-3">
-              <CardTitle className="text-center text-sm font-semibold">Currency Format</CardTitle>
-            </CardHeader>
-            <CardContent className="p-4">
-              <Select value={currencyFormat} onValueChange={(value: CurrencyFormat) => setCurrencyFormat(value)}>
-                <SelectTrigger className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="none">None</SelectItem>
-                  <SelectItem value="thousands">Thousands</SelectItem>
-                  <SelectItem value="lakhs">Lakhs</SelectItem>
-                  <SelectItem value="crores">Crores</SelectItem>
-                </SelectContent>
-              </Select>
-            </CardContent>
-          </Card>
+          <div className="flex gap-4">
+            {/* Currency Format */}
+            <Card className="w-full">
+              <CardHeader className="bg-purple-700 text-white py-3">
+                <CardTitle className="text-center text-sm font-semibold">Currency Format</CardTitle>
+              </CardHeader>
+              <CardContent className="p-4">
+                <Select value={currencyFormat} onValueChange={(value: CurrencyFormat) => setCurrencyFormat(value)}>
+                  <SelectTrigger className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">None</SelectItem>
+                    <SelectItem value="thousands">Thousands</SelectItem>
+                    <SelectItem value="lakhs">Lakhs</SelectItem>
+                    <SelectItem value="crores">Crores</SelectItem>
+                  </SelectContent>
+                </Select>
+              </CardContent>
+            </Card>
 
-          {/* Month & Year Filter */}
-          <Card>
-            <CardHeader className="bg-purple-700 text-white py-3">
-              <CardTitle className="text-center text-sm font-semibold">Month & Year</CardTitle>
-            </CardHeader>
-            <CardContent className="p-4">
-              <Select defaultValue="all">
-                <SelectTrigger className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Months</SelectItem>
-                  <SelectItem value="current">Current Month</SelectItem>
-                  <SelectItem value="last3">Last 3 Months</SelectItem>
-                </SelectContent>
-              </Select>
-            </CardContent>
-          </Card>
+            {/* Month & Year Filter */}
+            <Card className="w-full">
+              <CardHeader className="bg-purple-700 text-white py-3">
+                <CardTitle className="text-center text-sm font-semibold">Month & Year</CardTitle>
+              </CardHeader>
+              <CardContent className="p-4">
+                <Select defaultValue="all">
+                  <SelectTrigger className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Months</SelectItem>
+                    <SelectItem value="current">Current Month</SelectItem>
+                    <SelectItem value="last3">Last 3 Months</SelectItem>
+                  </SelectContent>
+                </Select>
+              </CardContent>
+            </Card>
+          </div>
 
           {/* YTD Sales */}
           <Card>
-            <CardHeader className="bg-purple-700 text-white text-center py-3">
+            <CardHeader className="bg-purple-700 text-white text-center py-2">
               <CardTitle className="text-sm font-semibold">YTD Sales</CardTitle>
             </CardHeader>
-            <CardContent className="text-center py-6">
+            <CardContent className="text-center py-4">
               <div className="text-2xl font-bold text-gray-800">
                 {dashboardData.ytdSales > 0 ? formatDisplayValue(dashboardData.ytdSales) : "(No Data)"}
               </div>
@@ -389,10 +391,10 @@ export default function SalesPage1() {
 
           {/* MTD Sales */}
           <Card>
-            <CardHeader className="bg-purple-700 text-white text-center py-3">
+            <CardHeader className="bg-purple-700 text-white text-center py-2">
               <CardTitle className="text-sm font-semibold">MTD Sales</CardTitle>
             </CardHeader>
-            <CardContent className="text-center py-6">
+            <CardContent className="text-center py-4">
               <div className="text-2xl font-bold text-gray-800">
                 {dashboardData.mtdSales > 0 ? formatDisplayValue(dashboardData.mtdSales) : "(No Data)"}
               </div>
@@ -401,10 +403,10 @@ export default function SalesPage1() {
 
           {/* Previous Day Sales */}
           <Card>
-            <CardHeader className="bg-purple-700 text-white text-center py-3">
+            <CardHeader className="bg-purple-700 text-white text-center py-2">
               <CardTitle className="text-sm font-semibold">Previous Day Sales</CardTitle>
             </CardHeader>
-            <CardContent className="text-center py-6">
+            <CardContent className="text-center py-4">
               <div className="text-2xl font-bold text-gray-800">
                 {dashboardData.previousDaySales 
                   ? formatDisplayValue(dashboardData.previousDaySales.totalSales)
