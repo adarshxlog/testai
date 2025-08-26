@@ -957,26 +957,30 @@ const handleSend = useCallback(async () => {
 
     // This block fills in the {month} and {total_revenue} placeholders
     if (resultData && resultData.length > 0 && text.includes('{')) {
-      const firstRow = resultData[0];
-      processedText = text.replace(/\{([^}]+)\}/g, (match, key) => {
-        const lowerKey = key.toLowerCase();
-        if (Object.prototype.hasOwnProperty.call(firstRow, lowerKey)) {
-          const value = firstRow[lowerKey];
-          if (typeof value === 'number') {
-              return value.toLocaleString('en-US', {minimumFractionDigits: 2,maximumFractionDigits: 2,});
-          }
-          
-          if (lowerKey === 'month' && typeof value === 'string' && /^\d{4}-\d{2}$/.test(value)) {
-            return new Date(`${value}-02`).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
-          }
-          if (lowerKey === 'total_revenue' && typeof value === 'number') {
-            return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(value);
-          }
-          return value;
-        }
-        return match;
-      });
+  const firstRow = resultData[0];
+  processedText = text.replace(/\{([^}]+)\}/g, (match, key) => {
+    const lowerKey = key.toLowerCase();
+    if (Object.prototype.hasOwnProperty.call(firstRow, lowerKey)) {
+      const value = firstRow[lowerKey];
+
+      // Handle numbers gracefully
+      if (typeof value === 'number') {
+        // If it's an integer, format with commas. If it's a decimal, show 2 decimal places.
+        return value.toLocaleString('en-US', { 
+          maximumFractionDigits: Number.isInteger(value) ? 0 : 2 
+        });
+      }
+
+      // Handle date formatting (this part is good)
+      if (lowerKey === 'month' && typeof value === 'string' && /^\d{4}-\d{2}$/.test(value)) {
+        return new Date(`${value}-02`).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+      }
+
+      return value;
     }
+    return match;
+  });
+}
     
     // Now, we continue cleaning the same 'processedText' variable
     if (sqlQuery) {
@@ -988,9 +992,17 @@ const handleSend = useCallback(async () => {
     processedText = processedText.replace(chartInfoRegex, '');
     const periodInfoRegex = /\[Period:.*?\]/g;
     processedText = processedText.replace(periodInfoRegex, '');
-    const isSingleMetric = resultData?.length === 1;
+    const isSingleValueResult = resultData && resultData.length === 1 && Object.keys(resultData[0]).length === 1;
     processedText = processedText.trim();
-
+    
+    // If it's a single value, we render the text and STOP.
+   if (isSingleValueResult) {
+    return (
+    <div className="whitespace-pre-wrap text-base leading-relaxed">
+      {processedText}
+    </div>
+  );
+ }
     return (
       <>
         <div className="whitespace-pre-wrap text-base leading-relaxed">{processedText}</div>
@@ -1019,7 +1031,7 @@ const handleSend = useCallback(async () => {
         )}
         
         {/* Render chart or table based on showChart flag */}
-        {!isSingleMetric && chartData[messageId] && chartData[messageId] !== null && (
+        {chartData[messageId] && chartData[messageId] !== null && (
           <div className="mt-3 border border-gray-200 rounded-md overflow-hidden">
             {shouldShowChart && chartData[messageId].showChart ? (
               // Render chart when showChart is true
