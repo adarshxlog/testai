@@ -5,8 +5,9 @@ import { Rnd } from 'react-rnd';
 import ElementRenderer from './ElementRenderer';
 import { CircleX } from 'lucide-react';
 
-function Canvas({ elements, setElements, canvasSize, pageId, isActive }) {
+function Canvas({ elements, setElements, canvasSize, pageId, isActive, filteredData, onDataUpdate, onElementSelect, selectedElement }) {
   const [hoveredElement, setHoveredElement] = useState(null);
+  
   const [, drop] = useDrop(() => ({
     accept: 'element',
     drop: (item, monitor) => {
@@ -34,6 +35,10 @@ function Canvas({ elements, setElements, canvasSize, pageId, isActive }) {
       el.id === id ? { ...el, ...updates } : el
     ));
   };
+
+
+
+
 
   const handleElementRemove = (id) => {
     setElements(elements.filter(el => el.id !== id));
@@ -95,19 +100,25 @@ function Canvas({ elements, setElements, canvasSize, pageId, isActive }) {
             resizeGrid={[gridSize, gridSize]}
           >
             <div 
-              className="canvas-element relative" 
+              className={`canvas-element relative ${selectedElement?.id === element.id ? 'ring-2 ring-blue-500' : ''}`}
               style={{ 
                 width: '100%', 
                 height: '100%',
-                backgroundColor: 'white',
+                backgroundColor: 'transparent',
                 boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
                 borderRadius: '4px',
                 overflow: 'hidden'
               }}
               onMouseEnter={() => setHoveredElement(element.id)}
               onMouseLeave={() => setHoveredElement(null)}
+              onClick={() => onElementSelect && onElementSelect(element)}
             >
-              <ElementRenderer element={element} onUpdate={handleElementUpdate} />
+              <ElementRenderer 
+                element={element} 
+                onUpdate={handleElementUpdate} 
+                filteredData={filteredData}
+                onDataUpdate={onDataUpdate}
+              />
               {hoveredElement === element.id && (
                 <div className="element-controls absolute top-2 right-2">
                   <button type="button" className="bg-white rounded-md p-1 inline-flex items-center justify-center text-gray-400 hover:text-gray-500 hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-indigo-500"

@@ -24,7 +24,9 @@ import {
   ShareIcon,
   Save,
   Download,
-  SliceIcon,
+  Plus,
+  Filter,
+  Palette,
 } from "lucide-react"
 import PageManager from "./PageManager"
 import axios from "axios"
@@ -55,7 +57,6 @@ const elementCategories = {
   ],
   charts: [
     { type: "bar", icon: BarChart, label: "Bar Chart" },
-    { type: "Slicer", icon: SliceIcon, label: "Slicers" },
     { type: "stackedBar", icon: Layers, label: "Stacked Bar" },
     { type: "stripedBar", icon: BarChartHorizontal, label: "Striped Bar" },
     { type: "stackedColumn", icon: BarChart2, label: "Stacked Column" },
@@ -94,8 +95,16 @@ function Utilitybar({
   onExport,
   onSave,
   onLoad,
+  onNew,
   onPivotTableDataUpdate,
   showPivotTable,
+  showSlicerPanel,
+  onToggleSlicerPanel,
+  filteredData,
+  onDataUpdate,
+  selectedElement,
+  showCustomizePanel,
+  onToggleCustomizePanel,
 }) {
   const [searchTerm, setSearchTerm] = useState("")
   const [activeCategory, setActiveCategory] = useState("charts")
@@ -601,6 +610,14 @@ function Utilitybar({
     <div className="sidebar">
       <div className="my-3 mx-auto flex flex-row border-2 rounded-xl p-1 py-2 bg-purple-50">
         <button
+          onClick={onNew}
+          className="flex items-center border-2 rounded-xl text-sm px-2 mx-0.5 h-8 space-x-1 bg-lime-50 hover:bg-green-300 focus:bg-violet-400"
+        >
+          <Plus className="w-4 h-4" />
+          <span>New</span>
+        </button>
+
+        <button
           onClick={onSave}
           className="flex items-center border-2 rounded-xl text-sm px-2 mx-0.5 h-8 space-x-1 bg-lime-50 hover:bg-green-300 focus:bg-violet-400"
         >
@@ -623,6 +640,44 @@ function Utilitybar({
           <ShareIcon className="w-4 h-4" />
           <span>Export</span>
         </button>
+
+        <button
+          onClick={onToggleSlicerPanel}
+          disabled={!filteredData || filteredData.length === 0}
+          className={`flex items-center border-2 rounded-xl text-sm px-2 mx-0.5 h-8 space-x-1 ${
+            showSlicerPanel 
+              ? 'bg-blue-300 hover:bg-blue-400' 
+              : filteredData && filteredData.length > 0
+              ? 'bg-lime-50 hover:bg-green-300'
+              : 'bg-gray-100 text-gray-400 cursor-not-allowed opacity-60'
+          } focus:bg-violet-400`}
+          title={filteredData && filteredData.length > 0 ? "Open Slicer Panel" : "Add data to charts first to enable slicers"}
+        >
+          <Filter className="w-4 h-4" />
+          <span>Slicer</span>
+          {(!filteredData || filteredData.length === 0) && (
+            <span className="ml-1 text-xs">(No Data)</span>
+          )}
+        </button>
+
+        <button
+          onClick={onToggleCustomizePanel}
+          disabled={!selectedElement}
+          className={`flex items-center border-2 rounded-xl text-sm px-2 mx-0.5 h-8 space-x-1 ${
+            showCustomizePanel 
+              ? 'bg-purple-300 hover:bg-purple-400' 
+              : selectedElement
+              ? 'bg-lime-50 hover:bg-green-300'
+              : 'bg-gray-100 text-gray-400 cursor-not-allowed opacity-60'
+          } focus:bg-violet-400`}
+          title={selectedElement ? "Open Chart Customization Panel" : "Select a chart first to customize"}
+        >
+          <Palette className="w-4 h-4" />
+          <span>Customize</span>
+          {!selectedElement && (
+            <span className="ml-1 text-xs">(No Chart)</span>
+          )}
+        </button>
       </div>
       <div className="sidebar-search">
         <input
@@ -633,6 +688,8 @@ function Utilitybar({
           className="w-full p-2 border rounded"
         />
       </div>
+      
+
       <div className="sidebar-categories mx-auto ">
         {Object.keys(elementCategories).map((category) => (
           <button

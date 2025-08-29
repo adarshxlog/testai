@@ -1,7 +1,7 @@
 // @ts-nocheck
 import React, { useState, useRef, useEffect, forwardRef } from 'react';
 import { Bar, Line, Pie, Doughnut } from 'react-chartjs-2';
-import { Chart as ChartJS, CategoryScale, LinearScale, PointElement, LineElement, BarElement, ArcElement, Title, Tooltip, Legend, Filler } from 'chart.js';
+import { Chart as ChartJS, CategoryScale, LinearScale, LogarithmicScale, PointElement, LineElement, BarElement, ArcElement, Title, Tooltip, Legend, Filler } from 'chart.js';
 import { ChevronDown, ArrowLeft, Download } from 'lucide-react';
 import ChartDropZone from './ChartDropZone';
 import QuickChartDropZone from './QuickChartDropZone';
@@ -12,6 +12,7 @@ import CanvasPivotTable from './CanvasPivotTable';
 ChartJS.register(
   CategoryScale,
   LinearScale,
+  LogarithmicScale,
   PointElement,
   LineElement,
   BarElement,
@@ -82,7 +83,7 @@ const ChartControls = ({
   };
 
   return (
-     <div className="flex items-center gap-2">
+    <div className="absolute top-4 right-4 flex items-center gap-2 z-10">
       {/* Download button for chatbot charts */}
       {isChatbotChart && onDownloadChart && (
         <button
@@ -200,8 +201,8 @@ const getColors = (count) => {
   return colors;
 };
 
-// Updated chartOptions with period functionality
-const getChartOptions = (period, xAxisLabel, yAxisLabel) => ({
+// Updated chartOptions with period functionality and customizations
+const getChartOptions = (period, xAxisLabel, yAxisLabel, customizations = null, elementTitle = null) => ({
   responsive: true,
   maintainAspectRatio: false,
   plugins: {
@@ -245,16 +246,18 @@ const getChartOptions = (period, xAxisLabel, yAxisLabel) => ({
       },
     },
     title: {
-      display: false,
-      text: `${period} View`,
+      display: customizations?.title?.visible !== false, // Show title by default unless explicitly disabled
+      text: customizations?.title?.text || elementTitle || 'Chart Title',
       font: {
-        size: 14,
+        size: customizations?.title?.fontSize || 14,
         weight: 'bold',
+        color: customizations?.title?.color || '#000000'
       },
       padding: {
         top: 10,
         bottom: 30
       }
+      // Remove hardcoded align to allow customization to work
     }
   },
   scales: {
@@ -331,7 +334,7 @@ const BarLineChart = forwardRef(({ data, options }, ref) => {
 });
 
 // Main ElementRenderer component with new period functionality
-function ElementRenderer({ element, onUpdate, onDownloadChart }) {
+function ElementRenderer({ element, onUpdate, onDownloadChart, filteredData, onDataUpdate }) {
   const [data, setData] = useState(element.data || null);
   const [chartData, setChartData] = useState(element.chartData || null);
   const [originalChartData, setOriginalChartData] = useState(element.chartData || null);
@@ -340,20 +343,84 @@ function ElementRenderer({ element, onUpdate, onDownloadChart }) {
   const [showDropZone, setShowDropZone] = useState(!element.chartData);
   const [currentPeriod, setCurrentPeriod] = useState('None');
   const [dateRange, setDateRange] = useState({ start: null, end: null });
+
+  const [customChartOptions, setCustomChartOptions] = useState(null);
+  const [chartUpdateTrigger, setChartUpdateTrigger] = useState(0);
   const chartRef = useRef(null);
+
+  // Use filtered data when available, otherwise use original data
+  const effectiveData = filteredData || data;
+
+  // Reprocess chart data when filtered data changes
+  useEffect(() => {
+    if (filteredData && axisInfo && Object.keys(axisInfo).length > 0) {
+      // Reprocess the chart with filtered data
+      processChartData(filteredData, axisInfo);
+    }
+  }, [filteredData, axisInfo]);
+
+  // Update parent with data when it changes
+  useEffect(() => {
+    if (data && onDataUpdate) {
+      onDataUpdate(data);
+    }
+  }, [data, onDataUpdate]);
+
+  // Debug: Log state changes
+  // Load saved customization when element data changes
+  useEffect(() => {
+    console.log('Loading customization from element:', {
+      hasCustomOptions: !!element.customChartOptions,
+      backgroundColor: element.customChartOptions?.backgroundColor,
+      customOptions: element.customChartOptions
+    });
+    
+    if (element.customChartOptions) {
+      setCustomChartOptions(element.customChartOptions);
+    } else {
+      // Only reset to null if there's no saved customization
+      setCustomChartOptions(null);
+    }
+  }, [element.customChartOptions]);
+
+  // Debug background color changes
+  useEffect(() => {
+    if (customChartOptions?.backgroundColor) {
+      console.log('Custom chart options background color changed to:', customChartOptions.backgroundColor);
+    }
+  }, [customChartOptions?.backgroundColor]);
+
+  // Cleanup effect to destroy chart when component unmounts
+  useEffect(() => {
+    return () => {
+      if (chartRef.current && typeof chartRef.current.destroy === 'function') {
+        try {
+          chartRef.current.destroy();
+        } catch (error) {
+          // Ignore errors during cleanup
+        }
+      }
+    };
+  }, []); // Only cleanup on unmount
+
+
 
   useEffect(() => {
     if (chartRef.current) {
-      const chart = chartRef.current;
-      chart.options.devicePixelRatio = 2;
-      chart.update();
+      try {
+        const chart = chartRef.current;
+        if (chart && typeof chart.update === 'function') {
+          chart.options.devicePixelRatio = 2;
+          chart.update();
+        }
+      } catch (error) {
+        console.warn('Chart update failed:', error);
+      }
     }
-  }, [chartData]);
+  }, [chartData, customChartOptions]);
 
 const standardizeDate = (dateStr) => {
   if (!dateStr) return null;
-  
-  console.log("Standardizing date:", dateStr);
   
   // Already a Date object
   if (dateStr instanceof Date) {
@@ -365,7 +432,6 @@ const standardizeDate = (dateStr) => {
     if (/^\d{2}\/\d{2}\/\d{2}$/.test(dateStr)) {
       const [day, month, year] = dateStr.split('/').map(Number);
       const date = new Date(2000 + year, month - 1, day);
-      console.log(`  Parsed ${dateStr} as DD/MM/YY:`, date);
       return date;
     }
     
@@ -373,21 +439,21 @@ const standardizeDate = (dateStr) => {
     if (/^\d{2}\/\d{2}\/\d{2}$/.test(dateStr)) {
       const [month, day, year] = dateStr.split('/').map(Number);
       const date = new Date(2000 + year, month - 1, day);
-      console.log(`  Parsed ${dateStr} as MM/DD/YY:`, date);
+      // console.log(`  Parsed ${dateStr} as MM/DD/YY:`, date);
       return date;
     }
     
     // Handle ISO date format
     const date = new Date(dateStr);
     if (!isNaN(date.getTime())) {
-      console.log(`  Parsed ${dateStr} as standard date:`, date);
+      // console.log(`  Parsed ${dateStr} as standard date:`, date);
       return date;
     }
     
-    console.warn(`  Unrecognized date format: ${dateStr}`);
+    // console.warn(`  Unrecognized date format: ${dateStr}`);
     return null;
   } catch (e) {
-    console.error(`Error parsing date: ${dateStr}`, e);
+    // console.error(`Error parsing date: ${dateStr}`, e);
     return null;
   }
 };
@@ -523,17 +589,17 @@ const transformDataByPeriod = (data, period) => {
 
 const parseChartDate = (label) => {
   if (typeof label !== 'string') {
-    console.warn("Non-string date encountered:", label);
+    // console.warn("Non-string date encountered:", label);
     return new Date(label);
   }
   
-  console.log("Parsing date:", label);
+  // console.log("Parsing date:", label);
   
   // Check for DD/MM/YY format (current standard)
   if (/^\d{2}\/\d{2}\/\d{2}$/.test(label)) {
     const [day, month, year] = label.split('/').map(Number);
     const date = new Date(2000 + year, month - 1, day);
-    console.log(`  Parsed ${label} as DD/MM/YY:`, date);
+    // console.log(`  Parsed ${label} as DD/MM/YY:`, date);
     return date;
   }
   
@@ -541,14 +607,14 @@ const parseChartDate = (label) => {
   if (/^\d{2}\/\d{2}\/\d{2}$/.test(label)) {
     const [month, day, year] = label.split('/').map(Number);
     const date = new Date(2000 + year, month - 1, day);
-    console.log(`  Parsed ${label} as MM/DD/YY:`, date);
+    // console.log(`  Parsed ${label} as MM/DD/YY:`, date);
     return date;
   }
   
   // Check for YYYY-MM-DD format
   if (/^\d{4}-\d{2}-\d{2}$/.test(label)) {
     const date = new Date(label);
-    console.log(`  Parsed ${label} as YYYY-MM-DD:`, date);
+    // console.log(`  Parsed ${label} as YYYY-MM-DD:`, date);
     return date;
   }
   
@@ -556,14 +622,14 @@ const parseChartDate = (label) => {
   try {
     const date = new Date(label);
     if (!isNaN(date.getTime())) {
-      console.log(`  Parsed ${label} as standard date:`, date);
+      // console.log(`  Parsed ${label} as standard date:`, date);
       return date;
     }
   } catch (e) {
-    console.error(`Failed to parse date: ${label}`, e);
+    // console.error(`Failed to parse date: ${label}`, e);
   }
   
-  console.error(`  Unable to parse date: ${label}`);
+  // console.error(`  Unable to parse date: ${label}`);
   return new Date(0); // Return epoch if parsing fails
 };
 
@@ -585,12 +651,44 @@ const parseChartDate = (label) => {
  
 
   const handleDateRangeChange = (range) => {
+    if (!range || !range.start || !range.end) return;
+  
+    // console.log("Date range selected:", range);
+    setDateRange({ start: null, end: null });
     
-    if (!range || !range.start || !range.end) {
-      setDateRange({ start: null, end: null });
-      // Restore the chart to its original, unfiltered state
-      if (originalChartData) {
-        setChartData(originalChartData);
+    if (originalChartData) {
+      setChartData(originalChartData);
+    }
+    
+    if (!originalChartData && chartData) {
+      setOriginalChartData(chartData);
+    }
+    
+    const fromDate = standardizeDate(range.start);
+    const toDate = standardizeDate(range.end);
+    
+    if (!fromDate || !toDate) {
+      // console.error('Invalid date range provided:', range);
+      return;
+    }
+    
+    // console.log("Standardized dates:", fromDate, toDate);
+    
+    // Filter chart data with parsed dates
+    if (chartData) {
+      const filteredData = filterDataByDateRange(
+        originalChartData || chartData, 
+        {
+          from: fromDate,
+          to: toDate
+        }
+      );
+      
+      // console.log("Filtered chart data:", filteredData);
+      setChartData(filteredData);
+      
+      if (chartRef.current) {
+        chartRef.current.update();
       }
     } else {
       
@@ -621,7 +719,7 @@ const parseChartDate = (label) => {
   const filterDataByDateRange = (data, range) => {
     if (!range.from || !range.to) return data;
     
-    console.log("Filtering data by range:", range);
+    // console.log("Filtering data by range:", range);
     
     // Create deep copy to avoid modifying the original data
     const filteredData = {
@@ -633,7 +731,7 @@ const parseChartDate = (label) => {
     const startDate = range.from instanceof Date ? range.from : new Date(range.from);
     const endDate = range.to instanceof Date ? range.to : new Date(range.to);
     
-    console.log("Date range:", startDate, "to", endDate);
+    // console.log("Date range:", startDate, "to", endDate);
     
     // Build filtered data based on date range
     const filteredIndices = [];
@@ -644,14 +742,12 @@ const parseChartDate = (label) => {
         // Use standardized parsing function
         const date = parseChartDate(dateStr);
         
-        console.log(`Checking date ${dateStr} (parsed as ${date}): ${date >= startDate && date <= endDate ? "IN RANGE" : "OUT OF RANGE"}`);
-        
         // Only include dates that fall within our range
         if (date >= startDate && date <= endDate) {
           filteredIndices.push(i);
         }
       } catch (e) {
-        console.warn(`Failed to parse date at index ${i}: ${data.labels[i]}`, e);
+        // console.warn(`Failed to parse date at index ${i}: ${data.labels[i]}`, e);
       }
     }
     
@@ -664,7 +760,7 @@ const parseChartDate = (label) => {
       };
     }
     
-    console.log(`Filtered from ${data.labels.length} to ${filteredIndices.length} points`);
+    // console.log(`Filtered from ${data.labels.length} to ${filteredIndices.length} points`);
     
     // Create filtered data with only points in the date range
     return {
@@ -699,26 +795,38 @@ const parseChartDate = (label) => {
   };
 
   const handleDataSelect = (selectedData, newAxisInfo) => {
-    console.log("Selected Data:", selectedData);
-    console.log("Axis Info:", newAxisInfo);
+    // console.log("Selected Data:", selectedData);
+    // console.log("Axis Info:", newAxisInfo);
     setAxisInfo(newAxisInfo);
     setError(null);
     if (selectedData && selectedData.length > 0) {
       if (element.type === 'table') {
         setData(selectedData);
         onUpdate(element.id, { data: selectedData });
+        // Notify parent about data change for slicers
+        if (onDataUpdate) {
+          onDataUpdate(selectedData);
+        }
       } else {
         processChartData(selectedData, newAxisInfo);
+        // Notify parent about data change for slicers
+        if (onDataUpdate) {
+          onDataUpdate(selectedData);
+        }
       }
     } else {
       setError("No data returned from the query. Please check your selection and try again.");
     }
   };
 
+
+
+
+
   // Update the processChartData function to handle both old and new formats
 const processChartData = (selectedData, axisConfig) => {
-  console.log("Processing Chart Data: ", selectedData);
-  console.log("Axis Config: ", axisConfig);
+  // console.log("Processing Chart Data: ", selectedData);
+  // console.log("Axis Config: ", axisConfig);
 
   setError(null);
 
@@ -777,7 +885,7 @@ const processChartData = (selectedData, axisConfig) => {
     setOriginalChartData(newChartData); // Store original data for period transformations
     onUpdate(element.id, { chartData: newChartData, axisInfo: axisConfig });
   } catch (error) {
-    console.error('Error processing chart data:', error);
+    // console.error('Error processing chart data:', error);
     setError(`Error processing data: ${error.message}. Please check if the selected columns are compatible with the chart type.`);
     return;
   }
@@ -785,7 +893,7 @@ const processChartData = (selectedData, axisConfig) => {
 
 // Add new function to process intelligent grouping data
 const processIntelligentGroupingData = (rawData, xAxisArray, yAxisArray, stackBy = []) => {
-  console.log("Processing intelligent grouping data:", { rawData, xAxisArray, yAxisArray });
+  // console.log("Processing intelligent grouping data:", { rawData, xAxisArray, yAxisArray });
   
   if (!rawData || !Array.isArray(rawData) || rawData.length === 0) {
     throw new Error("No data provided");
@@ -1018,7 +1126,7 @@ const processAggregatedData = (selectedData, yAxis) => {
           },
         ];
       } catch (error) {
-        console.error(`Error parsing data for ${metric}:`, error);
+        // console.error(`Error parsing data for ${metric}:`, error);
         return [];
       }
     } else {
@@ -1316,9 +1424,9 @@ const processRegularData = (
       }
 
       if (yData.every((val) => val === null || isNaN(val))) {
-        console.error(
-          `No valid numeric data available for ${y.path}. Please check your selection.`
-        );
+        // console.error(
+        //   `No valid numeric data available for ${y.path}. Please check your selection.`
+        // );
         return null;
       }
 
@@ -1374,16 +1482,48 @@ const processRegularData = (
     const xAxisLabel = axisInfo?.xAxis?.[0]?.columnName || axisInfo?.xAxis?.[0]?.label || 'X Axis';
     const yAxisLabel = axisInfo?.yAxis?.[0]?.columnName || axisInfo?.yAxis?.[0]?.label || 'Y Axis';
 
+    // Get base chart options with customizations
+    const baseChartOptions = getChartOptions(currentPeriod, xAxisLabel, yAxisLabel, element.customizations, element.title);
+    
+    // Merge with customization options
+    const finalChartOptions = customChartOptions 
+      ? { 
+          ...baseChartOptions, 
+          ...customChartOptions,
+          // Ensure plugins are properly merged
+          plugins: {
+            ...baseChartOptions.plugins,
+            ...customChartOptions.plugins
+          },
+          // Ensure scales are properly merged and validated
+          scales: customChartOptions.scales ? {
+            ...baseChartOptions.scales,
+            ...customChartOptions.scales,
+            // Ensure Y scale type is valid
+            y: customChartOptions.scales.y ? {
+              ...baseChartOptions.scales?.y,
+              ...customChartOptions.scales.y,
+              // Only allow valid scale types
+              type: ['linear', 'logarithmic'].includes(customChartOptions.scales.y.type) 
+                ? customChartOptions.scales.y.type 
+                : 'linear'
+            } : baseChartOptions.scales?.y
+          } : baseChartOptions.scales
+        }
+      : baseChartOptions;
+
+
+
     const chartSpecificOptions = {
-      ...getChartOptions(currentPeriod, xAxisLabel, yAxisLabel),
+      ...finalChartOptions,
       ...(element.type === "stackedColumn" && {
         scales: {
           x: {
-            ...getChartOptions(currentPeriod, xAxisLabel, yAxisLabel).scales.x,
+            ...finalChartOptions.scales.x,
             stacked: true,
           },
           y: {
-            ...getChartOptions(currentPeriod, xAxisLabel, yAxisLabel).scales.y,
+            ...finalChartOptions.scales.y,
             stacked: true,
           },
         },
@@ -1401,17 +1541,199 @@ const processRegularData = (
       };
     }
 
-    const processedChartData =
-      element.type === "stackedColumn"
-        ? {
-            ...chartData,
-            datasets: chartData.datasets.map((ds, idx) => ({
-              ...ds,
-              stack: "stack1",
-              backgroundColor: colorPalette[idx % colorPalette.length],
-            })),
+    // Force a new object reference to ensure Chart.js detects changes
+    const finalOptions = JSON.parse(JSON.stringify(chartSpecificOptions));
+    
+    // Add background color to Chart.js options if specified
+    if (customChartOptions?.backgroundColor) {
+      finalOptions.backgroundColor = customChartOptions.backgroundColor;
+      console.log('Setting Chart.js background color:', customChartOptions.backgroundColor);
+    }
+
+    // Apply customizations from element.customizations
+    if (element.customizations) {
+      // Apply title customizations
+      if (element.customizations.title) {
+        if (finalOptions.plugins?.title) {
+          finalOptions.plugins.title.display = element.customizations.title.visible !== false;
+          finalOptions.plugins.title.text = element.customizations.title.text || element.title || 'Chart Title';
+          if (element.customizations.title.fontSize) {
+            finalOptions.plugins.title.font.size = element.customizations.title.fontSize;
           }
-        : chartData;
+          if (element.customizations.title.color) {
+            finalOptions.plugins.title.font.color = element.customizations.title.color;
+          }
+        }
+      }
+
+      // Apply axis titles
+      if (element.customizations.axisTitles) {
+        if (element.customizations.axisTitles.xAxis && finalOptions.scales?.x?.title) {
+          finalOptions.scales.x.title.text = element.customizations.axisTitles.xAxis.text || xAxisLabel;
+          finalOptions.scales.x.title.display = element.customizations.axisTitles.xAxis.visible !== false;
+          if (element.customizations.axisTitles.xAxis.fontSize) {
+            finalOptions.scales.x.title.font.size = element.customizations.axisTitles.xAxis.fontSize;
+          }
+          if (element.customizations.axisTitles.xAxis.color) {
+            finalOptions.scales.x.title.font.color = element.customizations.axisTitles.xAxis.color;
+          }
+        }
+        
+        if (element.customizations.axisTitles.yAxis && finalOptions.scales?.y?.title) {
+          finalOptions.scales.y.title.text = element.customizations.axisTitles.yAxis.text || yAxisLabel;
+          finalOptions.scales.y.title.display = element.customizations.axisTitles.yAxis.visible !== false;
+          if (element.customizations.axisTitles.yAxis.fontSize) {
+            finalOptions.scales.y.title.font.size = element.customizations.axisTitles.yAxis.fontSize;
+          }
+          if (element.customizations.axisTitles.yAxis.color) {
+            finalOptions.scales.y.title.font.color = element.customizations.axisTitles.yAxis.color;
+          }
+        }
+      }
+
+      // Apply gridlines
+      if (element.customizations.gridlines) {
+        if (finalOptions.scales?.x?.grid) {
+          finalOptions.scales.x.grid.display = element.customizations.gridlines.visible !== false;
+          if (element.customizations.gridlines.color) {
+            finalOptions.scales.x.grid.color = element.customizations.gridlines.color;
+          }
+          if (element.customizations.gridlines.style) {
+            finalOptions.scales.x.grid.borderDash = element.customizations.gridlines.style === 'dashed' ? [5, 5] : 
+                                                   element.customizations.gridlines.style === 'dotted' ? [1, 1] : [];
+          }
+        }
+        if (finalOptions.scales?.y?.grid) {
+          finalOptions.scales.y.grid.display = element.customizations.gridlines.visible !== false;
+          if (element.customizations.gridlines.color) {
+            finalOptions.scales.y.grid.color = element.customizations.gridlines.color;
+          }
+          if (element.customizations.gridlines.style) {
+            finalOptions.scales.y.grid.borderDash = element.customizations.gridlines.style === 'dashed' ? [5, 5] : 
+                                                   element.customizations.gridlines.style === 'dotted' ? [1, 1] : [];
+          }
+        }
+      }
+
+      // Apply background color
+      if (element.customizations.backgroundColor) {
+        finalOptions.backgroundColor = element.customizations.backgroundColor;
+        console.log('Setting background color from customizations:', element.customizations.backgroundColor);
+      }
+
+      // Apply data colors - IMPORTANT: Apply to chartData before rendering
+      if (element.customizations.dataColors) {
+        const dataColors = element.customizations.dataColors;
+        if (chartData && chartData.datasets) {
+          chartData.datasets = chartData.datasets.map((dataset, index) => {
+            const newDataset = { ...dataset };
+            if (index === 0 && dataColors.primary) {
+              newDataset.backgroundColor = dataColors.primary;
+              newDataset.borderColor = dataColors.primary;
+            } else if (index === 1 && dataColors.secondary) {
+              newDataset.backgroundColor = dataColors.secondary;
+              newDataset.borderColor = dataColors.secondary;
+            } else if (index === 2 && dataColors.accent) {
+              newDataset.backgroundColor = dataColors.accent;
+              newDataset.borderColor = dataColors.accent;
+            }
+            return newDataset;
+          });
+        }
+      }
+
+      // Apply legend customizations
+      if (element.customizations.legend) {
+        if (finalOptions.plugins?.legend) {
+          finalOptions.plugins.legend.display = element.customizations.legend.visible !== false;
+          if (element.customizations.legend.position) {
+            finalOptions.plugins.legend.position = element.customizations.legend.position;
+          }
+          if (element.customizations.legend.fontSize) {
+            finalOptions.plugins.legend.labels.font.size = element.customizations.legend.fontSize;
+          }
+          if (element.customizations.legend.color) {
+            finalOptions.plugins.legend.labels.color = element.customizations.legend.color;
+          }
+        }
+      }
+
+      // Apply font sizes
+      if (element.customizations.fontSizes) {
+        if (element.customizations.fontSizes.axis && finalOptions.scales?.x?.ticks) {
+          finalOptions.scales.x.ticks.font.size = element.customizations.fontSizes.axis;
+        }
+        if (element.customizations.fontSizes.axis && finalOptions.scales?.y?.ticks) {
+          finalOptions.scales.y.ticks.font.size = element.customizations.fontSizes.axis;
+        }
+        if (element.customizations.fontSizes.labels && finalOptions.plugins?.legend?.labels) {
+          finalOptions.plugins.legend.labels.font.size = element.customizations.fontSizes.labels;
+        }
+      }
+
+      // Apply scale customizations
+      if (element.customizations.scale) {
+        if (element.customizations.scale.logarithmic && finalOptions.scales?.y) {
+          finalOptions.scales.y.type = 'logarithmic';
+        }
+      }
+    }
+    
+
+    
+
+
+    // Apply conditional formatting to chart data if customization options exist
+    let processedChartData = chartData;
+    if (customChartOptions && customChartOptions.conditionalFormatting && customChartOptions.conditionalFormatting.enabled && customChartOptions.conditionalFormatting.rules && customChartOptions.conditionalFormatting.rules.length > 0) {
+      // Apply conditional formatting logic here
+      processedChartData = {
+        ...chartData,
+        datasets: chartData.datasets.map((dataset, index) => {
+          const newDataset = { ...dataset };
+          if (newDataset.data) {
+            newDataset.backgroundColor = newDataset.data.map((value) => {
+              for (const rule of customChartOptions.conditionalFormatting.rules) {
+                let conditionMet = false;
+                switch (rule.operator) {
+                  case '<':
+                    conditionMet = value < rule.value;
+                    break;
+                  case '>':
+                    conditionMet = value > rule.value;
+                    break;
+                  case '<=':
+                    conditionMet = value <= rule.value;
+                    break;
+                  case '>=':
+                    conditionMet = value >= rule.value;
+                    break;
+                  case '==':
+                    conditionMet = value === rule.value;
+                    break;
+                }
+                if (conditionMet) {
+                  return rule.color;
+                }
+              }
+              return newDataset.backgroundColor;
+            });
+          }
+          return newDataset;
+        })
+      };
+    }
+
+    if (element.type === "stackedColumn") {
+      processedChartData = {
+        ...processedChartData,
+        datasets: processedChartData.datasets.map((ds, idx) => ({
+          ...ds,
+          stack: "stack1",
+          backgroundColor: colorPalette[idx % colorPalette.length],
+        })),
+      };
+    }
 
     const pieChartData = {
       labels: chartData.labels,
@@ -1451,29 +1773,40 @@ const processRegularData = (
     };
 
     return (
-      
-      <div id={`chart-${element.id}`} className="w-full h-full p-4 rounded-lg shadow-sm flex flex-col ">
-        
-        
-        <div className="flex justify-between items-center mb-4">
-          <h3 className="text-lg font-semibold text-gray-700">
-            {currentPeriod !== 'None' ? `${currentPeriod} View` : ''}
-          </h3>
-          <ChartControls 
-            onPeriodChange={handlePeriodChange}
-            onGoBack={handleGoBack}
-            currentPeriod={currentPeriod}
-            onDateRangeChange={handleDateRangeChange}
-            hasDateColumn={hasDateColumn}
-            isChatbotChart={isChatbotChart}
-            dateRange={dateRange}
-            onDownloadChart={onDownloadChart}
-          />
-        </div>
-        
-        
-       
-        <div className="flex-grow relative h-full">
+      <div className="relative w-full h-full overflow-visible">
+        {/* Main chart container */}
+        <div className="w-full h-full relative overflow-visible">
+          <div 
+            id={`chart-${element.id}`} 
+            className={`relative w-full h-full rounded-lg shadow-sm overflow-visible ${element.customizations?.backgroundColor ? 'custom-chart-background' : ''}`}
+            style={{ 
+              backgroundColor: element.customizations?.backgroundColor || 'transparent',
+              opacity: element.customizations?.transparency !== undefined ? element.customizations.transparency : 1,
+              borderRadius: element.customizations?.border?.radius ? `${element.customizations.border.radius}px` : '0',
+              border: element.customizations?.border?.color ? `${element.customizations.border.width || 1}px solid ${element.customizations.border.color}` : 'none'
+            }}
+            onLoad={() => {
+              if (element.customizations?.backgroundColor) {
+                console.log('Chart container background set to:', element.customizations.backgroundColor);
+              }
+            }}
+            data-background-color={element.customizations?.backgroundColor || 'transparent'}
+          >
+            <ChartControls 
+              onPeriodChange={handlePeriodChange}
+              onGoBack={handleGoBack}
+              currentPeriod={currentPeriod}
+              onDateRangeChange={handleDateRangeChange}
+              hasDateColumn={hasDateColumn}
+              isChatbotChart={isChatbotChart}
+              dateRange={dateRange}
+              onDownloadChart={onDownloadChart}
+            />
+            
+
+            
+            <div className="w-full h-full p-2 pt-8 flex flex-col">
+            <div className="flex-grow relative h-full">
           {isDataEmpty ? (
             <div className="w-full h-full flex items-center justify-center bg-gray-50 p-4 rounded-lg">
               <p className="text-gray-500">No data available for the given date range.</p>
@@ -1486,6 +1819,11 @@ const processRegularData = (
             />
           )}
         </div>
+            </div>
+          </div>
+        </div>
+        
+
       </div>
     );
   };

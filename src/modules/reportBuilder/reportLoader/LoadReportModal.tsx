@@ -12,46 +12,79 @@ function LoadReportModal({ onClose, onLoad }) {
   const [deletingReportId, setDeletingReportId] = useState(null)
 
   useEffect(() => {
-    fetchReports()
+    const fetchReports = async () => {
+      try {
+        const token = localStorage.getItem('token');
+        if (!token) {
+          setError("Please log in to view reports.");
+          setShowErrorPopup(true);
+          setSavedReports([]);
+          setIsLoading(false);
+          return;
+        }
+
+        const reports = await loadReports()
+        console.log("Loaded reports:", reports)
+        
+        if (Array.isArray(reports)) {
+          console.log("Setting reports array with length:", reports.length)
+          console.log("First report structure:", reports[0])
+        console.log("First report guid:", reports[0]?.guid)
+        console.log("First report id:", reports[0]?.id)
+        console.log("All reports sample:", reports.slice(0, 3).map(r => ({ guid: r.guid, id: r.id, name: r.name })))
+        console.log("Report 0 full structure:", JSON.stringify(reports[0], null, 2))
+          setSavedReports(reports)
+        } else {
+          console.log("Reports is not an array, setting empty array")
+          setSavedReports([])
+        }
+        
+        console.log("Setting isLoading to false")
+        setIsLoading(false)
+      } catch (err) {
+        console.error("Failed to fetch reports:", err)
+        setError("Failed to fetch reports. Please try again.")
+        setShowErrorPopup(true)
+        setSavedReports([])
+        setIsLoading(false)
+      }
+    };
+
+    fetchReports();
   }, [])
 
-  const fetchReports = async () => {
-    try {
-      const reports = await loadReports()
-      setSavedReports(reports)
-      console.log("Loaded reports:", reports)
-    } catch (err) {
-      console.error("Failed to fetch reports:", err)
-      setError("Failed to fetch reports. Please try again.")
-      setShowErrorPopup(true)
-    } finally {
-      setIsLoading(false)
-    }
-  }
+
 
   const handleLoad = async (reportId) => {
     try {
-      setIsLoading(true)
-      setError("")
+      console.log("Loading report with ID:", reportId)
       const report = await loadReport(reportId)
+      console.log("Loaded report data:", report)
+      
       if (report) {
-        onLoad(report)
+        const reportMetadata = savedReports.find(r => r.id === reportId)
+        console.log("Found report metadata:", reportMetadata)
+        
+        const reportWithMetadata = {
+          ...report,
+          id: reportId,
+          name: reportMetadata?.name || 'Unknown Report'
+        }
+        console.log("Sending to onLoad:", reportWithMetadata)
+        onLoad(reportWithMetadata)
         onClose()
-      } else {
-        throw new Error("Report data is empty or invalid")
       }
     } catch (err) {
       console.error("Failed to load report:", err)
       setError("Failed to load report. Please try again.")
       setShowErrorPopup(true)
-    } finally {
-      setIsLoading(false)
     }
   }
 
   const handleDelete = async (reportId) => {
     if (window.confirm("Are you sure you want to delete this report?")) {
       try {
+        console.log("Deleting report with ID:", reportId)
         setDeletingReportId(reportId)
         await deleteReport(reportId)
         setSavedReports(savedReports.filter((report) => report.id !== reportId))
@@ -84,44 +117,39 @@ function LoadReportModal({ onClose, onLoad }) {
         </div>
         <div className="mt-2 text-center">
           <h3 className="text-lg leading-6 font-medium text-gray-900">Load Report</h3>
+          <p className="text-sm text-gray-500 mt-1">Click on a report to load it. Use the trash icon to delete reports.</p>
           <div className="mt-2 px-2 py-2">
             {isLoading ? (
-              <p>Loading reports...</p>
-            ) : savedReports.length > 0 ? (
+              <div className="flex items-center justify-center py-8">
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500"></div>
+                <span className="ml-2">Loading reports...</span>
+              </div>
+            ) : savedReports && savedReports.length > 0 ? (
               <div className="grid grid-cols-2 gap-2">
                 {savedReports.map((report, index) => (
-                  <div key={report.id} className={`${getReportColor(index)} rounded-lg shadow-sm p-2 relative`}>
-                    <button
-                      onClick={() => handleLoad(report.id)}
+                          <div key={report.id} className={`${getReportColor(index)} rounded-lg shadow-sm p-2 relative`}>
+          <button
+            onClick={() => {
+              console.log("Clicking report:", report)
+              console.log("Using id:", report.id)
+              handleLoad(report.id)
+            }}
                       className="w-full text-left hover:bg-opacity-80 rounded-lg transition duration-150 ease-in-out"
                     >
                       <div className="flex justify-between items-center">
-                        <span className="font-medium text-sm truncate">{report.name}</span>
+                        <span className="font-medium text-sm truncate">{report.name || 'Unnamed Report'}</span>
                       </div>
-                      <div className="mt-1 flex justify-between items-center text-xs text-gray-500">
-                        <span>{new Date(report.created_at).toLocaleDateString()}</span>
-                        <div className="flex items-center gap-1 bg-gray-200 px-1.5 py-0.5 rounded-full text-xxs">
-                          {report.isPrivate ? (
-                            <>
-                              <Lock className="h-3 w-3 text-gray-500" />
-                              Private
-                            </>
-                          ) : (
-                            <>
-                              <Globe className="h-3 w-3 text-gray-500" />
-                              Public
-                            </>
-                          )}
-                        </div>
+                      <div className="mt-1 text-xs text-gray-500">
+                        <span>{report.created_at ? new Date(report.created_at).toLocaleDateString() : 'No date'}</span>
                       </div>
-                      <div className="mt-1 flex items-center text-xs text-gray-500">
-                        <User className="h-3 w-3 mr-1" />
-                        <span className="truncate">{report.createdBy}</span>
+                      <div className="mt-1 text-xs text-gray-500">
+                        <span>ID: {report.id}</span>
                       </div>
                     </button>
                     <button
                       onClick={(e) => {
                         e.stopPropagation()
+                        console.log("Deleting report with id:", report.id)
                         handleDelete(report.id)
                       }}
                       className="absolute top-1 right-1 p-1 text-gray-400 hover:text-red-500 focus:outline-none"
@@ -134,7 +162,9 @@ function LoadReportModal({ onClose, onLoad }) {
                 ))}
               </div>
             ) : (
-              <p>No saved reports found.</p>
+              <div>
+                <p>No saved reports found.</p>
+              </div>
             )}
           </div>
         </div>
