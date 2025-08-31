@@ -83,7 +83,7 @@ const ChartControls = ({
   };
 
   return (
-    <div className="absolute top-4 right-4 flex items-center gap-2 z-10">
+    <div className="absolute  right-10 flex items-center gap-2 ">
       {/* Download button for chatbot charts */}
       {isChatbotChart && onDownloadChart && (
         <button
@@ -255,7 +255,7 @@ const getChartOptions = (period, xAxisLabel, yAxisLabel, customizations = null, 
       },
       padding: {
         top: 10,
-        bottom: 30
+        bottom: 5
       }
       // Remove hardcoded align to allow customization to work
     }
@@ -648,47 +648,13 @@ const parseChartDate = (label) => {
     }
   };
 
- 
-
-  const handleDateRangeChange = (range) => {
-    if (!range || !range.start || !range.end) return;
-  
-    // console.log("Date range selected:", range);
-    setDateRange({ start: null, end: null });
+   const handleDateRangeChange = (range) => {
     
-    if (originalChartData) {
-      setChartData(originalChartData);
-    }
-    
-    if (!originalChartData && chartData) {
-      setOriginalChartData(chartData);
-    }
-    
-    const fromDate = standardizeDate(range.start);
-    const toDate = standardizeDate(range.end);
-    
-    if (!fromDate || !toDate) {
-      // console.error('Invalid date range provided:', range);
-      return;
-    }
-    
-    // console.log("Standardized dates:", fromDate, toDate);
-    
-    // Filter chart data with parsed dates
-    if (chartData) {
-      const filteredData = filterDataByDateRange(
-        originalChartData || chartData, 
-        {
-          from: fromDate,
-          to: toDate
-        }
-      );
-      
-      // console.log("Filtered chart data:", filteredData);
-      setChartData(filteredData);
-      
-      if (chartRef.current) {
-        chartRef.current.update();
+    if (!range || !range.start || !range.end) {
+      setDateRange({ start: null, end: null });
+      // Restore the chart to its original, unfiltered state
+      if (originalChartData) {
+        setChartData(originalChartData);
       }
     } else {
       
