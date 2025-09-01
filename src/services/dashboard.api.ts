@@ -254,6 +254,25 @@ export interface ReceivablesData {
   }>;
   netReceivables: number;
   notDue: number;
+  // Add new interfaces for Page 5
+  receivablesDueNext30Days: Array<{
+    customerName: string;
+    invoiceNumber: string;
+    salesPersonName: string;
+    dueDate: string;
+    totalAmount: number;
+  }>;
+  receivablesDueUpcomingMonths: Array<{
+    netDueDate: string;
+    customerName: string;
+    invoiceNumber: string;
+    balanceAmount: number;
+  }>;
+  receivablesUpcomingMonthsByCustomer: Array<{
+    customerName: string;
+    dueMonth: string;
+    totalDue: number;
+  }>;
 }
 
 export const dashboardAPI = {
