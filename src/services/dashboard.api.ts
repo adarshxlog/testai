@@ -196,6 +196,66 @@ export interface BalanceSheetData {
   }>;
 }
 
+export interface StocksData {
+  stocksSummary: {
+    netOpeningQty: number;
+    netOpeningValue: number;
+    netClosingQty: number;
+    netClosingValue: number;
+  };
+  topItemsByClosingQty: Array<{
+    itemName: string;
+    closingQty: number;
+  }>;
+  topItemsByClosingValue: Array<{
+    itemName: string;
+    closingValue: number;
+  }>;
+  detailedInventory: Array<{
+    itemName: string;
+    unitOfMeasure: string;
+    openingQty: number;
+    openingBalance: number;
+    closingQty: number;
+    closingBalance: number;
+  }>;
+}
+
+export interface ReceivablesData {
+  longDueMetrics: {
+    longDueOS: number;
+    noOfCustomers: number;
+    noOfInvoices: number;
+  };
+  customersWithOutstanding90: Array<{
+    customerName: string;
+    receivables: number;
+  }>;
+  // New interfaces for Page 1
+  agingBucket: Array<{
+    bucket: string;
+    amount: number;
+    percentOutstanding: number;
+  }>;
+  agingMetrics: Array<{
+    bucket: string;
+    noOfClientsWithGt50OS: number;
+    noOfInvoicesWithGt50OS: number;
+    daySalesOutstanding: number;
+  }>;
+  topCustomers: Array<{
+    customerName: string;
+    totalOutstanding: number;
+  }>;
+  topInvoices: Array<{
+    invoiceNumber: string;
+    customerName: string;
+    outstanding: number;
+  }>;
+  netReceivables: number;
+  notDue: number;
+}
+
 export const dashboardAPI = {
   getOverviewDashboard: async (): Promise<{ data: OverviewDashboardData; message: string }> => {
     try {
@@ -253,6 +313,26 @@ export const dashboardAPI = {
       return response.data;
     } catch (error) {
       console.error('Error fetching balance sheet dashboard data:', error);
+      throw error;
+    }
+  },
+
+  getStocksDashboard: async (): Promise<{ data: StocksData; message: string }> => {
+    try {
+      const response = await apiClient.get('/dashboards/stocks');
+      return response.data;
+    } catch (error) {
+      console.error('Error fetching stocks dashboard data:', error);
+      throw error;
+    }
+  },
+
+  getReceivablesDashboard: async (): Promise<{ data: ReceivablesData; message: string }> => {
+    try {
+      const response = await apiClient.get('/dashboards/receivables');
+      return response.data;
+    } catch (error) {
+      console.error('Error fetching receivables dashboard data:', error);
       throw error;
     }
   },

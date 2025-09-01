@@ -406,20 +406,20 @@ export default function ProfitLossStatement() {
 
       rows.push(
         <TableRow key={item.id} className={`${item.level === 0 ? "bg-purple-50 font-semibold" : ""}`}>
-          <TableCell className={`${item.level === 0 ? "font-semibold" : ""}`}>
+          <TableCell className={`${item.level === 0 ? "font-semibold" : ""} py-2`}>
             <div className="flex items-center gap-2" style={{ paddingLeft: `${item.level * 16}px` }}>
               {item.isGroup && (
                 <Button variant="ghost" size="sm" className="h-4 w-4 p-0" onClick={() => toggleGroup(item.id)}>
                   {item.isExpanded ? <Minus className="h-3 w-3" /> : <Plus className="h-3 w-3" />}
                 </Button>
               )}
-              <span>{item.primaryGroup}</span>
+              <span className="text-sm">{item.primaryGroup}</span>
             </div>
           </TableCell>
-          <TableCell className="text-left">{item.ledgerGroup}</TableCell>
-          <TableCell className="text-left">{item.ledgerName}</TableCell>
+          <TableCell className="text-left py-2 text-sm">{item.ledgerGroup}</TableCell>
+          <TableCell className="text-left py-2 text-sm">{item.ledgerName}</TableCell>
           {displayColumns.map((column) => (
-            <TableCell key={column} className="text-right font-mono">
+            <TableCell key={column} className="text-right font-mono py-2 text-sm">
               {formatCurrency(item.data[column] || 0)}
             </TableCell>
           ))}
@@ -435,18 +435,18 @@ export default function ProfitLossStatement() {
   }
 
   return (
-    <div className="container mx-auto p-6 space-y-6">
-      <Card>
-        <CardHeader className="bg-purple-600 text-white">
-          <CardTitle className="text-center text-xl font-bold">PROFIT & LOSS STATEMENT</CardTitle>
+    <div className="w-full h-[81vh] flex flex-col p-4">
+      <Card className="flex-1 flex flex-col overflow-hidden">
+        <CardHeader className="bg-purple-600 text-white py-3 flex-shrink-0">
+          <CardTitle className="text-center text-lg font-bold">PROFIT & LOSS STATEMENT</CardTitle>
         </CardHeader>
-        <CardContent className="p-6">
+        <CardContent className="flex-1 flex flex-col p-4 overflow-hidden">
           {/* Controls */}
-          <div className="flex gap-4 mb-6">
-            <div className="flex flex-col gap-2">
-              <label className="text-sm font-medium">Currency Format</label>
+          <div className="flex gap-4 mb-4 flex-shrink-0">
+            <div className="flex flex-col gap-1">
+              <label className="text-xs font-medium">Currency Format</label>
               <Select value={currencyFormat} onValueChange={setCurrencyFormat}>
-                <SelectTrigger className="w-48">
+                <SelectTrigger className="w-36 h-8">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -459,10 +459,10 @@ export default function ProfitLossStatement() {
               </Select>
             </div>
 
-            <div className="flex flex-col gap-2">
-              <label className="text-sm font-medium">Month & Year</label>
+            <div className="flex flex-col gap-1">
+              <label className="text-xs font-medium">Month & Year</label>
               <Select value={selectedMonth} onValueChange={setSelectedMonth}>
-                <SelectTrigger className="w-48">
+                <SelectTrigger className="w-36 h-8">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -476,28 +476,30 @@ export default function ProfitLossStatement() {
             </div>
           </div>
 
-          {/* Table */}
-          <div className="border rounded-lg overflow-hidden">
-            <Table>
-              <TableHeader>
-                <TableRow className="bg-purple-600 text-white">
-                  <TableHead className="text-white font-semibold">Ledger Primary Group</TableHead>
-                  <TableHead className="text-white font-semibold">Ledger Group</TableHead>
-                  <TableHead className="text-white font-semibold">Ledger Name</TableHead>
-                  {displayColumns.map((column) => (
-                    <TableHead key={column} className="text-white font-semibold text-right">
-                      {column}
-                    </TableHead>
-                  ))}
-                </TableRow>
-              </TableHeader>
-              <TableBody>{renderRows(ledgerData)}</TableBody>
-            </Table>
+          {/* Table Container */}
+          <div className="flex-1 border rounded-lg overflow-hidden flex flex-col">
+            <div className="flex-1 overflow-auto">
+              <Table>
+                <TableHeader className="sticky top-0 z-10">
+                  <TableRow className="bg-purple-600 text-white">
+                    <TableHead className="text-white font-semibold text-sm py-2">Ledger Primary Group</TableHead>
+                    <TableHead className="text-white font-semibold text-sm py-2">Ledger Group</TableHead>
+                    <TableHead className="text-white font-semibold text-sm py-2">Ledger Name</TableHead>
+                    {displayColumns.map((column) => (
+                      <TableHead key={column} className="text-white font-semibold text-right text-sm py-2">
+                        {column}
+                      </TableHead>
+                    ))}
+                  </TableRow>
+                </TableHeader>
+                <TableBody>{renderRows(ledgerData)}</TableBody>
+              </Table>
+            </div>
           </div>
 
           {/* Summary */}
-          <div className="mt-6 p-4 bg-gray-50 rounded-lg">
-            <div className="text-sm text-gray-600">
+          <div className="mt-3 p-3 bg-gray-50 rounded-lg flex-shrink-0">
+            <div className="text-xs text-gray-600">
               <p>
                 <strong>Note:</strong> This table displays values in the following order: same month previous year,
                 previous month current year, selected month ({selectedMonth}), and total.

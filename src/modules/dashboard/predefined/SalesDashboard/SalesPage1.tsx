@@ -62,10 +62,10 @@ export default function SalesPage1() {
 
   if (loading) {
     return (
-      <div className="p-6 bg-gray-50 min-h-screen flex items-center justify-center">
+      <div className="p-4 bg-gray-50 h-[85vh] flex items-center justify-center">
         <div className="flex items-center space-x-2">
-          <Loader2 className="h-6 w-6 animate-spin" />
-          <span>Loading sales data...</span>
+          <Loader2 className="h-5 w-5 animate-spin" />
+          <span className="text-sm">Loading sales data...</span>
         </div>
       </div>
     )
@@ -73,12 +73,12 @@ export default function SalesPage1() {
 
   if (error) {
     return (
-      <div className="p-6 bg-gray-50 min-h-screen flex items-center justify-center">
+      <div className="p-4 bg-gray-50 h-[85vh] flex items-center justify-center">
         <div className="text-center">
-          <p className="text-red-600 mb-4">Error loading dashboard: {error}</p>
+          <p className="text-red-600 mb-3 text-sm">Error loading dashboard: {error}</p>
           <button 
             onClick={fetchDashboardData}
-            className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700"
+            className="px-3 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 text-sm"
           >
             Retry
           </button>
@@ -157,16 +157,16 @@ export default function SalesPage1() {
   const dailyTrendData = processDailySalesTrend()
 
   return (
-    <div className="p-6 bg-gray-50 min-h-screen">
-      <div className="grid grid-cols-12 gap-6">
+    <div className="p-4 bg-gray-50 h-[85vh] overflow-auto">
+      <div className="grid grid-cols-12 gap-4">
         {/* Left Column - Monthly Sales Trend + Revenue Comparison */}
-        <div className="col-span-12 lg:col-span-5 space-y-4">
+        <div className="col-span-12 lg:col-span-5 space-y-3">
           {/* Monthly Sales Trend */}
-          <Card className="h-60">
+          <Card className="h-48">
             <CardHeader className="bg-purple-700 text-white py-1">
-              <CardTitle className="text-center text-lg font-semibold">Monthly Sales Trend</CardTitle>
+              <CardTitle className="text-center text-sm font-semibold">Monthly Sales Trend</CardTitle>
             </CardHeader>
-            <CardContent className="p-4 h-48">
+            <CardContent className="p-3 h-40">
               <ChartContainer
                 config={{
                   sales: {
@@ -179,13 +179,13 @@ export default function SalesPage1() {
                 <ResponsiveContainer width="100%" height="100%">
                   <LineChart data={monthlySalesData}>
                     <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis dataKey="month" axisLine={false} tickLine={false} fontSize={11} />
-                    <YAxis axisLine={false} tickLine={false} fontSize={11} />
+                    <XAxis dataKey="month" axisLine={false} tickLine={false} fontSize={10} />
+                    <YAxis axisLine={false} tickLine={false} fontSize={10} />
                     <ChartTooltip 
                       content={({ active, payload, label }) => {
                         if (active && payload && payload.length) {
                           return (
-                            <div className="bg-white p-3 border rounded shadow">
+                            <div className="bg-white p-2 border rounded shadow text-xs">
                               <p className="font-medium">{label}</p>
                               <p className="text-purple-600">
                                 Sales: {formatDisplayValue(payload[0].value * 1000)}
@@ -201,7 +201,7 @@ export default function SalesPage1() {
                       dataKey="sales"
                       stroke="#7C3AED"
                       strokeWidth={2}
-                      dot={{ fill: "#7C3AED", strokeWidth: 2, r: 4 }}
+                      dot={{ fill: "#7C3AED", strokeWidth: 2, r: 3 }}
                     />
                   </LineChart>
                 </ResponsiveContainer>
@@ -210,13 +210,13 @@ export default function SalesPage1() {
           </Card>
 
           {/* Revenue Comparison */}
-          <Card className="h-56">
+          <Card className="h-44">
             <CardHeader className="bg-purple-700 text-white py-1">
-              <CardTitle className="text-center text-lg font-semibold">
+              <CardTitle className="text-center text-sm font-semibold">
                 Revenue Comparison: This Year vs Last Year
               </CardTitle>
             </CardHeader>
-            <CardContent className="p-4 h-0">
+            <CardContent className="p-3 h-36">
               <ChartContainer
                 config={{
                   currentYear: {
@@ -233,18 +233,18 @@ export default function SalesPage1() {
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={revenueComparisonData}>
                     <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis dataKey="month" axisLine={false} tickLine={false} fontSize={11} />
+                    <XAxis dataKey="month" axisLine={false} tickLine={false} fontSize={10} />
                     <YAxis 
                       axisLine={false} 
                       tickLine={false} 
-                      fontSize={11}
+                      fontSize={10}
                       tickFormatter={(value) => formatDisplayValue(value)}
                     />
                     <ChartTooltip 
                       content={({ active, payload, label }) => {
                         if (active && payload && payload.length) {
                           return (
-                            <div className="bg-white p-3 border rounded shadow">
+                            <div className="bg-white p-2 border rounded shadow text-xs">
                               <p className="font-medium">{label}</p>
                               {payload.map((entry, index) => (
                                 <p key={index} style={{ color: entry.color }}>
@@ -262,13 +262,13 @@ export default function SalesPage1() {
                   </BarChart>
                 </ResponsiveContainer>
               </ChartContainer>
-              <div className="flex justify-center mt-2 space-x-6 text-xs">
+              <div className="flex justify-center -mt-1 space-x-4 text-xs">
                 <div className="flex items-center">
-                  <div className="w-3 h-3 bg-purple-600 rounded mr-2"></div>
+                  <div className="w-2 h-2 bg-purple-600 rounded mr-1"></div>
                   <span>Current Year</span>
                 </div>
                 <div className="flex items-center">
-                  <div className="w-3 h-3 bg-purple-300 rounded mr-2"></div>
+                  <div className="w-2 h-2 bg-purple-300 rounded mr-1"></div>
                   <span>Previous Year</span>
                 </div>
               </div>
@@ -277,20 +277,20 @@ export default function SalesPage1() {
         </div>
 
         {/* Center Column - Sales by Region */}
-        <Card className="col-span-12 lg:col-span-4 h-[30rem]">
+        <Card className="col-span-12 lg:col-span-4 h-96">
           <CardHeader className="bg-purple-700 text-white py-1">
-            <CardTitle className="text-center text-lg font-semibold">Sales by Region</CardTitle>
+            <CardTitle className="text-center text-sm font-semibold">Sales by Region</CardTitle>
           </CardHeader>
-          <CardContent className="p-6 h-[496px] flex flex-col justify-center">
-            <div className="flex items-center justify-center space-x-8">
-              <div className="w-72 h-72">
+          <CardContent className="p-4 h-88 flex flex-col justify-center">
+            <div className="flex items-center justify-center space-x-6">
+              <div className="w-full h-56">
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
                     <Pie
                       data={regionData}
                       cx="50%"
                       cy="50%"
-                      outerRadius={120}
+                      outerRadius={90}
                       fill="#8884d8"
                       dataKey="value"
                       label={({ percentage }) => `${percentage.toFixed(1)}%`}
@@ -304,7 +304,7 @@ export default function SalesPage1() {
                         if (active && payload && payload.length) {
                           const data = payload[0].payload
                           return (
-                            <div className="bg-white p-3 border rounded shadow">
+                            <div className="bg-white p-2 border rounded shadow text-xs">
                               <p className="font-medium">{data.name}</p>
                               <p>Sales: {formatDisplayValue(data.value)}</p>
                               <p>Percentage: {data.percentage.toFixed(1)}%</p>
@@ -317,15 +317,15 @@ export default function SalesPage1() {
                   </PieChart>
                 </ResponsiveContainer>
               </div>
-              <div className="space-y-3">
-                <div className="text-sm font-semibold mb-3 text-purple-700">State</div>
+              <div className="space-y-2 ">
+                <div className="text-xs font-semibold mb-2 text-purple-700">State</div>
                 {regionData.map((region, index) => (
-                  <div key={index} className="flex items-center space-x-2">
+                  <div key={index} className="flex items-center space-x-1">
                     <div 
-                      className="w-4 h-4 rounded" 
+                      className="w-3 h-3 rounded" 
                       style={{ backgroundColor: region.color }}
                     ></div>
-                    <span className="text-sm font-medium">{region.name}</span>
+                    <span className="text-xs font-medium">{region.name}</span>
                     <span className="text-xs text-gray-600">({region.percentage.toFixed(1)}%)</span>
                   </div>
                 ))}
@@ -335,16 +335,16 @@ export default function SalesPage1() {
         </Card>
 
         {/* Right Column - Controls and Metrics */}
-        <div className="col-span-12 lg:col-span-3 space-y-4">
-          <div className="flex gap-4">
+        <div className="col-span-12 lg:col-span-3 space-y-3">
+          <div className="flex gap-3">
             {/* Currency Format */}
             <Card className="w-full">
-              <CardHeader className="bg-purple-700 text-white py-3">
-                <CardTitle className="text-center text-sm font-semibold">Currency Format</CardTitle>
+              <CardHeader className="bg-purple-700 text-white py-2">
+                <CardTitle className="text-center text-xs font-semibold">Currency Format</CardTitle>
               </CardHeader>
-              <CardContent className="p-4">
+              <CardContent className="p-3">
                 <Select value={currencyFormat} onValueChange={(value: CurrencyFormat) => setCurrencyFormat(value)}>
-                  <SelectTrigger className="w-full">
+                  <SelectTrigger className="w-full h-8 text-xs">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -359,12 +359,12 @@ export default function SalesPage1() {
 
             {/* Month & Year Filter */}
             <Card className="w-full">
-              <CardHeader className="bg-purple-700 text-white py-3">
-                <CardTitle className="text-center text-sm font-semibold">Month & Year</CardTitle>
+              <CardHeader className="bg-purple-700 text-white py-2">
+                <CardTitle className="text-center text-xs font-semibold">Month & Year</CardTitle>
               </CardHeader>
-              <CardContent className="p-4">
+              <CardContent className="p-3">
                 <Select defaultValue="all">
-                  <SelectTrigger className="w-full">
+                  <SelectTrigger className="w-full h-8 text-xs">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -379,11 +379,11 @@ export default function SalesPage1() {
 
           {/* YTD Sales */}
           <Card>
-            <CardHeader className="bg-purple-700 text-white text-center py-2">
-              <CardTitle className="text-sm font-semibold">YTD Sales</CardTitle>
+            <CardHeader className="bg-purple-700 text-white text-center py-1">
+              <CardTitle className="text-xs font-semibold">YTD Sales</CardTitle>
             </CardHeader>
-            <CardContent className="text-center py-4">
-              <div className="text-2xl font-bold text-gray-800">
+            <CardContent className="text-center py-3">
+              <div className="text-lg font-bold text-gray-800">
                 {dashboardData.ytdSales > 0 ? formatDisplayValue(dashboardData.ytdSales) : "(No Data)"}
               </div>
             </CardContent>
@@ -391,11 +391,11 @@ export default function SalesPage1() {
 
           {/* MTD Sales */}
           <Card>
-            <CardHeader className="bg-purple-700 text-white text-center py-2">
-              <CardTitle className="text-sm font-semibold">MTD Sales</CardTitle>
+            <CardHeader className="bg-purple-700 text-white text-center py-1">
+              <CardTitle className="text-xs font-semibold">MTD Sales</CardTitle>
             </CardHeader>
-            <CardContent className="text-center py-4">
-              <div className="text-2xl font-bold text-gray-800">
+            <CardContent className="text-center py-3">
+              <div className="text-lg font-bold text-gray-800">
                 {dashboardData.mtdSales > 0 ? formatDisplayValue(dashboardData.mtdSales) : "(No Data)"}
               </div>
             </CardContent>
@@ -403,11 +403,11 @@ export default function SalesPage1() {
 
           {/* Previous Day Sales */}
           <Card>
-            <CardHeader className="bg-purple-700 text-white text-center py-2">
-              <CardTitle className="text-sm font-semibold">Previous Day Sales</CardTitle>
+            <CardHeader className="bg-purple-700 text-white text-center py-1">
+              <CardTitle className="text-xs font-semibold">Previous Day Sales</CardTitle>
             </CardHeader>
-            <CardContent className="text-center py-4">
-              <div className="text-2xl font-bold text-gray-800">
+            <CardContent className="text-center py-3">
+              <div className="text-lg font-bold text-gray-800">
                 {dashboardData.previousDaySales 
                   ? formatDisplayValue(dashboardData.previousDaySales.totalSales)
                   : "(No Data)"
@@ -424,10 +424,10 @@ export default function SalesPage1() {
 
         {/* Daily Sales Trend - Full Width Bottom */}
         <Card className="col-span-12">
-          <CardHeader className="bg-purple-700 text-white py-3">
-            <CardTitle className="text-center text-lg font-semibold">Daily Sales Trend</CardTitle>
+          <CardHeader className="bg-purple-700 text-white py-2">
+            <CardTitle className="text-center text-sm font-semibold">Daily Sales Trend</CardTitle>
           </CardHeader>
-          <CardContent className="p-6">
+          <CardContent className="p-4">
             <ChartContainer
               config={{
                 sales: {
@@ -435,7 +435,7 @@ export default function SalesPage1() {
                   color: "hsl(var(--chart-1))",
                 },
               }}
-              className="h-64"
+              className="h-48 w-full"
             >
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={dailyTrendData}>
@@ -444,22 +444,22 @@ export default function SalesPage1() {
                     dataKey="date"
                     axisLine={false}
                     tickLine={false}
-                    fontSize={10}
+                    fontSize={9}
                     angle={-45}
                     textAnchor="end"
-                    height={60}
+                    height={48}
                   />
                   <YAxis 
                     axisLine={false} 
                     tickLine={false} 
-                    fontSize={12}
+                    fontSize={10}
                     tickFormatter={(value) => formatDisplayValue(value)}
                   />
                   <ChartTooltip 
                     content={({ active, payload, label }) => {
                       if (active && payload && payload.length) {
                         return (
-                          <div className="bg-white p-3 border rounded shadow">
+                          <div className="bg-white p-2 border rounded shadow text-xs">
                             <p className="font-medium">{label}</p>
                             <p className="text-purple-600">
                               Sales: {formatDisplayValue(payload[0].value)}
@@ -475,7 +475,7 @@ export default function SalesPage1() {
                     dataKey="sales"
                     stroke="#7C3AED"
                     strokeWidth={2}
-                    dot={{ fill: "#7C3AED", strokeWidth: 2, r: 3 }}
+                    dot={{ fill: "#7C3AED", strokeWidth: 2, r: 2 }}
                   />
                 </LineChart>
               </ResponsiveContainer>
@@ -485,14 +485,14 @@ export default function SalesPage1() {
       </div>
 
       {/* Data Summary */}
-      <div className="mt-6 bg-white border border-gray-300 p-4 rounded">
-        <div className="text-sm text-gray-600">
+      <div className="mt-4 bg-white border border-gray-300 p-3 rounded">
+        <div className="text-xs text-gray-600">
           Data Summary: 
           <span className="ml-2">Monthly Trend: {dashboardData.monthlySalesTrend.length} months</span>
-          <span className="ml-4">Regions: {dashboardData.salesByRegion.length} states</span>
-          <span className="ml-4">Daily Records: {dashboardData.dailySalesTrend.length} days</span>
-          <span className="ml-4">YTD Sales: {formatDisplayValue(dashboardData.ytdSales)}</span>
-          <span className="ml-4">MTD Sales: {formatDisplayValue(dashboardData.mtdSales)}</span>
+          <span className="ml-3">Regions: {dashboardData.salesByRegion.length} states</span>
+          <span className="ml-3">Daily Records: {dashboardData.dailySalesTrend.length} days</span>
+          <span className="ml-3">YTD Sales: {formatDisplayValue(dashboardData.ytdSales)}</span>
+          <span className="ml-3">MTD Sales: {formatDisplayValue(dashboardData.mtdSales)}</span>
         </div>
       </div>
     </div>

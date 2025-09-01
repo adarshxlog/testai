@@ -55,41 +55,41 @@ const salespersonOutstandingData = [
 
 export default function ReceivablesPage2() {
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {/* Receivables by Salesperson Chart */}
-      <Card className="p-4">
-        <div className="bg-purple-700 text-white p-3 rounded-t-lg -m-4 mb-4">
-          <h3 className="text-lg font-semibold text-center">Receivables by Salesperson</h3>
+      <Card className="p-3">
+        <div className="bg-purple-700 text-white p-2 rounded-t-lg -m-3 mb-3">
+          <h3 className="text-base font-semibold text-center">Receivables by Salesperson</h3>
         </div>
-        <div className="h-80">
+        <div className="h-64">
           <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={salespersonData} margin={{ top: 20, right: 30, left: 20, bottom: 60 }}>
+            <BarChart data={salespersonData} margin={{ top: 15, right: 25, left: 15, bottom: 50 }}>
               <CartesianGrid strokeDasharray="3 3" />
-              <XAxis dataKey="name" angle={-45} textAnchor="end" height={80} fontSize={10} />
-              <YAxis domain={[0, 4]} tickFormatter={(value) => `${value}M`} />
+              <XAxis dataKey="name" angle={-45} textAnchor="end" height={60} fontSize={9} />
+              <YAxis domain={[0, 4]} tickFormatter={(value) => `${value}M`} fontSize={9} />
               <Bar dataKey="value" fill="#7c3aed" />
             </BarChart>
           </ResponsiveContainer>
         </div>
       </Card>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         {/* Customer Wise Outstanding */}
-        <Card className="p-4">
-          <div className="bg-purple-700 text-white p-3 rounded-t-lg -m-4 mb-4">
-            <h3 className="text-lg font-semibold text-center">CUSTOMER WISE - %OUTSTANDING</h3>
+        <Card className="p-3">
+          <div className="bg-purple-700 text-white p-2 rounded-t-lg -m-3 mb-3">
+            <h3 className="text-base font-semibold text-center">CUSTOMER WISE - %OUTSTANDING</h3>
           </div>
-          <div className="h-80">
+          <div className="h-64">
             <ResponsiveContainer width="100%" height="100%">
-              <ComposedChart data={customerOutstandingData} margin={{ top: 20, right: 30, left: 20, bottom: 60 }}>
+              <ComposedChart data={customerOutstandingData} margin={{ top: 15, right: 25, left: 15, bottom: 50 }}>
                 <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="name" angle={-45} textAnchor="end" height={80} fontSize={10} />
-                <YAxis yAxisId="left" domain={[0, 1.5]} tickFormatter={(value) => `${value}M`} />
-                <YAxis yAxisId="right" orientation="right" domain={[0, 100]} tickFormatter={(value) => `${value}%`} />
+                <XAxis dataKey="name" angle={-45} textAnchor="end" height={60} fontSize={9} />
+                <YAxis yAxisId="left" domain={[0, 1.5]} tickFormatter={(value) => `${value}M`} fontSize={9} />
+                <YAxis yAxisId="right" orientation="right" domain={[0, 100]} tickFormatter={(value) => `${value}%`} fontSize={9} />
                 <Bar yAxisId="left" dataKey="invAmount" fill="#fbbf24" name="Inv Amount" />
                 <Bar yAxisId="left" dataKey="balanceAmount" fill="#dc2626" name="Balance Amount" />
                 <LineChart yAxisId="right">
-                  <Line type="monotone" dataKey="percentage" stroke="#7c3aed" strokeWidth={3} name="% OS" />
+                  <Line type="monotone" dataKey="percentage" stroke="#7c3aed" strokeWidth={2.5} name="% OS" />
                 </LineChart>
               </ComposedChart>
             </ResponsiveContainer>
@@ -97,21 +97,21 @@ export default function ReceivablesPage2() {
         </Card>
 
         {/* Salesperson Wise Outstanding */}
-        <Card className="p-4">
-          <div className="bg-purple-700 text-white p-3 rounded-t-lg -m-4 mb-4">
-            <h3 className="text-lg font-semibold text-center">SALESPERSON WISE - % OUTSTANDING</h3>
+        <Card className="p-3">
+          <div className="bg-purple-700 text-white p-2 rounded-t-lg -m-3 mb-3">
+            <h3 className="text-base font-semibold text-center">SALESPERSON WISE - % OUTSTANDING</h3>
           </div>
-          <div className="h-80">
+          <div className="h-64">
             <ResponsiveContainer width="100%" height="100%">
-              <ComposedChart data={salespersonOutstandingData} margin={{ top: 20, right: 30, left: 20, bottom: 60 }}>
+              <ComposedChart data={salespersonOutstandingData} margin={{ top: 15, right: 25, left: 15, bottom: 50 }}>
                 <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="name" angle={-45} textAnchor="end" height={80} fontSize={10} />
-                <YAxis yAxisId="left" domain={[0, 3]} tickFormatter={(value) => `${value}M`} />
-                <YAxis yAxisId="right" orientation="right" domain={[0, 100]} tickFormatter={(value) => `${value}%`} />
+                <XAxis dataKey="name" angle={-45} textAnchor="end" height={60} fontSize={9} />
+                <YAxis yAxisId="left" domain={[0, 3]} tickFormatter={(value) => `${value}M`} fontSize={9} />
+                <YAxis yAxisId="right" orientation="right" domain={[0, 100]} tickFormatter={(value) => `${value}%`} fontSize={9} />
                 <Bar yAxisId="left" dataKey="invAmount" fill="#fbbf24" name="Inv Amount" />
                 <Bar yAxisId="left" dataKey="balanceAmount" fill="#dc2626" name="Balance Amount" />
                 <LineChart yAxisId="right">
-                  <Line type="monotone" dataKey="percentage" stroke="#7c3aed" strokeWidth={3} name="% OS" />
+                  <Line type="monotone" dataKey="percentage" stroke="#7c3aed" strokeWidth={2.5} name="% OS" />
                 </LineChart>
               </ComposedChart>
             </ResponsiveContainer>
