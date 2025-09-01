@@ -174,7 +174,7 @@ export default function SalesPage1() {
                     color: "hsl(var(--chart-1))",
                   },
                 }}
-                className="h-full"
+                className="h-full w-full"
               >
                 <ResponsiveContainer width="100%" height="100%">
                   <LineChart data={monthlySalesData}>
@@ -228,7 +228,7 @@ export default function SalesPage1() {
                     color: "#C4B5FD",
                   },
                 }}
-                className="h-full"
+                className="h-full w-full"
               >
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={revenueComparisonData}>

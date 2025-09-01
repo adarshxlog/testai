@@ -1,35 +1,40 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Button } from "@/components/ui/button"
-import { dashboardAPI, type OverviewDashboardData } from "@/services/dashboard.api"
 import {
-  Loader2,
+  DollarSign,
   TrendingUp,
   TrendingDown,
-  DollarSign,
   CreditCard,
   Wallet,
   ArrowUpRight,
   ArrowDownRight,
+  Loader2,
 } from "lucide-react"
+import { dashboardAPI, OverviewDashboardData } from "@/services/dashboard.api"
 
 export default function OverviewDashboard() {
   const [dashboardData, setDashboardData] = useState<OverviewDashboardData | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
+  // Date selection state
+  const currentDate = new Date()
+  const [selectedMonth, setSelectedMonth] = useState<number>(currentDate.getMonth() + 1) // 1-12
+  const [selectedYear, setSelectedYear] = useState<number>(currentDate.getFullYear())
+
   useEffect(() => {
     fetchDashboardData()
-  }, [])
+  }, [selectedMonth, selectedYear])
 
   const fetchDashboardData = async () => {
     try {
       setLoading(true)
       setError(null)
-      const response = await dashboardAPI.getOverviewDashboard()
+      const response = await dashboardAPI.getOverviewDashboard(selectedMonth, selectedYear)
       setDashboardData(response.data)
     } catch (err: any) {
       setError(err.message || "Failed to load dashboard data")
@@ -41,6 +46,29 @@ export default function OverviewDashboard() {
 
   const formatCurrency = (amount: number): string => {
     return (amount / 100000).toFixed(2)
+  }
+
+  // Generate month options
+  const months = [
+    { value: 1, label: "January" },
+    { value: 2, label: "February" },
+    { value: 3, label: "March" },
+    { value: 4, label: "April" },
+    { value: 5, label: "May" },
+    { value: 6, label: "June" },
+    { value: 7, label: "July" },
+    { value: 8, label: "August" },
+    { value: 9, label: "September" },
+    { value: 10, label: "October" },
+    { value: 11, label: "November" },
+    { value: 12, label: "December" },
+  ]
+
+  // Generate year options (current year ± 5 years)
+  const years = Array.from({ length: 11 }, (_, i) => currentDate.getFullYear() - 5 + i)
+
+  const handleRefresh = () => {
+    fetchDashboardData()
   }
 
   if (loading) {
@@ -79,6 +107,8 @@ export default function OverviewDashboard() {
     return null
   }
 
+  const selectedMonthName = months.find((m) => m.value === selectedMonth)?.label || "Unknown"
+
   return (
     <div className="min-h-screen bg-background">
       <div className="border-b bg-card/50 backdrop-blur-sm sticky top-0 z-10">
@@ -86,21 +116,64 @@ export default function OverviewDashboard() {
           <div className="flex justify-between items-center">
             <div>
               <h1 className="text-3xl font-bold text-foreground tracking-tight">Dashboard Overview</h1>
-              <p className="text-muted-foreground mt-1">Monitor your business performance at a glance</p>
+              <p className="text-muted-foreground mt-1">
+                Monitor your business performance for {selectedMonthName} {selectedYear}
+              </p>
             </div>
-            <div className="w-64">
-              <Select defaultValue="current-data">
-                <SelectTrigger className="bg-background border-border shadow-sm">
-                  <div className="text-left">
-                    <div className="text-xs text-muted-foreground font-medium uppercase tracking-wide">Data View</div>
-                    <SelectValue className="text-sm font-medium" />
-                  </div>
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="current-data">Current Data</SelectItem>
-                  <SelectItem value="real-time">Real Time</SelectItem>
-                </SelectContent>
-              </Select>
+            <div className="flex items-center gap-4">
+              {/* Month Selector */}
+              <div className="flex flex-col">
+                <label className="text-xs text-muted-foreground mb-1">Month</label>
+                <Select
+                  value={selectedMonth.toString()}
+                  onValueChange={(value) => setSelectedMonth(parseInt(value))}
+                >
+                  <SelectTrigger className="w-32 bg-background border-border shadow-sm">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {months.map((month) => (
+                      <SelectItem key={month.value} value={month.value.toString()}>
+                        {month.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {/* Year Selector */}
+              <div className="flex flex-col">
+                <label className="text-xs text-muted-foreground mb-1">Year</label>
+                <Select
+                  value={selectedYear.toString()}
+                  onValueChange={(value) => setSelectedYear(parseInt(value))}
+                >
+                  <SelectTrigger className="w-24 bg-background border-border shadow-sm">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {years.map((year) => (
+                      <SelectItem key={year} value={year.toString()}>
+                        {year}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {/* Refresh Button */}
+              <div className="flex flex-col">
+                <label className="text-xs text-transparent mb-1">.</label>
+                <Button
+                  onClick={handleRefresh}
+                  variant="outline"
+                  size="sm"
+                  disabled={loading}
+                  className="bg-background border-border shadow-sm"
+                >
+                  {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Refresh"}
+                </Button>
+              </div>
             </div>
           </div>
         </div>
@@ -155,10 +228,10 @@ export default function OverviewDashboard() {
               <div className="border-t pt-4">
                 <div className="flex items-center justify-between">
                   <div>
-                    <div className="text-lg font-semibold text-destructive flex items-center gap-1">
-                      <ArrowDownRight className="h-4 w-4" />₹{formatCurrency(dashboardData.netReceivables.netPayables)}L
+                    <div className="text-sm font-medium text-muted-foreground">Net Payables</div>
+                    <div className="text-lg font-bold text-orange-600">
+                      ₹{formatCurrency(dashboardData.netReceivables.netPayables)}L
                     </div>
-                    <p className="text-xs text-muted-foreground">Net Payables</p>
                   </div>
                 </div>
               </div>
@@ -193,13 +266,15 @@ export default function OverviewDashboard() {
               <div className="space-y-4">
                 <div>
                   <div className="text-xl font-bold text-primary flex items-center gap-1 mb-1">
-                    <ArrowUpRight className="h-4 w-4" />₹{formatCurrency(dashboardData.cashFlow.inflow)}L
+                    <ArrowUpRight className="h-4 w-4" />
+                    ₹{formatCurrency(Math.abs(dashboardData.cashFlow.inflow))}L
                   </div>
                   <p className="text-xs text-muted-foreground">Cash Inflow</p>
                 </div>
                 <div className="border-t pt-4">
-                  <div className="text-xl font-bold text-destructive flex items-center gap-1 mb-1">
-                    <ArrowDownRight className="h-4 w-4" />₹{formatCurrency(dashboardData.cashFlow.outflow)}L
+                  <div className="text-lg font-bold text-red-600 flex items-center gap-1 mb-1">
+                    <ArrowDownRight className="h-4 w-4" />
+                    ₹{formatCurrency(Math.abs(dashboardData.cashFlow.outflow))}L
                   </div>
                   <p className="text-xs text-muted-foreground">Cash Outflow</p>
                 </div>
@@ -218,13 +293,13 @@ export default function OverviewDashboard() {
             <CardContent>
               <div className="space-y-4">
                 <div>
-                  <div className="text-xl font-bold text-primary mb-1">
+                  <div className="text-lg font-bold text-blue-600 mb-1">
                     ₹{formatCurrency(dashboardData.cashFlow.openingBalance)}L
                   </div>
                   <p className="text-xs text-muted-foreground">Opening Balance</p>
                 </div>
                 <div className="border-t pt-4">
-                  <div className="text-xl font-bold text-destructive mb-1">
+                  <div className="text-lg font-bold text-green-600 mb-1">
                     ₹{formatCurrency(dashboardData.cashFlow.closingBalance)}L
                   </div>
                   <p className="text-xs text-muted-foreground">Closing Balance</p>
@@ -232,6 +307,19 @@ export default function OverviewDashboard() {
               </div>
             </CardContent>
           </Card>
+        </div>
+
+        {/* Data Summary */}
+        <div className="mt-8 bg-white border border-gray-300 p-4 rounded-lg">
+          <div className="text-sm text-gray-600">
+            <span className="font-medium text-gray-800">
+              Data Summary for {selectedMonthName} {selectedYear}:
+            </span>
+            <span className="ml-2">Revenue: ₹{formatCurrency(dashboardData.revenue.current)}L</span>
+            <span className="ml-4">Profit/Loss: ₹{formatCurrency(dashboardData.profitLoss.current)}L</span>
+            <span className="ml-4">Net Receivables: ₹{formatCurrency(dashboardData.netReceivables.current)}L</span>
+            <span className="ml-4">Collections: ₹{formatCurrency(dashboardData.collections.current)}L</span>
+          </div>
         </div>
       </div>
     </div>

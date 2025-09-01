@@ -309,25 +309,26 @@ export default function ReceivablesPage1() {
                     <div className="bg-purple-700 text-white p-2 rounded-t-lg -m-3 mb-3">
                         <h3 className="text-base font-semibold text-center">Top 10 Customers by Outstanding Amount</h3>
                     </div>
-                    <div className="h-64">
+                    <div className="h-72">
                         {topCustomersChartData.length > 0 ? (
                             <ResponsiveContainer width="100%" height="100%">
                                 <BarChart
                                     data={topCustomersChartData}
                                     layout="horizontal"
-                                    margin={{ top: 15, right: 25, left: 130, bottom: 5 }}
+                                    margin={{ top: 15, right: 25, left: 60, bottom: 5 }}
                                 >
                                     <XAxis 
                                         type="number" 
                                         domain={[0, 'dataMax']} 
                                         tickFormatter={(value) => formatDisplayValue(value * 100000)}
-                                        fontSize={9} 
+                                        fontSize={12} 
                                     />
                                     <YAxis 
                                         type="category" 
                                         dataKey="name" 
-                                        fontSize={9} 
-                                        width={120}
+                                        tickFormatter={(name) => name.length > 15 ? name.substring(0, 15) + "..." : name}
+                                        fontSize={12} 
+                                        width={100}
                                     />
                                     <Bar 
                                         dataKey="value" 
@@ -348,25 +349,26 @@ export default function ReceivablesPage1() {
                     <div className="bg-purple-700 text-white p-2 rounded-t-lg -m-3 mb-3">
                         <h3 className="text-base font-semibold text-center">Top 10 Invoices by Outstanding Amount</h3>
                     </div>
-                    <div className="h-64">
+                    <div className="h-72">
                         {topInvoicesChartData.length > 0 ? (
                             <ResponsiveContainer width="100%" height="100%">
                                 <BarChart
                                     data={topInvoicesChartData}
                                     layout="horizontal"
-                                    margin={{ top: 15, right: 25, left: 85, bottom: 5 }}
+                                    margin={{ top: 15, right: 25, left: 60, bottom: 5 }}
                                 >
                                     <XAxis 
                                         type="number" 
                                         domain={[0, 'dataMax']} 
                                         tickFormatter={(value) => formatDisplayValue(value * 100000)}
-                                        fontSize={9} 
+                                        fontSize={13} 
                                     />
                                     <YAxis 
                                         type="category" 
                                         dataKey="name" 
-                                        fontSize={9}
+                                        fontSize={12}
                                         width={80}
+                                        tickFormatter={(name) => name.length > 15 ? name.substring(0, 15) + "..." : name}
                                     />
                                     <Bar 
                                         dataKey="value" 

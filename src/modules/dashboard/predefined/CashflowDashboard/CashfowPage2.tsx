@@ -16,7 +16,7 @@ const CustomLabel = (props: any) => {
 
   return (
     <text x={x + width / 2} y={labelY} fill="#374151" textAnchor="middle" fontSize="12" fontWeight="500">
-      {Math.abs(value)}
+      {Math.abs(value).toFixed(3)}
     </text>
   )
 }
@@ -323,17 +323,18 @@ export default function CashflowPage2() {
         </div>
         <div className="p-6 flex">
           <div className="flex-1">
-            <div className="h-[22rem]">
-              <ResponsiveContainer width="100%" height="100%">
+            <div className="h-[17rem]">
+              <ResponsiveContainer width="100%" height="115%">
                 <BarChart data={waterfallData} margin={{ top: 30, right: 30, left: 20, bottom: 60 }}>
                   <XAxis
                     dataKey="name"
                     axisLine={false}
                     tickLine={false}
-                    tick={{ fontSize: 11, textAnchor: "middle" }}
+                    tick={{ fontSize: 13, textAnchor: "middle" }}
                     interval={0}
-                    angle={-60}
+                    angle={-40}
                     textAnchor="end"
+                    
                   />
                   <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 12 }} tickFormatter={(value) => `${value}L`} />
                   <ChartTooltip
@@ -343,7 +344,7 @@ export default function CashflowPage2() {
                         return (
                           <div className="bg-white p-3 border rounded shadow">
                             <p className="font-medium">{data.name}</p>
-                            <p>Value: {data.value.toFixed(2)}L</p>
+                            <p>Value: {data.value.toFixed(3)} Lakhs</p>
                             <p>Type: {data.type}</p>
                           </div>
                         )
