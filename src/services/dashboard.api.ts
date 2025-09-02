@@ -311,9 +311,14 @@ export const dashboardAPI = {
     }
   },
 
-  getSalesDashboard: async (): Promise<{ data: SalesData; message: string }> => {
+  getSalesDashboard: async (month?: number, year?: number): Promise<{ data: SalesData; message: string }> => {
     try {
-      const response = await apiClient.get('/dashboards/sales');
+      const params = new URLSearchParams();
+      if (month) params.append('month', month.toString());
+      if (year) params.append('year', year.toString());
+      
+      const url = `/dashboards/sales${params.toString() ? `?${params.toString()}` : ''}`;
+      const response = await apiClient.get(url);
       return response.data;
     } catch (error) {
       console.error('Error fetching sales dashboard data:', error);
