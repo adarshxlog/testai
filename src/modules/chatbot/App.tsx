@@ -1010,7 +1010,7 @@ const handleSend = useCallback(async () => {
     processedText = processedText.trim();
     
     // If it's a single value, we render the text and STOP.
-   if (isSingleValueResult) {
+   if (isSingleValueResult && !shouldShowChart) {
     return (
     <div className="whitespace-pre-wrap text-base leading-relaxed">
       {processedText}
@@ -1790,7 +1790,7 @@ const handleSend = useCallback(async () => {
           displayedMessages.map((message, index) => {
             return (
               <div key={message.guid} className={cn("flex", message.sender === "user" ? "justify-end" : "justify-start")}>
-                <div className={cn("max-w-[85%] group", message.sender === "user" ? "sm:max-w-[70%]" : "sm:max-w-[75%]")}>
+                <div className={cn("max-w-[85%] group", message.sender === "user" ? "sm:max-w-[70%]" : "sm:max-w-[75%]",{'min-w-[35rem]': message.sender === 'bot' && chartData[index] && chartData[index].showChart === true})}>
                   <Card className={cn("p-4 shadow-sm", message.sender === "user" ? "bg-slate-100 text-primary-foreground rounded-tr-none rounded-br-3xl rounded-l-3xl text-black" : "bg-gray-100 rounded-tl-none rounded-bl-3xl rounded-r-3xl")}>
                     {/* Message content */}
                     {message.sender === "bot" 

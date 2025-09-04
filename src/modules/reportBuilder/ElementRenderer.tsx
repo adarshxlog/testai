@@ -9,6 +9,7 @@ import { TableElement } from './TableElement';
 import DateRangeCalendar from './DateRangeCalendar';
 import CanvasPivotTable from './CanvasPivotTable';
 
+
 ChartJS.register(
   CategoryScale,
   LinearScale,
@@ -334,7 +335,7 @@ const BarLineChart = forwardRef(({ data, options }, ref) => {
 });
 
 // Main ElementRenderer component with new period functionality
-function ElementRenderer({ element, onUpdate, onDownloadChart, filteredData, onDataUpdate }) {
+function ElementRenderer({ element, onUpdate, onDownloadChart, filteredData, onDataUpdate}) {
   const [data, setData] = useState(element.data || null);
   const [chartData, setChartData] = useState(element.chartData || null);
   const [originalChartData, setOriginalChartData] = useState(element.chartData || null);
@@ -343,11 +344,17 @@ function ElementRenderer({ element, onUpdate, onDownloadChart, filteredData, onD
   const [showDropZone, setShowDropZone] = useState(!element.chartData);
   const [currentPeriod, setCurrentPeriod] = useState('None');
   const [dateRange, setDateRange] = useState({ start: null, end: null });
+  const [currentPage, setCurrentPage] = useState(0);
 
   const [customChartOptions, setCustomChartOptions] = useState(null);
   const [chartUpdateTrigger, setChartUpdateTrigger] = useState(0);
   const chartRef = useRef(null);
 
+  
+  
+  useEffect(() => {
+    setCurrentPage(0);
+  }, [originalChartData, currentPeriod, dateRange]);
   // Use filtered data when available, otherwise use original data
   const effectiveData = filteredData || data;
 
@@ -1425,11 +1432,35 @@ const processRegularData = (
   const renderChart = () => {
     
     const isDataEmpty = !chartData || chartData.labels.length === 0 || chartData.datasets.every(ds => ds.data.length === 0);
-    const isChatbotChart = element.id && 
-                         typeof element.id === 'string' && 
-                         element.id.toString().includes('chart-');
+    const isChatbotChart = element.id && typeof element.id === 'string' && element.id.toString().includes('chart-');
     
     const hasDateColumn = detectDateColumns();
+
+    const ITEMS_PER_PAGE = 100;
+    const totalItems = chartData ? chartData.labels.length : 0;
+    const isPaginated = totalItems > ITEMS_PER_PAGE;
+    const totalPages = Math.ceil(totalItems / ITEMS_PER_PAGE);
+
+    // Function to handle page changes
+    const handlePageChange = (newPage) => {
+      if (newPage >= 0 && newPage < totalPages) {
+        setCurrentPage(newPage);
+      }
+    };
+    
+    // Slice the data for the current page
+    const paginatedData = isPaginated ? (() => {
+      const startIndex = currentPage * ITEMS_PER_PAGE;
+      const endIndex = startIndex + ITEMS_PER_PAGE;
+      
+      return {
+        labels: chartData.labels.slice(startIndex, endIndex),
+        datasets: chartData.datasets.map(dataset => ({
+          ...dataset,
+          data: dataset.data.slice(startIndex, endIndex)
+        }))
+      };
+    })() : chartData;
     
     const ChartComponent = {
       bar: Bar,
@@ -1495,6 +1526,7 @@ const processRegularData = (
         },
       }),
     };
+    
 
     if (['pie', 'halfPie', 'hollowPie'].includes(element.type)) {
       delete chartSpecificOptions.scales;
@@ -1650,6 +1682,7 @@ const processRegularData = (
 
 
     // Apply conditional formatting to chart data if customization options exist
+
     let processedChartData = chartData;
     if (customChartOptions && customChartOptions.conditionalFormatting && customChartOptions.conditionalFormatting.enabled && customChartOptions.conditionalFormatting.rules && customChartOptions.conditionalFormatting.rules.length > 0) {
       // Apply conditional formatting logic here
@@ -1788,7 +1821,7 @@ const processRegularData = (
             </div>
           </div>
         </div>
-        
+       
 
       </div>
     );
