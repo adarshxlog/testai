@@ -275,6 +275,16 @@ export interface ReceivablesData {
   }>;
 }
 
+export interface ProfitLossData {
+  ledgerPrimaryGroup: string;
+  ledgerGroup: string;
+  ledgerName: string;
+  may24: number;
+  apr25: number;
+  may25: number;
+  total: number;
+}
+
 export const dashboardAPI = {
   getOverviewDashboard: async (month?: number, year?: number): Promise<{ data: OverviewDashboardData; message: string }> => {
     try {
@@ -362,6 +372,21 @@ export const dashboardAPI = {
       return response.data;
     } catch (error) {
       console.error('Error fetching receivables dashboard data:', error);
+      throw error;
+    }
+  },
+
+  getProfitLossDashboard: async (month?: number, year?: number): Promise<{ data: ProfitLossData[]; message: string }> => {
+    try {
+      const params = new URLSearchParams();
+      if (month) params.append('month', month.toString());
+      if (year) params.append('year', year.toString());
+      
+      const url = `/dashboards/profit-loss${params.toString() ? `?${params.toString()}` : ''}`;
+      const response = await apiClient.get(url);
+      return response.data;
+    } catch (error) {
+      console.error('Error fetching profit loss dashboard data:', error);
       throw error;
     }
   },
