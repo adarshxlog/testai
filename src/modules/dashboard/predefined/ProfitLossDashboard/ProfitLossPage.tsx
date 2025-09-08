@@ -104,34 +104,35 @@ export default function ProfitLossPage() {
     
     // Group data by ledger primary group
     dashboardData.forEach(item => {
-      const groupKey = item.ledgerPrimaryGroup
-      if (!groupedData[groupKey]) {
-        groupedData[groupKey] = []
+      const primaryGroupKey = item.ledgerPrimaryGroup
+      if (!groupedData[primaryGroupKey]) {
+        groupedData[primaryGroupKey] = []
       }
 
       // Further group by ledger group if it exists and is different from primary group
-      const subGroupKey = item.ledgerGroup !== 'Unknown' && item.ledgerGroup !== groupKey 
+      const subGroupKey = item.ledgerGroup !== 'Unknown' && item.ledgerGroup !== primaryGroupKey 
         ? item.ledgerGroup 
         : null
       
-      let existingSubGroup = subGroupKey ? groupedData[groupKey].find(item => 
-        item.name === subGroupKey && item.isGroup
+      let existingSubGroup = subGroupKey ? groupedData[primaryGroupKey].find(item => 
+        item.name === subGroupKey && item.isGroup && item.level === 2
       ) : null
 
       if (subGroupKey && !existingSubGroup) {
         existingSubGroup = {
-          id: `${groupKey}-${subGroupKey}`,
+          id: `${primaryGroupKey}-${subGroupKey}`,
           name: subGroupKey,
           values: { may24: 0, apr25: 0, may25: 0, total: 0 },
           isGroup: true,
           children: [],
-          level: 2
+          level: 2,
+          isExpanded: expandedGroups.has(`${primaryGroupKey}-${subGroupKey}`)
         }
-        groupedData[groupKey].push(existingSubGroup)
+        groupedData[primaryGroupKey].push(existingSubGroup)
       }
 
       const ledgerItem: LedgerItem = {
-        id: `${groupKey}-${item.ledgerName}`,
+        id: `${primaryGroupKey}-${item.ledgerGroup}-${item.ledgerName}`,
         name: item.ledgerName,
         values: {
           may24: item.may24,
@@ -149,11 +150,11 @@ export default function ProfitLossPage() {
         existingSubGroup.values.may25 += item.may25
         existingSubGroup.values.total += item.total
       } else {
-        groupedData[groupKey].push(ledgerItem)
+        groupedData[primaryGroupKey].push(ledgerItem)
       }
     })
 
-    // Create main groups
+    // Create main groups (ledgerPrimaryGroup level)
     return Object.entries(groupedData).map(([groupName, items]) => {
       const totalValues = items.reduce((acc, item) => ({
         may24: acc.may24 + (item.values.may24 || 0),
@@ -184,11 +185,12 @@ export default function ProfitLossPage() {
     return (
       <div key={item.id}>
         <div
-          className={`grid grid-cols-6 border-b border-gray-200 hover:bg-gray-50 cursor-pointer ${
+          className={`grid grid-cols-7 border-b border-gray-200 hover:bg-gray-50 cursor-pointer ${
             item.isGroup ? 'bg-gray-50 font-medium' : 'bg-white'
           }`}
           onClick={onClick}
         >
+          {/* Ledger Primary Group Column */}
           <div className="p-3 text-sm border-r border-gray-200" style={{ paddingLeft: `${paddingLeft}px` }}>
             <div className="flex items-center">
               {hasChildren && (
@@ -200,10 +202,27 @@ export default function ProfitLossPage() {
                   )}
                 </div>
               )}
-              <span title={item.name}>{item.name}</span>
+              <span title={item.name}>
+                {item.level === 1 ? item.name : ''}
+              </span>
             </div>
           </div>
           
+          {/* Ledger Group Column */}
+          <div className="p-3 text-sm border-r border-gray-200" style={{ paddingLeft: item.level === 2 ? '20px' : '0px' }}>
+            <span title={item.name}>
+              {item.level === 2 ? item.name : ''}
+            </span>
+          </div>
+          
+          {/* Ledger Name Column */}
+          <div className="p-3 text-sm border-r border-gray-200" style={{ paddingLeft: item.level === 3 ? '20px' : '0px' }}>
+            <span title={item.name}>
+              {item.level === 3 ? item.name : ''}
+            </span>
+          </div>
+          
+          {/* Amount Columns */}
           <div className="p-3 text-sm text-right border-r border-gray-200">
             {formatAmount(item.values.may24)}
           </div>
@@ -213,11 +232,8 @@ export default function ProfitLossPage() {
           <div className="p-3 text-sm text-right border-r border-gray-200">
             {formatAmount(item.values.may25)}
           </div>
-          <div className="p-3 text-sm text-right border-r border-gray-200">
+          <div className="p-3 text-sm text-right">
             {formatAmount(item.values.total)}
-          </div>
-          <div className="p-3 text-sm text-center">
-            {/* Action column - can be used for additional features */}
           </div>
         </div>
 
@@ -226,7 +242,7 @@ export default function ProfitLossPage() {
           <>
             {item.children!.map(child => 
               renderFinancialRow(child, 
-                child.children ? () => toggleGroup(child.id) : undefined
+                child.children && child.children.length > 0 ? () => toggleGroup(child.id) : undefined
               )
             )}
           </>
@@ -328,13 +344,14 @@ export default function ProfitLossPage() {
         {/* Financial Statement Table */}
         <div className="bg-white rounded-lg shadow-lg overflow-hidden">
           {/* Table Header */}
-          <div className="grid grid-cols-6 bg-gray-100 border-b-2 border-gray-300 font-semibold">
-            <div className="p-4 text-sm border-r border-gray-300">Particulars</div>
+          <div className="grid grid-cols-7 bg-gray-100 border-b-2 border-gray-300 font-semibold">
+            <div className="p-4 text-sm border-r border-gray-300">Ledger Primary Group</div>
+            <div className="p-4 text-sm border-r border-gray-300">Ledger Group</div>
+            <div className="p-4 text-sm border-r border-gray-300">Ledger Name</div>
             <div className="p-4 text-sm text-center border-r border-gray-300">May 2024</div>
             <div className="p-4 text-sm text-center border-r border-gray-300">Apr 2025</div>
             <div className="p-4 text-sm text-center border-r border-gray-300">May 2025</div>
-            <div className="p-4 text-sm text-center border-r border-gray-300">Total</div>
-            <div className="p-4 text-sm text-center">Actions</div>
+            <div className="p-4 text-sm text-center">Total</div>
           </div>
 
           {/* Table Body */}
@@ -353,8 +370,10 @@ export default function ProfitLossPage() {
           {/* Grand Total */}
           {financialData.length > 0 && (
             <div className="border-t-2 border-gray-300 bg-blue-50">
-              <div className="grid grid-cols-6 font-bold">
+              <div className="grid grid-cols-7 font-bold">
                 <div className="p-4 text-sm border-r border-gray-300">GRAND TOTAL</div>
+                <div className="p-4 text-sm border-r border-gray-300"></div>
+                <div className="p-4 text-sm border-r border-gray-300"></div>
                 <div className="p-4 text-sm text-right border-r border-gray-300">
                   {formatAmount(totalValues.may24)}
                 </div>
@@ -364,10 +383,9 @@ export default function ProfitLossPage() {
                 <div className="p-4 text-sm text-right border-r border-gray-300">
                   {formatAmount(totalValues.may25)}
                 </div>
-                <div className="p-4 text-sm text-right border-r border-gray-300">
+                <div className="p-4 text-sm text-right">
                   {formatAmount(totalValues.total)}
                 </div>
-                <div className="p-4 text-sm text-center"></div>
               </div>
             </div>
           )}

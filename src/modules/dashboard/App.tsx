@@ -285,25 +285,39 @@ export function Dashboard() {
       
       let newPage = direction === 'next' ? currentPage + 1 : currentPage - 1
       
-      // Handle page boundaries
-      if (newPage > totalPages) newPage = 1
-      if (newPage < 1) newPage = totalPages
+      // Handle page boundaries - stop at limits instead of wrapping
+      if (newPage > totalPages) {
+        newPage = totalPages // Stay at last page
+      }
+      if (newPage < 1) {
+        newPage = 1 // Stay at first page
+      }
       
-      // Update the current page for the predefined dashboard
-      setState((prevState) => ({
-        ...prevState,
-        dashboards: prevState.dashboards.map((d) =>
-          d.id === state.currentDashboardId ? { ...d, currentPage: newPage } : d
-        ),
-      }))
+      // Only update if page actually changed
+      if (newPage !== currentPage) {
+        setState((prevState) => ({
+          ...prevState,
+          dashboards: prevState.dashboards.map((d) =>
+            d.id === state.currentDashboardId ? { ...d, currentPage: newPage } : d
+          ),
+        }))
+      }
     } else {
       // Navigate between different dashboards
       let newIndex = direction === 'next' ? currentIndex + 1 : currentIndex - 1
       
-      if (newIndex >= state.dashboards.length) newIndex = 0
-      if (newIndex < 0) newIndex = state.dashboards.length - 1
+      // Handle dashboard boundaries - stop at limits instead of wrapping
+      if (newIndex >= state.dashboards.length) {
+        newIndex = state.dashboards.length - 1 // Stay at last dashboard
+      }
+      if (newIndex < 0) {
+        newIndex = 0 // Stay at first dashboard
+      }
       
-      handleSelectDashboard(state.dashboards[newIndex].id)
+      // Only update if index actually changed
+      if (newIndex !== currentIndex) {
+        handleSelectDashboard(state.dashboards[newIndex].id)
+      }
     }
   }
 

@@ -35,6 +35,56 @@ export default function CollectionsPage3() {
 
   const maxScale = 100
 
+  // Function to truncate names to prevent layout issues
+  const truncateName = (name: string, maxLength: number = 12) => {
+    return name.length > maxLength ? name.substring(0, maxLength) + "..." : name
+  }
+
+  const renderChart = (data: typeof salespersonData, title: string) => (
+    <div className="border border-gray-400 bg-white mb-8">
+      <div className="bg-purple-700 text-white text-center py-3">
+        <h2 className="text-xl font-semibold underline">{title}</h2>
+      </div>
+      <div className="p-6">
+        <div className="relative">
+          {/* Y-axis labels */}
+          <div className="absolute left-0 top-0 text-sm text-gray-600">100</div>
+          <div className="absolute left-0 top-1/2 text-sm text-gray-600">50</div>
+          <div className="absolute left-0 bottom-0 text-sm text-gray-600">0</div>
+          
+          {/* Chart container with fixed height */}
+          <div className="ml-8 h-80 flex items-end justify-between gap-2">
+            {data.map((item, index) => (
+              <div key={index} className="flex flex-col items-center flex-1 h-full">
+                {/* Bar container with flex-end alignment */}
+                <div className="relative w-full flex flex-col justify-end h-full">
+                  {/* Value label above bar */}
+                  <div className="text-xs font-medium mb-1 text-gray-800 text-center">{item.value}</div>
+                  {/* Bar with calculated height */}
+                  <div
+                    className="bg-purple-700 w-full"
+                    style={{
+                      height: `${Math.max((item.value / maxScale) * 240, 8)}px`, // 240px is roughly 60% of 400px (h-80 = 320px)
+                    }}
+                  />
+                </div>
+                {/* Name label below chart with fixed height */}
+                <div className="h-16 flex items-start justify-center mt-2">
+                  <div 
+                    className="text-xs text-center text-gray-800 leading-tight max-w-16"
+                    title={item.name} // Show full name on hover
+                  >
+                    {truncateName(item.name, 10)}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+
   return (
     <div className="p-6 bg-gray-50 min-h-screen">
       {/* Top Information Boxes */}
@@ -51,67 +101,9 @@ export default function CollectionsPage3() {
         </div>
       </div>
 
-      {/* Velocity Days by Salesperson Chart */}
-      <div className="mb-8 border border-gray-400 bg-white">
-        <div className="bg-purple-700 text-white text-center py-3">
-          <h2 className="text-xl font-semibold underline">Velocity Days by Salesperson</h2>
-        </div>
-        <div className="p-6">
-          <div className="relative">
-            <div className="absolute left-0 top-0 text-sm text-gray-600">100</div>
-            <div className="absolute left-0 top-1/2 text-sm text-gray-600">50</div>
-            <div className="absolute left-0 bottom-0 text-sm text-gray-600">0</div>
-            <div className="ml-8 flex items-end justify-between h-80 gap-2">
-              {salespersonData.map((item, index) => (
-                <div key={index} className="flex flex-col items-center flex-1">
-                  <div className="relative w-full flex flex-col items-center">
-                    <div className="text-xs font-medium mb-1 text-gray-800">{item.value}</div>
-                    <div
-                      className="bg-purple-700 w-full"
-                      style={{
-                        height: `${(item.value / maxScale) * 200}px`,
-                        minHeight: "20px",
-                      }}
-                    />
-                  </div>
-                  <div className="text-xs text-center mt-2 text-gray-800 leading-tight max-w-16">{item.name}</div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Velocity Days by Customer Chart */}
-      <div className="border border-gray-400 bg-white">
-        <div className="bg-purple-700 text-white text-center py-3">
-          <h2 className="text-xl font-semibold underline">Velocity Days by Customer</h2>
-        </div>
-        <div className="p-6">
-          <div className="relative">
-            <div className="absolute left-0 top-0 text-sm text-gray-600">100</div>
-            <div className="absolute left-0 top-1/2 text-sm text-gray-600">50</div>
-            <div className="absolute left-0 bottom-0 text-sm text-gray-600">0</div>
-            <div className="ml-8 flex items-end justify-between h-80 gap-2">
-              {customerData.map((item, index) => (
-                <div key={index} className="flex flex-col items-center flex-1">
-                  <div className="relative w-full flex flex-col items-center">
-                    <div className="text-xs font-medium mb-1 text-gray-800">{item.value}</div>
-                    <div
-                      className="bg-purple-700 w-full"
-                      style={{
-                        height: `${(item.value / maxScale) * 200}px`,
-                        minHeight: "20px",
-                      }}
-                    />
-                  </div>
-                  <div className="text-xs text-center mt-2 text-gray-800 leading-tight max-w-16">{item.name}</div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </div>
+      {/* Charts */}
+      {renderChart(salespersonData, "Velocity Days by Salesperson")}
+      {renderChart(customerData, "Velocity Days by Customer")}
     </div>
   )
 }
