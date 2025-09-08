@@ -12,7 +12,8 @@ import {
   Eye,
   EyeOff,
   Trash2,
-  RefreshCw
+  RefreshCw,
+  X
 } from 'lucide-react';
 import Slicer from './Slicer';
 
@@ -27,7 +28,7 @@ interface SlicerConfig {
   id: string;
   title: string;
   field: string;
-  filterType: 'categorical' | 'numeric' | 'date';
+  filterType: 'categorical' | 'numeric' | 'date' | 'boolean' | 'text';
   isVisible: boolean;
 }
 
@@ -41,7 +42,7 @@ const SlicerPanel: React.FC<SlicerPanelProps> = ({
   const [activeFilters, setActiveFilters] = useState<any[]>([]);
   const [showAddSlicer, setShowAddSlicer] = useState(false);
   const [newSlicerField, setNewSlicerField] = useState('');
-  const [newSlicerType, setNewSlicerType] = useState<'categorical' | 'numeric' | 'date'>('categorical');
+  const [newSlicerType, setNewSlicerType] = useState<'categorical' | 'numeric' | 'date' | 'boolean' | 'text'>('categorical');
 
   // Reset form when opening add slicer
   const openAddSlicer = () => {
@@ -56,15 +57,21 @@ const SlicerPanel: React.FC<SlicerPanelProps> = ({
     
     const fields = Object.keys(data[0] || {});
     return fields.map(field => {
-      const values = data.map(item => item[field]).filter(Boolean);
+      const values = data.map(item => item[field]).filter(v => v !== null && v !== undefined);
       const sampleValue = values[0];
       
-      let type: 'categorical' | 'numeric' | 'date' = 'categorical';
+      let type: 'categorical' | 'numeric' | 'date' | 'boolean' | 'text' = 'categorical';
       
-      if (typeof sampleValue === 'number' || !isNaN(Number(sampleValue))) {
+      if (typeof sampleValue === 'boolean') {
+        type = 'boolean';
+      } else if (typeof sampleValue === 'number' || (!isNaN(Number(sampleValue)) && sampleValue !== '')) {
         type = 'numeric';
       } else if (sampleValue && !isNaN(new Date(sampleValue).getTime())) {
         type = 'date';
+      } else if (typeof sampleValue === 'string' && sampleValue.length > 50) {
+        type = 'text';
+      } else {
+        type = 'categorical';
       }
       
       return {
@@ -143,43 +150,40 @@ const SlicerPanel: React.FC<SlicerPanelProps> = ({
   if (!isVisible) return null;
 
   return (
-    <Card className="h-full">
-      <CardHeader className="pb-3">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Filter className="w-5 h-5" />
-            <CardTitle className="text-lg">Slicers</CardTitle>
-            {getActiveFilterCount() > 0 && (
-              <Badge variant="secondary">
-                {getActiveFilterCount()} active
-              </Badge>
-            )}
-          </div>
-          <div className="flex items-center gap-1">
-            {getActiveFilterCount() > 0 && (
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={clearAllFilters}
-                className="text-xs"
-              >
-                <RefreshCw className="w-4 h-4" />
-              </Button>
-            )}
-            {onToggleVisibility && (
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={onToggleVisibility}
-              >
-                <EyeOff className="w-4 h-4" />
-              </Button>
-            )}
-          </div>
+    <div className="fixed top-0 right-0 w-96 h-full bg-white border-l border-gray-200 shadow-lg z-50 flex flex-col">
+      <div className="flex items-center justify-between p-4 border-b border-gray-200 bg-gray-50">
+        <div className="flex items-center gap-2">
+          <Filter className="w-5 h-5" />
+          <h2 className="text-lg font-semibold text-gray-800">Slicers</h2>
+          {getActiveFilterCount() > 0 && (
+            <span className="px-2 py-1 text-xs bg-blue-100 text-blue-800 rounded-full">
+              {getActiveFilterCount()} active
+            </span>
+          )}
         </div>
-      </CardHeader>
-
-      <CardContent className="space-y-4">
+        <div className="flex items-center gap-1">
+          {getActiveFilterCount() > 0 && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={clearAllFilters}
+              className="text-gray-500 hover:text-red-600"
+              title="Clear all filters"
+            >
+              <RefreshCw className="w-4 h-4" />
+            </Button>
+          )}
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={onToggleVisibility}
+            className="p-1 hover:bg-gray-200 rounded transition-colors"
+          >
+            <X className="w-5 h-5 text-gray-600" />
+          </Button>
+        </div>
+      </div>
+      <div className="flex-1 overflow-y-auto p-4 space-y-4">
         {/* Add Slicer Section */}
         {showAddSlicer ? (
           <Card className="border-dashed">
@@ -228,9 +232,11 @@ const SlicerPanel: React.FC<SlicerPanelProps> = ({
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="categorical">Categorical</SelectItem>
+                      <SelectItem value="categorical">Categorical (Dropdown)</SelectItem>
                       <SelectItem value="numeric">Numeric Range</SelectItem>
                       <SelectItem value="date">Date Range</SelectItem>
+                      <SelectItem value="boolean">Boolean (Yes/No)</SelectItem>
+                      <SelectItem value="text">Text Search</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -338,8 +344,8 @@ const SlicerPanel: React.FC<SlicerPanelProps> = ({
             </div>
           </div>
         )}
-      </CardContent>
-    </Card>
+      </div>
+    </div>
   );
 };
 

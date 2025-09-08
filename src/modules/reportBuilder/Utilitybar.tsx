@@ -643,21 +643,18 @@ function Utilitybar({
 
         <button
           onClick={onToggleSlicerPanel}
-          disabled={!filteredData || filteredData.length === 0}
+          disabled={!selectedElement}
           className={`flex items-center border-2 rounded-xl text-sm px-2 mx-0.5 h-8 space-x-1 ${
             showSlicerPanel 
               ? 'bg-blue-300 hover:bg-blue-400' 
-              : filteredData && filteredData.length > 0
+              : selectedElement
               ? 'bg-lime-50 hover:bg-green-300'
               : 'bg-gray-100 text-gray-400 cursor-not-allowed opacity-60'
           } focus:bg-violet-400`}
-          title={filteredData && filteredData.length > 0 ? "Open Slicer Panel" : "Add data to charts first to enable slicers"}
+          title={selectedElement ? "Open Slicer Panel" : "Select a chart first to enable slicers"}
         >
           <Filter className="w-4 h-4" />
           <span>Slicer</span>
-          {(!filteredData || filteredData.length === 0) && (
-            <span className="ml-1 text-xs">(No Data)</span>
-          )}
         </button>
 
         <button

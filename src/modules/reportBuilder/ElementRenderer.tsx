@@ -30,6 +30,14 @@ const colorPalette = [
   '#89B9AD', '#C7DCA7', '#FFC436', '#FF8989', '#9DB2BF'
 ];
 
+// Helper function to convert hex to rgba
+const hexToRgba = (hex: string, alpha: number): string => {
+  const r = parseInt(hex.slice(1, 3), 16);
+  const g = parseInt(hex.slice(3, 5), 16);
+  const b = parseInt(hex.slice(5, 7), 16);
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+};
+
 const ChartControls = ({ 
   onPeriodChange,
   onGoBack, 
@@ -202,7 +210,8 @@ const getColors = (count) => {
 };
 
 // Updated chartOptions with period functionality and customizations
-const getChartOptions = (period, xAxisLabel, yAxisLabel, customizations = null, elementTitle = null) => ({
+const getChartOptions = (period, xAxisLabel, yAxisLabel, customizations = null, elementTitle = null) => {
+  return {
   responsive: true,
   maintainAspectRatio: false,
   plugins: {
@@ -264,9 +273,13 @@ const getChartOptions = (period, xAxisLabel, yAxisLabel, customizations = null, 
     x: {
       display: true,
       title: {
-        display: !!xAxisLabel,
-        text: xAxisLabel || '',
-        font: { size: 14, weight: 'bold' }
+        display: customizations?.axisTitles?.xAxis?.visible !== false && (customizations?.axisTitles?.xAxis?.text || xAxisLabel),
+        text: customizations?.axisTitles?.xAxis?.text || xAxisLabel || '',
+        font: { 
+          size: customizations?.axisTitles?.xAxis?.fontSize || 14, 
+          weight: 'bold',
+          color: customizations?.axisTitles?.xAxis?.color || '#000000'
+        }
       },
       grid: {
         display: false,
@@ -290,9 +303,13 @@ const getChartOptions = (period, xAxisLabel, yAxisLabel, customizations = null, 
     y: {
       display: true,
       title: {
-        display: !!yAxisLabel,
-        text: yAxisLabel || '',
-        font: { size: 14, weight: 'bold' }
+        display: customizations?.axisTitles?.yAxis?.visible !== false && (customizations?.axisTitles?.yAxis?.text || yAxisLabel),
+        text: customizations?.axisTitles?.yAxis?.text || yAxisLabel || '',
+        font: { 
+          size: customizations?.axisTitles?.yAxis?.fontSize || 14, 
+          weight: 'bold',
+          color: customizations?.axisTitles?.yAxis?.color || '#000000'
+        }
       },
       beginAtZero: true,
       grid: {
@@ -315,7 +332,8 @@ const getChartOptions = (period, xAxisLabel, yAxisLabel, customizations = null, 
     duration: 1000,
     easing: 'easeInOutQuart',
   },
-});
+  };
+};
 
 const BarLineChart = forwardRef(({ data, options }, ref) => {
   return (
@@ -347,6 +365,24 @@ function ElementRenderer({ element, onUpdate, onDownloadChart, filteredData, onD
   const [customChartOptions, setCustomChartOptions] = useState(null);
   const [chartUpdateTrigger, setChartUpdateTrigger] = useState(0);
   const chartRef = useRef(null);
+  const [forceUpdate, setForceUpdate] = useState(0);
+
+  // Force chart update when customizations change
+  useEffect(() => {
+    if (element.customizations) {
+      // Force a complete chart destruction and recreation
+      if (chartRef.current) {
+        chartRef.current.destroy();
+      }
+      
+      setForceUpdate(prev => prev + 1);
+      
+      // Force another update after a short delay
+      setTimeout(() => {
+        setForceUpdate(prev => prev + 1);
+      }, 50);
+    }
+  }, [element.customizations?.title?.color, element.customizations?.axisTitles?.xAxis?.color, element.customizations?.axisTitles?.yAxis?.color]);
 
   // Use filtered data when available, otherwise use original data
   const effectiveData = filteredData || data;
@@ -366,15 +402,8 @@ function ElementRenderer({ element, onUpdate, onDownloadChart, filteredData, onD
     }
   }, [data, onDataUpdate]);
 
-  // Debug: Log state changes
   // Load saved customization when element data changes
   useEffect(() => {
-    console.log('Loading customization from element:', {
-      hasCustomOptions: !!element.customChartOptions,
-      backgroundColor: element.customChartOptions?.backgroundColor,
-      customOptions: element.customChartOptions
-    });
-    
     if (element.customChartOptions) {
       setCustomChartOptions(element.customChartOptions);
     } else {
@@ -383,12 +412,6 @@ function ElementRenderer({ element, onUpdate, onDownloadChart, filteredData, onD
     }
   }, [element.customChartOptions]);
 
-  // Debug background color changes
-  useEffect(() => {
-    if (customChartOptions?.backgroundColor) {
-      console.log('Custom chart options background color changed to:', customChartOptions.backgroundColor);
-    }
-  }, [customChartOptions?.backgroundColor]);
 
   // Cleanup effect to destroy chart when component unmounts
   useEffect(() => {
@@ -692,7 +715,6 @@ const parseChartDate = (label) => {
       }
     } else {
       
-      console.log("Date range selected:", range);
       setDateRange(range);
   
       const fromDate = standardizeDate(range.start);
@@ -1547,7 +1569,6 @@ const processRegularData = (
     // Add background color to Chart.js options if specified
     if (customChartOptions?.backgroundColor) {
       finalOptions.backgroundColor = customChartOptions.backgroundColor;
-      console.log('Setting Chart.js background color:', customChartOptions.backgroundColor);
     }
 
     // Apply customizations from element.customizations
@@ -1618,7 +1639,6 @@ const processRegularData = (
       // Apply background color
       if (element.customizations.backgroundColor) {
         finalOptions.backgroundColor = element.customizations.backgroundColor;
-        console.log('Setting background color from customizations:', element.customizations.backgroundColor);
       }
 
       // Apply data colors - IMPORTANT: Apply to chartData before rendering
@@ -1676,6 +1696,66 @@ const processRegularData = (
         if (element.customizations.scale.logarithmic && finalOptions.scales?.y) {
           finalOptions.scales.y.type = 'logarithmic';
         }
+      }
+
+      // Apply logarithmic scale from new structure
+      if (element.customizations.logarithmicScale && finalOptions.scales?.y) {
+        finalOptions.scales.y.type = 'logarithmic';
+      }
+
+      // Apply axis visibility
+      if (element.customizations.axisVisibility) {
+        if (finalOptions.scales?.x) {
+          finalOptions.scales.x.display = element.customizations.axisVisibility.xAxis !== false;
+        }
+        if (finalOptions.scales?.y) {
+          finalOptions.scales.y.display = element.customizations.axisVisibility.yAxis !== false;
+        }
+      }
+
+      // Apply data labels
+      if (element.customizations.dataLabels) {
+        if (finalOptions.plugins?.datalabels) {
+          finalOptions.plugins.datalabels.display = element.customizations.dataLabels.visible;
+          if (element.customizations.dataLabels.fontSize) {
+            finalOptions.plugins.datalabels.font.size = element.customizations.dataLabels.fontSize;
+          }
+          if (element.customizations.dataLabels.color) {
+            finalOptions.plugins.datalabels.color = element.customizations.dataLabels.color;
+          }
+        }
+      }
+
+      // Apply tooltip customizations
+      if (element.customizations.tooltip) {
+        if (finalOptions.plugins?.tooltip) {
+          if (element.customizations.tooltip.backgroundColor) {
+            finalOptions.plugins.tooltip.backgroundColor = element.customizations.tooltip.backgroundColor;
+          }
+          if (element.customizations.tooltip.transparency !== undefined) {
+            const bgColor = element.customizations.tooltip.backgroundColor || '#000000';
+            const rgba = hexToRgba(bgColor, element.customizations.tooltip.transparency);
+            finalOptions.plugins.tooltip.backgroundColor = rgba;
+          }
+        }
+      }
+      
+      
+      // Force Chart.js to recognize the color changes by ensuring the options are properly structured
+      if (finalOptions?.plugins?.title?.font) {
+        finalOptions.plugins.title.font.color = finalOptions.plugins.title.font.color;
+        // Also set the color directly on the title object
+        finalOptions.plugins.title.color = finalOptions.plugins.title.font.color;
+      }
+      if (finalOptions?.scales?.x?.title?.font) {
+        finalOptions.scales.x.title.font.color = finalOptions.scales.x.title.font.color;
+        // Also set the color directly on the title object
+        finalOptions.scales.x.title.color = finalOptions.scales.x.title.font.color;
+      }
+      if (finalOptions?.scales?.y?.title?.font) {
+        finalOptions.scales.y.title.font.color = finalOptions.scales.y.title.font.color;
+        // Also set the color directly on the title object
+        finalOptions.scales.y.title.color = finalOptions.scales.y.title.font.color;
       }
     }
     
@@ -1773,9 +1853,9 @@ const processRegularData = (
     };
 
     return (
-      <div className="relative w-full h-full overflow-visible">
+      <div className="relative w-full h-full overflow-visible min-h-[400px]">
         {/* Main chart container */}
-        <div className="w-full h-full relative overflow-visible">
+        <div className="w-full h-full relative overflow-visible min-h-[400px]">
           <div 
             id={`chart-${element.id}`} 
             className={`relative w-full h-full rounded-lg shadow-sm overflow-visible ${element.customizations?.backgroundColor ? 'custom-chart-background' : ''}`}
@@ -1787,7 +1867,6 @@ const processRegularData = (
             }}
             onLoad={() => {
               if (element.customizations?.backgroundColor) {
-                console.log('Chart container background set to:', element.customizations.backgroundColor);
               }
             }}
             data-background-color={element.customizations?.backgroundColor || 'transparent'}
@@ -1806,19 +1885,23 @@ const processRegularData = (
 
             
             <div className="w-full h-full p-2 pt-8 flex flex-col">
-            <div className="flex-grow relative h-full">
-          {isDataEmpty ? (
-            <div className="w-full h-full flex items-center justify-center bg-gray-50 p-4 rounded-lg">
-              <p className="text-gray-500">No data available for the given date range.</p>
-            </div>
-          ) : (
-            <ChartComponent
-              ref={chartRef}
-              data={['pie', 'halfPie', 'hollowPie'].includes(element.type) ? pieChartData : processedChartData}
-              options={['pie', 'halfPie', 'hollowPie'].includes(element.type) ? pieOptions : chartSpecificOptions}
-            />
-          )}
-        </div>
+              <div className="flex-1 min-h-0">
+                {isDataEmpty ? (
+                  <div className="w-full h-full flex items-center justify-center bg-gray-50 p-4 rounded-lg">
+                    <p className="text-gray-500">No data available for the given date range.</p>
+                  </div>
+                ) : (
+                  <>
+                    <ChartComponent
+                      key={`chart-${element.id}-${JSON.stringify(element.customizations?.title?.color)}-${JSON.stringify(element.customizations?.axisTitles?.xAxis?.color)}-${JSON.stringify(element.customizations?.axisTitles?.yAxis?.color)}-${Date.now()}-${Math.random()}-${forceUpdate}`}
+                      ref={chartRef}
+                      data={['pie', 'halfPie', 'hollowPie'].includes(element.type) ? pieChartData : (customChartOptions?.processedChartData || processedChartData)}
+                      options={['pie', 'halfPie', 'hollowPie'].includes(element.type) ? pieOptions : finalOptions}
+                      redraw={true}
+                    />
+                  </>
+                )}
+              </div>
             </div>
           </div>
         </div>
@@ -1850,14 +1933,18 @@ const processRegularData = (
     } else {
       // Use IntelligentChartDropZone for all chart types
       return (
-        <QuickChartDropZone
-          onDataSelect={(selectedData, newAxisInfo) => {
-            handleDataSelect(selectedData, newAxisInfo);
-            setShowDropZone(false);
-          }}
-          chartType={element.type}
-          axisInfo={axisInfo}
-        />
+        <div className="w-full h-full flex items-center justify-center bg-gray-50 p-4 rounded-lg">
+          <div className="w-full h-full">
+            <QuickChartDropZone
+              onDataSelect={(selectedData, newAxisInfo) => {
+                handleDataSelect(selectedData, newAxisInfo);
+                setShowDropZone(false);
+              }}
+              chartType={element.type}
+              axisInfo={axisInfo}
+            />
+          </div>
+        </div>
       );
     }
   };

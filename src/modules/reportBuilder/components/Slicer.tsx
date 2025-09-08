@@ -21,7 +21,7 @@ interface SlicerProps {
   title: string;
   field: string;
   data: any[];
-  filterType: 'categorical' | 'numeric' | 'date';
+  filterType: 'categorical' | 'numeric' | 'date' | 'boolean' | 'text';
   onFilterChange: (filteredData: any[], appliedFilters: any) => void;
   isVisible?: boolean;
   onToggleVisibility?: () => void;
@@ -35,6 +35,8 @@ interface FilterState {
   minValue?: number;
   maxValue?: number;
   dateRange?: { start: Date | null; end: Date | null };
+  booleanValue?: boolean | null;
+  textSearch?: string;
 }
 
 const Slicer: React.FC<SlicerProps> = ({
@@ -114,6 +116,18 @@ const Slicer: React.FC<SlicerProps> = ({
           }
           return true;
         });
+      }
+    } else if (filterType === 'boolean') {
+      if (filterState.booleanValue !== null && filterState.booleanValue !== undefined) {
+        filteredData = data.filter(item => 
+          Boolean(item[field]) === filterState.booleanValue
+        );
+      }
+    } else if (filterType === 'text') {
+      if (filterState.textSearch && filterState.textSearch.trim()) {
+        filteredData = data.filter(item => 
+          String(item[field]).toLowerCase().includes(filterState.textSearch.toLowerCase())
+        );
       }
     }
 
@@ -340,6 +354,58 @@ const Slicer: React.FC<SlicerProps> = ({
             </div>
           )}
 
+          {filterType === 'boolean' && (
+            <div className="space-y-3">
+              <div className="space-y-2">
+                <Label className="text-xs">Filter by:</Label>
+                <div className="flex gap-2">
+                  <Button
+                    variant={filterState.booleanValue === true ? "default" : "outline"}
+                    size="sm"
+                    onClick={() => setFilterState(prev => ({ ...prev, booleanValue: prev.booleanValue === true ? null : true }))}
+                    className="text-xs"
+                  >
+                    Yes
+                  </Button>
+                  <Button
+                    variant={filterState.booleanValue === false ? "default" : "outline"}
+                    size="sm"
+                    onClick={() => setFilterState(prev => ({ ...prev, booleanValue: prev.booleanValue === false ? null : false }))}
+                    className="text-xs"
+                  >
+                    No
+                  </Button>
+                  <Button
+                    variant={filterState.booleanValue === null ? "default" : "outline"}
+                    size="sm"
+                    onClick={() => setFilterState(prev => ({ ...prev, booleanValue: null }))}
+                    className="text-xs"
+                  >
+                    All
+                  </Button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {filterType === 'text' && (
+            <div className="space-y-3">
+              <div>
+                <Label className="text-xs">Search Text</Label>
+                <Input
+                  type="text"
+                  placeholder="Enter search term..."
+                  value={filterState.textSearch ?? ''}
+                  onChange={(e) => setFilterState(prev => ({ ...prev, textSearch: e.target.value }))}
+                  className="text-sm"
+                />
+              </div>
+              <div className="text-xs text-gray-500">
+                {filterState.textSearch ? 'Text filter applied' : 'No text filter applied'}
+              </div>
+            </div>
+          )}
+
           {/* Summary */}
           <div className="mt-3 pt-2 border-t text-xs text-gray-500">
             {filterType === 'categorical' && (
@@ -363,6 +429,22 @@ const Slicer: React.FC<SlicerProps> = ({
                 {filterState.dateRange?.start || filterState.dateRange?.end
                   ? 'Date range filter applied'
                   : 'No date range filter applied'
+                }
+              </span>
+            )}
+            {filterType === 'boolean' && (
+              <span>
+                {filterState.booleanValue !== null && filterState.booleanValue !== undefined
+                  ? `Filtering by: ${filterState.booleanValue ? 'Yes' : 'No'}`
+                  : 'No boolean filter applied'
+                }
+              </span>
+            )}
+            {filterType === 'text' && (
+              <span>
+                {filterState.textSearch && filterState.textSearch.trim()
+                  ? `Text filter: "${filterState.textSearch}"`
+                  : 'No text filter applied'
                 }
               </span>
             )}
