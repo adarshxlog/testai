@@ -5,7 +5,7 @@ import { Rnd } from 'react-rnd';
 import ElementRenderer from './ElementRenderer';
 import { CircleX } from 'lucide-react';
 
-function Canvas({ elements, setElements, canvasSize, pageId, isActive, onElementSelect, showCustomizePanel }) {
+function Canvas({ elements, setElements, canvasSize, pageId, isActive, onElementSelect, showCustomizePanel, filteredData }) {
   const [hoveredElement, setHoveredElement] = useState(null);
   const [, drop] = useDrop(() => ({
     accept: 'element',
@@ -114,7 +114,11 @@ function Canvas({ elements, setElements, canvasSize, pageId, isActive, onElement
               onMouseLeave={() => setHoveredElement(null)}
               onClick={() => onElementSelect && onElementSelect(element)}
             >
-              <ElementRenderer element={element} onUpdate={handleElementUpdate} />
+              <ElementRenderer 
+                element={element} 
+                onUpdate={handleElementUpdate} 
+                filteredData={element.filteredData || filteredData}
+              />
               {hoveredElement === element.id && (
                 <div className="element-controls absolute top-2 right-2">
                   <button type="button" className="bg-white rounded-md p-1 inline-flex items-center justify-center text-gray-400 hover:text-gray-500 hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-indigo-500"

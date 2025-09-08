@@ -45,8 +45,33 @@ function App() {
     }
   };
 
-  const handleDataUpdate = (newData) => {
+  const handleDataUpdate = (newData, allFilters) => {
     setFilteredData(newData);
+    
+    // Update the selected element with filtered data
+    if (selectedElement) {
+      setSelectedElement(prev => ({
+        ...prev,
+        filteredData: newData,
+        activeFilters: allFilters
+      }));
+      
+      // Update the element in the pages array
+      setPages(prevPages =>
+        prevPages.map(page =>
+          page.id === currentPageId
+            ? {
+                ...page,
+                elements: page.elements.map(element =>
+                  element.id === selectedElement.id
+                    ? { ...element, filteredData: newData, activeFilters: allFilters }
+                    : element
+                )
+              }
+            : page
+        )
+      );
+    }
   };
 
   const handleElementAdd = (element) => {
@@ -218,6 +243,7 @@ function App() {
                   isActive={page.id === currentPageId}
                   onElementSelect={handleElementSelect}
                   showCustomizePanel={showCustomizePanel}
+                  filteredData={filteredData}
                 />
               ))
             )}
