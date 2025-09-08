@@ -1,39 +1,88 @@
+"use client"
+
+import { useState, useEffect } from "react"
+import { Loader2, TrendingUp } from "lucide-react"
+import { dashboardAPI, CollectionsData } from "@/services/dashboard.api"
+
 export default function CollectionsPage3() {
-  const salespersonData = [
-    { name: "Siva Kumar", value: 102.67 },
-    { name: "Sachin Gokhale", value: 59.89 },
-    { name: "Nitin Jain", value: 52.0 },
-    { name: "Srini Sir", value: 32.63 },
-    { name: "K.Srinivas", value: 31.86 },
-    { name: "Sundar Sampath", value: 24.0 },
-    { name: "Mugundan Thirumalai", value: 21.41 },
-    { name: "Subramanian G", value: 17.43 },
-    { name: "Ram Narayanan", value: 17.0 },
-    { name: "Mugundan Thirumalai", value: 16.47 },
-    { name: "Prabhu R", value: 13.91 },
-    { name: "Chandibaram Iyer", value: 11.8 },
-    { name: "Manish Aggarwal", value: 6.0 },
-  ]
+  const [dashboardData, setDashboardData] = useState<CollectionsData | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
 
-  const customerData = [
-    { name: "70mm Digiverse Private Ltd", value: 102.67 },
-    { name: "Accurex Biomedical Pvt Ltd", value: 90.0 },
-    { name: "A-1 Fence Products Company ...", value: 59.89 },
-    { name: "A Z SPORTS LENS LLP", value: 52.0 },
-    { name: "91DE SOLUTIONS PRIVATE L...", value: 30.88 },
-    { name: "3C3 India Private Limited", value: 23.13 },
-    { name: "AB Mauri India Private Limited", value: 21.44 },
-    { name: "Acrannolife Genomics Pvt Ltd", value: 21.0 },
-    { name: "ACT CAPITAL FOUNDATI...", value: 20.76 },
-    { name: "Aerostrovil Energy Pvt. Ltd.", value: 19.67 },
-    { name: "42 Card Solutions Private Li...", value: 16.81 },
-    { name: "ABILITIES INDIA PISTONS ...", value: 16.26 },
-    { name: "ABSOLUTE BARBEQUE PRIVATE LI...", value: 11.8 },
-    { name: "Acalpo Pte Ltd", value: 9.92 },
-    { name: "5-Curves Business Ventures P...", value: 6.0 },
-  ]
+  useEffect(() => {
+    fetchDashboardData()
+  }, [])
 
-  const maxScale = 100
+  const fetchDashboardData = async () => {
+    try {
+      setLoading(true)
+      setError(null)
+      const response = await dashboardAPI.getCollectionsDashboard()
+      setDashboardData(response.data)
+    } catch (err: any) {
+      setError(err.message || "Failed to load dashboard data")
+      console.error("Error fetching collections dashboard:", err)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  if (loading) {
+    return (
+      <div className="p-6 bg-gray-50 min-h-screen flex items-center justify-center">
+        <div className="flex items-center space-x-2">
+          <Loader2 className="h-6 w-6 animate-spin" />
+          <span>Loading velocity data...</span>
+        </div>
+      </div>
+    )
+  }
+
+  if (error) {
+    return (
+      <div className="p-6 bg-gray-50 min-h-screen flex items-center justify-center">
+        <div className="text-center">
+          <p className="text-red-600 mb-4">Error loading dashboard: {error}</p>
+          <button 
+            onClick={fetchDashboardData}
+            className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700"
+          >
+            Retry
+          </button>
+        </div>
+      </div>
+    )
+  }
+
+  if (!dashboardData) {
+    return null
+  }
+
+  // Use dynamic data with fallbacks
+  const salespersonData = dashboardData.velocityDaysBySalesPersonChart.length > 0 
+    ? dashboardData.velocityDaysBySalesPersonChart.map(item => ({
+        name: item.salesPersonName.length > 15 ? item.salesPersonName.substring(0, 15) + "..." : item.salesPersonName,
+        value: item.avgVelocityDays,
+        fullName: item.salesPersonName
+      }))
+    : []
+
+  const customerData = dashboardData.velocityDaysByCustomerChart.length > 0 
+    ? dashboardData.velocityDaysByCustomerChart.map(item => ({
+        name: item.customerName.length > 20 ? item.customerName.substring(0, 20) + "..." : item.customerName,
+        value: item.velocityDays,
+        fullName: item.customerName
+      }))
+    : []
+
+  const maxCustomer = dashboardData.maxCustomerVelocity || { customerName: "N/A", maxVelocityDays: 0 }
+  const maxSalesPerson = dashboardData.maxSalesPersonVelocity || { salesPersonName: "N/A", maxVelocityDays: 0 }
+
+  const maxScale = Math.max(
+    Math.max(...salespersonData.map((item) => item.value), 0),
+    Math.max(...customerData.map((item) => item.value), 0),
+    100,
+  )
 
   // Function to truncate names to prevent layout issues
   const truncateName = (name: string, maxLength: number = 12) => {
@@ -46,41 +95,52 @@ export default function CollectionsPage3() {
         <h2 className="text-xl font-semibold underline">{title}</h2>
       </div>
       <div className="p-6">
-        <div className="relative">
-          {/* Y-axis labels */}
-          <div className="absolute left-0 top-0 text-sm text-gray-600">100</div>
-          <div className="absolute left-0 top-1/2 text-sm text-gray-600">50</div>
-          <div className="absolute left-0 bottom-0 text-sm text-gray-600">0</div>
-          
-          {/* Chart container with fixed height */}
-          <div className="ml-8 h-80 flex items-end justify-between gap-2">
-            {data.map((item, index) => (
-              <div key={index} className="flex flex-col items-center flex-1 h-full">
-                {/* Bar container with flex-end alignment */}
-                <div className="relative w-full flex flex-col justify-end h-full">
-                  {/* Value label above bar */}
-                  <div className="text-xs font-medium mb-1 text-gray-800 text-center">{item.value}</div>
-                  {/* Bar with calculated height */}
-                  <div
-                    className="bg-purple-700 w-full"
-                    style={{
-                      height: `${Math.max((item.value / maxScale) * 240, 8)}px`, // 240px is roughly 60% of 400px (h-80 = 320px)
-                    }}
-                  />
-                </div>
-                {/* Name label below chart with fixed height */}
-                <div className="h-16 flex items-start justify-center mt-2">
-                  <div 
-                    className="text-xs text-center text-gray-800 leading-tight max-w-16"
-                    title={item.name} // Show full name on hover
-                  >
-                    {truncateName(item.name, 10)}
+        {data.length > 0 ? (
+          <div className="relative">
+            {/* Y-axis labels */}
+            <div className="absolute left-0 top-0 text-sm text-gray-600">{Math.round(maxScale)}</div>
+            <div className="absolute left-0 top-1/4 text-sm text-gray-600">{Math.round(maxScale * 0.75)}</div>
+            <div className="absolute left-0 top-1/2 text-sm text-gray-600">{Math.round(maxScale * 0.5)}</div>
+            <div className="absolute left-0 top-3/4 text-sm text-gray-600">{Math.round(maxScale * 0.25)}</div>
+            <div className="absolute left-0 bottom-0 text-sm text-gray-600">0</div>
+            
+            {/* Chart container with fixed height */}
+            <div className="ml-8 h-80 flex items-end justify-between gap-2">
+              {data.map((item, index) => (
+                <div key={index} className="flex flex-col items-center flex-1 h-full">
+                  {/* Bar container with flex-end alignment */}
+                  <div className="relative w-full flex flex-col justify-end h-full">
+                    {/* Value label above bar */}
+                    <div className="text-xs font-medium mb-1 text-gray-800 text-center">
+                      {item.value.toFixed(1)}
+                    </div>
+                    {/* Bar with calculated height */}
+                    <div
+                      className="bg-purple-700 w-full"
+                      style={{
+                        height: `${Math.max((item.value / maxScale) * 240, 8)}px`, // 240px is roughly 60% of 400px (h-80 = 320px)
+                      }}
+                    />
+                  </div>
+                  {/* Name label below chart with fixed height */}
+                  <div className="h-16 flex items-start justify-center mt-2">
+                    <div 
+                      className="text-xs text-center text-gray-800 leading-tight max-w-16"
+                      title={item.fullName || item.name} // Show full name on hover
+                    >
+                      {truncateName(item.name, 10)}
+                    </div>
                   </div>
                 </div>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
-        </div>
+        ) : (
+          <div className="text-center py-12 text-gray-500">
+            <TrendingUp className="h-12 w-12 mx-auto mb-4 text-gray-300" />
+            <p>No {title.toLowerCase()} data available</p>
+          </div>
+        )}
       </div>
     </div>
   )
@@ -91,12 +151,12 @@ export default function CollectionsPage3() {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
         <div className="border-2 border-gray-400 bg-white p-6 text-center">
           <div className="text-lg font-medium text-gray-800">
-            The Customer with Max Velocity days is Bridgelabz Solutions Pvt Ltd with 729 days
+            The Customer with Max Velocity days is {maxCustomer.customerName} with {maxCustomer.maxVelocityDays} days
           </div>
         </div>
         <div className="border-2 border-gray-400 bg-white p-6 text-center">
           <div className="text-lg font-medium text-gray-800">
-            The Sales person with Max Velocity days is Parag Vyavahare with 729 days
+            The Sales person with Max Velocity days is {maxSalesPerson.salesPersonName} with {maxSalesPerson.maxVelocityDays} days
           </div>
         </div>
       </div>
@@ -104,6 +164,17 @@ export default function CollectionsPage3() {
       {/* Charts */}
       {renderChart(salespersonData, "Velocity Days by Salesperson")}
       {renderChart(customerData, "Velocity Days by Customer")}
+
+      {/* Data Summary */}
+      <div className="mt-4 bg-white border border-gray-300 p-4 rounded">
+        <div className="text-sm text-gray-600">
+          Data Summary: 
+          <span className="ml-2">Max Customer Velocity: {maxCustomer.customerName} ({maxCustomer.maxVelocityDays} days)</span>
+          <span className="ml-4">Max Salesperson Velocity: {maxSalesPerson.salesPersonName} ({maxSalesPerson.maxVelocityDays} days)</span>
+          <span className="ml-4">Salesperson Records: {salespersonData.length}</span>
+          <span className="ml-4">Customer Records: {customerData.length}</span>
+        </div>
+      </div>
     </div>
   )
 }

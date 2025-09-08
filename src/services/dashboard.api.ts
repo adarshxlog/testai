@@ -105,6 +105,23 @@ export interface CollectionsData {
     customer: string;
     velocityDays: number;
   }>;
+  // Add new data for Page 3
+  maxCustomerVelocity: {
+    customerName: string;
+    maxVelocityDays: number;
+  };
+  maxSalesPersonVelocity: {
+    salesPersonName: string;
+    maxVelocityDays: number;
+  };
+  velocityDaysBySalesPersonChart: Array<{
+    salesPersonName: string;
+    avgVelocityDays: number;
+  }>;
+  velocityDaysByCustomerChart: Array<{
+    customerName: string;
+    velocityDays: number;
+  }>;
 }
 
 export interface SalesData {
