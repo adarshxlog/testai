@@ -29,10 +29,10 @@ export default function CollectionsPage3() {
 
   if (loading) {
     return (
-      <div className="p-6 bg-gray-50 min-h-screen flex items-center justify-center">
+      <div className="h-[80vh] bg-gray-50 flex items-center justify-center">
         <div className="flex items-center space-x-2">
-          <Loader2 className="h-6 w-6 animate-spin" />
-          <span>Loading velocity data...</span>
+          <Loader2 className="h-5 w-5 animate-spin" />
+          <span className="text-sm">Loading velocity data...</span>
         </div>
       </div>
     )
@@ -40,12 +40,12 @@ export default function CollectionsPage3() {
 
   if (error) {
     return (
-      <div className="p-6 bg-gray-50 min-h-screen flex items-center justify-center">
+      <div className="h-[80vh] bg-gray-50 flex items-center justify-center">
         <div className="text-center">
-          <p className="text-red-600 mb-4">Error loading dashboard: {error}</p>
+          <p className="text-red-600 mb-3 text-sm">Error loading dashboard: {error}</p>
           <button 
             onClick={fetchDashboardData}
-            className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700"
+            className="px-3 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 text-sm"
           >
             Retry
           </button>
@@ -61,7 +61,7 @@ export default function CollectionsPage3() {
   // Use dynamic data with fallbacks
   const salespersonData = dashboardData.velocityDaysBySalesPersonChart.length > 0 
     ? dashboardData.velocityDaysBySalesPersonChart.map(item => ({
-        name: item.salesPersonName.length > 15 ? item.salesPersonName.substring(0, 15) + "..." : item.salesPersonName,
+        name: item.salesPersonName.length > 12 ? item.salesPersonName.substring(0, 12) + "..." : item.salesPersonName,
         value: item.avgVelocityDays,
         fullName: item.salesPersonName
       }))
@@ -69,7 +69,7 @@ export default function CollectionsPage3() {
 
   const customerData = dashboardData.velocityDaysByCustomerChart.length > 0 
     ? dashboardData.velocityDaysByCustomerChart.map(item => ({
-        name: item.customerName.length > 20 ? item.customerName.substring(0, 20) + "..." : item.customerName,
+        name: item.customerName.length > 15 ? item.customerName.substring(0, 15) + "..." : item.customerName,
         value: item.velocityDays,
         fullName: item.customerName
       }))
@@ -85,27 +85,27 @@ export default function CollectionsPage3() {
   )
 
   // Function to truncate names to prevent layout issues
-  const truncateName = (name: string, maxLength: number = 12) => {
+  const truncateName = (name: string, maxLength: number = 10) => {
     return name.length > maxLength ? name.substring(0, maxLength) + "..." : name
   }
 
   const renderChart = (data: typeof salespersonData, title: string) => (
-    <div className="border border-gray-400 bg-white mb-8">
-      <div className="bg-purple-700 text-white text-center py-3">
-        <h2 className="text-xl font-semibold underline">{title}</h2>
+    <div className="border border-gray-400 bg-white mb-4">
+      <div className="bg-purple-700 text-white text-center py-2">
+        <h2 className="text-lg font-semibold underline">{title}</h2>
       </div>
-      <div className="p-6">
+      <div className="p-4">
         {data.length > 0 ? (
           <div className="relative">
             {/* Y-axis labels */}
-            <div className="absolute left-0 top-0 text-sm text-gray-600">{Math.round(maxScale)}</div>
-            <div className="absolute left-0 top-1/4 text-sm text-gray-600">{Math.round(maxScale * 0.75)}</div>
-            <div className="absolute left-0 top-1/2 text-sm text-gray-600">{Math.round(maxScale * 0.5)}</div>
-            <div className="absolute left-0 top-3/4 text-sm text-gray-600">{Math.round(maxScale * 0.25)}</div>
-            <div className="absolute left-0 bottom-0 text-sm text-gray-600">0</div>
+            <div className="absolute left-0 top-0 text-xs text-gray-600">{Math.round(maxScale)}</div>
+            <div className="absolute left-0 top-1/4 text-xs text-gray-600">{Math.round(maxScale * 0.75)}</div>
+            <div className="absolute left-0 top-1/2 text-xs text-gray-600">{Math.round(maxScale * 0.5)}</div>
+            <div className="absolute left-0 top-3/4 text-xs text-gray-600">{Math.round(maxScale * 0.25)}</div>
+            <div className="absolute left-0 bottom-0 text-xs text-gray-600">0</div>
             
-            {/* Chart container with fixed height */}
-            <div className="ml-8 h-80 flex items-end justify-between gap-2">
+            {/* Chart container with reduced height */}
+            <div className="ml-6 h-48 flex items-end justify-between gap-1">
               {data.map((item, index) => (
                 <div key={index} className="flex flex-col items-center flex-1 h-full">
                   {/* Bar container with flex-end alignment */}
@@ -118,17 +118,17 @@ export default function CollectionsPage3() {
                     <div
                       className="bg-purple-700 w-full"
                       style={{
-                        height: `${Math.max((item.value / maxScale) * 240, 8)}px`, // 240px is roughly 60% of 400px (h-80 = 320px)
+                        height: `${Math.max((item.value / maxScale) * 140, 6)}px`, // Reduced from 240px to 140px
                       }}
                     />
                   </div>
-                  {/* Name label below chart with fixed height */}
-                  <div className="h-16 flex items-start justify-center mt-2">
+                  {/* Name label below chart with reduced height */}
+                  <div className="h-12 flex items-start justify-center mt-1">
                     <div 
-                      className="text-xs text-center text-gray-800 leading-tight max-w-16"
+                      className="text-xs text-center text-gray-800 leading-tight max-w-12"
                       title={item.fullName || item.name} // Show full name on hover
                     >
-                      {truncateName(item.name, 10)}
+                      {truncateName(item.name, 8)}
                     </div>
                   </div>
                 </div>
@@ -136,9 +136,9 @@ export default function CollectionsPage3() {
             </div>
           </div>
         ) : (
-          <div className="text-center py-12 text-gray-500">
-            <TrendingUp className="h-12 w-12 mx-auto mb-4 text-gray-300" />
-            <p>No {title.toLowerCase()} data available</p>
+          <div className="text-center py-8 text-gray-500">
+            <TrendingUp className="h-8 w-8 mx-auto mb-3 text-gray-300" />
+            <p className="text-sm">No {title.toLowerCase()} data available</p>
           </div>
         )}
       </div>
@@ -146,33 +146,35 @@ export default function CollectionsPage3() {
   )
 
   return (
-    <div className="p-6 bg-gray-50 min-h-screen">
-      {/* Top Information Boxes */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
-        <div className="border-2 border-gray-400 bg-white p-6 text-center">
-          <div className="text-lg font-medium text-gray-800">
-            The Customer with Max Velocity days is {maxCustomer.customerName} with {maxCustomer.maxVelocityDays} days
+    <div className="h-[80vh] bg-gray-50 overflow-y-auto">
+      <div className="p-4 space-y-4">
+        {/* Top Information Boxes - Reduced padding and font size */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+          <div className="border-2 border-gray-400 bg-white p-4 text-center">
+            <div className="text-base font-medium text-gray-800">
+              The Customer with Max Velocity days is {maxCustomer.customerName} with {maxCustomer.maxVelocityDays} days
+            </div>
+          </div>
+          <div className="border-2 border-gray-400 bg-white p-4 text-center">
+            <div className="text-base font-medium text-gray-800">
+              The Sales person with Max Velocity days is {maxSalesPerson.salesPersonName} with {maxSalesPerson.maxVelocityDays} days
+            </div>
           </div>
         </div>
-        <div className="border-2 border-gray-400 bg-white p-6 text-center">
-          <div className="text-lg font-medium text-gray-800">
-            The Sales person with Max Velocity days is {maxSalesPerson.salesPersonName} with {maxSalesPerson.maxVelocityDays} days
+
+        {/* Charts - Reduced margins and spacing */}
+        {renderChart(salespersonData, "Velocity Days by Salesperson")}
+        {renderChart(customerData, "Velocity Days by Customer")}
+
+        {/* Data Summary - Reduced padding */}
+        <div className="bg-white border border-gray-300 p-3 rounded">
+          <div className="text-xs text-gray-600">
+            Data Summary: 
+            <span className="ml-2">Max Customer Velocity: {maxCustomer.customerName} ({maxCustomer.maxVelocityDays} days)</span>
+            <span className="ml-3">Max Salesperson Velocity: {maxSalesPerson.salesPersonName} ({maxSalesPerson.maxVelocityDays} days)</span>
+            <span className="ml-3">Salesperson Records: {salespersonData.length}</span>
+            <span className="ml-3">Customer Records: {customerData.length}</span>
           </div>
-        </div>
-      </div>
-
-      {/* Charts */}
-      {renderChart(salespersonData, "Velocity Days by Salesperson")}
-      {renderChart(customerData, "Velocity Days by Customer")}
-
-      {/* Data Summary */}
-      <div className="mt-4 bg-white border border-gray-300 p-4 rounded">
-        <div className="text-sm text-gray-600">
-          Data Summary: 
-          <span className="ml-2">Max Customer Velocity: {maxCustomer.customerName} ({maxCustomer.maxVelocityDays} days)</span>
-          <span className="ml-4">Max Salesperson Velocity: {maxSalesPerson.salesPersonName} ({maxSalesPerson.maxVelocityDays} days)</span>
-          <span className="ml-4">Salesperson Records: {salespersonData.length}</span>
-          <span className="ml-4">Customer Records: {customerData.length}</span>
         </div>
       </div>
     </div>
