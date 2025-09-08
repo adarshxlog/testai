@@ -55,20 +55,23 @@ function LoadReportModal({ onClose, onLoad }) {
 
 
 
-  const handleLoad = async (reportId) => {
+  const handleLoad = async (reportId: string) => {
     try {
       console.log("Loading report with ID:", reportId)
-      const report = await loadReport(reportId)
-      console.log("Loaded report data:", report)
+      const response = await loadReport(reportId)
+      console.log("Loaded report response:", response)
       
-      if (report) {
-        const reportMetadata = savedReports.find(r => r.id === reportId)
+      const reportData = response.data || response;
+      console.log("Report data:", reportData)
+      
+      if (reportData) {
+        const reportMetadata = savedReports.find(r => r.id === reportId || r.guid === reportId)
         console.log("Found report metadata:", reportMetadata)
         
         const reportWithMetadata = {
-          ...report,
+          ...reportData,
           id: reportId,
-          name: reportMetadata?.name || 'Unknown Report'
+          name: reportMetadata?.name || reportData.name || 'Unknown Report'
         }
         console.log("Sending to onLoad:", reportWithMetadata)
         onLoad(reportWithMetadata)

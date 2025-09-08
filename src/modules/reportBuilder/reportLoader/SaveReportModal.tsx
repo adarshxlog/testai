@@ -17,6 +17,7 @@ function SaveReportModal({ onClose, onSave, reportData, currentReportId, current
     }
   }, [currentReportName, currentReportId]);
 
+  // Update the handleSave function
   const handleSave = async () => {
     if (!reportName.trim()) {
       setError('Please enter a report name');
@@ -32,12 +33,14 @@ function SaveReportModal({ onClose, onSave, reportData, currentReportId, current
         // Update existing report
         console.log('Updating existing report with ID:', currentReportId, 'name:', reportName);
         console.log('Report data being sent:', reportData);
-        result = await updateReport(currentReportId, reportName, reportData);
+        const response = await updateReport(currentReportId, reportName, reportData);
+        result = response.data || response;
         console.log('Update result:', result);
       } else {
         // Create new report
         console.log('Creating new report with name:', reportName);
-        result = await saveReport(reportName, reportData);
+        const response = await saveReport(reportName, reportData);
+        result = response.data || response;
         console.log('Save result:', result);
       }
       onSave(result);
