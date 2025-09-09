@@ -200,11 +200,11 @@ export default function SalesPage1() {
         {/* Left Column - Monthly Sales Trend + Revenue Comparison */}
         <div className="col-span-12 lg:col-span-5 space-y-3">
           {/* Monthly Sales Trend */}
-          <Card className="h-48">
+          <Card className="h-48 shadow">
             <CardHeader className="bg-purple-700 text-white py-1">
               <CardTitle className="text-center text-sm font-semibold">Monthly Sales Trend</CardTitle>
             </CardHeader>
-            <CardContent className="p-3 h-40">
+            <CardContent className="p-3 h-40 flex items-center justify-center">
               <ChartContainer
                 config={{
                   sales: {
@@ -212,23 +212,38 @@ export default function SalesPage1() {
                     color: "hsl(var(--chart-1))",
                   },
                 }}
-                className="h-full"
+                className="h-full w-full"
               >
-                <ResponsiveContainer width="100%" height="100%">
-                  <LineChart data={monthlySalesData}>
-                    <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis dataKey="month" fontSize={10} />
-                    <YAxis fontSize={10} />
-                    <Tooltip />
-                    <Line type="monotone" dataKey="sales" stroke="#8884d8" strokeWidth={2} />
-                  </LineChart>
-                </ResponsiveContainer>
+                {monthlySalesData.length === 0 ? (
+                  <div className="flex flex-col items-center justify-center w-full h-full text-gray-400 text-lg font-medium">
+                    <svg width="48" height="48" fill="none" stroke="currentColor" strokeWidth="1.5" className="mb-2"><circle cx="24" cy="24" r="22" stroke="#cbd5e1" strokeWidth="2"/><path d="M24 16v8l5 5" stroke="#cbd5e1" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/><circle cx="24" cy="32" r="1.5" fill="#cbd5e1"/></svg>
+                    No data available
+                  </div>
+                ) : (
+                  <div className="w-full h-full flex items-center justify-center">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <LineChart data={monthlySalesData}>
+                        <CartesianGrid strokeDasharray="3 3" />
+                        <XAxis 
+                          dataKey="month" 
+                          fontSize={11} 
+                          angle={-15} 
+                          textAnchor="end"
+                          minTickGap={15}
+                        />
+                        <YAxis fontSize={11} tickFormatter={(v) => v + "K"} />
+                        <Tooltip />
+                        <Line type="monotone" dataKey="sales" stroke="#6366f1" strokeWidth={2} dot={{ r: 3 }} />
+                      </LineChart>
+                    </ResponsiveContainer>
+                  </div>
+                )}
               </ChartContainer>
             </CardContent>
           </Card>
 
           {/* Revenue Comparison */}
-          <Card className="h-44">
+          <Card className="h-44 shadow">
             <CardHeader className="bg-purple-700 text-white py-1">
               <CardTitle className="text-center text-sm font-semibold">Year over Year Comparison</CardTitle>
             </CardHeader>
@@ -246,56 +261,82 @@ export default function SalesPage1() {
                 }}
                 className="h-full"
               >
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={revenueComparisonData}>
-                    <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis dataKey="month" fontSize={10} />
-                    <YAxis fontSize={10} />
-                    <Tooltip />
-                    <Bar dataKey="currentYear" fill="#8884d8" />
-                    <Bar dataKey="previousYear" fill="#82ca9d" />
-                  </BarChart>
-                </ResponsiveContainer>
+                {revenueComparisonData.length === 0 ? (
+                  <div className="flex flex-col items-center justify-center w-full h-full text-gray-400 text-lg font-medium">
+                    <svg width="48" height="48" fill="none" stroke="currentColor" strokeWidth="1.5" className="mb-2"><circle cx="24" cy="24" r="22" stroke="#cbd5e1" strokeWidth="2"/><path d="M24 16v8l5 5" stroke="#cbd5e1" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/><circle cx="24" cy="32" r="1.5" fill="#cbd5e1"/></svg>
+                    No data available
+                  </div>
+                ) : (
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={revenueComparisonData} barSize={22} barCategoryGap="20%" barGap={2}>
+                      <CartesianGrid strokeDasharray="3 3" />
+                      <XAxis 
+                        dataKey="month" 
+                        fontSize={11} 
+                        angle={-15} 
+                        textAnchor="end"
+                        minTickGap={15}
+                      />
+                      <YAxis fontSize={11} tickFormatter={(v) => v + ""} />
+                      <Tooltip />
+                      <Bar dataKey="currentYear" fill="#6366f1" radius={[4, 4, 0, 0]} />
+                      <Bar dataKey="previousYear" fill="#a5b4fc" radius={[4, 4, 0, 0]} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                )}
               </ChartContainer>
             </CardContent>
           </Card>
         </div>
 
         {/* Center Column - Sales by Region */}
-        <Card className="col-span-12 lg:col-span-4 h-96">
+        <Card className="col-span-12 lg:col-span-4 h-96 shadow">
           <CardHeader className="bg-purple-700 text-white py-1">
             <CardTitle className="text-center text-sm font-semibold">Sales by Region</CardTitle>
           </CardHeader>
-          <CardContent className="p-4 h-88 flex flex-col justify-center">
-            <div className="flex items-center justify-center space-x-6">
-              <div className="relative">
-                <ResponsiveContainer width={200} height={200}>
-                  <PieChart>
-                    <Pie
-                      data={regionData}
-                      cx="50%"
-                      cy="50%"
-                      outerRadius={80}
-                      dataKey="value"
-                    >
-                      {regionData.map((entry, index) => (
-                        <Cell key={`cell-${index}`} fill={entry.color} />
-                      ))}
-                    </Pie>
-                    <Tooltip formatter={(value: number) => formatDisplayValue(value)} />
-                  </PieChart>
-                </ResponsiveContainer>
+          <CardContent className="p-4 h-88 flex flex-col items-center justify-center">
+            {regionData.length === 0 ? (
+              <div className="flex flex-1 flex-col items-center justify-center w-full h-full text-gray-400 text-lg font-medium">
+                <svg width="48" height="48" fill="none" stroke="currentColor" strokeWidth="1.5" className="mb-2">
+                  <circle cx="24" cy="24" r="22" stroke="#cbd5e1" strokeWidth="2"/>
+                  <path d="M24 16v8l5 5" stroke="#cbd5e1" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                  <circle cx="24" cy="32" r="1.5" fill="#cbd5e1"/>
+                </svg>
+                No data available
               </div>
-              <div className="space-y-2 text-xs">
-                {regionData.map((item, index) => (
-                  <div key={index} className="flex items-center gap-2">
-                    <div className="w-3 h-3 rounded-full" style={{ backgroundColor: item.color }}></div>
-                    <span className="text-gray-700">{item.name}</span>
-                    <span className="text-gray-500">({item.percentage.toFixed(1)}%)</span>
-                  </div>
-                ))}
+            ) : (
+              <div className="flex flex-col items-center justify-center space-y-4">
+                <div className="relative flex items-center justify-center">
+                  <ResponsiveContainer width={200} height={200}>
+                    <PieChart>
+                      <Pie
+                        data={regionData}
+                        cx="50%"
+                        cy="50%"
+                        outerRadius={80}
+                        dataKey="value"
+                        labelLine={false}
+                        label={({ name, percent }) => `${name} (${percent.toFixed(1)}%)`}
+                      >
+                        {regionData.map((entry, index) => (
+                          <Cell key={`cell-${index}`} fill={entry.color} />
+                        ))}
+                      </Pie>
+                      <Tooltip formatter={(value: number) => formatDisplayValue(value)} />
+                    </PieChart>
+                  </ResponsiveContainer>
+                </div>
+                <div className="space-y-2 text-xs flex flex-col items-center">
+                  {regionData.map((item, index) => (
+                    <div key={index} className="flex items-center gap-2">
+                      <div className="w-3 h-3 rounded-full" style={{ backgroundColor: item.color }}></div>
+                      <span className="text-gray-700">{item.name}</span>
+                      <span className="text-gray-500">({item.percentage.toFixed(1)}%)</span>
+                    </div>
+                  ))}
+                </div>
               </div>
-            </div>
+            )}
           </CardContent>
         </Card>
 
@@ -412,15 +453,28 @@ export default function SalesPage1() {
               }}
               className="h-48 w-full"
             >
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={dailyTrendData}>
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="date" fontSize={10} />
-                  <YAxis fontSize={10} />
-                  <Tooltip />
-                  <Line type="monotone" dataKey="sales" stroke="#8884d8" strokeWidth={2} />
-                </LineChart>
-              </ResponsiveContainer>
+              {dailyTrendData.length === 0 ? (
+                <div className="flex flex-col items-center justify-center w-full h-full text-gray-400 text-lg font-medium">
+                  <svg width="48" height="48" fill="none" stroke="currentColor" strokeWidth="1.5" className="mb-2"><circle cx="24" cy="24" r="22" stroke="#cbd5e1" strokeWidth="2"/><path d="M24 16v8l5 5" stroke="#cbd5e1" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/><circle cx="24" cy="32" r="1.5" fill="#cbd5e1"/></svg>
+                  No data available
+                </div>
+              ) : (
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart data={dailyTrendData}>
+                    <CartesianGrid strokeDasharray="3 3" />
+                    <XAxis 
+                      dataKey="date" 
+                      fontSize={11} 
+                      angle={-15} 
+                      textAnchor="end"
+                      minTickGap={15}
+                    />
+                    <YAxis fontSize={11} tickFormatter={(v) => v + ""} />
+                    <Tooltip />
+                    <Line type="monotone" dataKey="sales" stroke="#6366f1" strokeWidth={2} dot={{ r: 3 }} />
+                  </LineChart>
+                </ResponsiveContainer>
+              )}
             </ChartContainer>
           </CardContent>
         </Card>
