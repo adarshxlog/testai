@@ -305,29 +305,60 @@ export default function SalesPage1() {
                 No data available
               </div>
             ) : (
-              <div className="flex flex-col items-center justify-center space-y-4">
+              <div className="flex flex-col items-center justify-center space-y-4 w-full">
                 <div className="relative flex items-center justify-center">
-                  <ResponsiveContainer width={200} height={200}>
+                  <ResponsiveContainer width={400} height={200}>
                     <PieChart>
                       <Pie
-                        data={regionData}
-                        cx="50%"
+                        data={
+                          regionData.length > 8
+                            ? [
+                                ...regionData.slice(0, 7),
+                                {
+                                  name: "Others",
+                                  value: regionData.slice(7).reduce((sum, r) => sum + r.value, 0),
+                                  percentage: regionData.slice(7).reduce((sum, r) => sum + r.percentage, 0),
+                                  color: "#9ca3af", // gray for "Others"
+                                },
+                              ]
+                            : regionData
+                        }
+                        cx="45%"
                         cy="50%"
                         outerRadius={80}
                         dataKey="value"
                         labelLine={false}
-                        label={({ name, percent }) => `${name} (${percent.toFixed(1)}%)`}
+                        label={({ name, percent }) => `${name} (${(percent * 100).toFixed(1)}%)`}
                       >
-                        {regionData.map((entry, index) => (
+                        {(regionData.length > 8
+                          ? [
+                              ...regionData.slice(0, 7),
+                              {
+                                name: "Others",
+                                color: "#9ca3af",
+                              },
+                            ]
+                          : regionData
+                        ).map((entry, index) => (
                           <Cell key={`cell-${index}`} fill={entry.color} />
                         ))}
                       </Pie>
-                      <Tooltip formatter={(value: number) => formatDisplayValue(value)} />
+                      <Tooltip formatter={(value: number) => value.toLocaleString()} />
                     </PieChart>
                   </ResponsiveContainer>
                 </div>
-                <div className="space-y-2 text-xs flex flex-col items-center">
-                  {regionData.map((item, index) => (
+                <div className="space-y-2 text-xs flex flex-col items-center max-h-40 overflow-y-auto w-full">
+                  {(regionData.length > 8
+                    ? [
+                        ...regionData.slice(0, 7),
+                        {
+                          name: "Others",
+                          percentage: regionData.slice(7).reduce((sum, r) => sum + r.percentage, 0),
+                          color: "#9ca3af",
+                        },
+                      ]
+                    : regionData
+                  ).map((item, index) => (
                     <div key={index} className="flex items-center gap-2">
                       <div className="w-3 h-3 rounded-full" style={{ backgroundColor: item.color }}></div>
                       <span className="text-gray-700">{item.name}</span>
