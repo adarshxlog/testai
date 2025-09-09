@@ -1,293 +1,214 @@
 "use client"
 
+import { useState, useEffect } from "react"
 import { Card } from "@/components/ui/card"
-
-const stocksData = [
-  {
-    itemName: '"Fabric Frame"',
-    unitOfMeasure: "set",
-    openingQty: "85.00",
-    openingBalance: "-375,799.85",
-    closingQtys: "-7,818.00",
-    closingBalance: "25,860,614.94",
-  },
-  {
-    itemName: "(2X3) Light Box",
-    unitOfMeasure: "NOS",
-    openingQty: "0.00",
-    openingBalance: "0.00",
-    closingQtys: "0.00",
-    closingBalance: "",
-  },
-  {
-    itemName: "0.1mm (Width 120mm) Shim Sheets (7219)",
-    unitOfMeasure: "Mtrs",
-    openingQty: "",
-    openingBalance: "0.00",
-    closingQtys: "",
-    closingBalance: "",
-  },
-  {
-    itemName: "0.1mm (Width 90mm) Shim Sheets (7219)",
-    unitOfMeasure: "Mtrs",
-    openingQty: "",
-    openingBalance: "0.00",
-    closingQtys: "",
-    closingBalance: "",
-  },
-  {
-    itemName: "0.25mm (Width 120mm) Shim Sheets (7219)",
-    unitOfMeasure: "Mtrs",
-    openingQty: "",
-    openingBalance: "0.00",
-    closingQtys: "",
-    closingBalance: "",
-  },
-  {
-    itemName: "0.25mm (Width 90mm) Shim Sheets (7219)",
-    unitOfMeasure: "Mtrs",
-    openingQty: "",
-    openingBalance: "0.00",
-    closingQtys: "",
-    closingBalance: "",
-  },
-  {
-    itemName: "0.3mm (Width 120mm) Shim Sheets (7219)",
-    unitOfMeasure: "Mtrs",
-    openingQty: "",
-    openingBalance: "0.00",
-    closingQtys: "",
-    closingBalance: "",
-  },
-  {
-    itemName: "0.3mm (Width 90mm) Shim Sheets (7219)",
-    unitOfMeasure: "Mtrs",
-    openingQty: "",
-    openingBalance: "0.00",
-    closingQtys: "",
-    closingBalance: "",
-  },
-  {
-    itemName: "0.5mm (Width 120mm) Shim Sheets (7219)",
-    unitOfMeasure: "Mtrs",
-    openingQty: "",
-    openingBalance: "0.00",
-    closingQtys: "",
-    closingBalance: "",
-  },
-  {
-    itemName: "0.5mm (Width 90mm) Shim Sheets (7219)",
-    unitOfMeasure: "Mtrs",
-    openingQty: "",
-    openingBalance: "0.00",
-    closingQtys: "",
-    closingBalance: "",
-  },
-  {
-    itemName: "0.6mm SS # 8",
-    unitOfMeasure: "sqft",
-    openingQty: "0.00",
-    openingBalance: "0.00",
-    closingQtys: "0.00",
-    closingBalance: "",
-  },
-  {
-    itemName: "0.8mm Rose Gold",
-    unitOfMeasure: "Not Applicable",
-    openingQty: "",
-    openingBalance: "-5,000.00",
-    closingQtys: "",
-    closingBalance: "-5,000.00",
-  },
-  {
-    itemName: "0.8mm SS High Glossy Sheet",
-    unitOfMeasure: "NOS",
-    openingQty: "0.00",
-    openingBalance: "0.00",
-    closingQtys: "0.00",
-    closingBalance: "",
-  },
-  {
-    itemName: "0.8mm Titanium # 8 Cutting",
-    unitOfMeasure: "sqft",
-    openingQty: "0.00",
-    openingBalance: "0.00",
-    closingQtys: "0.00",
-    closingBalance: "",
-  },
-  {
-    itemName: "0.8mm Titanium Glossy Cutting",
-    unitOfMeasure: "Inch",
-    openingQty: "29.00",
-    openingBalance: "-5,890.63",
-    closingQtys: "29.00",
-    closingBalance: "-5,890.63",
-  },
-  {
-    itemName: "0.8mm Titanium Sheet",
-    unitOfMeasure: "sqft",
-    openingQty: "4.00",
-    openingBalance: "-22,500.00",
-    closingQtys: "5.00",
-    closingBalance: "-23,200.00",
-  },
-  {
-    itemName: "0.8mm Titanium Sheets",
-    unitOfMeasure: "NOS",
-    openingQty: "3.00",
-    openingBalance: "-22,200.00",
-    closingQtys: "3.00",
-    closingBalance: "-22,200.00",
-  },
-  {
-    itemName: '1" GI Roll',
-    unitOfMeasure: "kgs",
-    openingQty: "131.00",
-    openingBalance: "-16,000.16",
-    closingQtys: "321.00",
-    closingBalance: "-62,915.18",
-  },
-  {
-    itemName: "1 MS Roll",
-    unitOfMeasure: "kgs",
-    openingQty: "0.00",
-    openingBalance: "0.00",
-    closingQtys: "72.60",
-    closingBalance: "-7,897.00",
-  },
-  {
-    itemName: '1" Acrylic Cup Letters',
-    unitOfMeasure: "Inch",
-    openingQty: "0.00",
-    openingBalance: "0.00",
-    closingQtys: "-593.00",
-    closingBalance: "0.00",
-  },
-  {
-    itemName: '1" Aluminium Opaque',
-    unitOfMeasure: "Inch",
-    openingQty: "0.00",
-    openingBalance: "0.00",
-    closingQtys: "-80.00",
-    closingBalance: "0.00",
-  },
-  {
-    itemName: '1" Black Matte Opaque with Acrylic Neg',
-    unitOfMeasure: "Inch",
-    openingQty: "0.00",
-    openingBalance: "0.00",
-    closingQtys: "0.00",
-    closingBalance: "",
-  },
-  {
-    itemName: '1" Black Opaque',
-    unitOfMeasure: "Inch",
-    openingQty: "0.00",
-    openingBalance: "0.00",
-    closingQtys: "-755.00",
-    closingBalance: "0.00",
-  },
-  {
-    itemName: '1" GI Opaque with Acry Neg',
-    unitOfMeasure: "Inch",
-    openingQty: "0.00",
-    openingBalance: "0.00",
-    closingQtys: "0.00",
-    closingBalance: "",
-  },
-  {
-    itemName: '1" GI Opaque Letters',
-    unitOfMeasure: "Inch",
-    openingQty: "0.00",
-    openingBalance: "0.00",
-    closingQtys: "725.00",
-    closingBalance: "-30,379.10",
-  },
-  {
-    itemName: '1" GI Reverse Rising',
-    unitOfMeasure: "Inch",
-    openingQty: "1,077.00",
-    openingBalance: "-35,993.71",
-    closingQtys: "327.00",
-    closingBalance: "-14,393.58",
-  },
-  {
-    itemName: '1" GI Roll',
-    unitOfMeasure: "kgs",
-    openingQty: "0.00",
-    openingBalance: "0.00",
-    closingQtys: "0.00",
-    closingBalance: "",
-  },
-  {
-    itemName: '1" MS Opaque',
-    unitOfMeasure: "Inch",
-    openingQty: "-2,497.00",
-    openingBalance: "99,773.85",
-    closingQtys: "-3,905.00",
-    closingBalance: "165,292.25",
-  },
-  {
-    itemName: '1" MS Roll (KGS)',
-    unitOfMeasure: "kgs",
-    openingQty: "133.00",
-    openingBalance: "-10,457.00",
-    closingQtys: "161.00",
-    closingBalance: "-13,201.00",
-  },
-  {
-    itemName: '1" Rose Gold Opaque',
-    unitOfMeasure: "Inch",
-    openingQty: "-2,288.00",
-    openingBalance: "120,917.46",
-    closingQtys: "-6,233.00",
-    closingBalance: "86,785.42",
-  },
-]
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { Input } from "@/components/ui/input"
+import { Loader2, Search, FileText } from "lucide-react"
+import { dashboardAPI, type StocksData } from "@/services/dashboard.api"
 
 export default function StockPage2() {
-  return (
-    <div className="p-6 bg-gray-50 min-h-screen">
-      <div className="max-w-7xl mx-auto">
-        <Card className="p-0 overflow-hidden rounded-lg">
-          <div className="bg-purple-800 text-white p-4 text-center">
-            <h3 className="font-bold text-lg underline">DETAILED STOCKS TABLE</h3>
-          </div>
-          <div className="overflow-x-auto max-h-[75vh]">
-            <table className="w-full">
-              <thead className="bg-gray-200 sticky top-0">
-                <tr>
-                  <th className="px-4 py-3 text-left font-semibold border-r border-gray-300">Item Name</th>
-                  <th className="px-4 py-3 text-left font-semibold border-r border-gray-300">Unit of Measure</th>
-                  <th className="px-4 py-3 text-left font-semibold border-r border-gray-300">Opening_QTY</th>
-                  <th className="px-4 py-3 text-left font-semibold border-r border-gray-300">Opening_Balance</th>
-                  <th className="px-4 py-3 text-left font-semibold border-r border-gray-300">Closing_Qtys</th>
-                  <th className="px-4 py-3 text-left font-semibold">Closing_Balance</th>
-                </tr>
-              </thead>
-              <tbody>
-                {stocksData.map((row, index) => (
-                  <tr key={index} className="border-b border-gray-200 hover:bg-gray-50">
-                    <td className="px-4 py-2 border-r border-gray-200 text-sm">{row.itemName}</td>
-                    <td className="px-4 py-2 border-r border-gray-200 text-sm">{row.unitOfMeasure}</td>
-                    <td className="px-4 py-2 border-r border-gray-200 text-sm text-right">{row.openingQty}</td>
-                    <td className="px-4 py-2 border-r border-gray-200 text-sm text-right">{row.openingBalance}</td>
-                    <td className="px-4 py-2 border-r border-gray-200 text-sm text-right">{row.closingQtys}</td>
-                    <td className="px-4 py-2 text-sm text-right">{row.closingBalance}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </Card>
+  const [dashboardData, setDashboardData] = useState<StocksData | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  const [searchTerm, setSearchTerm] = useState("")
+  const [filteredData, setFilteredData] = useState<StocksData['detailedInventory']>([])
 
-        {/* Data Summary */}
-        <div className="mt-6 bg-white border border-gray-300 p-4 rounded">
-          <div className="text-sm text-gray-600">
-            Data Summary: 
-            <span className="ml-2">Total Items: {stocksData.length}</span>
-            <span className="ml-4">Units Covered: {new Set(stocksData.map(item => item.unitOfMeasure)).size} different units</span>
-            <span className="ml-4">Active Items: {stocksData.filter(item => item.openingQty !== "" || item.closingQtys !== "").length}</span>
+  useEffect(() => {
+    fetchDashboardData()
+  }, [])
+
+  useEffect(() => {
+    if (dashboardData?.detailedInventory) {
+      const filtered = dashboardData.detailedInventory.filter(item =>
+        item.itemName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        item.unitOfMeasure.toLowerCase().includes(searchTerm.toLowerCase())
+      )
+      setFilteredData(filtered)
+    }
+  }, [dashboardData, searchTerm])
+
+  const fetchDashboardData = async () => {
+    try {
+      setLoading(true)
+      setError(null)
+      const response = await dashboardAPI.getStocksDashboard()
+      setDashboardData(response.data)
+    } catch (err: any) {
+      setError(err.message || 'Failed to load dashboard data')
+      console.error('Error fetching stocks dashboard:', err)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const formatNumber = (value: number): string => {
+    if (value === 0) return "0"
+    return value.toLocaleString(undefined, { 
+      minimumFractionDigits: 2, 
+      maximumFractionDigits: 2 
+    })
+  }
+
+  if (loading) {
+    return (
+      <div className="h-[85vh] bg-gradient-to-br from-slate-50 to-blue-50 flex items-center justify-center">
+        <div className="bg-white rounded-2xl shadow-xl p-8 flex items-center space-x-4">
+          <Loader2 className="h-8 w-8 animate-spin text-blue-600" />
+          <span className="text-lg font-medium text-gray-700">Loading detailed inventory...</span>
+        </div>
+      </div>
+    )
+  }
+
+  if (error) {
+    return (
+      <div className="h-[85vh] bg-gradient-to-br from-slate-50 to-red-50 flex items-center justify-center">
+        <div className="bg-white rounded-2xl shadow-xl p-8 text-center max-w-md">
+          <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
+            <FileText className="h-8 w-8 text-red-600" />
+          </div>
+          <p className="text-red-600 mb-6 font-medium">Error loading inventory: {error}</p>
+          <button
+            onClick={fetchDashboardData}
+            className="px-6 py-3 bg-gradient-to-r from-blue-600 to-blue-700 text-white rounded-xl hover:from-blue-700 hover:to-blue-800 transition-all duration-200 shadow-lg hover:shadow-xl"
+          >
+            Retry Loading
+          </button>
+        </div>
+      </div>
+    )
+  }
+
+  if (!dashboardData || !dashboardData.detailedInventory) {
+    return (
+      <div className="h-[85vh] bg-gradient-to-br from-slate-50 to-gray-50 flex items-center justify-center">
+        <div className="bg-white rounded-2xl shadow-xl p-8 text-center">
+          <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
+            <FileText className="h-8 w-8 text-gray-400" />
+          </div>
+          <h3 className="font-semibold text-gray-900 mb-2">No Data Available</h3>
+          <p className="text-gray-500 text-sm">No detailed inventory records found</p>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="h-[80vh]  p-4">
+      <div className="h-full bg-white rounded-2xl shadow-xl overflow-hidden flex flex-col">
+        {/* Header */}
+        <div className="bg-gradient-to-r from-purple-600 to-purple-700 text-white px-6 py-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center space-x-3">
+              <div className="w-8 h-8 bg-white/20 rounded-lg flex items-center justify-center">
+                <FileText className="h-5 w-5" />
+              </div>
+              <div>
+                <h2 className="font-semibold text-lg">Detailed Inventory</h2>
+                <p className="text-purple-100 text-sm">
+                  {filteredData.length} of {dashboardData.detailedInventory.length} items
+                </p>
+              </div>
+            </div>
+            
+            {/* Search */}
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+              <Input
+                type="text"
+                placeholder="Search items..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="pl-10 w-64 bg-white/10 border-white/20 text-white placeholder:text-white/70"
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Table */}
+        <div className="flex-1 overflow-auto">
+          <Table>
+            <TableHeader className="sticky top-0 bg-gray-50 border-b border-gray-200">
+              <TableRow>
+                <TableHead className="font-semibold text-gray-700 w-1/3">Item Name</TableHead>
+                <TableHead className="font-semibold text-gray-700 text-center">Unit of Measure</TableHead>
+                <TableHead className="font-semibold text-gray-700 text-right">Opening Qty</TableHead>
+                <TableHead className="font-semibold text-gray-700 text-right">Opening Balance</TableHead>
+                <TableHead className="font-semibold text-gray-700 text-right">Closing Qty</TableHead>
+                <TableHead className="font-semibold text-gray-700 text-right">Closing Balance</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {filteredData.length > 0 ? (
+                filteredData.map((item, index) => (
+                  <TableRow 
+                    key={index} 
+                    className="hover:bg-blue-50/50 transition-colors duration-150"
+                  >
+                    <TableCell className="font-medium max-w-0">
+                      <div className="truncate" title={item.itemName}>
+                        {item.itemName}
+                      </div>
+                    </TableCell>
+                    <TableCell className="text-center text-sm text-gray-600">
+                      {item.unitOfMeasure}
+                    </TableCell>
+                    <TableCell className="text-right font-mono text-sm">
+                      {formatNumber(item.openingQty)}
+                    </TableCell>
+                    <TableCell className="text-right font-mono text-sm">
+                      ₹{formatNumber(item.openingBalance)}
+                    </TableCell>
+                    <TableCell className="text-right font-mono text-sm">
+                      {formatNumber(item.closingQty)}
+                    </TableCell>
+                    <TableCell className="text-right font-mono text-sm">
+                      ₹{formatNumber(item.closingBalance)}
+                    </TableCell>
+                  </TableRow>
+                ))
+              ) : (
+                <TableRow>
+                  <TableCell colSpan={6} className="text-center py-12">
+                    <div className="text-gray-500">
+                      <FileText className="h-12 w-12 mx-auto mb-4 text-gray-300" />
+                      <p className="text-lg font-medium mb-2">No items found</p>
+                      <p className="text-sm">
+                        {searchTerm ? 'Try adjusting your search terms' : 'No inventory data available'}
+                      </p>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              )}
+            </TableBody>
+          </Table>
+        </div>
+
+        {/* Footer */}
+        <div className="bg-gray-50 border-t border-gray-200 px-6 py-4">
+          <div className="flex items-center justify-between text-sm">
+            <div className="flex items-center space-x-6 text-gray-600">
+              <span className="flex items-center space-x-1">
+                <FileText className="h-4 w-4" />
+                <span>{filteredData.length} Items Shown</span>
+              </span>
+              <span>
+                Total Items: {dashboardData.detailedInventory.length}
+              </span>
+            </div>
+            <div className="flex items-center space-x-4 text-xs text-gray-500">
+              <span>
+                Total Opening Value: ₹{formatNumber(
+                  filteredData.reduce((sum, item) => sum + item.openingBalance, 0)
+                )}
+              </span>
+              <span>
+                Total Closing Value: ₹{formatNumber(
+                  filteredData.reduce((sum, item) => sum + item.closingBalance, 0)
+                )}
+              </span>
+            </div>
           </div>
         </div>
       </div>

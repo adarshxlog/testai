@@ -1,56 +1,144 @@
 "use client"
 
+import { useState, useEffect } from "react"
 import { Card } from "@/components/ui/card"
-
-const summaryData = [
-  { label: "Net Opening Qty", value: "-854K" },
-  { label: "Net Opening Value", value: "305M" },
-  { label: "Net Closing Qty", value: "-1M" },
-  { label: "Net Closing Value", value: "2bn" },
-]
-
-const topItemsByQty = [
-  { name: "Elegance Economy-....", value: 42 },
-  { name: "Aluminium Extrusi...", value: 28 },
-  { name: "Premium Fabric wi...", value: 25 },
-  { name: "Aluminium Profile...", value: 22 },
-  { name: "Alu Profile Letters ...", value: 21 },
-  { name: "LUMINA-2835", value: 18 },
-  { name: "SS Pipes (730640...", value: 14 },
-  { name: "60 mm Aluminium...", value: 14 },
-  { name: "AIR BUBBLE ROLL ...", value: 11 },
-  { name: "ABR 200G-1500G-...", value: 10 },
-  { name: "LUMINAMINI", value: 10 },
-]
-
-const topItemsByValue = [
-  { name: '2.5" Aluminiu...', value: 1.52 },
-  { name: "3PL Services", value: 0.13 },
-  { name: "Fabric Print wit...", value: 0.05 },
-  { name: "Utilities and Ot...", value: 0.03 },
-  { name: '"Fabric Frame"', value: 0.03 },
-  { name: "3PL Services C...", value: 0.02 },
-  { name: '3"Rose Gold O...', value: 0.02 },
-  { name: "WAREHOUSE R...", value: 0.02 },
-  { name: "3PL Services at ...", value: 0.01 },
-  { name: "Ancillary Charg...", value: 0.01 },
-]
+import { Loader2 } from "lucide-react"
+import { dashboardAPI, type StocksData } from "@/services/dashboard.api"
 
 export default function StockPage1() {
+  const [dashboardData, setDashboardData] = useState<StocksData | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    fetchDashboardData()
+  }, [])
+
+  const fetchDashboardData = async () => {
+    try {
+      setLoading(true)
+      setError(null)
+      const response = await dashboardAPI.getStocksDashboard()
+      setDashboardData(response.data)
+    } catch (err: any) {
+      setError(err.message || 'Failed to load dashboard data')
+      console.error('Error fetching stocks dashboard:', err)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const formatValue = (value: number, type: 'qty' | 'value'): string => {
+    if (type === 'qty') {
+      if (Math.abs(value) >= 1000000) {
+        return (value / 1000000).toFixed(1) + 'M'
+      } else if (Math.abs(value) >= 1000) {
+        return (value / 1000).toFixed(0) + 'K'
+      }
+      return Math.round(value).toString()
+    } else {
+      // For values
+      if (Math.abs(value) >= 1000000000) {
+        return (value / 1000000000).toFixed(1) + 'bn'
+      } else if (Math.abs(value) >= 1000000) {
+        return (value / 1000000).toFixed(0) + 'M'
+      } else if (Math.abs(value) >= 1000) {
+        return (value / 1000).toFixed(0) + 'K'
+      }
+      return Math.round(value).toString()
+    }
+  }
+
+  const formatDisplayValue = (value: number): string => {
+    if (Math.abs(value) >= 1000000000) {
+      return (value / 1000000000).toFixed(2) + 'bn'
+    } else if (Math.abs(value) >= 1000000) {
+      return (value / 1000000).toFixed(0) + 'M'
+    } else if (Math.abs(value) >= 1000) {
+      return (value / 1000).toFixed(0) + 'K'
+    }
+    return Math.round(value).toString()
+  }
+
+  if (loading) {
+    return (
+      <div className="p-4 bg-gray-50 h-[85vh] flex items-center justify-center">
+        <div className="flex items-center space-x-2">
+          <Loader2 className="h-5 w-5 animate-spin" />
+          <span>Loading stocks data...</span>
+        </div>
+      </div>
+    )
+  }
+
+  if (error) {
+    return (
+      <div className="p-4 bg-gray-50 h-[85vh] flex items-center justify-center">
+        <div className="text-center">
+          <p className="text-red-600 mb-3">Error loading dashboard: {error}</p>
+          <button 
+            onClick={fetchDashboardData}
+            className="px-3 py-1.5 bg-blue-600 text-white rounded hover:bg-blue-700 text-sm"
+          >
+            Retry
+          </button>
+        </div>
+      </div>
+    )
+  }
+
+  if (!dashboardData) {
+    return null
+  }
+
+  const { stocksSummary, topItemsByClosingQty, topItemsByClosingValue } = dashboardData
+
+  const summaryData = [
+    { 
+      label: "Net Opening Qty", 
+      value: formatValue(stocksSummary.netOpeningQty, 'qty'),
+      rawValue: stocksSummary.netOpeningQty
+    },
+    { 
+      label: "Net Opening Value", 
+      value: formatValue(stocksSummary.netOpeningValue, 'value'),
+      rawValue: stocksSummary.netOpeningValue
+    },
+    { 
+      label: "Net Closing Qty", 
+      value: formatValue(stocksSummary.netClosingQty, 'qty'),
+      rawValue: stocksSummary.netClosingQty
+    },
+    { 
+      label: "Net Closing Value", 
+      value: formatValue(stocksSummary.netClosingValue, 'value'),
+      rawValue: stocksSummary.netClosingValue
+    },
+  ]
+
+  // Calculate max values for chart scaling
+  const maxQtyValue = Math.max(...topItemsByClosingQty.map(item => Math.abs(item.closingQty)))
+  const maxValueValue = Math.max(...topItemsByClosingValue.map(item => Math.abs(item.closingValue)))
+
   return (
-    <div className="p-6 bg-gray-50 min-h-screen">
-      <div className="max-w-7xl mx-auto space-y-6">
+    <div className="p-4 bg-gray-50 h-[80vh] overflow-auto">
+      <div className="max-w-7xl mx-auto space-y-4">
         {/* Summary Cards */}
-        <Card className="p-6 rounded-3xl border-2 border-blue-300">
-          <h2 className="text-xl font-semibold text-blue-600 text-center mb-6 italic">Stocks Summary</h2>
-          <div className="grid grid-cols-4 gap-4">
+        <Card className="p-4 rounded-2xl border-2 border-blue-300">
+          <h2 className="text-lg font-semibold text-blue-600 text-center mb-4 italic">Stocks Summary</h2>
+          <div className="grid grid-cols-4 gap-3">
             {summaryData.map((item, index) => (
               <div key={index} className="text-center">
-                <div className="border-2 border-blue-600 rounded-lg p-2 mb-2">
-                  <div className="text-sm font-medium text-blue-600 italic mb-1">{item.label}</div>
+                <div className="border-2 border-blue-600 rounded-lg p-1.5 mb-1.5">
+                  <div className="text-xs font-medium text-blue-600 italic">{item.label}</div>
                 </div>
-                <div className="border-2 border-blue-600 rounded-lg p-3">
-                  <div className="text-lg font-bold">{item.value}</div>
+                <div className="border-2 border-blue-600 rounded-lg p-2">
+                  <div 
+                    className={`text-base font-bold ${item.rawValue < 0 ? 'text-red-600' : 'text-gray-900'}`}
+                    title={`Raw value: ${item.rawValue.toLocaleString()}`}
+                  >
+                    {item.rawValue < 0 ? '-' : ''}{item.value}
+                  </div>
                 </div>
               </div>
             ))}
@@ -58,63 +146,115 @@ export default function StockPage1() {
         </Card>
 
         {/* Charts Section */}
-        <div className="grid grid-cols-2 gap-6">
+        <div className="grid grid-cols-2 gap-4">
           {/* Top 10 Items by Closing QTY */}
           <Card className="p-0 overflow-hidden rounded-lg">
-            <div className="bg-purple-800 text-white p-4 text-center">
-              <h3 className="font-bold text-lg underline">TOP 10 ITEMS - BY Closing QTY</h3>
+            <div className="bg-purple-800 text-white p-3 text-center">
+              <h3 className="font-bold text-base underline">TOP 10 ITEMS - BY Closing QTY</h3>
             </div>
-            <div className="p-6 bg-gray-100">
-              <div className="space-y-3">
-                {topItemsByQty.map((item, index) => (
-                  <div key={index} className="flex items-center gap-3">
-                    <div className="w-32 text-sm font-medium text-right">{item.name}</div>
-                    <div className="flex-1 relative">
-                      <div className="bg-gray-300 h-6 rounded">
-                        <div className="bg-purple-600 h-6 rounded" style={{ width: `${(item.value / 42) * 100}%` }} />
+            <div className="p-4 bg-gray-100">
+              <div className="space-y-2">
+                {topItemsByClosingQty.length > 0 ? (
+                  topItemsByClosingQty.map((item, index) => (
+                    <div key={index} className="flex items-center gap-2">
+                      <div className="w-28 text-xs font-medium text-right" title={item.itemName}>
+                        {item.itemName.length > 18 ? item.itemName.substring(0, 18) + '...' : item.itemName}
+                      </div>
+                      <div className="flex-1 relative">
+                        <div className="bg-gray-300 h-5 rounded">
+                          <div 
+                            className="bg-purple-600 h-5 rounded" 
+                            style={{ width: `${(Math.abs(item.closingQty) / maxQtyValue) * 100}%` }} 
+                          />
+                        </div>
+                      </div>
+                      <div 
+                        className="w-14 text-xs font-bold text-right"
+                        title={`${item.closingQty.toLocaleString()} units`}
+                      >
+                        {formatDisplayValue(item.closingQty)}
                       </div>
                     </div>
-                    <div className="w-12 text-sm font-bold text-right">{item.value}K</div>
+                  ))
+                ) : (
+                  <div className="text-center py-6 text-gray-500 text-sm">
+                    No closing quantity data available
                   </div>
-                ))}
+                )}
               </div>
-              <div className="flex justify-between text-sm text-gray-600 mt-4 px-32">
-                <span>0K</span>
-                <span>10K</span>
-                <span>20K</span>
-                <span>30K</span>
-                <span>40K</span>
-              </div>
+              {topItemsByClosingQty.length > 0 && (
+                <div className="flex justify-between text-xs text-gray-600 mt-3 px-28">
+                  <span>0</span>
+                  <span>{formatDisplayValue(maxQtyValue * 0.25)}</span>
+                  <span>{formatDisplayValue(maxQtyValue * 0.5)}</span>
+                  <span>{formatDisplayValue(maxQtyValue * 0.75)}</span>
+                  <span>{formatDisplayValue(maxQtyValue)}</span>
+                </div>
+              )}
             </div>
           </Card>
 
           {/* Top 10 Items by Closing Value */}
           <Card className="p-0 overflow-hidden rounded-lg">
-            <div className="bg-purple-800 text-white p-4 text-center">
-              <h3 className="font-bold text-lg underline">TOP 10 ITEMS - BY Closing Value</h3>
+            <div className="bg-purple-800 text-white p-3 text-center">
+              <h3 className="font-bold text-base underline">TOP 10 ITEMS - BY Closing Value</h3>
             </div>
-            <div className="p-6 bg-gray-100">
-              <div className="space-y-3">
-                {topItemsByValue.map((item, index) => (
-                  <div key={index} className="flex items-center gap-3">
-                    <div className="w-32 text-sm font-medium text-right">{item.name}</div>
-                    <div className="flex-1 relative">
-                      <div className="bg-gray-300 h-6 rounded">
-                        <div className="bg-purple-600 h-6 rounded" style={{ width: `${(item.value / 1.52) * 100}%` }} />
+            <div className="p-4 bg-gray-100">
+              <div className="space-y-2">
+                {topItemsByClosingValue.length > 0 ? (
+                  topItemsByClosingValue.map((item, index) => (
+                    <div key={index} className="flex items-center gap-2">
+                      <div className="w-28 text-xs font-medium text-right" title={item.itemName}>
+                        {item.itemName.length > 18 ? item.itemName.substring(0, 18) + '...' : item.itemName}
+                      </div>
+                      <div className="flex-1 relative">
+                        <div className="bg-gray-300 h-5 rounded">
+                          <div 
+                            className="bg-purple-600 h-5 rounded" 
+                            style={{ width: `${(Math.abs(item.closingValue) / maxValueValue) * 100}%` }} 
+                          />
+                        </div>
+                      </div>
+                      <div 
+                        className="w-16 text-xs font-bold text-right"
+                        title={`₹${item.closingValue.toLocaleString()}`}
+                      >
+                        {formatDisplayValue(item.closingValue)}
                       </div>
                     </div>
-                    <div className="w-16 text-sm font-bold text-right">{item.value.toFixed(2)}bn</div>
+                  ))
+                ) : (
+                  <div className="text-center py-6 text-gray-500 text-sm">
+                    No closing value data available
                   </div>
-                ))}
+                )}
               </div>
-              <div className="flex justify-between text-sm text-gray-600 mt-4 px-32">
-                <span>0.0bn</span>
-                <span>0.5bn</span>
-                <span>1.0bn</span>
-                <span>1.5bn</span>
-              </div>
+              {topItemsByClosingValue.length > 0 && (
+                <div className="flex justify-between text-xs text-gray-600 mt-3 px-28">
+                  <span>0</span>
+                  <span>{formatDisplayValue(maxValueValue * 0.25)}</span>
+                  <span>{formatDisplayValue(maxValueValue * 0.5)}</span>
+                  <span>{formatDisplayValue(maxValueValue * 0.75)}</span>
+                  <span>{formatDisplayValue(maxValueValue)}</span>
+                </div>
+              )}
             </div>
           </Card>
+        </div>
+
+        {/* Data Summary */}
+        <div className="mt-3 bg-white border border-gray-300 p-3 rounded">
+          <div className="text-xs text-gray-600">
+            Data Summary: 
+            <span className="ml-2">
+              Net Opening: {stocksSummary.netOpeningQty.toLocaleString()} units (₹{stocksSummary.netOpeningValue.toLocaleString()})
+            </span>
+            <span className="ml-3">
+              Net Closing: {stocksSummary.netClosingQty.toLocaleString()} units (₹{stocksSummary.netClosingValue.toLocaleString()})
+            </span>
+            <span className="ml-3">Top Items by Qty: {topItemsByClosingQty.length} records</span>
+            <span className="ml-3">Top Items by Value: {topItemsByClosingValue.length} records</span>
+          </div>
         </div>
       </div>
     </div>

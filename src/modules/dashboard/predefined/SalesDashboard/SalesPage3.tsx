@@ -9,9 +9,9 @@ import { Loader2 } from "lucide-react"
 const CustomTooltip = ({ active, payload, label }: any) => {
   if (active && payload && payload.length) {
     return (
-      <div className="bg-white p-3 border border-gray-200 rounded-lg shadow-lg">
-        <p className="font-medium text-gray-900">{label}</p>
-        <p className="text-purple-600">
+      <div className="bg-white p-2 border border-gray-200 rounded-lg shadow-lg">
+        <p className="font-medium text-gray-900 text-sm">{label}</p>
+        <p className="text-purple-600 text-sm">
           <span className="font-medium">Count: </span>
           {payload[0].value.toLocaleString()}
         </p>
@@ -46,10 +46,10 @@ export default function SalesPage3() {
 
   if (loading) {
     return (
-      <div className="p-6 bg-gray-50 min-h-screen flex items-center justify-center">
+      <div className="p-4 bg-gray-50 h-[85vh] flex items-center justify-center">
         <div className="flex items-center space-x-2">
-          <Loader2 className="h-6 w-6 animate-spin" />
-          <span>Loading sales data...</span>
+          <Loader2 className="h-5 w-5 animate-spin" />
+          <span className="text-sm">Loading sales data...</span>
         </div>
       </div>
     )
@@ -57,12 +57,12 @@ export default function SalesPage3() {
 
   if (error) {
     return (
-      <div className="p-6 bg-gray-50 min-h-screen flex items-center justify-center">
+      <div className="p-4 bg-gray-50 h-[85vh] flex items-center justify-center">
         <div className="text-center">
-          <p className="text-red-600 mb-4">Error loading dashboard: {error}</p>
+          <p className="text-red-600 mb-3 text-sm">Error loading dashboard: {error}</p>
           <button 
             onClick={fetchDashboardData}
-            className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700"
+            className="px-3 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 text-sm"
           >
             Retry
           </button>
@@ -78,7 +78,7 @@ export default function SalesPage3() {
   // Use actual data or fallback to dummy data
   const topCustomersData = dashboardData.topCustomers.length > 0 
     ? dashboardData.topCustomers.map(customer => ({
-        name: customer.customerName.length > 20 ? customer.customerName.substring(0, 20) + '...' : customer.customerName,
+        name: customer.customerName.length > 18 ? customer.customerName.substring(0, 18) + '...' : customer.customerName,
         value: customer.totalSales,
         fullName: customer.customerName
       }))
@@ -92,7 +92,7 @@ export default function SalesPage3() {
 
   const bottomCustomersData = dashboardData.bottomCustomers.length > 0 
     ? dashboardData.bottomCustomers.map(customer => ({
-        name: customer.customerName.length > 25 ? customer.customerName.substring(0, 25) + '...' : customer.customerName,
+        name: customer.customerName.length > 22 ? customer.customerName.substring(0, 22) + '...' : customer.customerName,
         value: customer.totalSales,
         fullName: customer.customerName
       }))
@@ -106,7 +106,7 @@ export default function SalesPage3() {
 
   const salesTypeData = dashboardData.topSalesTypes.length > 0 
     ? dashboardData.topSalesTypes.map(salesType => ({
-        name: salesType.salesType.length > 15 ? salesType.salesType.substring(0, 15) + '...' : salesType.salesType,
+        name: salesType.salesType.length > 12 ? salesType.salesType.substring(0, 12) + '...' : salesType.salesType,
         value: salesType.salesTypeCount,
         fullName: salesType.salesType
       }))
@@ -133,28 +133,28 @@ export default function SalesPage3() {
   const maxBottomCustomerValue = bottomCustomersData.length > 0 ? Math.max(...bottomCustomersData.map(item => Math.abs(item.value))) : 300000;
 
   return (
-    <div className="p-6 bg-gray-50 min-h-screen">
-      <div className="max-w-7xl mx-auto space-y-6">
+    <div className="p-4 bg-gray-50 h-[85vh] overflow-auto">
+      <div className="max-w-7xl mx-auto space-y-4">
         {/* Top Row - Top 5 and Bottom 5 Customers */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           {/* Top 5 Customers */}
           <div className="bg-white rounded-lg border shadow-sm overflow-hidden">
-            <div className="bg-purple-700 text-white text-center py-3">
-              <h2 className="text-lg font-semibold">Top 5 Customers (Sales)</h2>
+            <div className="bg-purple-700 text-white text-center py-2">
+              <h2 className="text-base font-semibold">Top 5 Customers (Sales)</h2>
             </div>
-            <div className="p-6">
-              <div className="space-y-4">
+            <div className="p-4">
+              <div className="space-y-3">
                 {topCustomersData.map((item, index) => (
                   <div key={index} className="flex items-center">
-                    <div className="w-32 text-sm font-medium text-gray-700 text-right pr-4 flex-shrink-0" title={item.fullName}>
+                    <div className="w-28 text-xs font-medium text-gray-700 text-right pr-3 flex-shrink-0" title={item.fullName}>
                       {item.name}
                     </div>
                     <div className="flex-1 flex items-center">
                       <div
-                        className="h-8 bg-purple-500 rounded-r flex items-center justify-end pr-2"
+                        className="h-6 bg-purple-500 rounded-r flex items-center justify-end pr-2"
                         style={{
                           width: `${(Math.abs(item.value) / maxTopCustomerValue) * 100}%`,
-                          minWidth: "60px",
+                          minWidth: "18px",
                         }}
                       >
                         <span className="text-white text-xs font-medium">{item.value.toLocaleString()}</span>
@@ -165,7 +165,7 @@ export default function SalesPage3() {
               </div>
 
               {/* X-axis labels */}
-              <div className="flex justify-between mt-6 text-xs text-gray-500 ml-32">
+              <div className="flex justify-between mt-4 text-xs text-gray-500 ml-28">
                 <span>0</span>
                 <span>{(maxTopCustomerValue / 4).toLocaleString()}</span>
                 <span>{(maxTopCustomerValue / 2).toLocaleString()}</span>
@@ -177,24 +177,24 @@ export default function SalesPage3() {
 
           {/* Bottom 5 Customers */}
           <div className="bg-white rounded-lg border shadow-sm overflow-hidden">
-            <div className="bg-purple-700 text-white text-center py-3">
-              <h2 className="text-lg font-semibold">Bottom 5 Customers (Sales)</h2>
+            <div className="bg-purple-700 text-white text-center py-2">
+              <h2 className="text-base font-semibold">Bottom 5 Customers (Sales)</h2>
             </div>
-            <div className="p-6">
+            <div className="p-4">
               <div className="space-y-3">
                 {bottomCustomersData.map((item, index) => (
                   <div key={index} className="flex items-center justify-between">
-                    <span className="text-sm font-medium text-gray-700 min-w-0 flex-1" title={item.fullName}>
+                    <span className="text-xs font-medium text-gray-700 min-w-0 flex-1" title={item.fullName}>
                       {item.name}
                     </span>
-                    <div className="flex items-center space-x-3">
-                      <span className="text-sm font-semibold text-gray-900">{item.value.toLocaleString()}</span>
+                    <div className="flex items-center space-x-2">
+                      <span className="text-xs font-semibold text-gray-900">{item.value.toLocaleString()}</span>
                       <div
                         className="h-6 bg-purple-500 rounded-l"
                         style={{
-                          width: `${(Math.abs(item.value) / maxBottomCustomerValue) * 100}px`,
-                          minWidth: "10px",
-                          maxWidth: "100px",
+                          width: `${(Math.abs(item.value) / maxBottomCustomerValue) * 80}px`,
+                          minWidth: "8px",
+                          maxWidth: "80px",
                         }}
                       />
                     </div>
@@ -203,7 +203,7 @@ export default function SalesPage3() {
               </div>
 
               {/* X-axis labels */}
-              <div className="flex justify-between mt-4 text-xs text-gray-500">
+              <div className="flex justify-between mt-3 text-xs text-gray-500">
                 <span>-{maxBottomCustomerValue.toLocaleString()}</span>
                 <span>-{(maxBottomCustomerValue * 0.75).toLocaleString()}</span>
                 <span>-{(maxBottomCustomerValue * 0.5).toLocaleString()}</span>
@@ -216,27 +216,27 @@ export default function SalesPage3() {
 
         {/* Bottom Row - Top 15 Sales Type */}
         <div className="bg-white rounded-lg border shadow-sm overflow-hidden">
-          <div className="bg-purple-700 text-white text-center py-3">
-            <h2 className="text-lg font-semibold">Top 15 Sales Type</h2>
+          <div className="bg-purple-700 text-white text-center py-2">
+            <h2 className="text-base font-semibold">Top 15 Sales Type</h2>
           </div>
-          <div className="p-6">
-            <div className="h-96">
+          <div className="p-4">
+            <div className="h-72">
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={salesTypeData} margin={{ top: 20, right: 30, left: 20, bottom: 100 }}>
+                <BarChart data={salesTypeData} margin={{ top: 15, right: 20, left: 15, bottom: 80 }}>
                   <XAxis
                     dataKey="name"
                     axisLine={false}
                     tickLine={false}
                     angle={-45}
                     textAnchor="end"
-                    height={100}
-                    tick={{ fontSize: 10 }}
+                    height={80}
+                    tick={{ fontSize: 12 }}
                     interval={0}
                   />
                   <YAxis
                     axisLine={false}
                     tickLine={false}
-                    tick={{ fontSize: 10 }}
+                    tick={{ fontSize: 12 }}
                     tickFormatter={(value) => {
                       if (value >= 1000000000) return `${(value / 1000000000).toFixed(1)}B`
                       if (value >= 1000000) return `${(value / 1000000).toFixed(0)}M`
@@ -245,12 +245,12 @@ export default function SalesPage3() {
                     }}
                   />
                   <ChartTooltip content={<CustomTooltip />} />
-                  <Bar dataKey="value" fill="#8b5cf6" radius={[4, 4, 0, 0]} stroke="#7c3aed" strokeWidth={1}>
+                  <Bar dataKey="value" fill="#8b5cf6" radius={[3, 3, 0, 0]} stroke="#7c3aed" strokeWidth={1}>
                     <LabelList
                       dataKey="value"
                       position="top"
                       formatter={(value: number) => value.toLocaleString()}
-                      style={{ fontSize: 10, fill: "#6b7280" }}
+                      style={{ fontSize: 12, fill: "#6b7280" }}
                     />
                     {salesTypeData.map((entry, index) => (
                       <Cell key={`cell-${index}`} fill="#8b5cf6" />
@@ -263,8 +263,8 @@ export default function SalesPage3() {
         </div>
 
         {/* Data Summary */}
-        <div className="mt-6 bg-white border border-gray-300 p-4 rounded">
-          <div className="text-sm text-gray-600">
+        <div className="bg-white border border-gray-300 p-3 rounded">
+          <div className="text-xs text-gray-600">
             Data Summary: 
             <span className="ml-2">Top Customers: {dashboardData.topCustomers.length} records</span>
             <span className="ml-4">Bottom Customers: {dashboardData.bottomCustomers.length} records</span>

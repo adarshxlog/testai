@@ -3,7 +3,7 @@
 
 import { useState, useEffect } from "react"
 import { ChartContainer, ChartTooltip } from "@/components/ui/chart"
-import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Cell, LabelList } from "recharts"
+import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Cell, LabelList, CartesianGrid } from "recharts"
 import { dashboardAPI, CashflowData } from "@/services/dashboard.api"
 import { Loader2 } from "lucide-react"
 
@@ -16,7 +16,7 @@ const CustomLabel = (props: any) => {
 
   return (
     <text x={x + width / 2} y={labelY} fill="#374151" textAnchor="middle" fontSize="12" fontWeight="500">
-      {Math.abs(value)}
+      {Math.abs(value).toFixed(3)}
     </text>
   )
 }
@@ -174,59 +174,84 @@ export default function CashflowPage2() {
       {/* Top Row - Receipts and Payments */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* MoM Receipts Chart */}
-        <div className="bg-white rounded-lg border">
+        <div className="bg-white rounded-lg border shadow">
           <div className="bg-purple-700 text-white p-2 rounded-t-lg">
             <h2 className="text-lg font-semibold text-center">MoM Receipts by Ledger Group</h2>
           </div>
           <div className="p-4 flex">
             <div className="flex-1">
               <ChartContainer config={receiptsConfig} className="h-[300px]">
-                <BarChart data={receiptsData} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
-                  <XAxis 
-                    dataKey="month" 
-                    axisLine={false} 
-                    tickLine={false} 
-                    tick={{ fontSize: 12 }}
-                    tickFormatter={(value) => {
-                      const [year, month] = value.split('-')
-                      return `${month}/${year.slice(-2)}`
-                    }}
-                  />
-                  <YAxis 
-                    domain={[0, 'dataMax']} 
-                    axisLine={false} 
-                    tickLine={false} 
-                    tick={{ fontSize: 12 }}
-                    tickFormatter={(value) => `${value}L`}
-                  />
-                  <ChartTooltip
-                    content={({ active, payload, label }) => {
-                      if (active && payload && payload.length) {
-                        return (
-                          <div className="bg-white p-3 border rounded shadow">
-                            <p className="font-medium">{label}</p>
-                            {payload.map((entry, index) => (
-                              <p key={index} style={{ color: entry.color }}>
-                                {entry.dataKey}: {entry.value?.toFixed(2)}L
-                              </p>
-                            ))}
-                          </div>
-                        )
-                      }
-                      return null
-                    }}
-                  />
-                  {Object.keys(receiptsConfig).map((key) => (
-                    <Bar 
-                      key={key}
-                      dataKey={key} 
-                      stackId="receipts"
-                      fill={receiptsConfig[key as keyof typeof receiptsConfig].color}
-                    >
-                      <LabelList content={<StackedBarLabel />} />
-                    </Bar>
-                  ))}
-                </BarChart>
+                {receiptsData.length === 0 ? (
+                  <div className="flex flex-col items-center justify-center w-full h-full text-gray-400 text-lg font-medium">
+                    <svg width="48" height="48" fill="none" stroke="currentColor" strokeWidth="1.5" className="mb-2">
+                      <circle cx="24" cy="24" r="22" stroke="#cbd5e1" strokeWidth="2"/>
+                      <path d="M24 16v8l5 5" stroke="#cbd5e1" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                      <circle cx="24" cy="32" r="1.5" fill="#cbd5e1"/>
+                    </svg>
+                    No data available
+                  </div>
+                ) : (
+                  <BarChart
+                    data={receiptsData}
+                    margin={{ top: 20, right: 30, left: 20, bottom: 30 }}
+                    barSize={28}
+                    barCategoryGap="20%"
+                    barGap={2}
+                  >
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                    <XAxis
+                      dataKey="month"
+                      axisLine={false}
+                      tickLine={false}
+                      tick={{ fontSize: 12 }}
+                      tickFormatter={(value) => {
+                        // Format: "2024-01" => "Jan 24"
+                        const [year, month] = value.split('-')
+                        const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+                        return `${monthNames[parseInt(month, 10) - 1]} '${year.slice(-2)}`
+                      }}
+                      interval="preserveStartEnd" // Only show first and last by default, or auto
+                      minTickGap={20} // Increase gap to avoid overlap
+                      angle={-15}
+                      textAnchor="end"
+                    />
+                    <YAxis
+                      domain={[0, 'dataMax']}
+                      axisLine={false}
+                      tickLine={false}
+                      tick={{ fontSize: 12 }}
+                      tickFormatter={(value) => `${value}L`}
+                      allowDecimals={false}
+                    />
+                    <ChartTooltip
+                      content={({ active, payload, label }) => {
+                        if (active && payload && payload.length) {
+                          return (
+                            <div className="bg-white p-3 border rounded shadow">
+                              <p className="font-medium">{label}</p>
+                              {payload.map((entry, index) => (
+                                <p key={index} style={{ color: entry.color }}>
+                                  {entry.dataKey}: {entry.value?.toFixed(2)}L
+                                </p>
+                              ))}
+                            </div>
+                          )
+                        }
+                        return null
+                      }}
+                    />
+                    {Object.keys(receiptsConfig).map((key) => (
+                      <Bar
+                        key={key}
+                        dataKey={key}
+                        stackId="receipts"
+                        fill={receiptsConfig[key as keyof typeof receiptsConfig].color}
+                      >
+                        <LabelList content={<StackedBarLabel />} />
+                      </Bar>
+                    ))}
+                  </BarChart>
+                )}
               </ChartContainer>
             </div>
             {/* Legend on the right */}
@@ -245,59 +270,84 @@ export default function CashflowPage2() {
         </div>
 
         {/* MoM Payments Chart */}
-        <div className="bg-white rounded-lg border">
+        <div className="bg-white rounded-lg border shadow">
           <div className="bg-purple-700 text-white p-2 rounded-t-lg">
             <h2 className="text-lg font-semibold text-center">MoM Payments by Ledger Group</h2>
           </div>
           <div className="p-4 flex">
             <div className="flex-1">
               <ChartContainer config={paymentsConfig} className="h-[300px]">
-                <BarChart data={paymentsData} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
-                  <XAxis 
-                    dataKey="month" 
-                    axisLine={false} 
-                    tickLine={false} 
-                    tick={{ fontSize: 12 }}
-                    tickFormatter={(value) => {
-                      const [year, month] = value.split('-')
-                      return `${month}/${year.slice(-2)}`
-                    }}
-                  />
-                  <YAxis 
-                    domain={['dataMin', 0]} 
-                    axisLine={false} 
-                    tickLine={false} 
-                    tick={{ fontSize: 12 }}
-                    tickFormatter={(value) => `${Math.abs(value)}L`}
-                  />
-                  <ChartTooltip
-                    content={({ active, payload, label }) => {
-                      if (active && payload && payload.length) {
-                        return (
-                          <div className="bg-white p-3 border rounded shadow">
-                            <p className="font-medium">{label}</p>
-                            {payload.map((entry, index) => (
-                              <p key={index} style={{ color: entry.color }}>
-                                {entry.dataKey}: {Math.abs(entry.value || 0).toFixed(2)}L
-                              </p>
-                            ))}
-                          </div>
-                        )
-                      }
-                      return null
-                    }}
-                  />
-                  {Object.keys(paymentsConfig).map((key) => (
-                    <Bar 
-                      key={key}
-                      dataKey={key} 
-                      stackId="payments"
-                      fill={paymentsConfig[key as keyof typeof paymentsConfig].color}
-                    >
-                      <LabelList content={<StackedBarLabel />} />
-                    </Bar>
-                  ))}
-                </BarChart>
+                {paymentsData.length === 0 ? (
+                  <div className="flex flex-col items-center justify-center w-full h-full text-gray-400 text-lg font-medium">
+                    <svg width="48" height="48" fill="none" stroke="currentColor" strokeWidth="1.5" className="mb-2">
+                      <circle cx="24" cy="24" r="22" stroke="#cbd5e1" strokeWidth="2"/>
+                      <path d="M24 16v8l5 5" stroke="#cbd5e1" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                      <circle cx="24" cy="32" r="1.5" fill="#cbd5e1"/>
+                    </svg>
+                    No data available
+                  </div>
+                ) : (
+                  <BarChart
+                    data={paymentsData}
+                    margin={{ top: 20, right: 30, left: 20, bottom: 30 }}
+                    barSize={28}
+                    barCategoryGap="20%"
+                    barGap={2}
+                  >
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                    <XAxis
+                      dataKey="month"
+                      axisLine={false}
+                      tickLine={false}
+                      tick={{ fontSize: 12 }}
+                      tickFormatter={(value) => {
+                        // Format: "2024-01" => "Jan 24"
+                        const [year, month] = value.split('-')
+                        const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+                        return `${monthNames[parseInt(month, 10) - 1]} '${year.slice(-2)}`
+                      }}
+                      interval="preserveStartEnd" // Only show first and last by default, or auto
+                      minTickGap={20} // Increase gap to avoid overlap
+                      angle={-15}
+                      textAnchor="end"
+                    />
+                    <YAxis
+                      domain={['dataMin', 0]}
+                      axisLine={false}
+                      tickLine={false}
+                      tick={{ fontSize: 12 }}
+                      tickFormatter={(value) => `${Math.abs(value)}L`}
+                      allowDecimals={false}
+                    />
+                    <ChartTooltip
+                      content={({ active, payload, label }) => {
+                        if (active && payload && payload.length) {
+                          return (
+                            <div className="bg-white p-3 border rounded shadow">
+                              <p className="font-medium">{label}</p>
+                              {payload.map((entry, index) => (
+                                <p key={index} style={{ color: entry.color }}>
+                                  {entry.dataKey}: {Math.abs(entry.value || 0).toFixed(2)}L
+                                </p>
+                              ))}
+                            </div>
+                          )
+                        }
+                        return null
+                      }}
+                    />
+                    {Object.keys(paymentsConfig).map((key) => (
+                      <Bar
+                        key={key}
+                        dataKey={key}
+                        stackId="payments"
+                        fill={paymentsConfig[key as keyof typeof paymentsConfig].color}
+                      >
+                        <LabelList content={<StackedBarLabel />} />
+                      </Bar>
+                    ))}
+                  </BarChart>
+                )}
               </ChartContainer>
             </div>
             {/* Legend on the right */}
@@ -317,53 +367,73 @@ export default function CashflowPage2() {
       </div>
 
       {/* Bottom Row - Waterfall Chart */}
-      <div className="bg-white rounded-lg border">
+      <div className="bg-white rounded-lg border shadow">
         <div className="bg-purple-700 text-white p-2 rounded-t-lg">
           <h2 className="text-lg font-semibold text-center">Cashflow Summary (Lakhs)</h2>
         </div>
-        <div className="p-6 flex">
+        <div className="p-6 flex flex-col lg:flex-row">
           <div className="flex-1">
-            <div className="h-[22rem]">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={waterfallData} margin={{ top: 30, right: 30, left: 20, bottom: 60 }}>
-                  <XAxis
-                    dataKey="name"
-                    axisLine={false}
-                    tickLine={false}
-                    tick={{ fontSize: 11, textAnchor: "middle" }}
-                    interval={0}
-                    angle={-60}
-                    textAnchor="end"
-                  />
-                  <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 12 }} tickFormatter={(value) => `${value}L`} />
-                  <ChartTooltip
-                    content={({ active, payload }) => {
-                      if (active && payload && payload.length) {
-                        const data = payload[0].payload
-                        return (
-                          <div className="bg-white p-3 border rounded shadow">
-                            <p className="font-medium">{data.name}</p>
-                            <p>Value: {data.value.toFixed(2)}L</p>
-                            <p>Type: {data.type}</p>
-                          </div>
-                        )
-                      }
-                      return null
-                    }}
-                  />
-                  <Bar dataKey="value">
-                    <LabelList content={<CustomLabel />} />
-                    {waterfallData.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={entry.color} />
-                    ))}
-                  </Bar>
-                </BarChart>
-              </ResponsiveContainer>
+            <div className="h-[320px] flex items-center justify-center">
+              {waterfallData.length === 0 ? (
+                <div className="flex flex-col items-center justify-center w-full h-full text-gray-400 text-lg font-medium">
+                  <svg width="48" height="48" fill="none" stroke="currentColor" strokeWidth="1.5" className="mb-2"><circle cx="24" cy="24" r="22" stroke="#cbd5e1" strokeWidth="2"/><path d="M24 16v8l5 5" stroke="#cbd5e1" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/><circle cx="24" cy="32" r="1.5" fill="#cbd5e1"/></svg>
+                  No data available
+                </div>
+              ) : (
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart
+                    data={waterfallData}
+                    margin={{ top: 30, right: 30, left: 20, bottom: 40 }}
+                    barSize={28}
+                    barCategoryGap="20%"
+                    barGap={2}
+                  >
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                    <XAxis
+                      dataKey="name"
+                      axisLine={false}
+                      tickLine={false}
+                      tick={{ fontSize: 13, textAnchor: "middle" }}
+                      interval={0}
+                      angle={-15}
+                      textAnchor="end"
+                      minTickGap={10}
+                    />
+                    <YAxis
+                      axisLine={false}
+                      tickLine={false}
+                      tick={{ fontSize: 12 }}
+                      tickFormatter={(value) => `${value}L`}
+                      allowDecimals={false}
+                    />
+                    <ChartTooltip
+                      content={({ active, payload }) => {
+                        if (active && payload && payload.length) {
+                          const data = payload[0].payload
+                          return (
+                            <div className="bg-white p-3 border rounded shadow">
+                              <p className="font-medium">{data.name}</p>
+                              <p>Value: {data.value.toFixed(3)} Lakhs</p>
+                              <p>Type: {data.type}</p>
+                            </div>
+                          )
+                        }
+                        return null
+                      }}
+                    />
+                    <Bar dataKey="value">
+                      <LabelList content={<CustomLabel />} />
+                      {waterfallData.map((entry, index) => (
+                        <Cell key={`cell-${index}`} fill={entry.color} />
+                      ))}
+                    </Bar>
+                  </BarChart>
+                </ResponsiveContainer>
+              )}
             </div>
           </div>
-
-          {/* Waterfall Chart Legend on the right */}
-          <div className="ml-6 flex flex-col justify-center space-y-4 text-sm">
+          {/* Waterfall Chart Legend below on mobile, right on desktop */}
+          <div className="flex flex-row lg:flex-col justify-center items-center lg:ml-6 mt-4 lg:mt-0 space-x-4 lg:space-x-0 lg:space-y-4 text-sm">
             <div className="flex items-center gap-2">
               <div className="w-3 h-3 rounded-full bg-green-500"></div>
               <span>Increase</span>

@@ -887,9 +887,9 @@ const handleSend = useCallback(async () => {
     const colors = [
       `rgba(75, 192, 192, ${alpha})`,
       `rgba(255, 99, 132, ${alpha})`,
-      `rgba(54, 162, 235, ${alpha})`,
       `rgba(255, 159, 64, ${alpha})`,
       `rgba(153, 102, 255, ${alpha})`,
+      `rgba(25, 25, 112, ${alpha})`, 
     ];
     return colors[index % colors.length];
   };
@@ -956,31 +956,45 @@ const handleSend = useCallback(async () => {
     let processedText = text; // We create a single variable to modify
 
     // This block fills in the {month} and {total_revenue} placeholders
-    if (resultData && resultData.length > 0 && text.includes('{')) {
-  const firstRow = resultData[0];
-  processedText = text.replace(/\{([^}]+)\}/g, (match, key) => {
-    const lowerKey = key.toLowerCase();
-    if (Object.prototype.hasOwnProperty.call(firstRow, lowerKey)) {
-      const value = firstRow[lowerKey];
+   if (resultData && resultData.length > 0 && text.includes('{')) {
+      const firstRow = resultData[0];
+      processedText = text.replace(/\{([^}]+)\}/g, (match, placeholder) => {
+        const [key, format] = placeholder.split(':');
+        const lowerKey = key.toLowerCase().trim();
 
-      // Handle numbers gracefully
-      if (typeof value === 'number') {
-        // If it's an integer, format with commas. If it's a decimal, show 2 decimal places.
-        return value.toLocaleString('en-US', { 
-          maximumFractionDigits: Number.isInteger(value) ? 0 : 2 
-        });
-      }
+        
+        if (Object.prototype.hasOwnProperty.call(firstRow, lowerKey)) {
+          let value = firstRow[lowerKey];
 
-      // Handle date formatting (this part is good)
-      if (lowerKey === 'month' && typeof value === 'string' && /^\d{4}-\d{2}$/.test(value)) {
-        return new Date(`${value}-02`).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
-      }
+          
+          if (typeof value === 'number' && format) {
+            const formatMatch = format.match(/\.(\d+)f/);
+            if (formatMatch && formatMatch[1]) {
+              const decimalPlaces = parseInt(formatMatch[1], 10);
+              
+              return value.toLocaleString('en-US', {
+                minimumFractionDigits: decimalPlaces,
+                maximumFractionDigits: decimalPlaces,
+              });
+            }
+          }
 
-      return value;
+          if (typeof value === 'number') {
+            return value.toLocaleString('en-US', {
+              maximumFractionDigits: Number.isInteger(value) ? 0 : 2
+            });
+          }
+          if (lowerKey === 'month' && typeof value === 'string' && /^\d{4}-\d{2}$/.test(value)) {
+            return new Date(`${value}-02`).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+          }
+          if (lowerKey === 'total_revenue' && typeof value === 'number') {
+            return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(value);
+          }
+          return value;
+        }
+        return match;
+      });
     }
-    return match;
-  });
-}
     
     // Now, we continue cleaning the same 'processedText' variable
     if (sqlQuery) {
@@ -992,11 +1006,11 @@ const handleSend = useCallback(async () => {
     processedText = processedText.replace(chartInfoRegex, '');
     const periodInfoRegex = /\[Period:.*?\]/g;
     processedText = processedText.replace(periodInfoRegex, '');
-    const isSingleValueResult = resultData && resultData.length === 1 && Object.keys(resultData[0]).length === 1;
+    const isSingleValueResult = resultData && resultData.length === 1;
     processedText = processedText.trim();
     
     // If it's a single value, we render the text and STOP.
-   if (isSingleValueResult) {
+   if (isSingleValueResult && !shouldShowChart) {
     return (
     <div className="whitespace-pre-wrap text-base leading-relaxed">
       {processedText}
@@ -1776,7 +1790,7 @@ const handleSend = useCallback(async () => {
           displayedMessages.map((message, index) => {
             return (
               <div key={message.guid} className={cn("flex", message.sender === "user" ? "justify-end" : "justify-start")}>
-                <div className={cn("max-w-[85%] group", message.sender === "user" ? "sm:max-w-[70%]" : "sm:max-w-[75%]")}>
+                <div className={cn("max-w-[85%] group", message.sender === "user" ? "sm:max-w-[70%]" : "sm:max-w-[75%]",{'min-w-[35rem]': message.sender === 'bot' && chartData[index] && chartData[index].showChart === true})}>
                   <Card className={cn("p-4 shadow-sm", message.sender === "user" ? "bg-slate-100 text-primary-foreground rounded-tr-none rounded-br-3xl rounded-l-3xl text-black" : "bg-gray-100 rounded-tl-none rounded-bl-3xl rounded-r-3xl")}>
                     {/* Message content */}
                     {message.sender === "bot" 

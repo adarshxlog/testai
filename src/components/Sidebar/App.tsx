@@ -443,7 +443,7 @@ const Sidebar = () => {
   return (
     <div
       className={`h-screen flex flex-col transition-all duration-300 ease-in-out border-r border-gray-200 bg-white
-        ${collapsed ? "w-20" : "w-64"}`}
+        ${collapsed ? "w-20" : "w-70"}`}
     >
       {/* Header */}
       <div className="flex items-center justify-between p-4 border-b border-gray-200">

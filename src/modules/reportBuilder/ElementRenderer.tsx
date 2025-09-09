@@ -9,6 +9,7 @@ import { TableElement } from './TableElement';
 import DateRangeCalendar from './DateRangeCalendar';
 import CanvasPivotTable from './CanvasPivotTable';
 
+
 ChartJS.register(
   CategoryScale,
   LinearScale,
@@ -91,7 +92,7 @@ const ChartControls = ({
   };
 
   return (
-    <div className="absolute top-4 right-4 flex items-center gap-2 z-10">
+    <div className="absolute  right-10 flex items-center gap-2 ">
       {/* Download button for chatbot charts */}
       {isChatbotChart && onDownloadChart && (
         <button
@@ -264,7 +265,7 @@ const getChartOptions = (period, xAxisLabel, yAxisLabel, customizations = null, 
       },
       padding: {
         top: 10,
-        bottom: 30
+        bottom: 5
       }
       // Remove hardcoded align to allow customization to work
     }
@@ -352,7 +353,7 @@ const BarLineChart = forwardRef(({ data, options }, ref) => {
 });
 
 // Main ElementRenderer component with new period functionality
-function ElementRenderer({ element, onUpdate, onDownloadChart, filteredData, onDataUpdate }) {
+function ElementRenderer({ element, onUpdate, onDownloadChart, filteredData, onDataUpdate}) {
   const [data, setData] = useState(element.data || null);
   const [chartData, setChartData] = useState(element.chartData || null);
   const [originalChartData, setOriginalChartData] = useState(element.chartData || null);
@@ -361,6 +362,7 @@ function ElementRenderer({ element, onUpdate, onDownloadChart, filteredData, onD
   const [showDropZone, setShowDropZone] = useState(!element.chartData);
   const [currentPeriod, setCurrentPeriod] = useState('None');
   const [dateRange, setDateRange] = useState({ start: null, end: null });
+  const [currentPage, setCurrentPage] = useState(0);
 
   const [customChartOptions, setCustomChartOptions] = useState(null);
   const [chartUpdateTrigger, setChartUpdateTrigger] = useState(0);
@@ -384,6 +386,11 @@ function ElementRenderer({ element, onUpdate, onDownloadChart, filteredData, onD
     }
   }, [element.customizations?.title?.color, element.customizations?.axisTitles?.xAxis?.color, element.customizations?.axisTitles?.yAxis?.color]);
 
+  
+  
+  useEffect(() => {
+    setCurrentPage(0);
+  }, [originalChartData, currentPeriod, dateRange]);
   // Use filtered data when available, otherwise use original data
   const effectiveData = filteredData || data;
 
@@ -671,47 +678,13 @@ const parseChartDate = (label) => {
     }
   };
 
- 
-
-  const handleDateRangeChange = (range) => {
-    if (!range || !range.start || !range.end) return;
-  
-    // console.log("Date range selected:", range);
-    setDateRange({ start: null, end: null });
+   const handleDateRangeChange = (range) => {
     
-    if (originalChartData) {
-      setChartData(originalChartData);
-    }
-    
-    if (!originalChartData && chartData) {
-      setOriginalChartData(chartData);
-    }
-    
-    const fromDate = standardizeDate(range.start);
-    const toDate = standardizeDate(range.end);
-    
-    if (!fromDate || !toDate) {
-      // console.error('Invalid date range provided:', range);
-      return;
-    }
-    
-    // console.log("Standardized dates:", fromDate, toDate);
-    
-    // Filter chart data with parsed dates
-    if (chartData) {
-      const filteredData = filterDataByDateRange(
-        originalChartData || chartData, 
-        {
-          from: fromDate,
-          to: toDate
-        }
-      );
-      
-      // console.log("Filtered chart data:", filteredData);
-      setChartData(filteredData);
-      
-      if (chartRef.current) {
-        chartRef.current.update();
+    if (!range || !range.start || !range.end) {
+      setDateRange({ start: null, end: null });
+      // Restore the chart to its original, unfiltered state
+      if (originalChartData) {
+        setChartData(originalChartData);
       }
     } else {
       
@@ -1481,11 +1454,35 @@ const processRegularData = (
   const renderChart = () => {
     
     const isDataEmpty = !chartData || chartData.labels.length === 0 || chartData.datasets.every(ds => ds.data.length === 0);
-    const isChatbotChart = element.id && 
-                         typeof element.id === 'string' && 
-                         element.id.toString().includes('chart-');
+    const isChatbotChart = element.id && typeof element.id === 'string' && element.id.toString().includes('chart-');
     
     const hasDateColumn = detectDateColumns();
+
+    const ITEMS_PER_PAGE = 100;
+    const totalItems = chartData ? chartData.labels.length : 0;
+    const isPaginated = totalItems > ITEMS_PER_PAGE;
+    const totalPages = Math.ceil(totalItems / ITEMS_PER_PAGE);
+
+    // Function to handle page changes
+    const handlePageChange = (newPage) => {
+      if (newPage >= 0 && newPage < totalPages) {
+        setCurrentPage(newPage);
+      }
+    };
+    
+    // Slice the data for the current page
+    const paginatedData = isPaginated ? (() => {
+      const startIndex = currentPage * ITEMS_PER_PAGE;
+      const endIndex = startIndex + ITEMS_PER_PAGE;
+      
+      return {
+        labels: chartData.labels.slice(startIndex, endIndex),
+        datasets: chartData.datasets.map(dataset => ({
+          ...dataset,
+          data: dataset.data.slice(startIndex, endIndex)
+        }))
+      };
+    })() : chartData;
     
     const ChartComponent = {
       bar: Bar,
@@ -1551,6 +1548,7 @@ const processRegularData = (
         },
       }),
     };
+    
 
     if (['pie', 'halfPie', 'hollowPie'].includes(element.type)) {
       delete chartSpecificOptions.scales;
@@ -1764,6 +1762,7 @@ const processRegularData = (
 
 
     // Apply conditional formatting to chart data if customization options exist
+
     let processedChartData = chartData;
     if (customChartOptions && customChartOptions.conditionalFormatting && customChartOptions.conditionalFormatting.enabled && customChartOptions.conditionalFormatting.rules && customChartOptions.conditionalFormatting.rules.length > 0) {
       // Apply conditional formatting logic here
@@ -1905,7 +1904,7 @@ const processRegularData = (
             </div>
           </div>
         </div>
-        
+       
 
       </div>
     );

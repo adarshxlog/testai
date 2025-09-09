@@ -105,6 +105,23 @@ export interface CollectionsData {
     customer: string;
     velocityDays: number;
   }>;
+  // Add new data for Page 3
+  maxCustomerVelocity: {
+    customerName: string;
+    maxVelocityDays: number;
+  };
+  maxSalesPersonVelocity: {
+    salesPersonName: string;
+    maxVelocityDays: number;
+  };
+  velocityDaysBySalesPersonChart: Array<{
+    salesPersonName: string;
+    avgVelocityDays: number;
+  }>;
+  velocityDaysByCustomerChart: Array<{
+    customerName: string;
+    velocityDays: number;
+  }>;
 }
 
 export interface SalesData {
@@ -196,10 +213,104 @@ export interface BalanceSheetData {
   }>;
 }
 
+export interface StocksData {
+  stocksSummary: {
+    netOpeningQty: number;
+    netOpeningValue: number;
+    netClosingQty: number;
+    netClosingValue: number;
+  };
+  topItemsByClosingQty: Array<{
+    itemName: string;
+    closingQty: number;
+  }>;
+  topItemsByClosingValue: Array<{
+    itemName: string;
+    closingValue: number;
+  }>;
+  detailedInventory: Array<{
+    itemName: string;
+    unitOfMeasure: string;
+    openingQty: number;
+    openingBalance: number;
+    closingQty: number;
+    closingBalance: number;
+  }>;
+}
+
+export interface ReceivablesData {
+  longDueMetrics: {
+    longDueOS: number;
+    noOfCustomers: number;
+    noOfInvoices: number;
+  };
+  customersWithOutstanding90: Array<{
+    customerName: string;
+    receivables: number;
+  }>;
+  // New interfaces for Page 1
+  agingBucket: Array<{
+    bucket: string;
+    amount: number;
+    percentOutstanding: number;
+  }>;
+  agingMetrics: Array<{
+    bucket: string;
+    noOfClientsWithGt50OS: number;
+    noOfInvoicesWithGt50OS: number;
+    daySalesOutstanding: number;
+  }>;
+  topCustomers: Array<{
+    customerName: string;
+    totalOutstanding: number;
+  }>;
+  topInvoices: Array<{
+    invoiceNumber: string;
+    customerName: string;
+    outstanding: number;
+  }>;
+  netReceivables: number;
+  notDue: number;
+  // Add new interfaces for Page 5
+  receivablesDueNext30Days: Array<{
+    customerName: string;
+    invoiceNumber: string;
+    salesPersonName: string;
+    dueDate: string;
+    totalAmount: number;
+  }>;
+  receivablesDueUpcomingMonths: Array<{
+    netDueDate: string;
+    customerName: string;
+    invoiceNumber: string;
+    balanceAmount: number;
+  }>;
+  receivablesUpcomingMonthsByCustomer: Array<{
+    customerName: string;
+    dueMonth: string;
+    totalDue: number;
+  }>;
+}
+
+export interface ProfitLossData {
+  ledgerPrimaryGroup: string;
+  ledgerGroup: string;
+  ledgerName: string;
+  may24: number;
+  apr25: number;
+  may25: number;
+  total: number;
+}
+
 export const dashboardAPI = {
-  getOverviewDashboard: async (): Promise<{ data: OverviewDashboardData; message: string }> => {
+  getOverviewDashboard: async (month?: number, year?: number): Promise<{ data: OverviewDashboardData; message: string }> => {
     try {
-      const response = await apiClient.get('/dashboards/overview');
+      const params = new URLSearchParams();
+      if (month) params.append('month', month.toString());
+      if (year) params.append('year', year.toString());
+      
+      const url = `/dashboards/overview${params.toString() ? `?${params.toString()}` : ''}`;
+      const response = await apiClient.get(url);
       return response.data;
     } catch (error) {
       console.error('Error fetching overview dashboard data:', error);
@@ -227,9 +338,14 @@ export const dashboardAPI = {
     }
   },
 
-  getSalesDashboard: async (): Promise<{ data: SalesData; message: string }> => {
+  getSalesDashboard: async (month?: number, year?: number): Promise<{ data: SalesData; message: string }> => {
     try {
-      const response = await apiClient.get('/dashboards/sales');
+      const params = new URLSearchParams();
+      if (month) params.append('month', month.toString());
+      if (year) params.append('year', year.toString());
+      
+      const url = `/dashboards/sales${params.toString() ? `?${params.toString()}` : ''}`;
+      const response = await apiClient.get(url);
       return response.data;
     } catch (error) {
       console.error('Error fetching sales dashboard data:', error);
@@ -253,6 +369,41 @@ export const dashboardAPI = {
       return response.data;
     } catch (error) {
       console.error('Error fetching balance sheet dashboard data:', error);
+      throw error;
+    }
+  },
+
+  getStocksDashboard: async (): Promise<{ data: StocksData; message: string }> => {
+    try {
+      const response = await apiClient.get('/dashboards/stocks');
+      return response.data;
+    } catch (error) {
+      console.error('Error fetching stocks dashboard data:', error);
+      throw error;
+    }
+  },
+
+  getReceivablesDashboard: async (): Promise<{ data: ReceivablesData; message: string }> => {
+    try {
+      const response = await apiClient.get('/dashboards/receivables');
+      return response.data;
+    } catch (error) {
+      console.error('Error fetching receivables dashboard data:', error);
+      throw error;
+    }
+  },
+
+  getProfitLossDashboard: async (month?: number, year?: number): Promise<{ data: ProfitLossData[]; message: string }> => {
+    try {
+      const params = new URLSearchParams();
+      if (month) params.append('month', month.toString());
+      if (year) params.append('year', year.toString());
+      
+      const url = `/dashboards/profit-loss${params.toString() ? `?${params.toString()}` : ''}`;
+      const response = await apiClient.get(url);
+      return response.data;
+    } catch (error) {
+      console.error('Error fetching profit loss dashboard data:', error);
       throw error;
     }
   },
