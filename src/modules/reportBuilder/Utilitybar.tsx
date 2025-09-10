@@ -1,6 +1,6 @@
 // @ts-nocheck
-import React, { useState, useEffect } from "react";
-import { useDrag } from "react-dnd";
+import React, { useState, useEffect } from "react"
+import { useDrag } from "react-dnd"
 import {
   BarChart,
   LineChart,
@@ -8,12 +8,12 @@ import {
   AreaChart,
   Layers,
   BarChartHorizontal,
+  BarChart2,
   PieChartIcon,
   Donut,
   TrendingUp,
   Image,
   Type,
-  BarChart2, // Add this import
   Square,
   Circle,
   Triangle,
@@ -24,12 +24,14 @@ import {
   ShareIcon,
   Save,
   Download,
-  SliceIcon,
-} from "lucide-react";
-import PageManager from "./PageManager";
-import axios from "axios";
-import DraggableColumn from "./DraggableColumn";
-import ErrorModal from "./errorModals/ErrorModal";
+  Plus,
+  Filter,
+  Palette,
+} from "lucide-react"
+import PageManager from "./PageManager"
+import axios from "axios"
+import DraggableColumn from "./DraggableColumn"
+import ErrorModal from "./errorModals/ErrorModal"
 
 const DraggableElement = ({ type, icon: Icon, label, onAdd }) => {
   const [{ isDragging }, drag] = useDrag(() => ({
@@ -38,20 +40,15 @@ const DraggableElement = ({ type, icon: Icon, label, onAdd }) => {
     collect: (monitor) => ({
       isDragging: !!monitor.isDragging(),
     }),
-  }));
+  }))
 
   return (
-    <div
-      ref={drag}
-      className="element-item"
-      style={{ opacity: isDragging ? 0.5 : 1 }}
-      onClick={() => onAdd({ type })}
-    >
+    <div ref={drag} className="element-item" style={{ opacity: isDragging ? 0.5 : 1 }} onClick={() => onAdd({ type })}>
       <Icon size={24} />
       <span>{label || type}</span>
     </div>
-  );
-};
+  )
+}
 
 const elementCategories = {
   basic: [
@@ -60,10 +57,9 @@ const elementCategories = {
   ],
   charts: [
     { type: "bar", icon: BarChart, label: "Bar Chart" },
-    { type: "Slicer", icon: SliceIcon, label: "Slicers" },
     { type: "stackedBar", icon: Layers, label: "Stacked Bar" },
-    { type: "stackedColumn", icon: BarChart2, label: "Stacked Column" }, // Add this line
     { type: "stripedBar", icon: BarChartHorizontal, label: "Striped Bar" },
+    { type: "stackedColumn", icon: BarChart2, label: "Stacked Column" },
     { type: "line", icon: LineChart, label: "Line Chart" },
     { type: "lineWithValues", icon: TrendingUp, label: "Line + Value" },
     { type: "area", icon: AreaChart, label: "Area Chart" },
@@ -84,9 +80,9 @@ const elementCategories = {
       label: "Pivot Table",
     },
   ],
-};
+}
 
-const joinTypes = ["INNER JOIN", "LEFT JOIN", "RIGHT JOIN", "FULL OUTER JOIN"];
+const joinTypes = ["INNER JOIN", "LEFT JOIN", "RIGHT JOIN", "FULL OUTER JOIN"]
 
 function Utilitybar({
   onElementAdd,
@@ -99,72 +95,76 @@ function Utilitybar({
   onExport,
   onSave,
   onLoad,
+  onNew,
   onPivotTableDataUpdate,
   showPivotTable,
+  showSlicerPanel,
+  onToggleSlicerPanel,
+  filteredData,
+  onDataUpdate,
+  selectedElement,
+  showCustomizePanel,
+  onToggleCustomizePanel,
 }) {
-  const [searchTerm, setSearchTerm] = useState("");
-  const [activeCategory, setActiveCategory] = useState("charts");
+  const [searchTerm, setSearchTerm] = useState("")
+  const [activeCategory, setActiveCategory] = useState("charts")
   // const [selectedDatabase, setSelectedDatabase] = useState("")
-  const [selectedTable, setSelectedTable] = useState("");
-  const [joinTable, setJoinTable] = useState("");
-  const [databases, setDatabases] = useState([]);
-  const [tables, setTables] = useState([]);
-  const [columns, setColumns] = useState({});
-  const [selectedColumns, setSelectedColumns] = useState({});
-  const [joinType, setJoinType] = useState("");
-  const [joinCondition, setJoinCondition] = useState("");
-  const [tableData, setTableData] = useState(null);
-  const [dateColumn, setDateColumn] = useState("");
-  const [startDate, setStartDate] = useState("");
-  const [endDate, setEndDate] = useState("");
-  const [dataType, setDataType] = useState("Default");
-  const [step, setStep] = useState(1);
-  const [isNextDisabled, setIsNextDisabled] = useState(true);
-  const [isErrorModalVisible, setIsErrorModalVisible] = useState(false);
-  const [errorMessage, setErrorMessage] = useState(""); // Added state for error message
+  const [selectedTable, setSelectedTable] = useState("")
+  const [joinTable, setJoinTable] = useState("")
+  const [databases, setDatabases] = useState([])
+  const [tables, setTables] = useState([])
+  const [columns, setColumns] = useState({})
+  const [selectedColumns, setSelectedColumns] = useState({})
+  const [joinType, setJoinType] = useState("")
+  const [joinCondition, setJoinCondition] = useState("")
+  const [tableData, setTableData] = useState(null)
+  const [dateColumn, setDateColumn] = useState("")
+  const [startDate, setStartDate] = useState("")
+  const [endDate, setEndDate] = useState("")
+  const [dataType, setDataType] = useState("Default")
+  const [step, setStep] = useState(1)
+  const [isNextDisabled, setIsNextDisabled] = useState(true)
+  const [isErrorModalVisible, setIsErrorModalVisible] = useState(false)
+  const [errorMessage, setErrorMessage] = useState("") // Added state for error message
 
   // useEffect(() => {
   //   fetchDatabases()
   // }, [])
 
   useEffect(() => {
-    fetchTables();
-  }, []);
+      fetchTables()
+  }, [])
 
   useEffect(() => {
     if (selectedTable) {
-      fetchColumns(selectedTable);
+      fetchColumns( selectedTable)
     }
-  }, [selectedTable]);
+  }, [selectedTable])
 
   useEffect(() => {
-    if (joinTable) {
-      fetchColumns(joinTable);
+    if ( joinTable) {
+      fetchColumns(joinTable)
     }
-  }, [joinTable]);
+  }, [ joinTable])
 
   useEffect(() => {
     const allColumns = Object.entries(columns).flatMap(([table, cols]) =>
-      cols.map((col) => ({ ...col, table_name: table }))
-    );
+      cols.map((col) => ({ ...col, table_name: table })),
+    )
     const dateCol = allColumns.find(
-      (col) =>
-        col.column_name.toLowerCase() === "date" ||
-        col.data_type.toLowerCase().includes("date")
-    );
+      (col) => col.column_name.toLowerCase() === "date" || col.data_type.toLowerCase().includes("date"),
+    )
     if (dateCol) {
-      setDateColumn(`${dateCol.table_name}.${dateCol.column_name}`);
+      setDateColumn(`${dateCol.table_name}.${dateCol.column_name}`)
     } else {
-      setDateColumn("");
+      setDateColumn("")
     }
-  }, [columns]);
+  }, [columns])
 
   const filteredElements = elementCategories[activeCategory].filter((element) =>
-    element.label.toLowerCase().includes(searchTerm.toLowerCase())
-  );
-  const validToken = localStorage.getItem("token");
-  // console.log('Token:', validToken);
-  // const validToken = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJlbWFpbCI6Im1vZGVzdGEuY29ucm95ODZAZXRoZXJlYWwuZW1haWwiLCJndWlkIjoiMDI3NWJmZTMtNTMzZC00Nzk5LTk2ZDEtZGZkZmMxYzdlN2IxIiwicm9sZSI6IlVTRVIiLCJpc0FjdGl2ZSI6dHJ1ZSwicGFzc3dvcmRVcGRhdGVkQXQiOiIyMDI1LTAxLTMwVDEwOjMzOjMyLjcyMloiLCJpYXQiOjE3MzgzMTk4MTcsImV4cCI6MTczODMyMzQxN30.H844M5zFAcdByMjxuM6JBNM37Clh_PjFfPHmn4OI1BI';
+    element.label.toLowerCase().includes(searchTerm.toLowerCase()),
+  )
+  const validToken = localStorage.getItem('token');
   const url = import.meta.env.VITE_API_BASE_URL;
 
   // const fetchDatabases = async () => {
@@ -175,51 +175,47 @@ function Utilitybar({
   //         'Content-Type': 'application/json',
   //       },
   //     });
-
+  
   //     setDatabases(response.data.data.map((db) => ({ datname: db })));
   //   } catch (error) {
   //     console.error("Error fetching databases:", error);
   //   }
   // }
+  
 
   const fetchTables = async () => {
     try {
       const response = await axios.get(`${url}/queryDB/tables`, {
         headers: {
           Authorization: validToken,
-          "Content-Type": "application/json",
+          'Content-Type': 'application/json',
         },
       });
-      console.log("Response data:", response.data);
+      console.log('Response data:', response.data);
 
       if (Array.isArray(response.data.data)) {
         setTables(response.data.data);
       } else {
-        console.error(
-          "Expected an array in response.data.data, but got:",
-          response.data.data
-        );
+        console.error("Expected an array in response.data.data, but got:", response.data.data);
       }
     } catch (error) {
       console.error("Error fetching tables:", error);
     }
   };
 
+  
+
   const fetchColumns = async (table) => {
     try {
-      const response = await axios.get(
-        `${url}/queryDB/tables/${table}/columns-with-types`,
-        {
-          headers: {
-            Authorization: validToken,
-            "Content-Type": "application/json",
-          },
-        }
-      );
-
+      const response = await axios.get(`${url}/queryDB/tables/${table}/columns-with-types`, {
+        headers: {
+          Authorization: validToken,
+          "Content-Type": "application/json",
+        },
+      });
+  
       console.log("Response data:", response.data);
-
-      // Use 'response.data.data' to match the array from your API response
+  
       if (Array.isArray(response.data.data)) {
         setColumns((prev) => ({
           ...prev,
@@ -231,70 +227,61 @@ function Utilitybar({
           })),
         }));
       } else {
-        console.error(
-          "Expected an array in response.data.data, but got:",
-          response.data.data
-        );
+        console.error("Expected an array in response.data.data, but got:", response.data.data);
       }
     } catch (error) {
       console.error("Error fetching columns:", error);
     }
   };
+  
+  
 
   const fetchTableData = async () => {
     try {
-      const validToken = localStorage.getItem("token");
-
+      const validToken = localStorage.getItem('token');
+      
       // If no join is specified, use the simpler API endpoint
       if (!joinType || !joinTable) {
-        const response = await axios.get(
-          `${url}/queryDB/tables/${selectedTable}/data`,
-          {
-            headers: {
-              Authorization: `${validToken}`,
-              "Content-Type": "application/json",
-            },
-          }
-        );
-
+        const response = await axios.get(`${url}/queryDB/tables/${selectedTable}/data`, {
+          headers: {
+            Authorization: `${validToken}`,
+            "Content-Type": "application/json",
+          },
+        });
+        
         if (response.data && Array.isArray(response.data.data)) {
           if (response.data.data.length > 0) {
-            setTableData(response.data.data);
-            setIsNextDisabled(false);
-            console.log("Table data fetched:", response.data.data);
-
+            setTableData(response.data.data)
+            setIsNextDisabled(false)
+            console.log("Table data fetched:", response.data.data)
+            
             // Pass data to pivot table if it's currently shown
             if (showPivotTable && onPivotTableDataUpdate) {
               onPivotTableDataUpdate(response.data.data);
             }
           } else {
-            console.log("No data found");
-            setTableData([]);
-            setIsErrorModalVisible(true);
-            setIsNextDisabled(true);
-            setErrorMessage(
-              "No data found. Please check your query parameters."
-            );
+            console.log("No data found")
+            setTableData([])
+            setIsErrorModalVisible(true)
+            setIsNextDisabled(true)
+            setErrorMessage("No data found. Please check your query parameters.")
           }
         } else {
-          console.error("Invalid data format received:", response.data);
-          setTableData([]);
-          setIsErrorModalVisible(true);
-          setIsNextDisabled(true);
-          setErrorMessage("Invalid data format received from the server.");
+          console.error("Invalid data format received:", response.data)
+          setTableData([])
+          setIsErrorModalVisible(true)
+          setIsNextDisabled(true)
+          setErrorMessage("Invalid data format received from the server.")
         }
         return;
       }
-
+      
       // For join queries, use the original API endpoint
-      const selectedColumns = Object.entries(columns).reduce(
-        (acc, [table, cols]) => {
-          acc[table] = cols.map((col) => col.column_name);
-          return acc;
-        },
-        {}
-      );
-
+      const selectedColumns = Object.entries(columns).reduce((acc, [table, cols]) => {
+        acc[table] = cols.map((col) => col.column_name)
+        return acc
+      }, {})
+  
       const requestData = {
         mainTable: selectedTable,
         joinTable,
@@ -305,96 +292,91 @@ function Utilitybar({
         startDate,
         endDate,
         dataType,
-      };
-
-      const response = await axios.post(
-        `${url}/queryDB/execute-query`,
-        requestData,
-        {
-          headers: {
-            Authorization: `${validToken}`,
-            "Content-Type": "application/json",
-          },
-        }
-      );
-
+      }
+  
+      const response = await axios.post(`${url}/queryDB/execute-query`, requestData, {
+        headers: {
+          Authorization: `${validToken}`,
+          "Content-Type": "application/json",
+        },
+      });
+      
       if (response.data && Array.isArray(response.data.data)) {
         if (response.data.data.length > 0) {
-          setTableData(response.data.data);
-          setIsNextDisabled(false);
-          console.log("Table data fetched:", response.data.data);
-
+          setTableData(response.data.data)
+          setIsNextDisabled(false)
+          console.log("Table data fetched:", response.data.data)
+          
           // Pass data to pivot table if it's currently shown
           if (showPivotTable && onPivotTableDataUpdate) {
             onPivotTableDataUpdate(response.data.data);
           }
         } else {
-          console.log("No data found");
-          setTableData([]);
-          setIsErrorModalVisible(true);
-          setIsNextDisabled(true);
-          setErrorMessage("No data found. Please check your query parameters.");
+          console.log("No data found")
+          setTableData([])
+          setIsErrorModalVisible(true)
+          setIsNextDisabled(true)
+          setErrorMessage("No data found. Please check your query parameters.")
         }
       } else {
-        console.error("Invalid data format received:", response.data);
-        setTableData([]);
-        setIsErrorModalVisible(true);
-        setIsNextDisabled(true);
-        setErrorMessage("Invalid data format received from the server.");
+        console.error("Invalid data format received:", response.data)
+        setTableData([])
+        setIsErrorModalVisible(true)
+        setIsNextDisabled(true)
+        setErrorMessage("Invalid data format received from the server.")
       }
     } catch (error) {
-      console.error("Error fetching table data:", error);
-      setTableData([]);
-      setIsErrorModalVisible(true);
-      setIsNextDisabled(true);
+      console.error("Error fetching table data:", error)
+      setTableData([])
+      setIsErrorModalVisible(true)
+      setIsNextDisabled(true)
       setErrorMessage(
-        error.response?.data?.details ||
-          error.response?.data?.error ||
-          "An error occurred while fetching data"
-      );
-
+        error.response?.data?.details || error.response?.data?.error || "An error occurred while fetching data",
+      )
+  
       // Clear table selection if table not found
       if (error.response?.data?.details?.includes("Table not found")) {
-        setSelectedTable("");
+        setSelectedTable("")
       }
     }
-  };
+  }
+  
 
   const clearStateData = (currentStep) => {
     if (currentStep <= 2) {
-      setJoinType("");
-      setJoinTable("");
-      setJoinCondition("");
-      setDataType("Default");
-      setStartDate("");
-      setEndDate("");
-      setTableData(null);
-      setIsNextDisabled(true);
+      setJoinType("")
+      setJoinTable("")
+      setJoinCondition("")
+      setDataType("Default")
+      setStartDate("")
+      setEndDate("")
+      setTableData(null)
+      setIsNextDisabled(true)
     }
     if (currentStep <= 1) {
-      setSelectedTable("");
-      setColumns({});
+      setSelectedTable("")
+      setColumns({})
     }
-  };
+  }
 
   const handleCloseErrorModal = () => {
-    setIsErrorModalVisible(false);
-    setErrorMessage(""); // Clear error message on modal close
-  };
+    setIsErrorModalVisible(false)
+    setErrorMessage("") // Clear error message on modal close
+  }
   const processData = (data) => {
     if (dataType === "Monthly" || dataType === "Yearly") {
       return data.map((item) => {
-        const processedItem = { ...item };
+        const processedItem = { ...item }
         for (const key in processedItem) {
           if (key !== "period" && typeof processedItem[key] === "object") {
-            processedItem[key] = JSON.stringify(processedItem[key]);
+            processedItem[key] = JSON.stringify(processedItem[key])
           }
         }
-        return processedItem;
-      });
+        return processedItem
+      })
     }
-    return data;
-  };
+    return data
+  }
 
   const renderStep = () => {
     switch (step) {
@@ -421,26 +403,24 @@ function Utilitybar({
               </select>
             </div> */}
             {/* {selectedDatabase && ( */}
-            <div>
-              <label className="block text-sm font-medium text-gray-700">
-                Select Main Table:
-              </label>
-              <select
-                value={selectedTable}
-                onChange={(e) => setSelectedTable(e.target.value)}
-                className="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm rounded-md"
-              >
-                <option value="">Select Table</option>
-                {tables.map((table) => (
-                  <option key={table} value={table}>
-                    {table}
-                  </option>
-                ))}
-              </select>
-              {errorMessage && errorMessage.includes("Table not found") && (
-                <p className="mt-2 text-sm text-red-600">{errorMessage}</p>
-              )}
-            </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700">Select Main Table:</label>
+                <select
+                  value={selectedTable}
+                  onChange={(e) => setSelectedTable(e.target.value)}
+                  className="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm rounded-md"
+                >
+                  <option value="">Select Table</option>
+                  {tables.map((table) => (
+                    <option key={table} value={table}>
+                      {table}
+                    </option>
+                  ))}
+                </select>
+                {errorMessage && errorMessage.includes("Table not found") && (
+                  <p className="mt-2 text-sm text-red-600">{errorMessage}</p>
+                )}
+              </div>
             {/* )} */}
             <button
               onClick={() => setStep(2)}
@@ -450,15 +430,13 @@ function Utilitybar({
               Next
             </button>
           </div>
-        );
+        )
       case 2:
         return (
           <div className="space-y-4">
             <h2 className="text-xl font-semibold">2: Joins and Date Period</h2>
             <div>
-              <label className="block text-sm font-medium text-gray-700">
-                Join Type:
-              </label>
+              <label className="block text-sm font-medium text-gray-700">Join Type:</label>
               <select
                 value={joinType}
                 onChange={(e) => setJoinType(e.target.value)}
@@ -475,9 +453,7 @@ function Utilitybar({
             {joinType && (
               <>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700">
-                    Select Join Table:
-                  </label>
+                  <label className="block text-sm font-medium text-gray-700">Select Join Table:</label>
                   <select
                     value={joinTable}
                     onChange={(e) => setJoinTable(e.target.value)}
@@ -495,29 +471,18 @@ function Utilitybar({
                 </div>
                 {joinTable && (
                   <div>
-                    <label className="block text-sm font-medium text-gray-700">
-                      Join Condition:
-                    </label>
+                    <label className="block text-sm font-medium text-gray-700">Join Condition:</label>
                     <div className="mt-1 flex rounded-md shadow-sm">
                       <select
                         value={joinCondition.split(" = ")[0] || ""}
                         onChange={(e) =>
-                          setJoinCondition(
-                            `${e.target.value} = ${
-                              joinCondition.split(" = ")[1] || ""
-                            }`
-                          )
+                          setJoinCondition(`${e.target.value} = ${joinCondition.split(" = ")[1] || ""}`)
                         }
                         className="flex-1 min-w-0 block w-full px-3 py-2 rounded-none rounded-l-md"
                       >
-                        <option value="">
-                          Select Column from {selectedTable}
-                        </option>
+                        <option value="">Select Column from {selectedTable}</option>
                         {columns[selectedTable]?.map((column) => (
-                          <option
-                            key={column.column_name}
-                            value={`"${selectedTable}"."${column.column_name}"`}
-                          >
+                          <option key={column.column_name} value={`"${selectedTable}"."${column.column_name}"`}>
                             {column.column_name}
                           </option>
                         ))}
@@ -528,20 +493,13 @@ function Utilitybar({
                       <select
                         value={joinCondition.split(" = ")[1] || ""}
                         onChange={(e) =>
-                          setJoinCondition(
-                            `${joinCondition.split(" = ")[0] || ""} = ${
-                              e.target.value
-                            }`
-                          )
+                          setJoinCondition(`${joinCondition.split(" = ")[0] || ""} = ${e.target.value}`)
                         }
                         className="flex-1 min-w-0 block w-full px-3 py-2 rounded-none rounded-r-md"
                       >
                         <option value="">Select Column from {joinTable}</option>
                         {columns[joinTable]?.map((column) => (
-                          <option
-                            key={column.column_name}
-                            value={`"${joinTable}"."${column.column_name}"`}
-                          >
+                          <option key={column.column_name} value={`"${joinTable}"."${column.column_name}"`}>
                             {column.column_name}
                           </option>
                         ))}
@@ -592,8 +550,8 @@ function Utilitybar({
             <div className="flex justify-between">
               <button
                 onClick={() => {
-                  clearStateData(1);
-                  setStep(1);
+                  clearStateData(1)
+                  setStep(1)
                 }}
                 className="inline-flex justify-center py-2 px-4 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-gray-600 hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-500"
               >
@@ -608,7 +566,7 @@ function Utilitybar({
               </button>
             </div>
           </div>
-        );
+        )
       case 3:
         return (
           <div className="space-y-4 ">
@@ -625,7 +583,7 @@ function Utilitybar({
                         tableName={table}
                         data={tableData}
                       />
-                    ))
+                    )),
                   )}
                 </div>
               </div>
@@ -633,8 +591,8 @@ function Utilitybar({
             <div className="flex justify-between">
               <button
                 onClick={() => {
-                  clearStateData(2);
-                  setStep(2);
+                  clearStateData(2)
+                  setStep(2)
                 }}
                 className="inline-flex justify-center py-2 px-4 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-gray-600 hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-500"
               >
@@ -642,15 +600,23 @@ function Utilitybar({
               </button>
             </div>
           </div>
-        );
+        )
       default:
-        return null;
+        return null
     }
-  };
+  }
 
   return (
     <div className="sidebar">
       <div className="my-3 mx-auto flex flex-row border-2 rounded-xl p-1 py-2 bg-purple-50">
+        <button
+          onClick={onNew}
+          className="flex items-center border-2 rounded-xl text-sm px-2 mx-0.5 h-8 space-x-1 bg-lime-50 hover:bg-green-300 focus:bg-violet-400"
+        >
+          <Plus className="w-4 h-4" />
+          <span>New</span>
+        </button>
+
         <button
           onClick={onSave}
           className="flex items-center border-2 rounded-xl text-sm px-2 mx-0.5 h-8 space-x-1 bg-lime-50 hover:bg-green-300 focus:bg-violet-400"
@@ -674,6 +640,41 @@ function Utilitybar({
           <ShareIcon className="w-4 h-4" />
           <span>Export</span>
         </button>
+
+        <button
+          onClick={onToggleSlicerPanel}
+          disabled={!selectedElement}
+          className={`flex items-center border-2 rounded-xl text-sm px-2 mx-0.5 h-8 space-x-1 ${
+            showSlicerPanel 
+              ? 'bg-blue-300 hover:bg-blue-400' 
+              : selectedElement
+              ? 'bg-lime-50 hover:bg-green-300'
+              : 'bg-gray-100 text-gray-400 cursor-not-allowed opacity-60'
+          } focus:bg-violet-400`}
+          title={selectedElement ? "Open Slicer Panel" : "Select a chart first to enable slicers"}
+        >
+          <Filter className="w-4 h-4" />
+          <span>Slicer</span>
+        </button>
+
+        <button
+          onClick={onToggleCustomizePanel}
+          disabled={!selectedElement}
+          className={`flex items-center border-2 rounded-xl text-sm px-2 mx-0.5 h-8 space-x-1 ${
+            showCustomizePanel 
+              ? 'bg-purple-300 hover:bg-purple-400' 
+              : selectedElement
+              ? 'bg-lime-50 hover:bg-green-300'
+              : 'bg-gray-100 text-gray-400 cursor-not-allowed opacity-60'
+          } focus:bg-violet-400`}
+          title={selectedElement ? "Open Chart Customization Panel" : "Select a chart first to customize"}
+        >
+          <Palette className="w-4 h-4" />
+          <span>Customize</span>
+          {!selectedElement && (
+            <span className="ml-1 text-xs">(No Chart)</span>
+          )}
+        </button>
       </div>
       <div className="sidebar-search">
         <input
@@ -684,15 +685,13 @@ function Utilitybar({
           className="w-full p-2 border rounded"
         />
       </div>
+      
+
       <div className="sidebar-categories mx-auto ">
         {Object.keys(elementCategories).map((category) => (
           <button
             key={category}
-            className={`category-button text-sm ${
-              activeCategory === category
-                ? "active bg-orange-200"
-                : "bg-violet-300"
-            } px-2 rounded-3xl   border-2 mx-0.5`}
+            className={`category-button text-sm ${activeCategory === category ? "active bg-orange-200" : "bg-violet-300"} px-2 rounded-3xl   border-2 mx-0.5`}
             onClick={() => setActiveCategory(category)}
           >
             {category.charAt(0).toUpperCase() + category.slice(1)}
@@ -701,11 +700,7 @@ function Utilitybar({
       </div>
       <div className="element-list text-[0.76rem]">
         {filteredElements.map((element) => (
-          <DraggableElement
-            key={element.type}
-            {...element}
-            onAdd={onElementAdd}
-          />
+          <DraggableElement key={element.type} {...element} onAdd={onElementAdd} />
         ))}
       </div>
       <div className="data-selector p-4 mx-2 mt-2">{renderStep()}</div>
@@ -713,8 +708,7 @@ function Utilitybar({
         isVisible={isErrorModalVisible}
         onClose={handleCloseErrorModal}
         message={
-          errorMessage ||
-          "Empty Data returned from the Server. Please try again switching the tables or constraints."
+          errorMessage || "Empty Data returned from the Server. Please try again switching the tables or constraints."
         }
       />
       <div className="p-2 border-2 mx-4 max-h-[23%] rounded-xl mt-4">
@@ -730,7 +724,8 @@ function Utilitybar({
         />
       </div>
     </div>
-  );
+  )
 }
 
-export default Utilitybar;
+export default Utilitybar
+

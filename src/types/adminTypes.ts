@@ -9,7 +9,7 @@
     name: string;
     assignedRoles: string[];
     modulesIncluded: string[];
-    moduleGuids?: string[]; // Add this field to track the selected module GUIDs
+    moduleGuids?: string[]; 
     modified: string;
     guid?: string;
     rules?: ExpressionRule[];
@@ -38,7 +38,6 @@
     //     columns: string[]
     // }  
 
-    // Add this interface if not already in your adminTypes
     export interface Module {
       name: string;
       guid: string;

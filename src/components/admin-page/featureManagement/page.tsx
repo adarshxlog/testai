@@ -239,10 +239,21 @@ const FeatureManagement: React.FC = () => {
                 Delete Selected ({selectedUsers.length})
               </Button>
               <Button
+                variant="default"
+                className="bg-green-600 text-white"
+                onClick={() => {
+                  // TODO: Add your save logic here
+                  setIsEditing(false);
+                  setSelectedUsers([]);
+                  // Optionally show a toast: toast.success("Changes saved!");
+                }}
+              >
+                Save
+              </Button>
+              <Button
                 variant="secondary"
                 onClick={toggleEditMode}
               >
-                <X className="h-4 w-4 mr-2" />
                 Cancel
               </Button>
             </>

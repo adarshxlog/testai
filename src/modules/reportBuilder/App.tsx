@@ -8,6 +8,8 @@ import CanvasPivotTable from './CanvasPivotTable';
 import ExportModal from './exportReports/ExportModal';
 import LoadReportModal from './reportLoader/LoadReportModal';
 import SaveReportModal from './reportLoader/SaveReportModal';
+import SlicerPanel from './components/SlicerPanel';
+import PowerBICustomizationPanel from './components/PowerBICustomizationPanel';
 import './styles/App.css';
 
 function App() {
@@ -20,9 +22,56 @@ function App() {
   const [currentPageId, setCurrentPageId] = useState(1);
   const [showPivotTable, setShowPivotTable] = useState(false);
   const [pivotTableData, setPivotTableData] = useState(null);
+  const [showSlicerPanel, setShowSlicerPanel] = useState(false);
+  const [showCustomizePanel, setShowCustomizePanel] = useState(false);
+  const [selectedElement, setSelectedElement] = useState(null);
+  const [filteredData, setFilteredData] = useState([]);
 
   const handleExport = () => {
     setShowExportModal(true);
+  };
+
+  const handleToggleSlicerPanel = () => {
+    setShowSlicerPanel(prev => !prev);
+    if (showCustomizePanel) {
+      setShowCustomizePanel(false);
+    }
+  };
+
+  const handleToggleCustomizePanel = () => {
+    setShowCustomizePanel(prev => !prev);
+    if (showSlicerPanel) {
+      setShowSlicerPanel(false);
+    }
+  };
+
+  const handleDataUpdate = (newData, allFilters) => {
+    setFilteredData(newData);
+    
+    // Update the selected element with filtered data
+    if (selectedElement) {
+      setSelectedElement(prev => ({
+        ...prev,
+        filteredData: newData,
+        activeFilters: allFilters
+      }));
+      
+      // Update the element in the pages array
+      setPages(prevPages =>
+        prevPages.map(page =>
+          page.id === currentPageId
+            ? {
+                ...page,
+                elements: page.elements.map(element =>
+                  element.id === selectedElement.id
+                    ? { ...element, filteredData: newData, activeFilters: allFilters }
+                    : element
+                )
+              }
+            : page
+        )
+      );
+    }
   };
 
   const handleElementAdd = (element) => {
@@ -84,6 +133,30 @@ function App() {
         page.id === pageId ? { ...page, elements: newElements } : page
       )
     );
+    
+    // Update filteredData and selectedElement based on current page elements
+    const currentPage = pages.find(page => page.id === pageId);
+    if (currentPage) {
+      const elementsWithData = newElements.filter(element => element.chartData || element.data);
+      if (elementsWithData.length > 0) {
+        // Use the first element with data for filteredData
+        const firstElementWithData = elementsWithData[0];
+        if (firstElementWithData.chartData) {
+          setFilteredData(firstElementWithData.chartData.rawData || []);
+        } else if (firstElementWithData.data) {
+          setFilteredData(firstElementWithData.data);
+        }
+        
+        // Set the first element as selected for customization
+        if (!selectedElement) {
+          setSelectedElement(firstElementWithData);
+        }
+      }
+    }
+  };
+
+  const handleElementSelect = (element) => {
+    setSelectedElement(element);
   };
 
   const handleSaveReport = () => {
@@ -95,7 +168,6 @@ function App() {
   };
 
   const onReportSaved = (savedReport) => {
-    console.log('Report saved:', savedReport);
     // You can add any additional logic here after a report is saved
   };
 
@@ -144,7 +216,7 @@ function App() {
   return (
     <DndProvider backend={HTML5Backend}>
       <div className="app">
-        <div className="main-content">
+        <div className={`main-content ${showCustomizePanel ? 'with-customize-panel' : ''}`}>
           <div className="canvas-container">
             {showPivotTable ? (
               <div className="w-full h-full relative">
@@ -169,10 +241,38 @@ function App() {
                   canvasSize={page.canvasSize}
                   pageId={page.id}
                   isActive={page.id === currentPageId}
+                  onElementSelect={handleElementSelect}
+                  showCustomizePanel={showCustomizePanel}
+                  filteredData={filteredData}
                 />
               ))
             )}
           </div>
+          {showCustomizePanel && selectedElement && (
+            <PowerBICustomizationPanel
+              selectedElement={selectedElement}
+              onCustomizationChange={(customizations) => {
+                // Update the selected element with new customizations
+                setSelectedElement(prev => ({ ...prev, customizations }));
+                // Update the element in the pages array
+                setPages(prevPages =>
+                  prevPages.map(page =>
+                    page.id === currentPageId
+                      ? {
+                          ...page,
+                          elements: page.elements.map(element =>
+                            element.id === selectedElement.id
+                              ? { ...element, customizations }
+                              : element
+                          )
+                        }
+                      : page
+                  )
+                );
+              }}
+              onClose={() => setShowCustomizePanel(false)}
+            />
+          )}
           <Utilitybar
             onElementAdd={handleElementAdd}
             pages={pages}
@@ -186,6 +286,13 @@ function App() {
             onLoad={handleLoadReport}
             onPivotTableDataUpdate={handlePivotTableDataUpdate}
             showPivotTable={showPivotTable}
+            showSlicerPanel={showSlicerPanel}
+            onToggleSlicerPanel={handleToggleSlicerPanel}
+            filteredData={filteredData}
+            onDataUpdate={handleDataUpdate}
+            selectedElement={selectedElement}
+            showCustomizePanel={showCustomizePanel}
+            onToggleCustomizePanel={handleToggleCustomizePanel}
           />
         </div>
         {showExportModal && (
@@ -205,6 +312,14 @@ function App() {
             onClose={() => setShowSaveModal(false)}
             onSave={onReportSaved}
             reportData={{ pages, currentPageId }}
+          />
+        )}
+        {showSlicerPanel && selectedElement && (
+          <SlicerPanel
+            data={selectedElement.chartData?.rawData || selectedElement.data || []}
+            onFiltersChange={handleDataUpdate}
+            isVisible={showSlicerPanel}
+            onToggleVisibility={() => setShowSlicerPanel(false)}
           />
         )}
       </div>

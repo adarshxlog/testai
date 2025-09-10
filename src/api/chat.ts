@@ -50,6 +50,16 @@ export interface GeneralFeedback {
   status: string;
 }
 
+export interface FavoriteConversation {
+  guid: string;
+  userMessageId: string;
+  botMessageId: string;
+  userId: string;
+  createdAt: string;
+  userMessage: ChatMessage;
+  botMessage: ChatMessage;
+}
+
 const getAuthHeaders = () => {
   const token = localStorage.getItem('token');
   return {
@@ -121,6 +131,21 @@ export const chatAPI = {
     return response.data;
   },
 
+  updateMessage: async (
+    messageId: string,
+    message: {
+      content?: string;
+      metadata?: Record<string, any>;
+    }
+  ): Promise<{ data: ChatMessage }> => {
+    const response = await axios.put(
+      `${API_BASE_URL}/chat/messages/${messageId}`,
+      message,
+      { headers: getAuthHeaders() }
+    );
+    return response.data;
+  },
+
   // Feedback operations
   createChatFeedback: async (feedback: {
     messageId: string;
@@ -165,6 +190,33 @@ export const chatAPI = {
     const response = await axios.get(`${API_BASE_URL}/chat/favorites/messages`, {
       headers: getAuthHeaders(),
     });
+    return response.data;
+  },
+
+  toggleConversationFavorite: async (userMessageId: string, botMessageId: string): Promise<{ data: { isFavorite: boolean } }> => {
+    const response = await axios.post(
+      `${API_BASE_URL}/chat/favorites/toggle-conversation`,
+      { userMessageId, botMessageId },
+      { headers: getAuthHeaders() }
+    );
+    return response.data;
+  },
+
+  getFavoriteConversations: async (): Promise<{ data: FavoriteConversation[] }> => {
+    const response = await axios.get(`${API_BASE_URL}/chat/favorites/conversations`, {
+      headers: getAuthHeaders(),
+    });
+    return response.data;
+  },
+
+  getLikedMessages: async (chatId: string): Promise<{ data: ChatFeedback[] }> => {
+    const response = await axios.get(
+      `${API_BASE_URL}/chat/feedback/chat/${chatId}`,
+      { 
+        headers: getAuthHeaders(),
+        params: { feedbackType: 'other' }
+      }
+    );
     return response.data;
   },
 };

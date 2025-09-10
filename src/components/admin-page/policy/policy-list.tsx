@@ -37,6 +37,7 @@ interface PolicyListProps {
 
 export default function PolicyList({ policies, onEdit, onCreate, onDelete }: PolicyListProps) {
   const [search, setSearch] = useState("")
+  const [roleSearch, setRoleSearch] = useState("")
   const [selectedPolicies, setSelectedPolicies] = useState<string[]>([])
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
   const [isEditMode, setIsEditMode] = useState(false)
@@ -75,9 +76,19 @@ export default function PolicyList({ policies, onEdit, onCreate, onDelete }: Pol
     }
   }, [isEditMode])
 
-  const filteredPolicies = policies.filter((policy) => 
-    policy.name.toLowerCase().includes(search.toLowerCase())
-  )
+  const filteredPolicies = policies.filter((policy) => {
+    const searchLower = search.toLowerCase();
+    const roleLower = roleSearch.toLowerCase();
+
+    const matchesName = (policy.name?.toLowerCase() ?? "").includes(searchLower);
+    const matchesRole =
+      roleLower === "" ||
+      (Array.isArray(policy.assignedRoles)
+        ? policy.assignedRoles.some(role => (role?.toLowerCase() ?? "").includes(roleLower))
+        : false);
+
+    return matchesName && matchesRole;
+  })
 
   const handleSelectPolicy = (guid: string) => {
     if (selectedPolicies.includes(guid)) {

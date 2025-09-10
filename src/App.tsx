@@ -20,6 +20,7 @@ import { ChatProvider } from '@/contexts/ChatContext';
 import { FeatureAccessProvider } from '@/contexts/FeatureAccessContext';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import authService from '@/modules/auth/services/authService';
+import CustomExpressions from '@/components/admin-page/customExpressions/page';
 
 import { useTokenRefresh } from '@/hooks/useTokenRefresh';
 
@@ -124,6 +125,8 @@ const App = () => {
                 <Route path="users" element={<UserManagementPage />} />
                 <Route path="tables" element={<TablesPage />} />
                 <Route path="features" element={<FeatureManagement />} />
+                <Route path="custom-expressions" element={<CustomExpressions />} />
+                <Route path="custom-expressions/:userId" element={<CustomExpressions />} />
               </Route>
             </Route>
 

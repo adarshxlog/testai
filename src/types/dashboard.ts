@@ -13,6 +13,10 @@ export interface DashboardCard {
     id: string
     name: string
     cards: DashboardCard[]
+    type?: "custom" | "predefined"
+    predefinedType?: "overview" | "payables" | "collections" | "sales" | "profitLoss" | "cashflow" | "stock" | "receivables" | "balanceSheet"
+    currentPage?: number
+    totalPages?: number
   }
   
   export interface DashboardState {
@@ -20,4 +24,3 @@ export interface DashboardCard {
     currentDashboardId: string | null
     isEditing: boolean
   }
-  

@@ -137,3 +137,18 @@ button:focus-visible {
     @apply bg-background text-foreground;
   }
 }
+
+/* Remove dialog overlay background for all dialogs */
+[data-state="open"].fixed.inset-0.bg-black\/80,
+[data-state="open"].fixed.inset-0.bg-black\/50,
+[data-state="open"].fixed.inset-0.bg-black {
+  background: rgba(0,0,0,0.5) !important;
+  backdrop-filter: blur(2px);
+  z-index: 1000 !important;
+}
+
+/* Popup/modal content */
+.radix-portal, .DialogPortal, .dialog-portal, .dialog-content, [role="dialog"] {
+  z-index: 1010 !important;
+  position: fixed !important;
+}

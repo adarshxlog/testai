@@ -131,7 +131,7 @@ const DateRangeCalendar = ({ onDateRangeChange }) => {
   };
 
   return (
-    <div className="bg-white p-4 rounded-lg shadow-lg w-72">
+    <div className=" w-72">
       <div className="flex items-center justify-between">
         <button
           onClick={() => navigateMonth(-1)}

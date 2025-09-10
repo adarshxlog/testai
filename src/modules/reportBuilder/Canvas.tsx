@@ -5,7 +5,7 @@ import { Rnd } from 'react-rnd';
 import ElementRenderer from './ElementRenderer';
 import { CircleX } from 'lucide-react';
 
-function Canvas({ elements, setElements, canvasSize, pageId, isActive }) {
+function Canvas({ elements, setElements, canvasSize, pageId, isActive, onElementSelect, showCustomizePanel, filteredData }) {
   const [hoveredElement, setHoveredElement] = useState(null);
   const [, drop] = useDrop(() => ({
     accept: 'element',
@@ -45,7 +45,13 @@ function Canvas({ elements, setElements, canvasSize, pageId, isActive }) {
   return (
     <div 
       className={`canvas-wrapper ${isActive ? '' : 'hidden'}`} 
-      style={{ overflow: 'auto', maxHeight: '100vh',margin: 'auto' }}
+      style={{ 
+        overflow: 'auto', 
+        maxHeight: '100vh',
+        margin: showCustomizePanel ? '0' : 'auto',
+        display: 'flex',
+        justifyContent: showCustomizePanel ? 'flex-start' : 'center'
+      }}
     >
       <div
         ref={drop}
@@ -60,7 +66,7 @@ function Canvas({ elements, setElements, canvasSize, pageId, isActive }) {
             linear-gradient(to bottom, #f0f0f0 1px, transparent 1px)
           `,
           backgroundSize: `${gridSize}px ${gridSize}px`,
-          margin: '0 auto',
+          margin: showCustomizePanel ? '0' : '0 auto',
           boxShadow: '0 0 10px rgba(0,0,0,0.1)',
           display: isActive ? 'block' : 'none', // Hide inactive pages
         }}
@@ -106,8 +112,13 @@ function Canvas({ elements, setElements, canvasSize, pageId, isActive }) {
               }}
               onMouseEnter={() => setHoveredElement(element.id)}
               onMouseLeave={() => setHoveredElement(null)}
+              onClick={() => onElementSelect && onElementSelect(element)}
             >
-              <ElementRenderer element={element} onUpdate={handleElementUpdate} />
+              <ElementRenderer 
+                element={element} 
+                onUpdate={handleElementUpdate} 
+                filteredData={element.filteredData || filteredData}
+              />
               {hoveredElement === element.id && (
                 <div className="element-controls absolute top-2 right-2">
                   <button type="button" className="bg-white rounded-md p-1 inline-flex items-center justify-center text-gray-400 hover:text-gray-500 hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-indigo-500"

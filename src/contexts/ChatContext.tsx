@@ -87,21 +87,29 @@ export const ChatProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     }
   };
 
-  const createNewChat = async (title?: string): Promise<Chat> => {
-    try {
-      const chatTitle = title || `New Chat ${chats.length + 1}`;
-      const response = await chatAPI.createChat(chatTitle);
-      const newChat = response.data;
-      
-      setChats(prev => [newChat, ...prev]);
-      setCurrentChatId(newChat.guid);
-      
-      return newChat;
-    } catch (error) {
-      console.error('Failed to create chat:', error);
-      throw error;
-    }
-  };
+const createNewChat = async (): Promise<Chat> => {
+  try {
+    const formatTimestamp = (date) => {
+      const day = String(date.getDate()).padStart(2, '0');
+      const month = String(date.getMonth() + 1).padStart(2, '0');
+      const year = date.getFullYear();
+      const hours = String(date.getHours()).padStart(2, '0');
+      const minutes = String(date.getMinutes()).padStart(2, '0');
+      const seconds = String(date.getSeconds()).padStart(2, '0');
+      return `${day}/${month}/${year} ${hours}:${minutes}:${seconds}`;
+    };
+    const chatTitle = `Chat - ${formatTimestamp(new Date())}`;
+    const response = await chatAPI.createChat(chatTitle);
+    const newChat = response.data;
+    setChats(prev => [newChat, ...prev]);
+    setCurrentChatId(newChat.guid);
+    
+    return newChat;
+  } catch (error) {
+    console.error('Failed to create chat:', error);
+    throw error;
+  }
+};
 
   const addMessage = async (
     chatId: string,
@@ -161,7 +169,16 @@ export const ChatProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
   const refreshCurrentChat = async () => {
     if (currentChatId) {
-      await loadChatMessages(currentChatId);
+      // Force reload from server
+      setIsLoading(true);
+      try {
+        const response = await chatAPI.getChatById(currentChatId);
+        setCurrentMessages(response.data.messages || []);
+      } catch (error) {
+        console.error('Failed to refresh chat messages:', error);
+      } finally {
+        setIsLoading(false);
+      }
     }
   };
 

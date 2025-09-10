@@ -9,8 +9,7 @@ function ImportDataModal({ onClose, onImport }) {
   const handleFileChange = (e) => {
     const selectedFile = e.target.files[0];
     setFile(selectedFile);
-    // Here you would parse the file and extract columns
-    // For this example, we'll use dummy data
+
     setColumns(['Column A', 'Column B', 'Column C', 'Column D']);
   };
 
