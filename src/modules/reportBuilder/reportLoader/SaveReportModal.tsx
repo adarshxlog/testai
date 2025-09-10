@@ -29,19 +29,15 @@ function SaveReportModal({ onClose, onSave, reportData, currentReportId, current
 
     try {
       let result;
+      
       if (currentReportId) {
         // Update existing report
-        console.log('Updating existing report with ID:', currentReportId, 'name:', reportName);
-        console.log('Report data being sent:', reportData);
         const response = await updateReport(currentReportId, reportName, reportData);
         result = response.data || response;
-        console.log('Update result:', result);
       } else {
         // Create new report
-        console.log('Creating new report with name:', reportName);
         const response = await saveReport(reportName, reportData);
         result = response.data || response;
-        console.log('Save result:', result);
       }
       onSave(result);
       onClose();
@@ -84,7 +80,7 @@ function SaveReportModal({ onClose, onSave, reportData, currentReportId, current
       <div className="relative top-20 mx-auto p-5 border w-96 shadow-lg rounded-md bg-white">
         <div className="mt-3 text-center">
           <h3 className="text-lg leading-6 font-medium text-gray-900">
-            {currentReportId ? 'Save or Create New Report' : 'Save New Report'}
+            {currentReportId ? 'Update Report' : 'Create New Report'}
           </h3>
           <div className="mt-2 px-7 py-3">
             <input
@@ -97,46 +93,26 @@ function SaveReportModal({ onClose, onSave, reportData, currentReportId, current
             {error && <p className="text-red-500 text-sm mt-2">{error}</p>}
           </div>
           <div className="items-center px-4 py-3">
-            {currentReportId ? (
-              <>
-                <button
-                  onClick={handleSave}
-                  disabled={isSaving}
-                  className="px-4 py-2 bg-blue-500 text-white text-base font-medium rounded-md w-full shadow-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-300"
-                >
-                  {isSaving ? 'Saving...' : 'Save (Update)'}
-                </button>
-                <button
-                  onClick={handleNew}
-                  disabled={isSaving}
-                  className="mt-3 px-4 py-2 bg-green-500 text-white text-base font-medium rounded-md w-full shadow-sm hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-300"
-                >
-                  {isSaving ? 'Creating...' : 'New (Create)'}
-                </button>
-                <button
-                  onClick={onClose}
-                  className="mt-3 px-4 py-2 bg-gray-300 text-gray-800 text-base font-medium rounded-md w-full shadow-sm hover:bg-gray-400 focus:outline-none focus:ring-2 focus:ring-gray-300"
-                >
-                  Cancel
-                </button>
-              </>
-            ) : (
-              <>
-                <button
-                  onClick={handleSave}
-                  disabled={isSaving}
-                  className="px-4 py-2 bg-blue-500 text-white text-base font-medium rounded-md w-full shadow-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-300"
-                >
-                  {isSaving ? 'Saving...' : 'Save New Report'}
-                </button>
-                <button
-                  onClick={onClose}
-                  className="mt-3 px-4 py-2 bg-gray-300 text-gray-800 text-base font-medium rounded-md w-full shadow-sm hover:bg-gray-400 focus:outline-none focus:ring-2 focus:ring-gray-300"
-                >
-                  Cancel
-                </button>
-              </>
-            )}
+            <button
+              onClick={handleSave}
+              disabled={isSaving}
+              className={`px-4 py-2 text-white text-base font-medium rounded-md w-full shadow-sm focus:outline-none focus:ring-2 ${
+                currentReportId 
+                  ? 'bg-blue-500 hover:bg-blue-700 focus:ring-blue-300' 
+                  : 'bg-green-500 hover:bg-green-700 focus:ring-green-300'
+              }`}
+            >
+              {isSaving 
+                ? (currentReportId ? 'Updating...' : 'Creating...') 
+                : (currentReportId ? 'Update Report' : 'Create Report')
+              }
+            </button>
+            <button
+              onClick={onClose}
+              className="mt-3 px-4 py-2 bg-gray-300 text-gray-800 text-base font-medium rounded-md w-full shadow-sm hover:bg-gray-400 focus:outline-none focus:ring-2 focus:ring-gray-300"
+            >
+              Cancel
+            </button>
           </div>
         </div>
       </div>

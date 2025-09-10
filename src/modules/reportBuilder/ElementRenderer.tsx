@@ -92,7 +92,7 @@ const ChartControls = ({
   };
 
   return (
-    <div className="absolute  right-10 flex items-center gap-2 ">
+    <div className="absolute top-2 right-2 flex items-center gap-2 z-10">
       {/* Download button for chatbot charts */}
       {isChatbotChart && onDownloadChart && (
         <button
@@ -105,9 +105,9 @@ const ChartControls = ({
         </button>
       )}
       
-      {hasDateColumn && <DateRangeButton />}
+      <DateRangeButton />
       
-      {hasDateColumn && <div className="relative">
+      <div className="relative">
         <select 
           value={currentPeriod}
           onChange={(e) => onPeriodChange(e.target.value)}
@@ -121,7 +121,7 @@ const ChartControls = ({
           <option value="Yearly">Yearly</option>
         </select>
         <ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500 pointer-events-none" />
-      </div>}
+      </div>
       
       {currentPeriod !== 'None' && (
         <button
@@ -283,7 +283,10 @@ const getChartOptions = (period, xAxisLabel, yAxisLabel, customizations = null, 
         }
       },
       grid: {
-        display: false,
+        display: customizations?.gridlines?.visible !== false,
+        color: customizations?.gridlines?.color || '#e0e0e0',
+        borderDash: customizations?.gridlines?.style === 'dashed' ? [5, 5] : 
+                   customizations?.gridlines?.style === 'dotted' ? [1, 1] : [],
       },
       ticks: {
         font: {
@@ -312,9 +315,13 @@ const getChartOptions = (period, xAxisLabel, yAxisLabel, customizations = null, 
           color: customizations?.axisTitles?.yAxis?.color || '#000000'
         }
       },
-      beginAtZero: true,
+      beginAtZero: !customizations?.logarithmicScale,
+      type: customizations?.logarithmicScale ? 'logarithmic' : 'linear',
       grid: {
-        display: false,
+        display: customizations?.gridlines?.visible !== false,
+        color: customizations?.gridlines?.color || '#e0e0e0',
+        borderDash: customizations?.gridlines?.style === 'dashed' ? [5, 5] : 
+                   customizations?.gridlines?.style === 'dotted' ? [1, 1] : [],
       },
       ticks: {
         font: {
@@ -367,24 +374,18 @@ function ElementRenderer({ element, onUpdate, onDownloadChart, filteredData, onD
   const [customChartOptions, setCustomChartOptions] = useState(null);
   const [chartUpdateTrigger, setChartUpdateTrigger] = useState(0);
   const chartRef = useRef(null);
-  const [forceUpdate, setForceUpdate] = useState(0);
+  const [isInitialized, setIsInitialized] = useState(false);
 
-  // Force chart update when customizations change
+  // Update chart options when customizations change (without destroying chart)
   useEffect(() => {
-    if (element.customizations) {
-      // Force a complete chart destruction and recreation
-      if (chartRef.current) {
-        chartRef.current.destroy();
+    if (element.customizations && chartRef.current) {
+      // Just update the chart options without destroying the chart
+      const chart = chartRef.current;
+      if (chart && typeof chart.update === 'function') {
+        chart.update('none'); // Use 'none' to prevent animation
       }
-      
-      setForceUpdate(prev => prev + 1);
-      
-      // Force another update after a short delay
-      setTimeout(() => {
-        setForceUpdate(prev => prev + 1);
-      }, 50);
     }
-  }, [element.customizations?.title?.color, element.customizations?.axisTitles?.xAxis?.color, element.customizations?.axisTitles?.yAxis?.color]);
+  }, [element.customizations]);
 
   
   
@@ -394,13 +395,34 @@ function ElementRenderer({ element, onUpdate, onDownloadChart, filteredData, onD
   // Use filtered data when available, otherwise use original data
   const effectiveData = filteredData || data;
 
+  // Initialize component
+  useEffect(() => {
+    setIsInitialized(true);
+  }, []);
+
   // Reprocess chart data when filtered data changes
   useEffect(() => {
-    if (filteredData && axisInfo && Object.keys(axisInfo).length > 0) {
-      // Reprocess the chart with filtered data
-      processChartData(filteredData, axisInfo);
+    // Only run if component is initialized and we have both filtered data and valid axis configuration
+    if (isInitialized &&
+        filteredData && 
+        filteredData.length > 0 && 
+        axisInfo && 
+        Object.keys(axisInfo).length > 0) {
+      
+      // Check if we have valid axis configuration before processing
+      const { xAxis, yAxis } = axisInfo;
+      const xAxisArray = Array.isArray(xAxis) ? xAxis : [xAxis].filter(Boolean);
+      const yAxisArray = Array.isArray(yAxis) ? yAxis : [yAxis].filter(Boolean);
+      
+      if (xAxisArray.length > 0 && yAxisArray.length > 0) {
+        console.log("Reprocessing chart with filtered data");
+        // Reprocess the chart with filtered data
+        processChartData(filteredData, axisInfo);
+      } else {
+        console.log("Skipping chart reprocessing - no valid axis configuration");
+      }
     }
-  }, [filteredData, axisInfo]);
+  }, [isInitialized, filteredData, axisInfo]);
 
   // Update parent with data when it changes
   useEffect(() => {
@@ -436,12 +458,17 @@ function ElementRenderer({ element, onUpdate, onDownloadChart, filteredData, onD
 
 
   useEffect(() => {
-    if (chartRef.current) {
+    if (chartRef.current && chartData) {
       try {
         const chart = chartRef.current;
         if (chart && typeof chart.update === 'function') {
+          // Only update if data actually changed
+          const hasDataChanged = JSON.stringify(chart.data) !== JSON.stringify(chartData);
+          if (hasDataChanged) {
+            chart.data = chartData;
+          }
           chart.options.devicePixelRatio = 2;
-          chart.update();
+          chart.update('none'); // Use 'none' to prevent animation on every update
         }
       } catch (error) {
         console.warn('Chart update failed:', error);
@@ -790,10 +817,11 @@ const parseChartDate = (label) => {
   };
 
   const handleDataSelect = (selectedData, newAxisInfo) => {
-    // console.log("Selected Data:", selectedData);
-    // console.log("Axis Info:", newAxisInfo);
+    console.log("Selected Data:", selectedData);
+    console.log("Axis Info:", newAxisInfo);
     setAxisInfo(newAxisInfo);
     setError(null);
+    
     if (selectedData && selectedData.length > 0) {
       if (element.type === 'table') {
         setData(selectedData);
@@ -803,7 +831,18 @@ const parseChartDate = (label) => {
           onDataUpdate(selectedData);
         }
       } else {
-        processChartData(selectedData, newAxisInfo);
+        // Check if we have valid axis configuration before processing
+        const { xAxis, yAxis } = newAxisInfo || {};
+        const xAxisArray = Array.isArray(xAxis) ? xAxis : [xAxis].filter(Boolean);
+        const yAxisArray = Array.isArray(yAxis) ? yAxis : [yAxis].filter(Boolean);
+        
+        if (xAxisArray.length > 0 && yAxisArray.length > 0) {
+          processChartData(selectedData, newAxisInfo);
+        } else {
+          console.log("No valid axis configuration, skipping chart processing");
+          setError("Please configure both X-axis and Y-axis before generating the chart.");
+        }
+        
         // Notify parent about data change for slicers
         if (onDataUpdate) {
           onDataUpdate(selectedData);
@@ -820,10 +859,16 @@ const parseChartDate = (label) => {
 
   // Update the processChartData function to handle both old and new formats
 const processChartData = (selectedData, axisConfig) => {
-  // console.log("Processing Chart Data: ", selectedData);
-  // console.log("Axis Config: ", axisConfig);
+  console.log("Processing Chart Data: ", selectedData);
+  console.log("Axis Config: ", axisConfig);
 
   setError(null);
+
+  // Validate input data
+  if (!selectedData || !Array.isArray(selectedData) || selectedData.length === 0) {
+    console.log("No data provided, skipping chart processing");
+    return; // Don't throw error, just return early
+  }
 
   // Extract stackBy from axisConfig
   let { xAxis, yAxis, orderBy, groupByColumns, stackBy } = axisConfig;
@@ -832,6 +877,16 @@ const processChartData = (selectedData, axisConfig) => {
   const xAxisArray = Array.isArray(xAxis) ? xAxis : [xAxis].filter(Boolean);
   const yAxisArray = Array.isArray(yAxis) ? yAxis : [yAxis].filter(Boolean);
   const stackByArray = Array.isArray(stackBy) ? stackBy : [stackBy].filter(Boolean);
+
+  // Validate axis configuration
+  if (xAxisArray.length === 0) {
+    console.log("No X-axis configuration, skipping chart processing");
+    return; // Don't throw error, just return early
+  }
+  if (yAxisArray.length === 0) {
+    console.log("No Y-axis configuration, skipping chart processing");
+    return; // Don't throw error, just return early
+  }
 
   const isIntelligentGrouping = xAxisArray.some(x => x.hasOwnProperty('grouping')) ||
                                yAxisArray.some(y => y.hasOwnProperty('aggregation'));
@@ -855,6 +910,22 @@ const processChartData = (selectedData, axisConfig) => {
 
     if (!datasets || datasets.length === 0) {
       throw new Error("No valid data available for the selected columns. Please ensure Y-axis columns contain numeric data.");
+    }
+
+    // Validate that datasets contain valid data
+    const hasValidData = datasets.some(dataset => 
+      dataset.data && dataset.data.length > 0 && 
+      dataset.data.some(value => value !== null && value !== undefined && !isNaN(value))
+    );
+
+    if (!hasValidData) {
+      // Try a simple fallback processing
+      console.log("Attempting fallback data processing...");
+      [labels, datasets] = processSimpleData(selectedData, xAxisArray, yAxisArray);
+      
+      if (!datasets || datasets.length === 0) {
+        throw new Error("No valid numeric data found in the selected Y-axis columns. Please check your data selection.");
+      }
     }
 
     // Apply ORDER BY
@@ -888,7 +959,7 @@ const processChartData = (selectedData, axisConfig) => {
 
 // Add new function to process intelligent grouping data
 const processIntelligentGroupingData = (rawData, xAxisArray, yAxisArray, stackBy = []) => {
-  // console.log("Processing intelligent grouping data:", { rawData, xAxisArray, yAxisArray });
+  console.log("Processing intelligent grouping data:", { rawData, xAxisArray, yAxisArray });
   
   if (!rawData || !Array.isArray(rawData) || rawData.length === 0) {
     throw new Error("No data provided");
@@ -900,7 +971,16 @@ const processIntelligentGroupingData = (rawData, xAxisArray, yAxisArray, stackBy
   rawData.forEach(row => {
     // Create grouping key based on X-axis configuration
     const groupKey = xAxisArray.map(x => {
-      const columnName = x.path.split('.').pop();
+      // Handle both path format and direct column name
+      let columnName;
+      if (x.path && x.path.includes('.')) {
+        columnName = x.path.split('.').pop();
+      } else if (x.columnName) {
+        columnName = x.columnName;
+      } else {
+        columnName = x.path || x;
+      }
+      
       let value = row[columnName];
       
       // Apply grouping logic if specified
@@ -923,7 +1003,15 @@ const processIntelligentGroupingData = (rawData, xAxisArray, yAxisArray, stackBy
   // Handle stackedColumn with stackBy
   if (element.type === 'stackedColumn' && stackBy && stackBy.length > 0) {
     // Combine all stackBy fields to create a composite stack key
-    const stackFields = stackBy.map(sb => sb.path.split('.').pop());
+    const stackFields = stackBy.map(sb => {
+      if (sb.path && sb.path.includes('.')) {
+        return sb.path.split('.').pop();
+      } else if (sb.columnName) {
+        return sb.columnName;
+      } else {
+        return sb.path || sb;
+      }
+    });
 
     // Get unique combinations of stackBy values
     const stackValues = [
@@ -947,7 +1035,15 @@ const processIntelligentGroupingData = (rawData, xAxisArray, yAxisArray, stackBy
         // Sum all Y-axis values for this combination
         let totalValue = 0;
         yAxisArray.forEach(y => {
-          const yColumnName = y.path.split('.').pop();
+          let yColumnName;
+          if (y.path && y.path.includes('.')) {
+            yColumnName = y.path.split('.').pop();
+          } else if (y.columnName) {
+            yColumnName = y.columnName;
+          } else {
+            yColumnName = y.path || y;
+          }
+          
           const values = rows.map(row => row[yColumnName]).filter(v => v !== null && v !== undefined);
 
           if (values.length > 0) {
@@ -979,7 +1075,14 @@ const processIntelligentGroupingData = (rawData, xAxisArray, yAxisArray, stackBy
 
   // Process Y-axis data with aggregation
   const datasets = yAxisArray.map((y, index) => {
-    const columnName = y.path.split('.').pop();
+    let columnName;
+    if (y.path && y.path.includes('.')) {
+      columnName = y.path.split('.').pop();
+    } else if (y.columnName) {
+      columnName = y.columnName;
+    } else {
+      columnName = y.path || y;
+    }
     
     const data = labels.map(label => {
       const rows = grouped[label];
@@ -1000,6 +1103,73 @@ const processIntelligentGroupingData = (rawData, xAxisArray, yAxisArray, stackBy
     
     return {
       label: columnName,
+      data: data,
+      backgroundColor: getChartBackgroundColor(element.type, index, data.length, color),
+      borderColor: getBorderColor(element.type, color),
+      borderWidth: 2,
+      fill: element.type === 'area',
+      tension: 0.4,
+    };
+  });
+
+  return [labels, datasets];
+};
+
+// Add simple data processing function as fallback
+const processSimpleData = (selectedData, xAxisArray, yAxisArray) => {
+  console.log("Processing simple data:", { selectedData, xAxisArray, yAxisArray });
+  
+  if (!selectedData || selectedData.length === 0) {
+    return [[], []];
+  }
+
+  // Get X-axis column name
+  let xColumnName;
+  if (xAxisArray[0]) {
+    if (xAxisArray[0].path && xAxisArray[0].path.includes('.')) {
+      xColumnName = xAxisArray[0].path.split('.').pop();
+    } else if (xAxisArray[0].columnName) {
+      xColumnName = xAxisArray[0].columnName;
+    } else {
+      xColumnName = xAxisArray[0].path || xAxisArray[0];
+    }
+  }
+
+  // Get Y-axis column names
+  const yColumnNames = yAxisArray.map(y => {
+    if (y.path && y.path.includes('.')) {
+      return y.path.split('.').pop();
+    } else if (y.columnName) {
+      return y.columnName;
+    } else {
+      return y.path || y;
+    }
+  });
+
+  // Extract labels from X-axis
+  const labels = [...new Set(selectedData.map(row => row[xColumnName]).filter(v => v !== null && v !== undefined))];
+
+  // Create datasets for each Y-axis column
+  const datasets = yColumnNames.map((yColumnName, index) => {
+    const data = labels.map(label => {
+      const matchingRows = selectedData.filter(row => row[xColumnName] === label);
+      const values = matchingRows.map(row => row[yColumnName]).filter(v => v !== null && v !== undefined);
+      
+      if (values.length === 0) return 0;
+      
+      // Try to parse as numbers
+      const numericValues = values.map(v => parseFloat(v)).filter(v => !isNaN(v));
+      if (numericValues.length > 0) {
+        return numericValues.reduce((sum, val) => sum + val, 0);
+      }
+      
+      return values.length; // Fallback to count
+    });
+
+    const color = colorPalette[index % colorPalette.length];
+    
+    return {
+      label: yColumnName,
       data: data,
       backgroundColor: getChartBackgroundColor(element.type, index, data.length, color),
       borderColor: getBorderColor(element.type, color),
@@ -1047,12 +1217,17 @@ const applyGroupingLogic = (value, groupingType, analysis) => {
 
 // Add aggregation logic function
 const applyAggregationLogic = (values, aggregationType) => {
+  if (!values || values.length === 0) {
+    return 0;
+  }
+  
   const numericValues = values.map(v => parseFloat(v)).filter(v => !isNaN(v));
   
   switch (aggregationType) {
     case 'sum':
       return numericValues.reduce((sum, val) => sum + val, 0);
     case 'avg':
+    case 'average':
       return numericValues.length > 0 ? numericValues.reduce((sum, val) => sum + val, 0) / numericValues.length : 0;
     case 'count':
       return values.length;
@@ -1070,7 +1245,15 @@ const applyAggregationLogic = (values, aggregationType) => {
 // Add missing processAggregatedData function
 const processAggregatedData = (selectedData, yAxis) => {
   const labels = selectedData.map((item) => item.period);
-  const metrics = yAxis.map((y) => y.path.split(".")[1]);
+  const metrics = yAxis.map((y) => {
+    if (y.path && y.path.includes('.')) {
+      return y.path.split(".")[1];
+    } else if (y.columnName) {
+      return y.columnName;
+    } else {
+      return y.path || y;
+    }
+  });
 
   const datasets = metrics.flatMap((metric, metricIndex) => {
     if (
@@ -1157,7 +1340,13 @@ const processRegularData = (
     groupedData = Object.values(
       selectedData.reduce((acc, row) => {
         const key = groupByPaths
-          .map((path) => row[path.split(".")[1]])
+          .map((path) => {
+            if (path.includes('.')) {
+              return row[path.split(".")[1]];
+            } else {
+              return row[path];
+            }
+          })
           .join("|");
         if (!acc[key]) {
           acc[key] = { ...row };
@@ -1175,7 +1364,14 @@ const processRegularData = (
               yData = labels.map((label) => {
                 const matchingRows = groupedData.filter((row) =>
                   xAxisArray.some((x) => {
-                    const [, xColumn] = x.path.split(".");
+                    let xColumn;
+                    if (x.path && x.path.includes('.')) {
+                      xColumn = x.path.split(".")[1];
+                    } else if (x.columnName) {
+                      xColumn = x.columnName;
+                    } else {
+                      xColumn = x.path || x;
+                    }
                     return row[xColumn] === label;
                   })
                 );
@@ -1215,7 +1411,14 @@ const processRegularData = (
               yData = labels.map((label) => {
                 const matchingRows = groupedData.filter((row) =>
                   xAxisArray.some((x) => {
-                    const [, xColumn] = x.path.split(".");
+                    let xColumn;
+                    if (x.path && x.path.includes('.')) {
+                      xColumn = x.path.split(".")[1];
+                    } else if (x.columnName) {
+                      xColumn = x.columnName;
+                    } else {
+                      xColumn = x.path || x;
+                    }
                     return row[xColumn] === label;
                   })
                 );
@@ -1226,11 +1429,26 @@ const processRegularData = (
                 return uniqueValues.size;
               });
             } else {
-              const [, yColumn] = y.path.split(".");
+              let yColumn;
+              if (y.path && y.path.includes('.')) {
+                yColumn = y.path.split(".")[1];
+              } else if (y.columnName) {
+                yColumn = y.columnName;
+              } else {
+                yColumn = y.path || y;
+              }
+              
               yData = labels.map((label) => {
                 const matchingRows = groupedData.filter((row) =>
                   xAxisArray.some((x) => {
-                    const [, xColumn] = x.path.split(".");
+                    let xColumn;
+                    if (x.path && x.path.includes('.')) {
+                      xColumn = x.path.split(".")[1];
+                    } else if (x.columnName) {
+                      xColumn = x.columnName;
+                    } else {
+                      xColumn = x.path || x;
+                    }
                     return row[xColumn] === label;
                   })
                 );
@@ -1286,7 +1504,14 @@ const processRegularData = (
   const labels = [
     ...new Set(
       xAxisArray.flatMap((x) => {
-        const [, xColumn] = x.path.split(".");
+        let xColumn;
+        if (x.path && x.path.includes('.')) {
+          xColumn = x.path.split(".")[1];
+        } else if (x.columnName) {
+          xColumn = x.columnName;
+        } else {
+          xColumn = x.path || x;
+        }
         return groupedData.map((row) => row[xColumn]);
       })
     ),
@@ -1312,7 +1537,14 @@ const processRegularData = (
         yData = labels.map((label) => {
           const matchingRows = groupedData.filter((row) =>
             xAxisArray.some((x) => {
-              const [, xColumn] = x.path.split(".");
+              let xColumn;
+              if (x.path && x.path.includes('.')) {
+                xColumn = x.path.split(".")[1];
+              } else if (x.columnName) {
+                xColumn = x.columnName;
+              } else {
+                xColumn = x.path || x;
+              }
               return row[xColumn] === label;
             })
           );
@@ -1352,7 +1584,14 @@ const processRegularData = (
         yData = labels.map((label) => {
           const matchingRows = groupedData.filter((row) =>
             xAxisArray.some((x) => {
-              const [, xColumn] = x.path.split(".");
+              let xColumn;
+              if (x.path && x.path.includes('.')) {
+                xColumn = x.path.split(".")[1];
+              } else if (x.columnName) {
+                xColumn = x.columnName;
+              } else {
+                xColumn = x.path || x;
+              }
               return row[xColumn] === label;
             })
           );
@@ -1363,11 +1602,26 @@ const processRegularData = (
           return uniqueValues.size;
         });
       } else {
-        const [, yColumn] = y.path.split(".");
+        let yColumn;
+        if (y.path && y.path.includes('.')) {
+          yColumn = y.path.split(".")[1];
+        } else if (y.columnName) {
+          yColumn = y.columnName;
+        } else {
+          yColumn = y.path || y;
+        }
+        
         yData = labels.map((label) => {
           const matchingRows = groupedData.filter((row) =>
             xAxisArray.some((x) => {
-              const [, xColumn] = x.path.split(".");
+              let xColumn;
+              if (x.path && x.path.includes('.')) {
+                xColumn = x.path.split(".")[1];
+              } else if (x.columnName) {
+                xColumn = x.columnName;
+              } else {
+                xColumn = x.path || x;
+              }
               return row[xColumn] === label;
             })
           );
@@ -1504,32 +1758,90 @@ const processRegularData = (
     // Get base chart options with customizations
     const baseChartOptions = getChartOptions(currentPeriod, xAxisLabel, yAxisLabel, element.customizations, element.title);
     
-    // Merge with customization options
-    const finalChartOptions = customChartOptions 
-      ? { 
-          ...baseChartOptions, 
-          ...customChartOptions,
-          // Ensure plugins are properly merged
-          plugins: {
-            ...baseChartOptions.plugins,
-            ...customChartOptions.plugins
-          },
-          // Ensure scales are properly merged and validated
-          scales: customChartOptions.scales ? {
-            ...baseChartOptions.scales,
-            ...customChartOptions.scales,
-            // Ensure Y scale type is valid
-            y: customChartOptions.scales.y ? {
-              ...baseChartOptions.scales?.y,
-              ...customChartOptions.scales.y,
-              // Only allow valid scale types
-              type: ['linear', 'logarithmic'].includes(customChartOptions.scales.y.type) 
-                ? customChartOptions.scales.y.type 
-                : 'linear'
-            } : baseChartOptions.scales?.y
-          } : baseChartOptions.scales
+    // Apply customizations directly to base options
+    let finalChartOptions = { ...baseChartOptions };
+    
+    // Apply element customizations
+    if (element.customizations) {
+      
+      // Apply gridlines
+      if (element.customizations.gridlines) {
+        if (finalChartOptions.scales?.x?.grid) {
+          finalChartOptions.scales.x.grid.display = element.customizations.gridlines.visible !== false;
+          if (element.customizations.gridlines.color) {
+            finalChartOptions.scales.x.grid.color = element.customizations.gridlines.color;
+          }
+          if (element.customizations.gridlines.style) {
+            finalChartOptions.scales.x.grid.borderDash = element.customizations.gridlines.style === 'dashed' ? [5, 5] : 
+                                                       element.customizations.gridlines.style === 'dotted' ? [1, 1] : [];
+          }
         }
-      : baseChartOptions;
+        if (finalChartOptions.scales?.y?.grid) {
+          finalChartOptions.scales.y.grid.display = element.customizations.gridlines.visible !== false;
+          if (element.customizations.gridlines.color) {
+            finalChartOptions.scales.y.grid.color = element.customizations.gridlines.color;
+          }
+          if (element.customizations.gridlines.style) {
+            finalChartOptions.scales.y.grid.borderDash = element.customizations.gridlines.style === 'dashed' ? [5, 5] : 
+                                                       element.customizations.gridlines.style === 'dotted' ? [1, 1] : [];
+          }
+        }
+      }
+      
+      // Apply logarithmic scale
+      if (element.customizations.logarithmicScale && finalChartOptions.scales?.y) {
+        finalChartOptions.scales.y.type = 'logarithmic';
+        finalChartOptions.scales.y.beginAtZero = false;
+      }
+      
+      // Apply background color
+      if (element.customizations.backgroundColor) {
+        finalChartOptions.backgroundColor = element.customizations.backgroundColor;
+      }
+      
+      // Apply data colors
+      if (element.customizations.dataColors) {
+        finalChartOptions.plugins = {
+          ...finalChartOptions.plugins,
+          legend: {
+            ...finalChartOptions.plugins?.legend,
+            labels: {
+              ...finalChartOptions.plugins?.legend?.labels,
+              usePointStyle: true,
+              generateLabels: function(chart) {
+                const original = Chart.defaults.plugins.legend.labels.generateLabels;
+                const labels = original.call(this, chart);
+                if (element.customizations.dataColors) {
+                  labels.forEach((label, index) => {
+                    const colors = element.customizations.dataColors;
+                    if (index === 0 && colors.primary) label.fillStyle = colors.primary;
+                    if (index === 1 && colors.secondary) label.fillStyle = colors.secondary;
+                    if (index === 2 && colors.accent) label.fillStyle = colors.accent;
+                  });
+                }
+                return labels;
+              }
+            }
+          }
+        };
+      }
+    }
+    
+    // Merge with additional customization options if any
+    if (customChartOptions) {
+      finalChartOptions = { 
+        ...finalChartOptions, 
+        ...customChartOptions,
+        plugins: {
+          ...finalChartOptions.plugins,
+          ...customChartOptions.plugins
+        },
+        scales: customChartOptions.scales ? {
+          ...finalChartOptions.scales,
+          ...customChartOptions.scales
+        } : finalChartOptions.scales
+      };
+    }
 
 
 
@@ -1875,7 +2187,7 @@ const processRegularData = (
               onGoBack={handleGoBack}
               currentPeriod={currentPeriod}
               onDateRangeChange={handleDateRangeChange}
-              hasDateColumn={hasDateColumn}
+              hasDateColumn={true}
               isChatbotChart={isChatbotChart}
               dateRange={dateRange}
               onDownloadChart={onDownloadChart}
@@ -1892,11 +2204,11 @@ const processRegularData = (
                 ) : (
                   <>
                     <ChartComponent
-                      key={`chart-${element.id}-${JSON.stringify(element.customizations?.title?.color)}-${JSON.stringify(element.customizations?.axisTitles?.xAxis?.color)}-${JSON.stringify(element.customizations?.axisTitles?.yAxis?.color)}-${Date.now()}-${Math.random()}-${forceUpdate}`}
+                      key={`chart-${element.id}-${element.type}`}
                       ref={chartRef}
                       data={['pie', 'halfPie', 'hollowPie'].includes(element.type) ? pieChartData : (customChartOptions?.processedChartData || processedChartData)}
                       options={['pie', 'halfPie', 'hollowPie'].includes(element.type) ? pieOptions : finalOptions}
-                      redraw={true}
+                      redraw={false}
                     />
                   </>
                 )}
@@ -1915,7 +2227,15 @@ const processRegularData = (
                          typeof element.id === 'string' && 
                          element.id.toString().includes('chart-');
     
-    if (!showDropZone && chartData) {
+    // Check if we have valid chart data
+    const hasValidChartData = chartData && 
+                             chartData.labels && 
+                             chartData.labels.length > 0 && 
+                             chartData.datasets && 
+                             chartData.datasets.length > 0 &&
+                             chartData.datasets.some(ds => ds.data && ds.data.length > 0);
+    
+    if (!showDropZone && hasValidChartData) {
       return renderChart();
     } else if (error) {
       return (
@@ -1930,19 +2250,17 @@ const processRegularData = (
         </div>
       );
     } else {
-      // Use IntelligentChartDropZone for all chart types
+      // Use QuickChartDropZone for all chart types
       return (
-        <div className="w-full h-full flex items-center justify-center bg-gray-50 p-4 rounded-lg">
-          <div className="w-full h-full">
-            <QuickChartDropZone
-              onDataSelect={(selectedData, newAxisInfo) => {
-                handleDataSelect(selectedData, newAxisInfo);
-                setShowDropZone(false);
-              }}
-              chartType={element.type}
-              axisInfo={axisInfo}
-            />
-          </div>
+        <div className="w-full h-full bg-gray-50 rounded-lg overflow-auto">
+          <QuickChartDropZone
+            onDataSelect={(selectedData, newAxisInfo) => {
+              handleDataSelect(selectedData, newAxisInfo);
+              setShowDropZone(false);
+            }}
+            chartType={element.type}
+            axisInfo={axisInfo}
+          />
         </div>
       );
     }

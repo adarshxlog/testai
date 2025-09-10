@@ -32,7 +32,7 @@ interface SlicerConfig {
   isVisible: boolean;
 }
 
-const SlicerPanel: React.FC<SlicerPanelProps> = ({
+const SlicerPanel: React.FC<SlicerPanelProps> = React.memo(({
   data,
   onFiltersChange,
   isVisible = true,
@@ -53,10 +53,13 @@ const SlicerPanel: React.FC<SlicerPanelProps> = ({
 
   // Analyze data to determine available fields and their types
   const availableFields = useMemo(() => {
-    if (!data || data.length === 0) return [];
+    if (!data || data.length === 0) {
+      return [];
+    }
     
     const fields = Object.keys(data[0] || {});
-    return fields.map(field => {
+    
+    const processedFields = fields.map(field => {
       const values = data.map(item => item[field]).filter(v => v !== null && v !== undefined);
       const sampleValue = values[0];
       
@@ -80,16 +83,22 @@ const SlicerPanel: React.FC<SlicerPanelProps> = ({
         uniqueCount: new Set(values).size,
         sampleValues: Array.from(new Set(values)).slice(0, 3)
       };
-    }).filter(field => field.uniqueCount > 1); // Only show fields with multiple values
+    });
+    
+    // Show all fields, not just those with multiple values
+    return processedFields;
   }, [data]);
 
   // Apply all active filters to data
   useEffect(() => {
+    if (!data || data.length === 0) return;
+    
     let filteredData = [...data];
     const allFilters = [];
 
+    // Apply each filter sequentially
     for (const filter of activeFilters) {
-      if (filter.filteredData) {
+      if (filter.filteredData && filter.filteredData.length > 0) {
         filteredData = filter.filteredData;
         allFilters.push(filter);
       }
@@ -237,6 +246,9 @@ const SlicerPanel: React.FC<SlicerPanelProps> = ({
                       <SelectItem value="date">Date Range</SelectItem>
                       <SelectItem value="boolean">Boolean (Yes/No)</SelectItem>
                       <SelectItem value="text">Text Search</SelectItem>
+                      <SelectItem value="multiselect">Multi-Select</SelectItem>
+                      <SelectItem value="slider">Slider Range</SelectItem>
+                      <SelectItem value="checkbox">Checkbox List</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -347,6 +359,6 @@ const SlicerPanel: React.FC<SlicerPanelProps> = ({
       </div>
     </div>
   );
-};
+});
 
 export default SlicerPanel; 

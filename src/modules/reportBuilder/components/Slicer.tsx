@@ -39,7 +39,7 @@ interface FilterState {
   textSearch?: string;
 }
 
-const Slicer: React.FC<SlicerProps> = ({
+const Slicer: React.FC<SlicerProps> = React.memo(({
   id,
   title,
   field,
@@ -453,6 +453,6 @@ const Slicer: React.FC<SlicerProps> = ({
       )}
     </Card>
   );
-};
+});
 
 export default Slicer; 

@@ -26,6 +26,8 @@ function App() {
   const [showCustomizePanel, setShowCustomizePanel] = useState(false);
   const [selectedElement, setSelectedElement] = useState(null);
   const [filteredData, setFilteredData] = useState([]);
+  const [currentReportId, setCurrentReportId] = useState(null);
+  const [currentReportName, setCurrentReportName] = useState('');
 
   const handleExport = () => {
     setShowExportModal(true);
@@ -167,8 +169,29 @@ function App() {
     setShowLoadModal(true);
   };
 
+  const handleNewReport = () => {
+    // Clear current report tracking for new report
+    setCurrentReportId(null);
+    setCurrentReportName('');
+    // Reset to default state
+    setPages([{ id: 1, elements: [], canvasSize: { width: 1200, height: 800 } }]);
+    setCurrentPageId(1);
+    setSelectedElement(null);
+    setFilteredData([]);
+    // Close any open modals
+    setShowSaveModal(false);
+    setShowLoadModal(false);
+    setShowExportModal(false);
+    setShowSlicerPanel(false);
+    setShowCustomizePanel(false);
+  };
+
   const onReportSaved = (savedReport) => {
-    // You can add any additional logic here after a report is saved
+    // Update current report tracking
+    if (savedReport && savedReport.id) {
+      setCurrentReportId(savedReport.id);
+      setCurrentReportName(savedReport.name || savedReport.reportName);
+    }
   };
 
   const onReportLoaded = (loadedReport) => {
@@ -198,6 +221,12 @@ function App() {
         });
         return mergedPages;
       });
+      
+      // Update current report tracking
+      if (loadedReport.id) {
+        setCurrentReportId(loadedReport.id);
+        setCurrentReportName(loadedReport.name || loadedReport.reportName);
+      }
     } else {
       console.error('Invalid report data structure:', loadedReport);
       // You might want to show an error message to the user here
@@ -284,6 +313,7 @@ function App() {
             onExport={handleExport}
             onSave={handleSaveReport}
             onLoad={handleLoadReport}
+            onNew={handleNewReport}
             onPivotTableDataUpdate={handlePivotTableDataUpdate}
             showPivotTable={showPivotTable}
             showSlicerPanel={showSlicerPanel}
@@ -293,6 +323,7 @@ function App() {
             selectedElement={selectedElement}
             showCustomizePanel={showCustomizePanel}
             onToggleCustomizePanel={handleToggleCustomizePanel}
+            currentReportId={currentReportId}
           />
         </div>
         {showExportModal && (
@@ -311,12 +342,20 @@ function App() {
           <SaveReportModal
             onClose={() => setShowSaveModal(false)}
             onSave={onReportSaved}
-            reportData={{ pages, currentPageId }}
+            reportData={{ 
+              pages, 
+              currentPageId,
+              selectedElement,
+              filteredData,
+              timestamp: new Date().toISOString()
+            }}
+            currentReportId={currentReportId}
+            currentReportName={currentReportName}
           />
         )}
         {showSlicerPanel && selectedElement && (
           <SlicerPanel
-            data={selectedElement.chartData?.rawData || selectedElement.data || []}
+            data={selectedElement.filteredData || selectedElement.data || filteredData || []}
             onFiltersChange={handleDataUpdate}
             isVisible={showSlicerPanel}
             onToggleVisibility={() => setShowSlicerPanel(false)}
