@@ -1799,8 +1799,29 @@ const processRegularData = (
         finalChartOptions.backgroundColor = element.customizations.backgroundColor;
       }
       
-      // Apply data colors
+      // Apply data colors to chart options
       if (element.customizations.dataColors) {
+        const dataColors = element.customizations.dataColors;
+        
+        // Apply colors to datasets if they exist
+        if (finalChartOptions.datasets) {
+          finalChartOptions.datasets = finalChartOptions.datasets.map((dataset, index) => {
+            const newDataset = { ...dataset };
+            if (index === 0 && dataColors.primary) {
+              newDataset.backgroundColor = dataColors.primary;
+              newDataset.borderColor = dataColors.primary;
+            } else if (index === 1 && dataColors.secondary) {
+              newDataset.backgroundColor = dataColors.secondary;
+              newDataset.borderColor = dataColors.secondary;
+            } else if (index === 2 && dataColors.accent) {
+              newDataset.backgroundColor = dataColors.accent;
+              newDataset.borderColor = dataColors.accent;
+            }
+            return newDataset;
+          });
+        }
+        
+        // Apply colors to legend
         finalChartOptions.plugins = {
           ...finalChartOptions.plugins,
           legend: {
@@ -1811,12 +1832,9 @@ const processRegularData = (
               generateLabels: function(chart) {
                 const original = Chart.defaults.plugins.legend.labels.generateLabels;
                 const labels = original.call(this, chart);
-                if (element.customizations.dataColors) {
-                  labels.forEach((label, index) => {
-                    const colors = element.customizations.dataColors;
-                    if (index === 0 && colors.primary) label.fillStyle = colors.primary;
-                    if (index === 1 && colors.secondary) label.fillStyle = colors.secondary;
-                    if (index === 2 && colors.accent) label.fillStyle = colors.accent;
+                if (element.customizations.dataColors && element.customizations.dataColors.primary) {
+                  labels.forEach((label) => {
+                    label.fillStyle = element.customizations.dataColors.primary;
                   });
                 }
                 return labels;
@@ -1952,21 +1970,16 @@ const processRegularData = (
       }
 
       // Apply data colors - IMPORTANT: Apply to chartData before rendering
-      if (element.customizations.dataColors) {
-        const dataColors = element.customizations.dataColors;
+      if (element.customizations.dataColors && element.customizations.dataColors.primary) {
+        const primaryColor = element.customizations.dataColors.primary;
         if (chartData && chartData.datasets) {
-          chartData.datasets = chartData.datasets.map((dataset, index) => {
+          chartData.datasets = chartData.datasets.map((dataset) => {
             const newDataset = { ...dataset };
-            if (index === 0 && dataColors.primary) {
-              newDataset.backgroundColor = dataColors.primary;
-              newDataset.borderColor = dataColors.primary;
-            } else if (index === 1 && dataColors.secondary) {
-              newDataset.backgroundColor = dataColors.secondary;
-              newDataset.borderColor = dataColors.secondary;
-            } else if (index === 2 && dataColors.accent) {
-              newDataset.backgroundColor = dataColors.accent;
-              newDataset.borderColor = dataColors.accent;
-            }
+            
+            // Apply primary color to all datasets
+            newDataset.backgroundColor = primaryColor;
+            newDataset.borderColor = primaryColor;
+            
             return newDataset;
           });
         }
@@ -2175,10 +2188,6 @@ const processRegularData = (
               opacity: element.customizations?.transparency !== undefined ? element.customizations.transparency : 1,
               borderRadius: element.customizations?.border?.radius ? `${element.customizations.border.radius}px` : '0',
               border: element.customizations?.border?.color ? `${element.customizations.border.width || 1}px solid ${element.customizations.border.color}` : 'none'
-            }}
-            onLoad={() => {
-              if (element.customizations?.backgroundColor) {
-              }
             }}
             data-background-color={element.customizations?.backgroundColor || 'transparent'}
           >

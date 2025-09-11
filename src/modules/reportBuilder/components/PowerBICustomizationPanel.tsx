@@ -34,7 +34,7 @@ const PowerBICustomizationPanel: React.FC<PowerBICustomizationPanelProps> = ({
     transparency: 1,
     border: { radius: 0, color: '#000000', width: 1, visible: false },
     shadow: { enabled: false, color: '#000000', blur: 4, offset: 2 },
-    dataColors: { primary: '#9694FF', secondary: '#FCC737', accent: '#A8CD89' },
+    dataColors: { primary: '#9694FF' },
     tooltip: { backgroundColor: '#000000', transparency: 0.8 },
     
     // Value Display
@@ -106,9 +106,7 @@ const PowerBICustomizationPanel: React.FC<PowerBICustomizationPanelProps> = ({
       },
       backgroundColor: '#ffffff',
       dataColors: {
-        primary: '#9694FF',
-        secondary: '#FCC737',
-        accent: '#A8CD89'
+        primary: '#9694FF'
       },
       legend: {
         visible: true,
@@ -424,17 +422,7 @@ const PowerBICustomizationPanel: React.FC<PowerBICustomizationPanelProps> = ({
                 <ExcelColorPicker
                   value={customizations.dataColors.primary}
                   onChange={(color) => updateCustomization('dataColors.primary', color)}
-                  label="Primary Color"
-                />
-                <ExcelColorPicker
-                  value={customizations.dataColors.secondary}
-                  onChange={(color) => updateCustomization('dataColors.secondary', color)}
-                  label="Secondary Color"
-                />
-                <ExcelColorPicker
-                  value={customizations.dataColors.accent}
-                  onChange={(color) => updateCustomization('dataColors.accent', color)}
-                  label="Accent Color"
+                  label="Chart Color"
                 />
               </div>
             </div>
