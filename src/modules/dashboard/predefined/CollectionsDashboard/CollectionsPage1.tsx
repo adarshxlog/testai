@@ -89,31 +89,30 @@ export default function CollectionsPage1() {
     return null
   }
 
-  // Use actual data or fallback to dummy data
-  const monthlyCollectionData = dashboardData.monthlySalesVsCollection.length > 0 
-    ? dashboardData.monthlySalesVsCollection.map(item => ({
-        month: item.month,
-        value: item.collections
-      }))
-    : [
-        // { month: "Nov-24", value: 18607283 },
-        // { month: "Dec-24", value: 21248065 },
-        // { month: "Jan-25", value: 20298032 },
-        // { month: "Feb-25", value: 24072008 },
-        // { month: "Mar-25", value: 21270173 },
-        // { month: "Apr-25", value: 23823880 },
-      ];
+  const monthlyCollectionData = dashboardData.monthlySalesVsCollection.length > 0
+  ? dashboardData.monthlySalesVsCollection.map(item => ({
+      month: item.month,
+      value: item.collections
+    }))
+  : [
+      { month: "Nov-24", value: 18607283 },
+      { month: "Dec-24", value: 21248065 },
+      { month: "Jan-25", value: 20298032 },
+      { month: "Feb-25", value: 24072008 },
+      { month: "Mar-25", value: 21270173 },
+      { month: "Apr-25", value: 23823880 },
+    ];
 
   const monthlySalesVsCollectionData = dashboardData.monthlySalesVsCollection.length > 0
-    ? dashboardData.monthlySalesVsCollection
-    : [
-        // { month: "Nov-24", sales: 23391573, collections: 18607283 },
-        // { month: "Dec-24", sales: 23700518, collections: 21248065 },
-        // { month: "Jan-25", sales: 23423139, collections: 20298032 },
-        // { month: "Feb-25", sales: 23335935, collections: 24072008 },
-        // { month: "Mar-25", sales: 30492684, collections: 21270173 },
-        // { month: "Apr-25", sales: 28593021, collections: 23823880 },
-      ];
+  ? dashboardData.monthlySalesVsCollection
+  : [
+      { month: "Nov-24", sales: 23391573, collections: 18607283 },
+      { month: "Dec-24", sales: 23700518, collections: 21248065 },
+      { month: "Jan-25", sales: 23423139, collections: 20298032 },
+      { month: "Feb-25", sales: 23335935, collections: 24072008 },
+      { month: "Mar-25", sales: 30492684, collections: 21270173 },
+      { month: "Apr-25", sales: 28593021, collections: 23823880 },
+    ];
 
   const dailyCollectionData = dashboardData.dailyCollectionsTrend.length > 0
     ? dashboardData.dailyCollectionsTrend
@@ -137,7 +136,7 @@ export default function CollectionsPage1() {
       ];
 
   return (
-    <div className="p-6 bg-gray-50 min-h-screen">
+    <div className="p-6 bg-gray-50 h-[80vh] overflow-y-auto">
       <div className="max-w-8xl mx-auto space-y-3">
         {/* Top KPI Cards */}
         <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
@@ -233,7 +232,7 @@ export default function CollectionsPage1() {
                       axisLine={false}
                       tickLine={false}
                       tick={{ fontSize: 12 }}
-                      tickFormatter={(value) => formatDisplayValue(value)}
+                      tickFormatter={(value) => formatCurrency(value)}
                     />
                     <ChartTooltip
                       content={<ChartTooltipContent />}
@@ -290,7 +289,7 @@ export default function CollectionsPage1() {
                       axisLine={false}
                       tickLine={false}
                       tick={{ fontSize: 12 }}
-                      tickFormatter={(value) => formatDisplayValue(value)}
+                      tickFormatter={(value) => formatCurrency(value)}
                     />
                     <ChartTooltip
                       content={<ChartTooltipContent />}
@@ -305,7 +304,7 @@ export default function CollectionsPage1() {
           </Card>
         </div>
 
-        {/* Daily Collection Trend */}
+                {/* Daily Collection Trend */}
         <Card>
           <CardHeader className="bg-purple-700 text-white  max-h-6">
             <CardTitle className="text-center">Daily Collection Trend</CardTitle>
@@ -327,7 +326,7 @@ export default function CollectionsPage1() {
                     axisLine={false}
                     tickLine={false}
                     tick={{ fontSize: 12 }}
-                    tickFormatter={(value) => formatDisplayValue(value)}
+                    tickFormatter={(value) => formatCurrency(value)}
                   />
                   <ChartTooltip
                     content={<ChartTooltipContent />}
