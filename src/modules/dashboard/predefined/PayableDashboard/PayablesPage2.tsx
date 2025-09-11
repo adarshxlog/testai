@@ -2,14 +2,14 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { Checkbox } from "@/components/ui/checkbox"
 import { dashboardAPI, type PayablesData } from "@/services/dashboard.api"
-import { Loader2, TrendingUp, Users, FileText, AlertTriangle } from "lucide-react"
+import { Loader2, TrendingUp, Users, FileText, AlertTriangle, Plus, Minus } from "lucide-react"
 
 export default function PayablesPage2() {
   const [dashboardData, setDashboardData] = useState<PayablesData | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [expandedVendors, setExpandedVendors] = useState<Set<number>>(new Set())
 
   useEffect(() => {
     fetchDashboardData()
@@ -36,6 +36,16 @@ export default function PayablesPage2() {
       return (num / 1000).toFixed(0) + "K"
     }
     return num.toLocaleString()
+  }
+
+  const toggleVendor = (vendorIndex: number) => {
+    const newExpanded = new Set(expandedVendors)
+    if (newExpanded.has(vendorIndex)) {
+      newExpanded.delete(vendorIndex)
+    } else {
+      newExpanded.add(vendorIndex)
+    }
+    setExpandedVendors(newExpanded)
   }
 
   if (loading) {
@@ -243,34 +253,65 @@ export default function PayablesPage2() {
                   </thead>
                   <tbody>
                     {invoiceLevelData.length > 0 ? (
-                      invoiceLevelData.slice(0, 10).map((vendorGroup, vendorIndex) =>
-                        vendorGroup.invoices.slice(0, 5).map((invoice, invoiceIndex) => (
+                      invoiceLevelData.slice(0, 10).map((vendorGroup, vendorIndex) => {
+                        const isExpanded = expandedVendors.has(vendorIndex)
+                        return [
                           <tr
-                            key={`${vendorIndex}-${invoiceIndex}`}
+                            key={`vendor-${vendorIndex}`}
                             className="border-b border-gray-100 hover:bg-green-50 transition-colors"
                           >
                             <td className="p-3">
                               <div className="flex items-center gap-2">
-                                <Checkbox className="h-3 w-3 border-2 border-green-300" />
+                                <button
+                                  onClick={() => toggleVendor(vendorIndex)}
+                                  className="flex items-center justify-center w-4 h-4 rounded border border-green-300 hover:bg-green-100 transition-colors"
+                                >
+                                  {isExpanded ? (
+                                    <Minus className="h-3 w-3 text-green-600" />
+                                  ) : (
+                                    <Plus className="h-3 w-3 text-green-600" />
+                                  )}
+                                </button>
                                 <span className="font-medium text-gray-800">
-                                  {invoiceIndex === 0
-                                    ? vendorGroup.vendor.length > 20
-                                      ? vendorGroup.vendor.substring(0, 20) + "..."
-                                      : vendorGroup.vendor
-                                    : ""}
+                                  {vendorGroup.vendor.length > 20
+                                    ? vendorGroup.vendor.substring(0, 20) + "..."
+                                    : vendorGroup.vendor}
                                 </span>
                               </div>
                             </td>
-                            <td className="p-3 text-gray-600 font-mono">{invoice.number}</td>
-                            <td className="p-3 text-right text-gray-600">{formatNumber(invoice.invAmount)}</td>
+                            <td className="p-3 text-gray-600 font-mono">
+                              {isExpanded ? "" : `${vendorGroup.invoices.length} invoices`}
+                            </td>
+                            <td className="p-3 text-right text-gray-600">
+                              {formatNumber(vendorGroup.invoices.reduce((sum, inv) => sum + inv.invAmount, 0))}
+                            </td>
                             <td className="p-3 text-right">
                               <span className="bg-green-100 text-green-800 px-2 py-1 rounded-full text-xs font-semibold">
-                                {formatNumber(invoice.balanceAmount)}
+                                {formatNumber(vendorGroup.invoices.reduce((sum, inv) => sum + inv.balanceAmount, 0))}
                               </span>
                             </td>
-                          </tr>
-                        )),
-                      )
+                          </tr>,
+                          ...(isExpanded
+                            ? vendorGroup.invoices.slice(0, 5).map((invoice, invoiceIndex) => (
+                                <tr
+                                  key={`${vendorIndex}-${invoiceIndex}`}
+                                  className="border-b border-gray-100 hover:bg-green-50 transition-colors bg-green-25"
+                                >
+                                  <td className="p-3 pl-8">
+                                    <span className="text-gray-600 text-xs">└─</span>
+                                  </td>
+                                  <td className="p-3 text-gray-600 font-mono">{invoice.number}</td>
+                                  <td className="p-3 text-right text-gray-600">{formatNumber(invoice.invAmount)}</td>
+                                  <td className="p-3 text-right">
+                                    <span className="bg-green-100 text-green-800 px-2 py-1 rounded-full text-xs font-semibold">
+                                      {formatNumber(invoice.balanceAmount)}
+                                    </span>
+                                  </td>
+                                </tr>
+                              ))
+                            : [])
+                        ]
+                      }).flat()
                     ) : (
                       <tr>
                         <td colSpan={4} className="p-8 text-center text-gray-500">

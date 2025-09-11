@@ -1,7 +1,8 @@
 "use client"
 
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { Checkbox } from "@/components/ui/checkbox"
+import { useState } from "react"
+import React from "react"
 
 const receivablesData = [
   {
@@ -202,6 +203,49 @@ const receivablesData = [
 ]
 
 export default function ReceivablesPage4() {
+  const [expandedRows, setExpandedRows] = useState<Set<number>>(new Set())
+
+  const toggleRow = (index: number): void => {
+    const newExpanded = new Set(expandedRows)
+    if (newExpanded.has(index)) {
+      newExpanded.delete(index)
+    } else {
+      newExpanded.add(index)
+    }
+    setExpandedRows(newExpanded)
+  }
+
+  const [cellDrilldowns, setCellDrilldowns] = useState<Record<number, {
+    invoiceNumber: boolean,
+    billDate: boolean,
+    age: boolean,
+    salesPerson: boolean,
+    }>>({})
+    
+    
+    const columnOrder: (keyof typeof cellDrilldowns[number])[] = [
+    'invoiceNumber',
+    'billDate',
+    'age',
+    'salesPerson'
+    ]
+    
+    
+    const toggleCell = (rowIndex: number, column: keyof typeof cellDrilldowns[number]) => {
+    setCellDrilldowns(prev => {
+    const currentRow = prev[rowIndex] || { invoiceNumber: true, billDate: true, age: true, salesPerson: true }
+    const newRow = { ...currentRow }
+    const idx = columnOrder.indexOf(column)
+    const newValue = !currentRow[column]
+    newRow[column] = newValue
+    // cascade hide/show to the right for this row
+    for (let i = idx + 1; i < columnOrder.length; i++) {
+    newRow[columnOrder[i]] = newValue
+    }
+    return { ...prev, [rowIndex]: newRow }
+    })
+    }
+
   return (
     <div className="space-y-4">
       <div className="bg-purple-700 text-white p-3 rounded-t-lg">
@@ -209,44 +253,113 @@ export default function ReceivablesPage4() {
       </div>
 
       <div className="overflow-x-auto">
-        <Table>
+        <Table className="w-full border-collapse border border-gray-300">
           <TableHeader>
             <TableRow className="bg-gray-100">
-              <TableHead className="w-8">
-                <Checkbox />
-              </TableHead>
-              <TableHead className="font-semibold">Customer Name ▲</TableHead>
-              <TableHead className="font-semibold">Invoice Number</TableHead>
-              <TableHead className="font-semibold">Bill Date</TableHead>
-              <TableHead className="font-semibold">Age</TableHead>
-              <TableHead className="font-semibold">Sales Person - Name</TableHead>
-              <TableHead className="font-semibold">Invoice Amount</TableHead>
-              <TableHead className="font-semibold">&gt; 90 Days</TableHead>
-              <TableHead className="font-semibold">&gt; 90 Days</TableHead>
-              <TableHead className="font-semibold">0-30 Days</TableHead>
-              <TableHead className="font-semibold">30-60 Days</TableHead>
-              <TableHead className="font-semibold">60+</TableHead>
+              <TableHead className="w-8 border border-gray-300 p-2"></TableHead>
+              <TableHead className="font-semibold border border-gray-300 p-2 text-left">Customer Name ▲</TableHead>
+              <TableHead className="font-semibold border border-gray-300 p-2 text-left">Invoice Number</TableHead>
+              <TableHead className="font-semibold border border-gray-300 p-2 text-left">Bill Date</TableHead>
+              <TableHead className="font-semibold border border-gray-300 p-2 text-left">Age</TableHead>
+              <TableHead className="font-semibold border border-gray-300 p-2 text-left">Sales Person - Name</TableHead>
+              <TableHead className="font-semibold border border-gray-300 p-2 text-right">Invoice Amount</TableHead>
+              <TableHead className="font-semibold border border-gray-300 p-2 text-right">&gt; 90 Days</TableHead>
+              <TableHead className="font-semibold border border-gray-300 p-2 text-right">&gt; 90 Days</TableHead>
+              <TableHead className="font-semibold border border-gray-300 p-2 text-right">0-30 Days</TableHead>
+              <TableHead className="font-semibold border border-gray-300 p-2 text-right">30-60 Days</TableHead>
+              <TableHead className="font-semibold border border-gray-300 p-2 text-right">60+</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
-            {receivablesData.map((row, index) => (
-              <TableRow key={index} className="hover:bg-gray-50">
-                <TableCell>
-                  <Checkbox />
-                </TableCell>
-                <TableCell className="font-medium">{row.customerName}</TableCell>
-                <TableCell>{row.invoiceNumber}</TableCell>
-                <TableCell>{row.billDate}</TableCell>
-                <TableCell>{row.age}</TableCell>
-                <TableCell>{row.salesPerson}</TableCell>
-                <TableCell className="text-right">{row.invoiceAmount}</TableCell>
-                <TableCell className="text-right">{row.over90Days}</TableCell>
-                <TableCell className="text-right">{row.over90Days2}</TableCell>
-                <TableCell className="text-right">{row.days0to30}</TableCell>
-                <TableCell className="text-right">{row.days30to60}</TableCell>
-                <TableCell className="text-right">{row.days60plus}</TableCell>
-              </TableRow>
-            ))}
+            {receivablesData.map((row, index) => {
+              const drill = cellDrilldowns[index] || { invoiceNumber: true, billDate: true, age: true, salesPerson: true }
+              
+              return (
+                <React.Fragment key={index}>
+                  <TableRow className="hover:bg-gray-50 cursor-pointer" onClick={() => toggleRow(index)}>
+                    <TableCell className="border border-gray-300 p-2 text-center">
+                      {expandedRows.has(index) ? (
+                        <span className="inline-block h-4 w-4 font-bold text-lg">−</span>
+                      ) : (
+                        <span className="inline-block h-4 w-4 font-bold text-lg">+</span>
+                      )}
+                    </TableCell>
+                    <TableCell className="font-medium border border-gray-300 p-2">{row.customerName}</TableCell>
+                    
+                    {/* Invoice Number cell */}
+                    <TableCell className="border border-gray-300 p-2">
+                      {expandedRows.has(index) ? (
+                        <div className="flex items-center">
+                          <button 
+                            className="mr-2 font-bold text-lg hover:bg-gray-200 px-1 rounded"
+                            onClick={(e) => { e.stopPropagation(); toggleCell(index, 'invoiceNumber') }}
+                          >
+                            {drill.invoiceNumber ? '−' : '+'}
+                          </button>
+                          {drill.invoiceNumber ? row.invoiceNumber : row.invoiceNumber}
+                        </div>
+                      ) : ''}
+                    </TableCell>
+
+                    {/* Bill Date cell */}
+                    <TableCell className="border border-gray-300 p-2">
+                      {expandedRows.has(index) && drill.invoiceNumber ? (
+                        <div className="flex items-center">
+                          <button 
+                            className="mr-2 font-bold text-lg hover:bg-gray-200 px-1 rounded"
+                            onClick={(e) => { e.stopPropagation(); toggleCell(index, 'billDate') }}
+                          >
+                            {drill.billDate ? '−' : '+'}
+                          </button>
+                          {drill.billDate ? row.billDate : row.billDate}
+                        </div>
+                      ) : ''}
+                    </TableCell>
+
+                    {/* Age cell */}
+                    <TableCell className="border border-gray-300 p-2">
+                      {expandedRows.has(index) && drill.invoiceNumber && drill.billDate ? (
+                        <div className="flex items-center">
+                          <button 
+                            className="mr-2 font-bold text-lg hover:bg-gray-200 px-1 rounded"
+                            onClick={(e) => { e.stopPropagation(); toggleCell(index, 'age') }}
+                          >
+                            {drill.age ? '−' : '+'}
+                          </button>
+                          {drill.age ? row.age : row.age}
+                        </div>
+                      ) : ''}
+                    </TableCell>
+
+                    {/* Sales Person cell */}
+                    <TableCell className="border border-gray-300 p-2">
+                      {expandedRows.has(index) && drill.invoiceNumber && drill.billDate && drill.age ? (
+                        <div className="flex items-center">
+                          <button 
+                            className="mr-2 font-bold text-lg hover:bg-gray-200 px-1 rounded"
+                            onClick={(e) => { e.stopPropagation(); toggleCell(index, 'salesPerson') }}
+                          >
+                            {drill.salesPerson ? '−' : '+'}
+                          </button>
+                          {drill.salesPerson ? (row.salesPerson || 'N/A') : (row.salesPerson || 'N/A')}
+                        </div>
+                      ) : ''}
+                    </TableCell>
+
+                    {/* Invoice Amount cell */}
+                    <TableCell className="text-right border border-gray-300 p-2">
+                      {expandedRows.has(index) && drill.invoiceNumber && drill.billDate && drill.age && drill.salesPerson ? row.invoiceAmount : ''}
+                    </TableCell>
+
+                    <TableCell className="text-right border border-gray-300 p-2">{row.over90Days}</TableCell>
+                    <TableCell className="text-right border border-gray-300 p-2">{row.over90Days2}</TableCell>
+                    <TableCell className="text-right border border-gray-300 p-2">{row.days0to30}</TableCell>
+                    <TableCell className="text-right border border-gray-300 p-2">{row.days30to60}</TableCell>
+                    <TableCell className="text-right border border-gray-300 p-2">{row.days60plus}</TableCell>
+                  </TableRow>
+                </React.Fragment>
+              )
+            })}
           </TableBody>
         </Table>
       </div>
