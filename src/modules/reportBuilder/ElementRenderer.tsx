@@ -1830,7 +1830,7 @@ const processRegularData = (
               ...finalChartOptions.plugins?.legend?.labels,
               usePointStyle: true,
               generateLabels: function(chart) {
-                const original = Chart.defaults.plugins.legend.labels.generateLabels;
+                const original = ChartJS.defaults.plugins.legend.labels.generateLabels;
                 const labels = original.call(this, chart);
                 if (element.customizations.dataColors && element.customizations.dataColors.primary) {
                   labels.forEach((label) => {
