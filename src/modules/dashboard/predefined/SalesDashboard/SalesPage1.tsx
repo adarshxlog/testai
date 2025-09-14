@@ -1,12 +1,12 @@
-// @ts-nocheck
-
 "use client"
 
-import { useState, useEffect } from "react"
+// @ts-nocheck
+
+import { useState, useEffect, useMemo } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { ChartContainer } from "@/components/ui/chart"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, BarChart, Bar, PieChart, Pie, Cell, Legend } from "recharts"
+import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, BarChart, Bar, PieChart, Pie, Cell, Legend, LabelList } from "recharts"
 import { Loader2, TrendingUp, DollarSign, Calendar } from "lucide-react"
 import { dashboardAPI, SalesData } from "@/services/dashboard.api"
 
@@ -41,6 +41,20 @@ export default function SalesPage1() {
     }
   }
 
+  // Move scaleValue function to the top so it's accessible everywhere
+  const scaleValue = (value: number): number => {
+    switch (currencyFormat) {
+      case "thousands":
+        return value / 1000
+      case "lakhs":
+        return value / 100000
+      case "crores":
+        return value / 10000000
+      default:
+        return value
+    }
+  }
+
   const formatCurrency = (value: number): string => {
     switch (currencyFormat) {
       case "thousands":
@@ -65,6 +79,20 @@ export default function SalesPage1() {
     return value.toString()
   }
 
+  // First, add a function to get the scale suffix based on currency format
+  const getScaleSuffix = (format: CurrencyFormat): string => {
+    switch (format) {
+      case "thousands":
+        return "K"
+      case "lakhs":
+        return "L"
+      case "crores":
+        return "Cr"
+      default:
+        return ""
+    }
+  }
+
   // Generate month options
   const months = [
     { value: 1, label: "January" },
@@ -83,6 +111,87 @@ export default function SalesPage1() {
 
   // Generate year options (current year ± 5 years)
   const years = Array.from({ length: 11 }, (_, i) => currentDate.getFullYear() - 5 + i)
+
+  // Add these useMemo hooks after your state declarations
+  const monthlySalesData = useMemo(() => {
+    if (!dashboardData) return []
+    return dashboardData.monthlySalesTrend.map(item => {
+      const [year, month] = item.month.split('-')
+      const shortYear = year.substring(2)
+      return {
+        month: `${month}-${shortYear}`,
+        sales: scaleValue(item.totalSales)
+      }
+    })
+  }, [dashboardData, currencyFormat]) // Added currencyFormat dependency
+
+  const revenueComparisonData = useMemo(() => {
+    if (!dashboardData) return []
+    const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+    const groupedData: { [key: string]: { currentYear: number, previousYear: number, month: string, percentage: number } } = {}
+
+    const currentYear = selectedYear
+
+    dashboardData.revenueComparison.forEach(item => {
+      const monthKey = monthNames[item.month - 1]
+      if (!groupedData[monthKey]) {
+        groupedData[monthKey] = { currentYear: 0, previousYear: 0, month: monthKey, percentage: 0 }
+      }
+
+      if (item.year === currentYear) {
+        groupedData[monthKey].currentYear = scaleValue(item.revenue)
+      } else if (item.year === currentYear - 1) {
+        groupedData[monthKey].previousYear = scaleValue(item.revenue)
+      }
+    })
+
+    // Calculate percentage changes
+    Object.values(groupedData).forEach(item => {
+      if (item.previousYear !== 0) {
+        item.percentage = ((item.currentYear - item.previousYear) / item.previousYear) * 100
+      }
+    })
+
+    return Object.values(groupedData)
+      .filter(item => item.currentYear > 0 || item.previousYear > 0)
+      .sort((a, b) => monthNames.indexOf(a.month) - monthNames.indexOf(b.month))
+  }, [dashboardData, selectedYear, currencyFormat]) // Added currencyFormat dependency
+
+  const regionData = useMemo(() => {
+    if (!dashboardData) return []
+    const colors = ["#3B82F6", "#1E40AF", "#F97316", "#7C3AED", "#EC4899", "#8B5CF6", "#06B6D4", "#10B981"]
+
+    const validRegions = dashboardData.salesByRegion.filter(region => 
+      region.state && 
+      region.state !== 'null' && 
+      region.state !== 'Unknown' &&
+      region.totalSales > 0
+    )
+
+    const total = validRegions.reduce((sum, item) => sum + item.totalSales, 0)
+    if (total === 0) return []
+
+    return validRegions.slice(0, 8).map((region, index) => ({
+      name: region.state,
+      value: scaleValue(region.totalSales),
+      percentage: (region.totalSales / total) * 100,
+      color: colors[index] || "#6B7280"
+    }))
+  }, [dashboardData, currencyFormat]) // Added currencyFormat dependency
+
+  const dailyTrendData = useMemo(() => {
+    if (!dashboardData) return []
+    return dashboardData.dailySalesTrend
+      .filter(item => item.billDate && item.totalAmount > 0)
+      .reverse()
+      .slice(0, 30)
+      .map(item => ({
+        date: new Date(item.billDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+        sales: scaleValue(item.totalAmount)
+      }))
+  }, [dashboardData, currencyFormat]) // Added currencyFormat dependency
+
+  const selectedMonthName = months.find((m) => m.value === selectedMonth)?.label || "Unknown"
 
   if (loading) {
     return (
@@ -115,85 +224,6 @@ export default function SalesPage1() {
     return null
   }
 
-  // Process revenue comparison data for chart - FIXED
-  const processRevenueComparison = () => {
-    const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-    const groupedData: { [key: string]: { currentYear: number, previousYear: number, month: string } } = {}
-
-    // Get selected year instead of current year
-    const currentYear = selectedYear
-
-    dashboardData.revenueComparison.forEach(item => {
-      const monthKey = monthNames[item.month - 1]
-      if (!groupedData[monthKey]) {
-        groupedData[monthKey] = { currentYear: 0, previousYear: 0, month: monthKey }
-      }
-      
-      if (item.year === currentYear) {
-        groupedData[monthKey].currentYear = item.revenue
-      } else if (item.year === currentYear - 1) {
-        groupedData[monthKey].previousYear = item.revenue
-      }
-    })
-
-    return Object.values(groupedData)
-      .filter(item => item.currentYear > 0 || item.previousYear > 0)
-      .sort((a, b) => monthNames.indexOf(a.month) - monthNames.indexOf(b.month))
-  }
-
-  // Process region data for pie chart - FIXED
-  const processRegionData = () => {
-    const colors = ["#3B82F6", "#1E40AF", "#F97316", "#7C3AED", "#EC4899", "#8B5CF6", "#06B6D4", "#10B981"]
-    
-    // Filter out entries with null/undefined state or zero sales
-    const validRegions = dashboardData.salesByRegion.filter(region => 
-      region.state && 
-      region.state !== 'null' && 
-      region.state !== 'Unknown' &&
-      region.totalSales > 0
-    )
-    
-    const total = validRegions.reduce((sum, item) => sum + item.totalSales, 0)
-    
-    if (total === 0) return [] // Return empty array if no valid data
-    
-    return validRegions.slice(0, 8).map((region, index) => ({
-      name: region.state,
-      value: region.totalSales,
-      percentage: (region.totalSales / total) * 100,
-      color: colors[index] || "#6B7280"
-    }))
-  }
-
-  // Process daily sales trend for chart - FIXED
-  const processDailySalesTrend = () => {
-    return dashboardData.dailySalesTrend
-      .filter(item => item.billDate && item.totalAmount > 0) // Filter out invalid dates and zero amounts
-      .reverse() // Show chronological order
-      .slice(0, 30) // Limit to last 30 days
-      .map(item => ({
-        date: new Date(item.billDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
-        sales: item.totalAmount
-      }))
-  }
-
-  // Process monthly sales data - FIXED
-  const monthlySalesData = dashboardData.monthlySalesTrend.map(item => {
-    // Convert YYYY-MM to MM-YY format for display
-    const [year, month] = item.month.split('-')
-    const shortYear = year.substring(2) // Get last 2 digits of year
-    return {
-      month: `${month}-${shortYear}`, // MM-YY format
-      sales: item.totalSales / 1000 // Convert to thousands for display
-    }
-  })
-
-  const revenueComparisonData = processRevenueComparison()
-  const regionData = processRegionData()
-  const dailyTrendData = processDailySalesTrend()
-
-  const selectedMonthName = months.find((m) => m.value === selectedMonth)?.label || "Unknown"
-
   return (
     <div className="p-4 bg-gray-50 h-[85vh] overflow-auto">
       <div className="grid grid-cols-12 gap-4">
@@ -222,17 +252,27 @@ export default function SalesPage1() {
                 ) : (
                   <div className="w-full h-full flex items-center justify-center">
                     <ResponsiveContainer width="100%" height="100%">
-                      <LineChart data={monthlySalesData}>
+                      <LineChart data={monthlySalesData} margin={{ top: 5, right: 20, left: 0, bottom: 0 }}>
                         <CartesianGrid strokeDasharray="3 3" />
                         <XAxis 
                           dataKey="month" 
-                          fontSize={11} 
+                          fontSize={10} 
                           angle={-15} 
                           textAnchor="end"
                           minTickGap={15}
+                          height={45}
                         />
-                        <YAxis fontSize={11} tickFormatter={(v) => v + "K"} />
-                        <Tooltip />
+                        <YAxis 
+                          fontSize={10} 
+                          tickFormatter={(value) => `${value.toFixed(2)}${getScaleSuffix(currencyFormat)}`}
+                          width={50}
+                        />
+                        <Tooltip 
+                          formatter={(value) => [
+                            `${Number(value).toFixed(2)}${getScaleSuffix(currencyFormat)}`, 
+                            "Sales"
+                          ]} 
+                        />
                         <Line type="monotone" dataKey="sales" stroke="#6366f1" strokeWidth={2} dot={{ r: 3 }} />
                       </LineChart>
                     </ResponsiveContainer>
@@ -243,11 +283,11 @@ export default function SalesPage1() {
           </Card>
 
           {/* Revenue Comparison */}
-          <Card className="h-44 shadow">
+          <Card className="h-80 shadow">
             <CardHeader className="bg-purple-700 text-white py-1">
-              <CardTitle className="text-center text-sm font-semibold">Year over Year Comparison</CardTitle>
+              <CardTitle className="text-center text-sm font-semibold">Revenue Comparison This Year vs Last Year</CardTitle>
             </CardHeader>
-            <CardContent className="p-3 h-36">
+            <CardContent className="p-3 h-72">
               <ChartContainer
                 config={{
                   currentYear: {
@@ -268,19 +308,87 @@ export default function SalesPage1() {
                   </div>
                 ) : (
                   <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={revenueComparisonData} barSize={22} barCategoryGap="20%" barGap={2}>
-                      <CartesianGrid strokeDasharray="3 3" />
-                      <XAxis 
-                        dataKey="month" 
-                        fontSize={11} 
-                        angle={-15} 
+                    <BarChart 
+                      data={revenueComparisonData} 
+                      barSize={28}
+                      barGap={2}
+                      margin={{ top: 20, right: 30, left: 0, bottom: 0 }}
+                    >
+                      <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                      <XAxis
+                        dataKey="month"
+                        axisLine={false}
+                        tickLine={false}
+                        tick={{ fontSize: 11 }}
+                        height={50}
+                        tickFormatter={(value) => `${value}-${selectedYear.toString().slice(-2)}`}
+                        angle={-15}
                         textAnchor="end"
-                        minTickGap={15}
                       />
-                      <YAxis fontSize={11} tickFormatter={(v) => v + ""} />
-                      <Tooltip />
-                      <Bar dataKey="currentYear" fill="#6366f1" radius={[4, 4, 0, 0]} />
-                      <Bar dataKey="previousYear" fill="#a5b4fc" radius={[4, 4, 0, 0]} />
+                      <YAxis
+                        axisLine={false}
+                        tickLine={false}
+                        tick={{ fontSize: 11 }}
+                        tickFormatter={(value) => `${value.toFixed(2)}${getScaleSuffix(currencyFormat)}`}
+                        width={50}
+                        domain={[0, 'auto']}
+                      />
+                      <Tooltip
+                        content={({ active, payload, label }) => {
+                          if (active && payload && payload.length) {
+                            const currentYear = payload.find(p => p.dataKey === 'currentYear')?.value || 0
+                            const previousYear = payload.find(p => p.dataKey === 'previousYear')?.value || 0
+                            const percentage = ((currentYear - previousYear) / previousYear * 100) || 0
+                            
+                            return (
+                              <div className="bg-white p-2 border rounded shadow-lg">
+                                <p className="font-medium">{label}-{selectedYear.toString().slice(-2)}</p>
+                                <p className="text-purple-700">
+                                  Current: {currentYear.toFixed(2)}{getScaleSuffix(currencyFormat)}
+                                </p>
+                                <p className="text-purple-400">
+                                  Previous: {previousYear.toFixed(2)}{getScaleSuffix(currencyFormat)}
+                                </p>
+                                <p className={percentage >= 0 ? "text-green-600" : "text-red-600"}>
+                                  {percentage >= 0 ? "▲" : "▼"} {Math.abs(percentage).toFixed(1)}%
+                                </p>
+                              </div>
+                            )
+                          }
+                          return null
+                        }}
+                      />
+                      <Bar 
+                        dataKey="currentYear" 
+                        fill="#7c3aed" 
+                        radius={[4, 4, 0, 0]}
+                      >
+                        <LabelList
+                          dataKey="percentage"
+                          position="top"
+                          content={({ x, y, width, value }) => {
+                            if (!value) return null
+                            return (
+                              <g>
+                                <text
+                                  x={x + width/2}
+                                  y={y - 10}
+                                  fill={value >= 0 ? "#16a34a" : "#dc2626"}
+                                  textAnchor="middle"
+                                  fontSize="12"
+                                >
+                                  {value >= 0 ? "▲" : "▼"} {Math.abs(value).toFixed(0)}%
+                                </text>
+                              </g>
+                            )
+                          }}
+                        />
+                      </Bar>
+                      <Bar 
+                        dataKey="previousYear" 
+                        fill="#d8b4fe" 
+                        radius={[4, 4, 0, 0]} 
+                      />
                     </BarChart>
                   </ResponsiveContainer>
                 )}
@@ -290,11 +398,11 @@ export default function SalesPage1() {
         </div>
 
         {/* Center Column - Sales by Region */}
-        <Card className="col-span-12 lg:col-span-4 h-96 shadow">
+        <Card className="col-span-12 lg:col-span-4 h-[32rem] shadow">
           <CardHeader className="bg-purple-700 text-white py-1">
             <CardTitle className="text-center text-sm font-semibold">Sales by Region</CardTitle>
           </CardHeader>
-          <CardContent className="p-4 h-88 flex flex-col items-center justify-center">
+          <CardContent className="p-4 h-[29rem]">
             {regionData.length === 0 ? (
               <div className="flex flex-1 flex-col items-center justify-center w-full h-full text-gray-400 text-lg font-medium">
                 <svg width="48" height="48" fill="none" stroke="currentColor" strokeWidth="1.5" className="mb-2">
@@ -305,66 +413,73 @@ export default function SalesPage1() {
                 No data available
               </div>
             ) : (
-              <div className="flex flex-col items-center justify-center space-y-4 w-full">
-                <div className="relative flex items-center justify-center">
-                  <ResponsiveContainer width={400} height={200}>
+              <div className="flex flex-col h-full">
+                <div className="flex-1">
+                  <ResponsiveContainer width="100%" height={280}>
                     <PieChart>
                       <Pie
-                        data={
-                          regionData.length > 8
-                            ? [
-                                ...regionData.slice(0, 7),
-                                {
-                                  name: "Others",
-                                  value: regionData.slice(7).reduce((sum, r) => sum + r.value, 0),
-                                  percentage: regionData.slice(7).reduce((sum, r) => sum + r.percentage, 0),
-                                  color: "#9ca3af", // gray for "Others"
-                                },
-                              ]
-                            : regionData
-                        }
-                        cx="45%"
+                        data={regionData}
+                        cx="50%"
                         cy="50%"
-                        outerRadius={80}
+                        outerRadius={78}
                         dataKey="value"
-                        labelLine={false}
-                        label={({ name, percent }) => `${name} (${(percent * 100).toFixed(1)}%)`}
+                        labelLine={{ 
+                          stroke: '#666666', 
+                          strokeWidth: 1,
+                          strokeDasharray: "2 2"
+                        }}
+                        label={({ value, percentage }) => (
+                          `${formatCurrency(value)} (${percentage.toFixed(1)}%)`
+                        )}
                       >
-                        {(regionData.length > 8
-                          ? [
-                              ...regionData.slice(0, 7),
-                              {
-                                name: "Others",
-                                color: "#9ca3af",
-                              },
-                            ]
-                          : regionData
-                        ).map((entry, index) => (
-                          <Cell key={`cell-${index}`} fill={entry.color} />
+                        {regionData.map((entry, index) => (
+                          <Cell 
+                            key={`cell-${index}`} 
+                            fill={entry.color}
+                            stroke="#ffffff"
+                            strokeWidth={2}
+                          />
                         ))}
                       </Pie>
-                      <Tooltip formatter={(value: number) => value.toLocaleString()} />
+                      <Tooltip
+                        content={({ active, payload }) => {
+                          if (active && payload && payload.length) {
+                            const data = payload[0].payload;
+                            return (
+                              <div className="bg-white p-2 border rounded shadow-lg">
+                                <p className="font-medium text-sm">{data.name}</p>
+                                <p className="text-sm">{formatCurrency(data.value)}</p>
+                                <p className="text-sm text-gray-600">{data.percentage.toFixed(1)}%</p>
+                              </div>
+                            );
+                          }
+                          return null;
+                        }}
+                      />
                     </PieChart>
                   </ResponsiveContainer>
                 </div>
-                <div className="space-y-2 text-xs flex flex-col items-center max-h-40 overflow-y-auto w-full">
-                  {(regionData.length > 8
-                    ? [
-                        ...regionData.slice(0, 7),
-                        {
-                          name: "Others",
-                          percentage: regionData.slice(7).reduce((sum, r) => sum + r.percentage, 0),
-                          color: "#9ca3af",
-                        },
-                      ]
-                    : regionData
-                  ).map((item, index) => (
-                    <div key={index} className="flex items-center gap-2">
-                      <div className="w-3 h-3 rounded-full" style={{ backgroundColor: item.color }}></div>
-                      <span className="text-gray-700">{item.name}</span>
-                      <span className="text-gray-500">({item.percentage.toFixed(1)}%)</span>
-                    </div>
-                  ))}
+                <div className="mt-4 overflow-y-auto flex-1">
+                  <div className="grid grid-cols-1 gap-2">
+                    {regionData.map((item, index) => (
+                      <div 
+                        key={index} 
+                        className="flex items-center justify-between p-2 bg-gray-50 rounded hover:bg-gray-100"
+                      >
+                        <div className="flex items-center gap-2">
+                          <div 
+                            className="w-3 h-3 rounded-full" 
+                            style={{ backgroundColor: item.color }}
+                          />
+                          <span className="text-xs font-medium">{item.name}</span>
+                        </div>
+                        <div className="text-xs">
+                          <span className="font-semibold">{formatCurrency(item.value)}</span>
+                          <span className="text-gray-500 ml-1">({item.percentage.toFixed(1)}%)</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
                 </div>
               </div>
             )}
@@ -380,7 +495,12 @@ export default function SalesPage1() {
                 <CardTitle className="text-xs font-medium">Currency Format</CardTitle>
               </CardHeader>
               <CardContent className="p-2">
-                <Select value={currencyFormat} onValueChange={(value: CurrencyFormat) => setCurrencyFormat(value)}>
+                <Select 
+                  value={currencyFormat} 
+                  onValueChange={(value: CurrencyFormat) => {
+                    setCurrencyFormat(value)
+                  }}
+                >
                   <SelectTrigger className="h-8 text-xs">
                     <SelectValue />
                   </SelectTrigger>
@@ -491,17 +611,27 @@ export default function SalesPage1() {
                 </div>
               ) : (
                 <ResponsiveContainer width="100%" height="100%">
-                  <LineChart data={dailyTrendData}>
+                  <LineChart data={dailyTrendData} margin={{ top: 5, right: 30, left: 0, bottom: 0 }}>
                     <CartesianGrid strokeDasharray="3 3" />
                     <XAxis 
                       dataKey="date" 
-                      fontSize={11} 
+                      fontSize={10} 
                       angle={-15} 
                       textAnchor="end"
+                      height={45}
                       minTickGap={15}
                     />
-                    <YAxis fontSize={11} tickFormatter={(v) => v + ""} />
-                    <Tooltip />
+                    <YAxis 
+                      fontSize={10} 
+                      tickFormatter={(value) => `${value.toFixed(2)}${getScaleSuffix(currencyFormat)}`}
+                      width={50}
+                    />
+                    <Tooltip 
+                      formatter={(value) => [
+                        `${Number(value).toFixed(2)}${getScaleSuffix(currencyFormat)}`, 
+                        "Sales"
+                      ]} 
+                    />
                     <Line type="monotone" dataKey="sales" stroke="#6366f1" strokeWidth={2} dot={{ r: 3 }} />
                   </LineChart>
                 </ResponsiveContainer>

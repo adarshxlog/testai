@@ -1,3 +1,4 @@
+
 // @ts-nocheck
 "use client"
 
@@ -16,7 +17,7 @@ const CustomLabel = (props: any) => {
 
   return (
     <text x={x + width / 2} y={labelY} fill="#374151" textAnchor="middle" fontSize="12" fontWeight="500">
-      {Math.abs(value).toFixed(3)}
+      {Math.abs(value).toFixed(2)}
     </text>
   )
 }
@@ -28,13 +29,13 @@ const StackedBarLabel = (props: any) => {
     return null
   }
 
-  if (!value || Math.abs(value) < 5 || height < 20) return null
+  if (!value || Math.abs(value) < 5 || height < 25) return null
 
-  const labelY = y + height / 2 + 4
+  const labelY = y + height / 2
 
   return (
-    <text x={x + width / 2} y={labelY} fill="white" textAnchor="middle" fontSize="11" fontWeight="600">
-      {Math.abs(value / 100000).toFixed(1)}L
+    <text x={x + width / 2} y={labelY} fill="white" textAnchor="middle" fontSize="10" fontWeight="500">
+      {Math.abs(value).toFixed(2)}
     </text>
   )
 }
@@ -43,10 +44,26 @@ export default function CashflowPage2() {
   const [dashboardData, setDashboardData] = useState<CashflowData | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [selectedReceiptsYear, setSelectedReceiptsYear] = useState<number>(new Date().getFullYear())
+  const [selectedPaymentsYear, setSelectedPaymentsYear] = useState<number>(new Date().getFullYear())
 
   useEffect(() => {
     fetchDashboardData()
   }, [])
+
+  useEffect(() => {
+    if (dashboardData) {
+      const receiptYears = new Set(dashboardData.monthlyReceiptsByGroup.map(item => 
+        Number(item.month.split('-')[0])
+      ))
+      const paymentYears = new Set(dashboardData.monthlyPaymentsByGroup.map(item => 
+        Number(item.month.split('-')[0])
+      ))
+      
+      setSelectedReceiptsYear(Math.max(...Array.from(receiptYears)))
+      setSelectedPaymentsYear(Math.max(...Array.from(paymentYears)))
+    }
+  }, [dashboardData])
 
   const fetchDashboardData = async () => {
     try {
@@ -97,13 +114,15 @@ export default function CashflowPage2() {
   const processReceiptsData = () => {
     const monthlyData: { [month: string]: any } = {}
     
-    dashboardData.monthlyReceiptsByGroup.forEach(item => {
-      const monthKey = item.month
-      if (!monthlyData[monthKey]) {
-        monthlyData[monthKey] = { month: monthKey }
-      }
-      monthlyData[monthKey][item.ledgerSecondaryGroup] = item.totalReceipts / 100000 // Convert to Lakhs
-    })
+    dashboardData.monthlyReceiptsByGroup
+      .filter(item => Number(item.month.split('-')[0]) === selectedReceiptsYear)
+      .forEach(item => {
+        const monthKey = item.month
+        if (!monthlyData[monthKey]) {
+          monthlyData[monthKey] = { month: monthKey }
+        }
+        monthlyData[monthKey][item.ledgerSecondaryGroup] = item.totalReceipts / 100000
+      })
     
     return Object.values(monthlyData).sort((a: any, b: any) => a.month.localeCompare(b.month))
   }
@@ -112,14 +131,15 @@ export default function CashflowPage2() {
   const processPaymentsData = () => {
     const monthlyData: { [month: string]: any } = {}
     
-    dashboardData.monthlyPaymentsByGroup.forEach(item => {
-      const monthKey = item.month
-      if (!monthlyData[monthKey]) {
-        monthlyData[monthKey] = { month: monthKey }
-      }
-      // Convert to negative values for payments and to Lakhs
-      monthlyData[monthKey][item.ledgerSecondaryGroup] = -(Math.abs(item.totalPayments) / 100000)
-    })
+    dashboardData.monthlyPaymentsByGroup
+      .filter(item => Number(item.month.split('-')[0]) === selectedPaymentsYear)
+      .forEach(item => {
+        const monthKey = item.month
+        if (!monthlyData[monthKey]) {
+          monthlyData[monthKey] = { month: monthKey }
+        }
+        monthlyData[monthKey][item.ledgerSecondaryGroup] = -Math.abs(item.totalPayments) / 100000
+      })
     
     return Object.values(monthlyData).sort((a: any, b: any) => a.month.localeCompare(b.month))
   }
@@ -132,7 +152,7 @@ export default function CashflowPage2() {
         name: item.ledgerSecondaryGroup.length > 15 
           ? item.ledgerSecondaryGroup.substring(0, 15) + '...' 
           : item.ledgerSecondaryGroup,
-        value: item.totalValue / 100000, // Convert to Lakhs
+        value: item.totalValue / 100000,
         type: item.totalValue >= 0 ? 'increase' : 'decrease',
         color: item.totalValue >= 0 ? '#22c55e' : '#ef4444'
       }))
@@ -175,8 +195,19 @@ export default function CashflowPage2() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* MoM Receipts Chart */}
         <div className="bg-white rounded-lg border shadow">
-          <div className="bg-purple-700 text-white p-2 rounded-t-lg">
-            <h2 className="text-lg font-semibold text-center">MoM Receipts by Ledger Group</h2>
+          <div className="bg-purple-700 text-white p-2 rounded-t-lg flex justify-between items-center">
+            <h2 className="text-lg font-semibold">MoM Receipts by Ledger Group</h2>
+            <select
+              value={selectedReceiptsYear}
+              onChange={(e) => setSelectedReceiptsYear(Number(e.target.value))}
+              className="text-gray-900 text-sm border border-gray-300 rounded px-2 py-1 bg-white focus:outline-none focus:ring-2 focus:ring-purple-500"
+            >
+              {Array.from(new Set(dashboardData.monthlyReceiptsByGroup.map(item => 
+                Number(item.month.split('-')[0])
+              ))).sort((a, b) => b - a).map(year => (
+                <option key={year} value={year}>{year}</option>
+              ))}
+            </select>
           </div>
           <div className="p-4 flex">
             <div className="flex-1">
@@ -193,7 +224,7 @@ export default function CashflowPage2() {
                 ) : (
                   <BarChart
                     data={receiptsData}
-                    margin={{ top: 20, right: 30, left: 20, bottom: 30 }}
+                    margin={{ top: 20, right: 30, left: 40, bottom: 40 }}
                     barSize={28}
                     barCategoryGap="20%"
                     barGap={2}
@@ -203,25 +234,35 @@ export default function CashflowPage2() {
                       dataKey="month"
                       axisLine={false}
                       tickLine={false}
-                      tick={{ fontSize: 12 }}
+                      tick={{ fontSize: 11 }}
                       tickFormatter={(value) => {
-                        // Format: "2024-01" => "Jan 24"
-                        const [year, month] = value.split('-')
+                        const [_, month] = value.split('-')
                         const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
-                        return `${monthNames[parseInt(month, 10) - 1]} '${year.slice(-2)}`
+                        return monthNames[parseInt(month, 10) - 1]
                       }}
-                      interval="preserveStartEnd" // Only show first and last by default, or auto
-                      minTickGap={20} // Increase gap to avoid overlap
-                      angle={-15}
-                      textAnchor="end"
+                      interval={0}
+                      height={60}
+                      label={{ 
+                        value: `Monthly Data (${selectedReceiptsYear})`, 
+                        position: "insideBottom", 
+                        offset: -15,
+                        fontSize: 12 
+                      }}
                     />
                     <YAxis
                       domain={[0, 'dataMax']}
                       axisLine={false}
                       tickLine={false}
-                      tick={{ fontSize: 12 }}
-                      tickFormatter={(value) => `${value}L`}
-                      allowDecimals={false}
+                      tick={{ fontSize: 11 }}
+                      tickFormatter={(value) => `${Number(value).toFixed(1)}L`}
+                      width={60}
+                      label={{ 
+                        value: "Amount (Lakhs)", 
+                        angle: -90, 
+                        position: "insideLeft",
+                        offset: -35,
+                        fontSize: 12 
+                      }}
                     />
                     <ChartTooltip
                       content={({ active, payload, label }) => {
@@ -231,7 +272,7 @@ export default function CashflowPage2() {
                               <p className="font-medium">{label}</p>
                               {payload.map((entry, index) => (
                                 <p key={index} style={{ color: entry.color }}>
-                                  {entry.dataKey}: {entry.value?.toFixed(2)}L
+                                  {entry.dataKey}: {Number(entry.value || 0).toFixed(2)}L
                                 </p>
                               ))}
                             </div>
@@ -247,7 +288,24 @@ export default function CashflowPage2() {
                         stackId="receipts"
                         fill={receiptsConfig[key as keyof typeof receiptsConfig].color}
                       >
-                        <LabelList content={<StackedBarLabel />} />
+                        <LabelList
+                          content={({ x, y, width, height, value }) => {
+                            if (!value || value < 0.5 || height < 30) return null;
+                            return (
+                              <text
+                                x={x + width / 2}
+                                y={y + height / 2}
+                                fill="white"
+                                textAnchor="middle"
+                                dominantBaseline="middle"
+                                fontSize={9}
+                                fontWeight="500"
+                              >
+                                {Number(value).toFixed(1)}
+                              </text>
+                            );
+                          }}
+                        />
                       </Bar>
                     ))}
                   </BarChart>
@@ -271,8 +329,19 @@ export default function CashflowPage2() {
 
         {/* MoM Payments Chart */}
         <div className="bg-white rounded-lg border shadow">
-          <div className="bg-purple-700 text-white p-2 rounded-t-lg">
-            <h2 className="text-lg font-semibold text-center">MoM Payments by Ledger Group</h2>
+          <div className="bg-purple-700 text-white p-2 rounded-t-lg flex justify-between items-center">
+            <h2 className="text-lg font-semibold">MoM Payments by Ledger Group</h2>
+            <select
+              value={selectedPaymentsYear}
+              onChange={(e) => setSelectedPaymentsYear(Number(e.target.value))}
+              className="text-gray-900 text-sm border border-gray-300 rounded px-2 py-1 bg-white focus:outline-none focus:ring-2 focus:ring-purple-500"
+            >
+              {Array.from(new Set(dashboardData.monthlyPaymentsByGroup.map(item => 
+                Number(item.month.split('-')[0])
+              ))).sort((a, b) => b - a).map(year => (
+                <option key={year} value={year}>{year}</option>
+              ))}
+            </select>
           </div>
           <div className="p-4 flex">
             <div className="flex-1">
@@ -289,7 +358,7 @@ export default function CashflowPage2() {
                 ) : (
                   <BarChart
                     data={paymentsData}
-                    margin={{ top: 20, right: 30, left: 20, bottom: 30 }}
+                    margin={{ top: 20, right: 30, left: 40, bottom: 40 }}
                     barSize={28}
                     barCategoryGap="20%"
                     barGap={2}
@@ -299,25 +368,35 @@ export default function CashflowPage2() {
                       dataKey="month"
                       axisLine={false}
                       tickLine={false}
-                      tick={{ fontSize: 12 }}
+                      tick={{ fontSize: 11 }}
                       tickFormatter={(value) => {
-                        // Format: "2024-01" => "Jan 24"
-                        const [year, month] = value.split('-')
+                        const [_, month] = value.split('-')
                         const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
-                        return `${monthNames[parseInt(month, 10) - 1]} '${year.slice(-2)}`
+                        return monthNames[parseInt(month, 10) - 1]
                       }}
-                      interval="preserveStartEnd" // Only show first and last by default, or auto
-                      minTickGap={20} // Increase gap to avoid overlap
-                      angle={-15}
-                      textAnchor="end"
+                      interval={0}
+                      height={60}
+                      label={{ 
+                        value: `Monthly Data (${selectedPaymentsYear})`, 
+                        position: "insideBottom", 
+                        offset: -15,
+                        fontSize: 12 
+                      }}
                     />
                     <YAxis
                       domain={['dataMin', 0]}
                       axisLine={false}
                       tickLine={false}
-                      tick={{ fontSize: 12 }}
-                      tickFormatter={(value) => `${Math.abs(value)}L`}
-                      allowDecimals={false}
+                      tick={{ fontSize: 11 }}
+                      tickFormatter={(value) => `${Math.abs(value).toFixed(2)}L`}
+                      width={60}
+                      label={{ 
+                        value: "Amount (Lakhs)", 
+                        angle: -90, 
+                        position: "insideLeft",
+                        offset: -30,
+                        fontSize: 12 
+                      }}
                     />
                     <ChartTooltip
                       content={({ active, payload, label }) => {
@@ -343,7 +422,23 @@ export default function CashflowPage2() {
                         stackId="payments"
                         fill={paymentsConfig[key as keyof typeof paymentsConfig].color}
                       >
-                        <LabelList content={<StackedBarLabel />} />
+                        <LabelList
+                          content={({ x, y, width, height, value }) => {
+                            if (!value || Math.abs(value) < 5 || height < 25) return null;
+                            return (
+                              <text
+                                x={x + width / 2}
+                                y={y + height / 2}
+                                fill="white"
+                                textAnchor="middle"
+                                fontSize={10}
+                                fontWeight="500"
+                              >
+                                {Math.abs(value).toFixed(2)}
+                              </text>
+                            );
+                          }}
+                        />
                       </Bar>
                     ))}
                   </BarChart>
@@ -449,17 +544,6 @@ export default function CashflowPage2() {
           </div>
         </div>
       </div>
-
-      {/* Data Summary */}
-      {/* <div className="mt-6 bg-white border border-gray-300 p-4 rounded">
-        <div className="text-sm text-gray-600">
-          Data Summary: 
-          <span className="ml-2">Receipt Records: {dashboardData.monthlyReceiptsByGroup.length}</span>
-          <span className="ml-4">Payment Records: {dashboardData.monthlyPaymentsByGroup.length}</span>
-          <span className="ml-4">Ledger Groups: {dashboardData.waterfallChartData.length}</span>
-          <span className="ml-4">Currency: INR (Lakhs)</span>
-        </div>
-      </div> */}
     </div>
   )
 }

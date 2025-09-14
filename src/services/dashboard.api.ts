@@ -125,6 +125,9 @@ export interface CollectionsData {
 }
 
 export interface SalesData {
+  averageSales: any[];
+  customerGrowth: any[];
+  customerRevenue: any;
   monthlySalesTrend: Array<{
     month: string;
     totalSales: number;

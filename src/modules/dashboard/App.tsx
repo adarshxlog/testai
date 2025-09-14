@@ -15,7 +15,10 @@ import CollectionsPage1 from "./predefined/CollectionsDashboard/CollectionsPage1
 import CollectionsPage2 from "./predefined/CollectionsDashboard/CollectionsPage2";
 import CollectionsPage3 from "./predefined/CollectionsDashboard/CollectionsPage3";
 import SalesPage1 from "./predefined/SalesDashboard/SalesPage1";
+import SalesPage2 from "./predefined/SalesDashboard/SalesPage2";
 import SalesPage3 from "./predefined/SalesDashboard/SalesPage3";
+import SalesPage4 from "./predefined/SalesDashboard/SalesPage4";
+import SalesPage5 from "./predefined/SalesDashboard/SalesPage5";
 import ProfitLossStatement from "./predefined/ProfitLossDashboard/ProfitLossPage";
 import CashflowPage1 from "./predefined/CashflowDashboard/CashflowPage1";
 import CashflowPage2 from "./predefined/CashflowDashboard/CashfowPage2";
@@ -72,7 +75,7 @@ const PREDEFINED_DASHBOARDS: Dashboard[] = [
     type: "predefined",
     predefinedType: "sales",
     currentPage: 1,
-    totalPages: 2
+    totalPages: 5
   },
   {
     id: "profitLoss",
@@ -405,11 +408,17 @@ export function Dashboard() {
       case "sales":
         switch (currentPage) {
           case 1:
-            return <SalesPage1/>
+            return <SalesPage1 />
           case 2:
-            return <SalesPage3/>
+            return <SalesPage2 />
+          case 3:
+            return <SalesPage3 />
+          case 4:
+            return <SalesPage4 />
+          case 5:
+            return <SalesPage5 />
           default:
-            return <SalesPage1/>
+            return <SalesPage1 />
         }
       case "profitLoss":
         switch (currentPage){
