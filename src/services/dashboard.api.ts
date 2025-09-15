@@ -310,6 +310,23 @@ export interface ReceivablesData {
   }>;
   netReceivables: number;
   notDue: number;
+  // Add new interfaces for Page 2
+  receivablesBySalesperson: Array<{
+    customerName: string;
+    percentOutstanding: number;
+  }>;
+  customerWiseOutstanding: Array<{
+    customerName: string;
+    invAmount: number;
+    balanceAmount: number;
+    percentOS: number;
+  }>;
+  salespersonWiseOutstanding: Array<{
+    salesPersonName: string;
+    invAmount: number;
+    balanceAmount: number;
+    percentOS: number;
+  }>;
   // Add new interfaces for Page 5
   receivablesDueNext30Days: Array<{
     customerName: string;
