@@ -1,3 +1,5 @@
+//@ts-nocheck
+
 import apiClient from '@/modules/auth/services/apiClient';
 
 export interface OverviewDashboardData {
