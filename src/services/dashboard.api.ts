@@ -164,6 +164,40 @@ export interface SalesData {
     salesType: string;
     salesTypeCount: number;
   }>;
+  // Add new data for Sales Page 4
+  salesCurrentMonth: Array<{
+    customerName: string;
+    invoiceNumber: string;
+    billDate: string;
+    totalAmountSum: number;
+  }>;
+  avgSalesVsCurrentMonth: Array<{
+    customerName: string;
+    avgSalesLast3Months: number;
+    currentMonthSales: number;
+  }>;
+  salespersonSalesCurrentMonth: Array<{
+    salesPersonName: string;
+    totalSales: number;
+  }>;
+  // Add new data for Sales Page 5 - Credit Notes
+  creditNotesCurrentMonth: Array<{
+    customerName: string;
+    cnNumber: string;
+    cnAgainstInvoice: string;
+    billDate: string;
+    sumTotalAmount: number;
+  }>;
+  cnSummaryByCustomer: Array<{
+    customerName: string;
+    cnCount: number;
+    totalCnAmount: number;
+  }>;
+  cnSummaryBySalesPerson: Array<{
+    salesPersonName: string;
+    cnCount: number;
+    cnTotalAmount: number;
+  }>;
 }
 
 export interface CashflowData {
