@@ -1,8 +1,7 @@
 "use client"
 
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { useState } from "react"
-import React from "react"
+import { Building2, FileText, Calendar, Clock, UserCheck, DollarSign } from "lucide-react"
+import DrillDownTable from "@/components/common/DrillDownTable"
 
 const receivablesData = [
   {
@@ -203,166 +202,164 @@ const receivablesData = [
 ]
 
 export default function ReceivablesPage4() {
-  const [expandedRows, setExpandedRows] = useState<Set<number>>(new Set())
-
-  const toggleRow = (index: number): void => {
-    const newExpanded = new Set(expandedRows)
-    if (newExpanded.has(index)) {
-      newExpanded.delete(index)
-    } else {
-      newExpanded.add(index)
-    }
-    setExpandedRows(newExpanded)
+  const formatNumber = (value: string): number => {
+    return parseFloat(value.replace(/,/g, '')) || 0
   }
-
-  const [cellDrilldowns, setCellDrilldowns] = useState<Record<number, {
-    invoiceNumber: boolean,
-    billDate: boolean,
-    age: boolean,
-    salesPerson: boolean,
-    }>>({})
-    
-    
-    const columnOrder: (keyof typeof cellDrilldowns[number])[] = [
-    'invoiceNumber',
-    'billDate',
-    'age',
-    'salesPerson'
-    ]
-    
-    
-    const toggleCell = (rowIndex: number, column: keyof typeof cellDrilldowns[number]) => {
-    setCellDrilldowns(prev => {
-    const currentRow = prev[rowIndex] || { invoiceNumber: true, billDate: true, age: true, salesPerson: true }
-    const newRow = { ...currentRow }
-    const idx = columnOrder.indexOf(column)
-    const newValue = !currentRow[column]
-    newRow[column] = newValue
-    // cascade hide/show to the right for this row
-    for (let i = idx + 1; i < columnOrder.length; i++) {
-    newRow[columnOrder[i]] = newValue
-    }
-    return { ...prev, [rowIndex]: newRow }
-    })
-    }
 
   return (
     <div className="space-y-4">
-      <div className="bg-purple-700 text-white p-3 rounded-t-lg">
-        <h2 className="text-lg font-semibold text-center">DETAILED RECEIVABLES TABLE</h2>
-      </div>
-
-      <div className="overflow-x-auto">
-        <Table className="w-full border-collapse border border-gray-300">
-          <TableHeader>
-            <TableRow className="bg-gray-100">
-              <TableHead className="w-8 border border-gray-300 p-2"></TableHead>
-              <TableHead className="font-semibold border border-gray-300 p-2 text-left">Customer Name ▲</TableHead>
-              <TableHead className="font-semibold border border-gray-300 p-2 text-left">Invoice Number</TableHead>
-              <TableHead className="font-semibold border border-gray-300 p-2 text-left">Bill Date</TableHead>
-              <TableHead className="font-semibold border border-gray-300 p-2 text-left">Age</TableHead>
-              <TableHead className="font-semibold border border-gray-300 p-2 text-left">Sales Person - Name</TableHead>
-              <TableHead className="font-semibold border border-gray-300 p-2 text-right">Invoice Amount</TableHead>
-              <TableHead className="font-semibold border border-gray-300 p-2 text-right">&gt; 90 Days</TableHead>
-              <TableHead className="font-semibold border border-gray-300 p-2 text-right">&gt; 90 Days</TableHead>
-              <TableHead className="font-semibold border border-gray-300 p-2 text-right">0-30 Days</TableHead>
-              <TableHead className="font-semibold border border-gray-300 p-2 text-right">30-60 Days</TableHead>
-              <TableHead className="font-semibold border border-gray-300 p-2 text-right">60+</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {receivablesData.map((row, index) => {
-              const drill = cellDrilldowns[index] || { invoiceNumber: true, billDate: true, age: true, salesPerson: true }
-              
-              return (
-                <React.Fragment key={index}>
-                  <TableRow className="hover:bg-gray-50 cursor-pointer" onClick={() => toggleRow(index)}>
-                    <TableCell className="border border-gray-300 p-2 text-center">
-                      {expandedRows.has(index) ? (
-                        <span className="inline-block h-4 w-4 font-bold text-lg">−</span>
-                      ) : (
-                        <span className="inline-block h-4 w-4 font-bold text-lg">+</span>
-                      )}
-                    </TableCell>
-                    <TableCell className="font-medium border border-gray-300 p-2">{row.customerName}</TableCell>
-                    
-                    {/* Invoice Number cell */}
-                    <TableCell className="border border-gray-300 p-2">
-                      {expandedRows.has(index) ? (
-                        <div className="flex items-center">
-                          <button 
-                            className="mr-2 font-bold text-lg hover:bg-gray-200 px-1 rounded"
-                            onClick={(e) => { e.stopPropagation(); toggleCell(index, 'invoiceNumber') }}
-                          >
-                            {drill.invoiceNumber ? '−' : '+'}
-                          </button>
-                          {drill.invoiceNumber ? row.invoiceNumber : row.invoiceNumber}
-                        </div>
-                      ) : ''}
-                    </TableCell>
-
-                    {/* Bill Date cell */}
-                    <TableCell className="border border-gray-300 p-2">
-                      {expandedRows.has(index) && drill.invoiceNumber ? (
-                        <div className="flex items-center">
-                          <button 
-                            className="mr-2 font-bold text-lg hover:bg-gray-200 px-1 rounded"
-                            onClick={(e) => { e.stopPropagation(); toggleCell(index, 'billDate') }}
-                          >
-                            {drill.billDate ? '−' : '+'}
-                          </button>
-                          {drill.billDate ? row.billDate : row.billDate}
-                        </div>
-                      ) : ''}
-                    </TableCell>
-
-                    {/* Age cell */}
-                    <TableCell className="border border-gray-300 p-2">
-                      {expandedRows.has(index) && drill.invoiceNumber && drill.billDate ? (
-                        <div className="flex items-center">
-                          <button 
-                            className="mr-2 font-bold text-lg hover:bg-gray-200 px-1 rounded"
-                            onClick={(e) => { e.stopPropagation(); toggleCell(index, 'age') }}
-                          >
-                            {drill.age ? '−' : '+'}
-                          </button>
-                          {drill.age ? row.age : row.age}
-                        </div>
-                      ) : ''}
-                    </TableCell>
-
-                    {/* Sales Person cell */}
-                    <TableCell className="border border-gray-300 p-2">
-                      {expandedRows.has(index) && drill.invoiceNumber && drill.billDate && drill.age ? (
-                        <div className="flex items-center">
-                          <button 
-                            className="mr-2 font-bold text-lg hover:bg-gray-200 px-1 rounded"
-                            onClick={(e) => { e.stopPropagation(); toggleCell(index, 'salesPerson') }}
-                          >
-                            {drill.salesPerson ? '−' : '+'}
-                          </button>
-                          {drill.salesPerson ? (row.salesPerson || 'N/A') : (row.salesPerson || 'N/A')}
-                        </div>
-                      ) : ''}
-                    </TableCell>
-
-                    {/* Invoice Amount cell */}
-                    <TableCell className="text-right border border-gray-300 p-2">
-                      {expandedRows.has(index) && drill.invoiceNumber && drill.billDate && drill.age && drill.salesPerson ? row.invoiceAmount : ''}
-                    </TableCell>
-
-                    <TableCell className="text-right border border-gray-300 p-2">{row.over90Days}</TableCell>
-                    <TableCell className="text-right border border-gray-300 p-2">{row.over90Days2}</TableCell>
-                    <TableCell className="text-right border border-gray-300 p-2">{row.days0to30}</TableCell>
-                    <TableCell className="text-right border border-gray-300 p-2">{row.days30to60}</TableCell>
-                    <TableCell className="text-right border border-gray-300 p-2">{row.days60plus}</TableCell>
-                  </TableRow>
-                </React.Fragment>
-              )
-            })}
-          </TableBody>
-        </Table>
-      </div>
+      <DrillDownTable
+        data={receivablesData.reduce((acc, row, index) => {
+          const customerName = row.customerName || `Customer ${index + 1}`
+          const existingCustomer = acc.find(c => c.customerName === customerName)
+          
+          if (existingCustomer) {
+            existingCustomer.children!.push({
+              id: `${existingCustomer.id}-${existingCustomer.children!.length}`,
+              customerName: '',
+              invoiceNumber: row.invoiceNumber,
+              billDate: row.billDate,
+              age: `${row.age} days`,
+              salesPerson: row.salesPerson || 'N/A',
+              invoiceAmount: formatNumber(row.invoiceAmount),
+              over90Days: formatNumber(row.over90Days),
+              over90Days2: formatNumber(row.over90Days2),
+              days0to30: formatNumber(row.days0to30),
+              days30to60: formatNumber(row.days30to60),
+              days60plus: formatNumber(row.days60plus)
+            })
+            existingCustomer.invoiceAmount += formatNumber(row.invoiceAmount)
+            existingCustomer.over90Days += formatNumber(row.over90Days)
+            existingCustomer.over90Days2 += formatNumber(row.over90Days2)
+            existingCustomer.days0to30 += formatNumber(row.days0to30)
+            existingCustomer.days30to60 += formatNumber(row.days30to60)
+            existingCustomer.days60plus += formatNumber(row.days60plus)
+          } else {
+            acc.push({
+              id: index,
+              customerName,
+              invoiceNumber: `${receivablesData.filter(r => (r.customerName || `Customer ${receivablesData.indexOf(r) + 1}`) === customerName).length} invoices`,
+              billDate: '',
+              age: '',
+              salesPerson: '',
+              invoiceAmount: formatNumber(row.invoiceAmount),
+              over90Days: formatNumber(row.over90Days),
+              over90Days2: formatNumber(row.over90Days2),
+              days0to30: formatNumber(row.days0to30),
+              days30to60: formatNumber(row.days30to60),
+              days60plus: formatNumber(row.days60plus),
+              children: [{
+                id: `${index}-0`,
+                customerName: '',
+                invoiceNumber: row.invoiceNumber,
+                billDate: row.billDate,
+                age: `${row.age} days`,
+                salesPerson: row.salesPerson || 'N/A',
+                invoiceAmount: formatNumber(row.invoiceAmount),
+                over90Days: formatNumber(row.over90Days),
+                over90Days2: formatNumber(row.over90Days2),
+                days0to30: formatNumber(row.days0to30),
+                days30to60: formatNumber(row.days30to60),
+                days60plus: formatNumber(row.days60plus)
+              }]
+            })
+          }
+          return acc
+        }, [] as any[])}
+        columns={[
+          { 
+            key: "customerName", 
+            label: "Customer Name", 
+            align: "left",
+            icon: Building2,
+            render: (value) => (
+              <span className="font-medium text-gray-900 truncate" title={value}>
+                {value.length > 30 ? value.substring(0, 30) + "..." : value}
+              </span>
+            )
+          },
+          { 
+            key: "invoiceNumber", 
+            label: "Invoice Number", 
+            align: "left",
+            icon: FileText
+          },
+          { 
+            key: "billDate", 
+            label: "Bill Date", 
+            align: "left",
+            icon: Calendar
+          },
+          { 
+            key: "age", 
+            label: "Age", 
+            align: "left",
+            icon: Clock,
+            render: (value, item) => {
+              // Don't show age for parent rows (customers)
+              if (item.children && item.children.length > 0) return ''
+              return value
+            }
+          },
+          { 
+            key: "salesPerson", 
+            label: "Sales Person Name", 
+            align: "left",
+            icon: UserCheck
+          },
+          { 
+            key: "invoiceAmount", 
+            label: "Invoice Amount", 
+            align: "right",
+            icon: DollarSign,
+            render: (value) => value !== 0 ? `₹${value.toLocaleString()}` : ''
+          },
+          { 
+            key: "over90Days", 
+            label: "> 90 Days", 
+            align: "right",
+            className: "text-red-600 font-medium",
+            render: (value) => value !== 0 ? `₹${value.toLocaleString()}` : ''
+          },
+          { 
+            key: "over90Days2", 
+            label: "> 90 Days (2)", 
+            align: "right",
+            className: "text-red-600 font-medium",
+            render: (value) => value !== 0 ? `₹${value.toLocaleString()}` : ''
+          },
+          { 
+            key: "days0to30", 
+            label: "0-30 Days", 
+            align: "right",
+            className: "text-green-600 font-medium",
+            render: (value) => value !== 0 ? `₹${value.toLocaleString()}` : ''
+          },
+          { 
+            key: "days30to60", 
+            label: "30-60 Days", 
+            align: "right",
+            className: "text-yellow-600 font-medium",
+            render: (value) => value !== 0 ? `₹${value.toLocaleString()}` : ''
+          },
+          { 
+            key: "days60plus", 
+            label: "60+ Days", 
+            align: "right",
+            className: "text-orange-600 font-medium",
+            render: (value) => value !== 0 ? `₹${value.toLocaleString()}` : ''
+          }
+        ]}
+        title="DETAILED RECEIVABLES TABLE"
+        icon={FileText}
+        colorTheme="purple"
+        maxHeight="500px"
+        maxItems={20}
+        maxChildItems={10}
+        emptyMessage="No receivables data available"
+        emptyIcon={FileText}
+        formatNumber={(num) => num.toLocaleString()}
+      />
     </div>
   )
 }

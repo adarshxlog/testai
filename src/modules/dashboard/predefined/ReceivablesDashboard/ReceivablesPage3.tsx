@@ -3,17 +3,11 @@
 import { useState, useEffect } from "react";
 import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer } from "recharts";
 import { Card } from "@/components/ui/card";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 
-import { Loader2, TrendingDown, Users, FileText } from "lucide-react";
+
+import { Loader2, TrendingDown, Users, FileText, Building2, UserCheck, Percent } from "lucide-react";
 import { dashboardAPI, type ReceivablesData } from "@/services/dashboard.api";
+import DrillDownTable from "@/components/common/DrillDownTable";
 
 export default function ReceivablesPage3() {
   const [dashboardData, setDashboardData] = useState<ReceivablesData | null>(
@@ -21,96 +15,7 @@ export default function ReceivablesPage3() {
   );
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [expandedCustomer, setExpandedCustomer] = useState<Set<number>>(new Set())
-  const [expandedSalesPerson, setExpandedSalesPerson] = useState<Set<number>>(new Set())
-  const [expandedInvoiceNumber, setExpandedInvoiceNumber] = useState<Set<number>>(new Set())
 
-  const toggleCustomer = (index: number) => {
-    const newExpanded = new Set(expandedCustomer)
-    if (newExpanded.has(index)) {
-      newExpanded.delete(index)
-      // Also collapse sales person and invoice number when customer is collapsed
-      const newSalesExpanded = new Set(expandedSalesPerson)
-      const newInvoiceExpanded = new Set(expandedInvoiceNumber)
-      newSalesExpanded.delete(index)
-      newInvoiceExpanded.delete(index)
-      setExpandedSalesPerson(newSalesExpanded)
-      setExpandedInvoiceNumber(newInvoiceExpanded)
-    } else {
-      newExpanded.add(index)
-      // Auto-expand sales person and invoice number when customer is expanded
-      const newSalesExpanded = new Set(expandedSalesPerson)
-      const newInvoiceExpanded = new Set(expandedInvoiceNumber)
-      newSalesExpanded.add(index)
-      newInvoiceExpanded.add(index)
-      setExpandedSalesPerson(newSalesExpanded)
-      setExpandedInvoiceNumber(newInvoiceExpanded)
-    }
-    setExpandedCustomer(newExpanded)
-  }
-
-  const toggleSalesPerson = (index: number) => {
-    const newExpanded = new Set(expandedSalesPerson)
-    if (newExpanded.has(index)) {
-      newExpanded.delete(index)
-      // Also collapse invoice number when sales person is collapsed
-      const newInvoiceExpanded = new Set(expandedInvoiceNumber)
-      newInvoiceExpanded.delete(index)
-      setExpandedInvoiceNumber(newInvoiceExpanded)
-    } else {
-      newExpanded.add(index)
-    }
-    setExpandedSalesPerson(newExpanded)
-  }
-
-  const toggleInvoiceNumber = (index: number) => {
-    const newExpanded = new Set(expandedInvoiceNumber)
-    if (newExpanded.has(index)) {
-      newExpanded.delete(index)
-    } else {
-      newExpanded.add(index)
-    }
-    setExpandedInvoiceNumber(newExpanded)
-  }
-
-  const [cellDrilldowns, setCellDrilldowns] = useState<
-    Record<
-      number,
-      {
-        invoiceNumber: boolean;
-
-        salesPerson: boolean;
-      }
-    >
-  >({});
-
-  const columnOrder: (keyof (typeof cellDrilldowns)[number])[] = [
-    "salesPerson",
-    "invoiceNumber",
-  ];
-
-  const toggleCell = (
-    rowIndex: number,
-    column: keyof (typeof cellDrilldowns)[number]
-  ) => {
-    setCellDrilldowns((prev) => {
-      const currentRow = prev[rowIndex] || {
-        invoiceNumber: true,
-        billDate: true,
-        age: true,
-        salesPerson: true,
-      };
-      const newRow = { ...currentRow };
-      const idx = columnOrder.indexOf(column);
-      const newValue = !currentRow[column];
-      newRow[column] = newValue;
-      // cascade hide/show to the right for this row
-      for (let i = idx + 1; i < columnOrder.length; i++) {
-        newRow[columnOrder[i]] = newValue;
-      }
-      return { ...prev, [rowIndex]: newRow };
-    });
-  };
 
   useEffect(() => {
     fetchDashboardData();
@@ -310,98 +215,78 @@ export default function ReceivablesPage3() {
       </Card>
 
       {/* Overdue Table */}
-      <Card className="p-3">
-        <div className="bg-purple-700 text-white p-2 rounded-t-lg -m-3 mb-3">
-          <h3 className="text-base font-semibold text-center">
-            Top Customers with Outstanding &gt; 90 Days
-          </h3>
-          {/* <p className="text-purple-100 text-xs text-center">Detailed breakdown of overdue receivables</p> */}
-        </div>
-        <div className="overflow-x-auto" style={{ maxHeight: "180px" }}>
-          <Table>
-            <TableHeader>
-              <TableRow className="bg-gray-100">
-                <TableHead className="font-semibold text-xs py-2">
-                  Customer Name
-                </TableHead>
-                <TableHead className="font-semibold text-xs py-2">
-                  Sales Person - Name
-                </TableHead>
-                <TableHead className="font-semibold text-xs py-2">
-                  Invoice Number
-                </TableHead>
-                <TableHead className="font-semibold text-xs py-2 text-right">
-                  Total Amount
-                </TableHead>
-                <TableHead className="font-semibold text-xs py-2 text-right">
-                  Total OS
-                </TableHead>
-                <TableHead className="font-semibold text-xs py-2 text-right">
-                  %_OS ▲
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {tableData.length > 0 ? (
-                tableData.map((row, index) => (
-                  <TableRow key={index} className="hover:bg-gray-50">
-                    <TableCell className="font-medium text-xs py-1.5" title={row.customerName}>
-                      <div className="flex items-center">
-                        <button 
-                          className="mr-2 font-bold text-sm hover:bg-gray-200 px-1 rounded"
-                          onClick={() => toggleCustomer(index)}
-                        >
-                          {expandedCustomer.has(index) ? '−' : '+'}
-                        </button>
-                        {row.customerName.length > 25
-                          ? row.customerName.substring(0, 25) + "..."
-                          : row.customerName}
-                      </div>
-                    </TableCell>
-                    <TableCell className="text-gray-500 text-xs py-1.5">
-                      {expandedCustomer.has(index) ? (
-                        <div className="flex items-center">
-                          <button 
-                            className="mr-2 font-bold text-sm hover:bg-gray-200 px-1 rounded"
-                            onClick={() => toggleSalesPerson(index)}
-                          >
-                            {expandedSalesPerson.has(index) ? '−' : '+'}
-                          </button>
-                          {row.salesPerson || 'Not Available'}
-                        </div>
-                      ) : ''}
-                    </TableCell>
-                    <TableCell className="text-gray-500 text-xs py-1.5">
-                      {expandedCustomer.has(index) && expandedSalesPerson.has(index) ? (row.invoiceNumber || 'Multiple') : ''}
-                    </TableCell>
-                    <TableCell className="text-right font-mono text-xs py-1.5">
-                      ₹{parseFloat(row.totalAmount).toLocaleString()}
-                    </TableCell>
-                    <TableCell className="text-right font-mono text-xs py-1.5">
-                      ₹{parseFloat(row.totalOS).toLocaleString()}
-                    </TableCell>
-                    <TableCell className="text-right text-red-600 font-semibold text-xs py-1.5">
-                      {row.percentOS}
-                    </TableCell>
-                  </TableRow>
-                ))
-              ) : (
-                <TableRow>
-                  <TableCell
-                    colSpan={7}
-                    className="text-center py-6 text-gray-500"
-                  >
-                    <FileText className="h-10 w-10 mx-auto mb-3 text-gray-300" />
-                    <p className="text-sm">
-                      No overdue receivables data available
-                    </p>
-                  </TableCell>
-                </TableRow>
-              )}
-            </TableBody>
-          </Table>
-        </div>
-      </Card>
+      <DrillDownTable
+        data={tableData.map((row, index) => ({
+          id: index,
+          customerName: row.customerName,
+          // salesPerson: `Sales Person ${index + 1}`,
+          // invoiceNumber: `Multiple invoices`,
+          totalAmount: parseFloat(row.totalAmount),
+          totalOS: parseFloat(row.totalOS),
+          percentOS: row.percentOS,
+          children: [{
+            id: `${index}-0`,
+            customerName: "",
+            salesPerson: row.salesPerson || 'Not Available',
+            invoiceNumber: row.invoiceNumber ||'Multiple invoice',
+            totalAmount: parseFloat(row.totalAmount),
+            totalOS: parseFloat(row.totalOS),
+            percentOS: row.percentOS
+          }]
+        }))}
+        columns={[
+          { 
+            key: "customerName", 
+            label: "Customer Name", 
+            align: "left",
+            icon: Building2,
+            render: (value) => (
+              <span className="font-medium text-gray-900 truncate" title={value}>
+                {value.length > 25 ? value.substring(0, 25) + "..." : value}
+              </span>
+            )
+          },
+          { 
+            key: "salesPerson", 
+            label: "Sales Person Name", 
+            align: "left",
+            icon: UserCheck
+          },
+          { 
+            key: "invoiceNumber", 
+            label: "Invoice Number", 
+            align: "left",
+            icon: FileText
+          },
+          { 
+            key: "totalAmount", 
+            label: "Total Amount", 
+            align: "right",
+            render: (value) => `₹${value.toLocaleString()}`
+          },
+          { 
+            key: "totalOS", 
+            label: "Total OS", 
+            align: "right",
+            render: (value) => `₹${value.toLocaleString()}`
+          },
+          { 
+            key: "percentOS", 
+            label: "%_OS", 
+            align: "right",
+            icon: Percent,
+            className: "text-red-600 font-semibold"
+          }
+        ]}
+        title="Top Customers with Outstanding > 90 Days"
+        icon={FileText}
+        colorTheme="purple"
+        maxHeight="180px"
+        maxItems={10}
+        emptyMessage="No overdue receivables data available"
+        emptyIcon={FileText}
+        formatNumber={(num) => num.toLocaleString()}
+      />
 
       {/* Data Summary */}
       <div className="bg-white border border-gray-300 p-2 rounded">
