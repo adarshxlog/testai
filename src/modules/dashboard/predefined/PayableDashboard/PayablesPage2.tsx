@@ -236,8 +236,8 @@ export default function PayablesPage2() {
                 balanceAmount: vendorGroup.invoices.reduce((sum, inv) => sum + inv.balanceAmount, 0),
                 children: vendorGroup.invoices.map((invoice, invIndex) => ({
                   id: `${index}-${invIndex}`,
-                  vendorName: invoice.number,
-                  invoiceCount: "",
+                  vendorName: "",
+                  invoiceCount: invoice.number,
                   invAmount: invoice.invAmount,
                   balanceAmount: invoice.balanceAmount
                 }))

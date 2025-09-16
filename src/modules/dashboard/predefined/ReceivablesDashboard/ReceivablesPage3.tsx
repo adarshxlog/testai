@@ -228,7 +228,7 @@ export default function ReceivablesPage3() {
             id: `${index}-0`,
             customerName: "",
             salesPerson: row.salesPerson || 'Not Available',
-            invoiceNumber: row.invoiceNumber ||'Multiple invoice',
+            invoiceNumber: row.invoiceNumber ||'Multiple',
             totalAmount: parseFloat(row.totalAmount),
             totalOS: parseFloat(row.totalOS),
             percentOS: row.percentOS
