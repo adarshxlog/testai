@@ -1,63 +1,69 @@
-"use client"
+"use client";
 
-import { useState, useEffect } from "react"
-import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer } from "recharts"
-import { Card } from "@/components/ui/card"
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { Checkbox } from "@/components/ui/checkbox"
-import { Loader2, TrendingDown, Users, FileText } from "lucide-react"
-import { dashboardAPI, type ReceivablesData } from "@/services/dashboard.api"
+import { useState, useEffect } from "react";
+import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer } from "recharts";
+import { Card } from "@/components/ui/card";
+
+
+import { Loader2, TrendingDown, Users, FileText, Building2, UserCheck, Percent } from "lucide-react";
+import { dashboardAPI, type ReceivablesData } from "@/services/dashboard.api";
+import DrillDownTable from "@/components/common/DrillDownTable";
 
 export default function ReceivablesPage3() {
-  const [dashboardData, setDashboardData] = useState<ReceivablesData | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
+  const [dashboardData, setDashboardData] = useState<ReceivablesData | null>(
+    null
+  );
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
 
   useEffect(() => {
-    fetchDashboardData()
-  }, [])
+    fetchDashboardData();
+  }, []);
 
   const fetchDashboardData = async () => {
     try {
-      setLoading(true)
-      setError(null)
-      const response = await dashboardAPI.getReceivablesDashboard()
-      setDashboardData(response.data)
+      setLoading(true);
+      setError(null);
+      const response = await dashboardAPI.getReceivablesDashboard();
+      setDashboardData(response.data);
     } catch (err: any) {
-      setError(err.message || 'Failed to load dashboard data')
-      console.error('Error fetching receivables dashboard:', err)
+      setError(err.message || "Failed to load dashboard data");
+      console.error("Error fetching receivables dashboard:", err);
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
-  }
+  };
 
   const formatCurrency = (value: number): string => {
     if (Math.abs(value) >= 10000000) {
-      return (Math.abs(value) / 10000000).toFixed(1) + 'Cr'
+      return (Math.abs(value) / 10000000).toFixed(1) + "Cr";
     } else if (Math.abs(value) >= 100000) {
-      return (Math.abs(value) / 100000).toFixed(1) + 'L'
+      return (Math.abs(value) / 100000).toFixed(1) + "L";
     } else if (Math.abs(value) >= 1000) {
-      return (Math.abs(value) / 1000).toFixed(1) + 'K'
+      return (Math.abs(value) / 1000).toFixed(1) + "K";
     }
-    return Math.abs(value).toString()
-  }
+    return Math.abs(value).toString();
+  };
 
   const formatDisplayValue = (value: number): string => {
     if (Math.abs(value) >= 1000000) {
-      return (value / 1000000).toFixed(2)
+      return (value / 1000000).toFixed(2);
     }
-    return (value / 100000).toFixed(2)
-  }
+    return (value / 100000).toFixed(2);
+  };
 
   if (loading) {
     return (
       <div className="min-h-[80vh] bg-gradient-to-br from-slate-50 to-blue-50 flex items-center justify-center">
         <div className="bg-white rounded-2xl shadow-xl p-6 flex items-center space-x-4">
           <Loader2 className="h-6 w-6 animate-spin text-blue-600" />
-          <span className="text-base font-medium text-gray-700">Loading receivables data...</span>
+          <span className="text-base font-medium text-gray-700">
+            Loading receivables data...
+          </span>
         </div>
       </div>
-    )
+    );
   }
 
   if (error) {
@@ -67,7 +73,9 @@ export default function ReceivablesPage3() {
           <div className="w-14 h-14 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-3">
             <TrendingDown className="h-7 w-7 text-red-600" />
           </div>
-          <p className="text-red-600 mb-5 font-medium">Error loading dashboard: {error}</p>
+          <p className="text-red-600 mb-5 font-medium">
+            Error loading dashboard: {error}
+          </p>
           <button
             onClick={fetchDashboardData}
             className="px-5 py-2 bg-gradient-to-r from-blue-600 to-blue-700 text-white rounded-xl hover:from-blue-700 hover:to-blue-800 transition-all duration-200 shadow-lg hover:shadow-xl"
@@ -76,35 +84,38 @@ export default function ReceivablesPage3() {
           </button>
         </div>
       </div>
-    )
+    );
   }
 
   if (!dashboardData) {
-    return null
+    return null;
   }
 
   // Prepare chart data (top 15 customers for better visibility)
   const chartData = dashboardData.customersWithOutstanding90
     .slice(0, 15)
-    .map(customer => ({
-      name: customer.customerName.length > 25 ? customer.customerName.substring(0, 25) + '...' : customer.customerName,
+    .map((customer) => ({
+      name:
+        customer.customerName.length > 25
+          ? customer.customerName.substring(0, 25) + "..."
+          : customer.customerName,
       fullName: customer.customerName,
-      value: parseFloat(formatDisplayValue(customer.receivables))
-    }))
+      value: parseFloat(formatDisplayValue(customer.receivables)),
+    }));
 
   // Prepare table data (showing customers with 100% outstanding for the table)
   const tableData = dashboardData.customersWithOutstanding90
     .slice(0, 10)
-    .map(customer => ({
+    .map((customer) => ({
       customerName: customer.customerName,
       salesPerson: "", // This data is not available in the current query
       invoiceNumber: "", // This would need a separate query to get specific invoice numbers
       totalAmount: customer.receivables.toFixed(2),
       totalOS: customer.receivables.toFixed(2),
       percentOS: "100.00%", // Since we're filtering for > 90 days, these are effectively 100% outstanding
-    }))
+    }));
 
-  const maxValue = Math.max(...chartData.map(item => item.value), 1)
+  const maxValue = Math.max(...chartData.map((item) => item.value), 1);
 
   return (
     <div className="space-y-4 p-3 h-[80vh] overflow-auto">
@@ -118,7 +129,7 @@ export default function ReceivablesPage3() {
             </h3>
           </div>
           <div className="text-xl font-bold text-center text-red-700">
-            {dashboardData.longDueMetrics.longDueOS < 0 ? '-' : ''}
+            {dashboardData.longDueMetrics.longDueOS < 0 ? "-" : ""}
             {formatCurrency(dashboardData.longDueMetrics.longDueOS)}
           </div>
           <p className="text-xs text-red-600 text-center mt-1">
@@ -160,38 +171,43 @@ export default function ReceivablesPage3() {
       {/* Customers Receivables Chart */}
       <Card className="p-3">
         <div className="bg-purple-700 text-white p-2 rounded-t-lg -m-3 mb-3">
-          <h3 className="text-base font-semibold flex  justify-center">Customers Receivables with Outstanding &gt; 90 Days<p className="text-purple-100 text-xs text-center items-baseline my-auto px-1">(Top 15 customers)</p></h3>
-          
+          <h3 className="text-base font-semibold flex  justify-center">
+            Customers Receivables with Outstanding &gt; 90 Days
+            <p className="text-purple-100 text-xs text-center items-baseline my-auto px-1">
+              (Top 15 customers)
+            </p>
+          </h3>
         </div>
         <div className="h-60">
           {chartData.length > 0 ? (
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={chartData} margin={{ top: 15, right: 25, left: 15, bottom: 50 }}>
-                <XAxis 
-                  dataKey="name" 
-                  angle={-45} 
-                  textAnchor="end" 
-                  height={70} 
+              <BarChart
+                data={chartData}
+                margin={{ top: 15, right: 25, left: 15, bottom: 50 }}
+              >
+                <XAxis
+                  dataKey="name"
+                  angle={-45}
+                  textAnchor="end"
+                  height={70}
                   fontSize={9}
                   interval={0}
                 />
-                <YAxis 
-                  domain={[0, maxValue * 1.1]} 
+                <YAxis
+                  domain={[0, maxValue * 1.1]}
                   tickFormatter={(value) => `${value}M`}
                   fontSize={9}
                 />
-                <Bar 
-                  dataKey="value" 
-                  fill="#a855f7"
-                  radius={[3, 3, 0, 0]}
-                />
+                <Bar dataKey="value" fill="#a855f7" radius={[3, 3, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           ) : (
             <div className="flex items-center justify-center h-full text-gray-500">
               <div className="text-center">
                 <TrendingDown className="h-10 w-10 mx-auto mb-3 text-gray-300" />
-                <p className="text-sm">No customers with outstanding receivables &gt; 90 days found</p>
+                <p className="text-sm">
+                  No customers with outstanding receivables &gt; 90 days found
+                </p>
               </div>
             </div>
           )}
@@ -199,78 +215,94 @@ export default function ReceivablesPage3() {
       </Card>
 
       {/* Overdue Table */}
-      <Card className="p-3">
-        <div className="bg-purple-700 text-white p-2 rounded-t-lg -m-3 mb-3">
-          <h3 className="text-base font-semibold text-center">Top Customers with Outstanding &gt; 90 Days</h3>
-          {/* <p className="text-purple-100 text-xs text-center">Detailed breakdown of overdue receivables</p> */}
-        </div>
-        <div className="overflow-x-auto" style={{ maxHeight: "180px" }}>
-          <Table>
-            <TableHeader>
-              <TableRow className="bg-gray-100">
-                <TableHead className="w-6 py-2">
-                  <Checkbox />
-                </TableHead>
-                <TableHead className="font-semibold text-xs py-2">Customer Name</TableHead>
-                <TableHead className="font-semibold text-xs py-2">Sales Person - Name</TableHead>
-                <TableHead className="font-semibold text-xs py-2">Invoice Number</TableHead>
-                <TableHead className="font-semibold text-xs py-2 text-right">Total Amount</TableHead>
-                <TableHead className="font-semibold text-xs py-2 text-right">Total OS</TableHead>
-                <TableHead className="font-semibold text-xs py-2 text-right">%_OS ▲</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {tableData.length > 0 ? (
-                tableData.map((row, index) => (
-                  <TableRow key={index} className="hover:bg-gray-50">
-                    <TableCell className="py-1.5">
-                      <Checkbox />
-                    </TableCell>
-                    <TableCell className="font-medium text-xs py-1.5" title={row.customerName}>
-                      {row.customerName.length > 25 ? row.customerName.substring(0, 25) + '...' : row.customerName}
-                    </TableCell>
-                    <TableCell className="text-gray-500 text-xs py-1.5">
-                      {row.salesPerson || 'Not Available'}
-                    </TableCell>
-                    <TableCell className="text-gray-500 text-xs py-1.5">
-                      {row.invoiceNumber || 'Multiple'}
-                    </TableCell>
-                    <TableCell className="text-right font-mono text-xs py-1.5">
-                      ₹{parseFloat(row.totalAmount).toLocaleString()}
-                    </TableCell>
-                    <TableCell className="text-right font-mono text-xs py-1.5">
-                      ₹{parseFloat(row.totalOS).toLocaleString()}
-                    </TableCell>
-                    <TableCell className="text-right text-red-600 font-semibold text-xs py-1.5">
-                      {row.percentOS}
-                    </TableCell>
-                  </TableRow>
-                ))
-              ) : (
-                <TableRow>
-                  <TableCell colSpan={7} className="text-center py-6 text-gray-500">
-                    <FileText className="h-10 w-10 mx-auto mb-3 text-gray-300" />
-                    <p className="text-sm">No overdue receivables data available</p>
-                  </TableCell>
-                </TableRow>
-              )}
-            </TableBody>
-          </Table>
-        </div>
-      </Card>
+      <DrillDownTable
+        data={tableData.map((row, index) => ({
+          id: index,
+          customerName: row.customerName,
+          // salesPerson: `Sales Person ${index + 1}`,
+          // invoiceNumber: `Multiple invoices`,
+          totalAmount: parseFloat(row.totalAmount),
+          totalOS: parseFloat(row.totalOS),
+          percentOS: row.percentOS,
+          children: [{
+            id: `${index}-0`,
+            customerName: "",
+            salesPerson: row.salesPerson || 'Not Available',
+            invoiceNumber: row.invoiceNumber ||'Multiple',
+            totalAmount: parseFloat(row.totalAmount),
+            totalOS: parseFloat(row.totalOS),
+            percentOS: row.percentOS
+          }]
+        }))}
+        columns={[
+          { 
+            key: "customerName", 
+            label: "Customer Name", 
+            align: "left",
+            icon: Building2,
+            render: (value) => (
+              <span className="font-medium text-gray-900 truncate" title={value}>
+                {value.length > 25 ? value.substring(0, 25) + "..." : value}
+              </span>
+            )
+          },
+          { 
+            key: "salesPerson", 
+            label: "Sales Person Name", 
+            align: "left",
+            icon: UserCheck
+          },
+          { 
+            key: "invoiceNumber", 
+            label: "Invoice Number", 
+            align: "left",
+            icon: FileText
+          },
+          { 
+            key: "totalAmount", 
+            label: "Total Amount", 
+            align: "right",
+            render: (value) => `₹${value.toLocaleString()}`
+          },
+          { 
+            key: "totalOS", 
+            label: "Total OS", 
+            align: "right",
+            render: (value) => `₹${value.toLocaleString()}`
+          },
+          { 
+            key: "percentOS", 
+            label: "%_OS", 
+            align: "right",
+            icon: Percent,
+            className: "text-red-600 font-semibold"
+          }
+        ]}
+        title="Top Customers with Outstanding > 90 Days"
+        icon={FileText}
+        colorTheme="purple"
+        maxHeight="180px"
+        maxItems={10}
+        emptyMessage="No overdue receivables data available"
+        emptyIcon={FileText}
+        formatNumber={(num) => num.toLocaleString()}
+      />
 
       {/* Data Summary */}
       <div className="bg-white border border-gray-300 p-2 rounded">
         <div className="text-xs text-gray-600">
           <span className="font-medium text-gray-800">Data Summary:</span>
           <span className="ml-2">
-            Long Due Amount: ₹{Math.abs(dashboardData.longDueMetrics.longDueOS).toLocaleString()}
+            Long Due Amount: ₹
+            {Math.abs(dashboardData.longDueMetrics.longDueOS).toLocaleString()}
           </span>
           <span className="ml-4">
-            Customers: {dashboardData.longDueMetrics.noOfCustomers.toLocaleString()}
+            Customers:{" "}
+            {dashboardData.longDueMetrics.noOfCustomers.toLocaleString()}
           </span>
           <span className="ml-4">
-            Invoices: {dashboardData.longDueMetrics.noOfInvoices.toLocaleString()}
+            Invoices:{" "}
+            {dashboardData.longDueMetrics.noOfInvoices.toLocaleString()}
           </span>
           <span className="ml-4">
             Customer Records: {dashboardData.customersWithOutstanding90.length}
@@ -278,5 +310,5 @@ export default function ReceivablesPage3() {
         </div>
       </div>
     </div>
-  )
+  );
 }
