@@ -105,6 +105,7 @@ function Utilitybar({
   selectedElement,
   showCustomizePanel,
   onToggleCustomizePanel,
+  currentReportId,
 }) {
   const [searchTerm, setSearchTerm] = useState("")
   const [activeCategory, setActiveCategory] = useState("charts")
@@ -622,7 +623,7 @@ function Utilitybar({
           className="flex items-center border-2 rounded-xl text-sm px-2 mx-0.5 h-8 space-x-1 bg-lime-50 hover:bg-green-300 focus:bg-violet-400"
         >
           <Save className="w-4 h-4" />
-          <span>Save</span>
+          <span>{currentReportId ? 'Update' : 'Save'}</span>
         </button>
 
         <button

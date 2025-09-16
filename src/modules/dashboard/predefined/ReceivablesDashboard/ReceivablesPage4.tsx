@@ -1,365 +1,412 @@
-"use client"
+//@ts-nocheck
+"use client";
 
-import { Building2, FileText, Calendar, Clock, UserCheck, DollarSign } from "lucide-react"
-import DrillDownTable from "@/components/common/DrillDownTable"
-
-const receivablesData = [
-  {
-    customerName: "A L T Global Services",
-    invoiceNumber: "Inv No. 15",
-    billDate: "3/31/2024",
-    age: "405",
-    salesPerson: "",
-    invoiceAmount: "35,280.00",
-    over90Days: "35,280.00",
-    over90Days2: "",
-    days0to30: "",
-    days30to60: "",
-    days60plus: "",
-  },
-  {
-    customerName: "A-1 Fence Products Company Pvt Ltd",
-    invoiceNumber: "24/Mar/2024-25",
-    billDate: "3/25/2025",
-    age: "37",
-    salesPerson: "Sachin Gokhale",
-    invoiceAmount: "165,200.00",
-    over90Days: "",
-    over90Days2: "",
-    days0to30: "",
-    days30to60: "",
-    days60plus: "165,200.00",
-  },
-  {
-    customerName: "",
-    invoiceNumber: "56/Apr/2025-26",
-    billDate: "4/25/2025",
-    age: "6",
-    salesPerson: "Sachin Gokhale",
-    invoiceAmount: "206,500.00",
-    over90Days: "",
-    over90Days2: "",
-    days0to30: "206,500.00",
-    days30to60: "",
-    days60plus: "",
-  },
-  {
-    customerName: "Aashish",
-    invoiceNumber: "116/23-24",
-    billDate: "11/30/2023",
-    age: "527",
-    salesPerson: "",
-    invoiceAmount: "-15,760.00",
-    over90Days: "-15,760.00",
-    over90Days2: "",
-    days0to30: "",
-    days30to60: "",
-    days60plus: "",
-  },
-  {
-    customerName: "ABCD & Co",
-    invoiceNumber: "1098",
-    billDate: "4/1/2024",
-    age: "404",
-    salesPerson: "",
-    invoiceAmount: "800.00",
-    over90Days: "",
-    over90Days2: "800.00",
-    days0to30: "",
-    days30to60: "",
-    days60plus: "",
-  },
-  {
-    customerName: "",
-    invoiceNumber: "11",
-    billDate: "11/1/2023",
-    age: "556",
-    salesPerson: "",
-    invoiceAmount: "64,800.00",
-    over90Days: "64,800.00",
-    over90Days2: "",
-    days0to30: "",
-    days30to60: "",
-    days60plus: "",
-  },
-  {
-    customerName: "",
-    invoiceNumber: "CHN163/23-24",
-    billDate: "11/1/2023",
-    age: "556",
-    salesPerson: "",
-    invoiceAmount: "67,500.00",
-    over90Days: "67,500.00",
-    over90Days2: "",
-    days0to30: "",
-    days30to60: "",
-    days60plus: "",
-  },
-  {
-    customerName: "ABCD and CO",
-    invoiceNumber: "327",
-    billDate: "11/1/2023",
-    age: "556",
-    salesPerson: "",
-    invoiceAmount: "38,000.00",
-    over90Days: "38,000.00",
-    over90Days2: "",
-    days0to30: "",
-    days30to60: "",
-    days60plus: "",
-  },
-  {
-    customerName: "",
-    invoiceNumber: "CHN105/23-24",
-    billDate: "9/1/2023",
-    age: "617",
-    salesPerson: "",
-    invoiceAmount: "48,600.00",
-    over90Days: "48,600.00",
-    over90Days2: "",
-    days0to30: "",
-    days30to60: "",
-    days60plus: "",
-  },
-  {
-    customerName: "",
-    invoiceNumber: "CHN176/23-24",
-    billDate: "11/1/2023",
-    age: "556",
-    salesPerson: "",
-    invoiceAmount: "59,940.00",
-    over90Days: "59,940.00",
-    over90Days2: "",
-    days0to30: "",
-    days30to60: "",
-    days60plus: "",
-  },
-  {
-    customerName: "",
-    invoiceNumber: "CHN236/23-24",
-    billDate: "2/26/2024",
-    age: "439",
-    salesPerson: "",
-    invoiceAmount: "1,620.00",
-    over90Days: "1,620.00",
-    over90Days2: "",
-    days0to30: "",
-    days30to60: "",
-    days60plus: "",
-  },
-  {
-    customerName: "Abdul",
-    invoiceNumber: "101/23-24",
-    billDate: "11/5/2023",
-    age: "552",
-    salesPerson: "",
-    invoiceAmount: "-8,400.00",
-    over90Days: "-8,400.00",
-    over90Days2: "",
-    days0to30: "",
-    days30to60: "",
-    days60plus: "",
-  },
-  {
-    customerName: "ABILITIES INDIA PISTONS & RINGS LTD",
-    invoiceNumber: "80/Apr/2025-26",
-    billDate: "4/25/2025",
-    age: "6",
-    salesPerson: "Subramanian G",
-    invoiceAmount: "70,800.00",
-    over90Days: "",
-    over90Days2: "",
-    days0to30: "",
-    days30to60: "70,800.00",
-    days60plus: "",
-  },
-  {
-    customerName: "ABULINET",
-    invoiceNumber: "113/23-24",
-    billDate: "11/28/2023",
-    age: "529",
-    salesPerson: "",
-    invoiceAmount: "-8,400.00",
-    over90Days: "-8,400.00",
-    over90Days2: "",
-    days0to30: "",
-    days30to60: "",
-    days60plus: "",
-  },
-  {
-    customerName: "Acrannolife Genomics Pvt Ltd",
-    invoiceNumber: "105/Jan/2024-25",
-    billDate: "1/31/2025",
-    age: "90",
-    salesPerson: "Srini Sir",
-    invoiceAmount: "295,000.00",
-    over90Days: "",
-    over90Days2: "",
-    days0to30: "",
-    days30to60: "45,000.00",
-    days60plus: "",
-  },
-]
+import React, { useState, useEffect } from "react";
+import { Button } from "@/components/ui/button";
+import { dashboardAPI, ReceivablesData } from "@/services/dashboard.api";
+import {
+  Loader2,
+  ChevronLeft,
+  ChevronRight,
+  ChevronsLeft,
+  ChevronsRight,
+  FileText,
+  User,
+  Receipt,
+  Calendar,
+  Clock,
+  UserCheck,
+  DollarSign,
+  Plus,
+  Minus,
+} from "lucide-react";
+import DrillDownTable from "@/components/common/DrillDownTable";
 
 export default function ReceivablesPage4() {
-  const formatNumber = (value: string): number => {
-    return parseFloat(value.replace(/,/g, '')) || 0
+  const [dashboardData, setDashboardData] = useState<ReceivablesData | null>(
+    null
+  );
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize] = useState(12); // Fixed page size
+
+  useEffect(() => {
+    fetchDashboardData();
+  }, [currentPage]);
+
+  const fetchDashboardData = async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      const response = await dashboardAPI.getReceivablesDashboard(
+        currentPage,
+        pageSize
+      );
+      setDashboardData(response.data);
+    } catch (err: any) {
+      setError(err.message || "Failed to load dashboard data");
+      console.error("Error fetching receivables dashboard:", err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const formatCurrency = (amount: number): string => {
+    return amount.toLocaleString("en-IN", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
+  };
+
+  const formatDate = (dateString: string): string => {
+    if (!dateString) return "";
+    try {
+      const date = new Date(dateString);
+      return date.toLocaleDateString("en-IN");
+    } catch {
+      return dateString;
+    }
+  };
+
+  const handlePageChange = (newPage: number) => {
+    if (
+      newPage >= 1 &&
+      newPage <= (dashboardData?.detailedReceivablesPagination.totalPages || 1)
+    ) {
+      setCurrentPage(newPage);
+    }
+  };
+
+  const goToFirstPage = () => handlePageChange(1);
+  const goToLastPage = () =>
+    handlePageChange(
+      dashboardData?.detailedReceivablesPagination.totalPages || 1
+    );
+  const goToPrevPage = () => handlePageChange(currentPage - 1);
+  const goToNextPage = () => handlePageChange(currentPage + 1);
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gray-50 p-6 flex items-center justify-center">
+        <div className="flex items-center space-x-2">
+          <Loader2 className="h-5 w-5 animate-spin" />
+          <span className="text-sm">Loading receivables data...</span>
+        </div>
+      </div>
+    );
   }
 
+  if (error) {
+    return (
+      <div className="min-h-screen bg-gray-50 p-6 flex items-center justify-center">
+        <div className="text-center">
+          <p className="text-red-600 mb-3 text-sm">
+            Error loading dashboard: {error}
+          </p>
+          <button
+            onClick={fetchDashboardData}
+            className="px-3 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 text-sm"
+          >
+            Retry
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (!dashboardData || !dashboardData.detailedReceivables) {
+    return (
+      <div className="min-h-screen bg-gray-50 p-6 flex items-center justify-center">
+        <div className="text-center">
+          <p className="text-gray-600">
+            No detailed receivables data available
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  const pagination = dashboardData.detailedReceivablesPagination;
+
   return (
-    <div className="space-y-4">
-      <DrillDownTable
-        data={receivablesData.reduce((acc, row, index) => {
-          const customerName = row.customerName || `Customer ${index + 1}`
-          const existingCustomer = acc.find(c => c.customerName === customerName)
-          
-          if (existingCustomer) {
-            existingCustomer.children!.push({
-              id: `${existingCustomer.id}-${existingCustomer.children!.length}`,
-              customerName: '',
-              invoiceNumber: row.invoiceNumber,
-              billDate: row.billDate,
-              age: `${row.age} days`,
-              salesPerson: row.salesPerson || 'N/A',
-              invoiceAmount: formatNumber(row.invoiceAmount),
-              over90Days: formatNumber(row.over90Days),
-              over90Days2: formatNumber(row.over90Days2),
-              days0to30: formatNumber(row.days0to30),
-              days30to60: formatNumber(row.days30to60),
-              days60plus: formatNumber(row.days60plus)
-            })
-            existingCustomer.invoiceAmount += formatNumber(row.invoiceAmount)
-            existingCustomer.over90Days += formatNumber(row.over90Days)
-            existingCustomer.over90Days2 += formatNumber(row.over90Days2)
-            existingCustomer.days0to30 += formatNumber(row.days0to30)
-            existingCustomer.days30to60 += formatNumber(row.days30to60)
-            existingCustomer.days60plus += formatNumber(row.days60plus)
-          } else {
-            acc.push({
-              id: index,
-              customerName,
-              invoiceNumber: `${receivablesData.filter(r => (r.customerName || `Customer ${receivablesData.indexOf(r) + 1}`) === customerName).length} invoices`,
-              billDate: '',
-              age: '',
-              salesPerson: '',
-              invoiceAmount: formatNumber(row.invoiceAmount),
-              over90Days: formatNumber(row.over90Days),
-              over90Days2: formatNumber(row.over90Days2),
-              days0to30: formatNumber(row.days0to30),
-              days30to60: formatNumber(row.days30to60),
-              days60plus: formatNumber(row.days60plus),
-              children: [{
-                id: `${index}-0`,
-                customerName: '',
-                invoiceNumber: row.invoiceNumber,
-                billDate: row.billDate,
-                age: `${row.age} days`,
-                salesPerson: row.salesPerson || 'N/A',
-                invoiceAmount: formatNumber(row.invoiceAmount),
-                over90Days: formatNumber(row.over90Days),
-                over90Days2: formatNumber(row.over90Days2),
-                days0to30: formatNumber(row.days0to30),
-                days30to60: formatNumber(row.days30to60),
-                days60plus: formatNumber(row.days60plus)
-              }]
-            })
-          }
-          return acc
-        }, [] as any[])}
-        columns={[
-          { 
-            key: "customerName", 
-            label: "Customer Name", 
-            align: "left",
-            icon: Building2,
-            render: (value) => (
-              <span className="font-medium text-gray-900 truncate" title={value}>
-                {value.length > 30 ? value.substring(0, 30) + "..." : value}
-              </span>
-            )
-          },
-          { 
-            key: "invoiceNumber", 
-            label: "Invoice Number", 
-            align: "left",
-            icon: FileText
-          },
-          { 
-            key: "billDate", 
-            label: "Bill Date", 
-            align: "left",
-            icon: Calendar
-          },
-          { 
-            key: "age", 
-            label: "Age", 
-            align: "left",
-            icon: Clock,
-            render: (value, item) => {
-              // Don't show age for parent rows (customers)
-              if (item.children && item.children.length > 0) return ''
-              return value
-            }
-          },
-          { 
-            key: "salesPerson", 
-            label: "Sales Person Name", 
-            align: "left",
-            icon: UserCheck
-          },
-          { 
-            key: "invoiceAmount", 
-            label: "Invoice Amount", 
-            align: "right",
-            icon: DollarSign,
-            render: (value) => value !== 0 ? `₹${value.toLocaleString()}` : ''
-          },
-          { 
-            key: "over90Days", 
-            label: "> 90 Days", 
-            align: "right",
-            className: "text-red-600 font-medium",
-            render: (value) => value !== 0 ? `₹${value.toLocaleString()}` : ''
-          },
-          { 
-            key: "over90Days2", 
-            label: "> 90 Days (2)", 
-            align: "right",
-            className: "text-red-600 font-medium",
-            render: (value) => value !== 0 ? `₹${value.toLocaleString()}` : ''
-          },
-          { 
-            key: "days0to30", 
-            label: "0-30 Days", 
-            align: "right",
-            className: "text-green-600 font-medium",
-            render: (value) => value !== 0 ? `₹${value.toLocaleString()}` : ''
-          },
-          { 
-            key: "days30to60", 
-            label: "30-60 Days", 
-            align: "right",
-            className: "text-yellow-600 font-medium",
-            render: (value) => value !== 0 ? `₹${value.toLocaleString()}` : ''
-          },
-          { 
-            key: "days60plus", 
-            label: "60+ Days", 
-            align: "right",
-            className: "text-orange-600 font-medium",
-            render: (value) => value !== 0 ? `₹${value.toLocaleString()}` : ''
-          }
-        ]}
-        title="DETAILED RECEIVABLES TABLE"
-        icon={FileText}
-        colorTheme="purple"
-        maxHeight="500px"
-        maxItems={20}
-        maxChildItems={10}
-        emptyMessage="No receivables data available"
-        emptyIcon={FileText}
-        formatNumber={(num) => num.toLocaleString()}
-      />
+    <div className="min-h-screen bg-gray-50 p-4">
+      <div className="max-w-full mx-auto">
+        <DrillDownTable
+          data={dashboardData.detailedReceivables.map((row, index) => ({
+            id: index,
+            customerName: row.customerName,
+            invoiceNumber: row.invoiceNumber,
+            billDate: row.billDate,
+            age: row.age,
+            salesPersonName: row.salesPersonName,
+            invoiceAmount: row.invoiceAmount,
+            over90Days: row.over90Days,
+            under90Days: row.under90Days,
+            days0To30: row.days0To30,
+            days30To60: row.days30To60,
+            days60Plus: row.days60Plus,
+          }))}
+          columns={[
+            {
+              key: "customerName",
+              label: "Customer Name",
+              align: "left",
+
+              render: (value) => (
+                <span className="font-medium text-gray-900">{value}</span>
+              ),
+            },
+            {
+              key: "invoiceNumber",
+              label: "Invoice Number",
+              align: "center",
+
+              render: (value) => <span>{value}</span>,
+            },
+            {
+              key: "billDate",
+              label: "Bill Date",
+              align: "center",
+
+              render: (value) => <span>{formatDate(value)}</span>,
+            },
+            {
+              key: "age",
+              label: "Age",
+              align: "center",
+
+              render: (value) => <span>{value}</span>,
+            },
+            {
+              key: "salesPersonName",
+              label: "Sales Person",
+              align: "center",
+
+              render: (value) => <span>{value}</span>,
+            },
+            {
+              key: "invoiceAmount",
+              label: "Invoice Amount",
+              align: "right",
+
+              render: (value) => (
+                <span className="font-mono">
+                  {value !== 0 ? formatCurrency(value) : ""}
+                </span>
+              ),
+            },
+            {
+              key: "over90Days",
+              label: "> 90 Days",
+              align: "right",
+
+              render: (value) => (
+                <span
+                  className={`font-mono ${
+                    value > 0
+                      ? "text-red-600"
+                      : value < 0
+                      ? "text-blue-600"
+                      : ""
+                  }`}
+                >
+                  {value !== 0 ? formatCurrency(value) : ""}
+                </span>
+              ),
+            },
+            {
+              key: "under90Days",
+              label: "< 90 Days",
+              align: "right",
+
+              render: (value) => (
+                <span
+                  className={`font-mono ${
+                    value > 0
+                      ? "text-red-600"
+                      : value < 0
+                      ? "text-blue-600"
+                      : ""
+                  }`}
+                >
+                  {value !== 0 ? formatCurrency(value) : ""}
+                </span>
+              ),
+            },
+            {
+              key: "days0To30",
+              label: "0-30 Days",
+              align: "right",
+
+              render: (value) => (
+                <span
+                  className={`font-mono ${
+                    value > 0
+                      ? "text-red-600"
+                      : value < 0
+                      ? "text-blue-600"
+                      : ""
+                  }`}
+                >
+                  {value !== 0 ? formatCurrency(value) : ""}
+                </span>
+              ),
+            },
+            {
+              key: "days30To60",
+              label: "30-60 Days",
+              align: "right",
+
+              render: (value) => (
+                <span
+                  className={`font-mono ${
+                    value > 0
+                      ? "text-red-600"
+                      : value < 0
+                      ? "text-blue-600"
+                      : ""
+                  }`}
+                >
+                  {value !== 0 ? formatCurrency(value) : ""}
+                </span>
+              ),
+            },
+            {
+              key: "days60Plus",
+              label: "60+ Days",
+              align: "right",
+
+              render: (value) => (
+                <span
+                  className={`font-mono ${
+                    value > 0
+                      ? "text-red-600"
+                      : value < 0
+                      ? "text-blue-600"
+                      : ""
+                  }`}
+                >
+                  {value !== 0 ? formatCurrency(value) : ""}
+                </span>
+              ),
+            },
+          ]}
+          title="DETAILED RECEIVABLES TABLE"
+          icon={FileText}
+          colorTheme="purple"
+          maxHeight="calc(70vh - 8rem)"
+          maxItems={50}
+          emptyMessage="No receivables records found"
+          emptyIcon={Receipt}
+          enableCellDrillDown={true}
+        />
+
+        {/* Pagination Footer */}
+        <div className="bg-gradient-to-r from-gray-50 to-gray-100 p-3 rounded-b-2xl border-t border-gray-200">
+          <div className="flex items-center justify-between">
+            <span className="text-xs text-gray-700 font-semibold">
+              Showing {(pagination.currentPage - 1) * pagination.pageSize + 1} - {Math.min(pagination.currentPage * pagination.pageSize, pagination.totalRecords)} of {pagination.totalRecords} records
+            </span>
+
+            <div className="flex items-center space-x-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={goToFirstPage}
+                disabled={!pagination.hasPreviousPage || loading}
+                className="p-2"
+              >
+                <ChevronsLeft className="h-4 w-4" />
+              </Button>
+
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={goToPrevPage}
+                disabled={!pagination.hasPreviousPage || loading}
+                className="p-2"
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </Button>
+
+              <div className="flex items-center space-x-1">
+                {Array.from(
+                  { length: Math.min(5, pagination.totalPages) },
+                  (_, i) => {
+                    let pageNumber;
+                    if (pagination.totalPages <= 5) {
+                      pageNumber = i + 1;
+                    } else if (pagination.currentPage <= 3) {
+                      pageNumber = i + 1;
+                    } else if (
+                      pagination.currentPage >=
+                      pagination.totalPages - 2
+                    ) {
+                      pageNumber = pagination.totalPages - 4 + i;
+                    } else {
+                      pageNumber = pagination.currentPage - 2 + i;
+                    }
+
+                    return (
+                      <Button
+                        key={pageNumber}
+                        variant={
+                          pageNumber === pagination.currentPage
+                            ? "default"
+                            : "outline"
+                        }
+                        size="sm"
+                        onClick={() => handlePageChange(pageNumber)}
+                        disabled={loading}
+                        className="w-8 h-8 p-0"
+                      >
+                        {pageNumber}
+                      </Button>
+                    );
+                  }
+                )}
+              </div>
+
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={goToNextPage}
+                disabled={!pagination.hasNextPage || loading}
+                className="p-2"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </Button>
+
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={goToLastPage}
+                disabled={!pagination.hasNextPage || loading}
+                className="p-2"
+              >
+                <ChevronsRight className="h-4 w-4" />
+              </Button>
+            </div>
+          </div>
+        </div>
+
+        {/* Summary Footer (simplified without pagination) */}
+        {/* <div className="mt-4 bg-white border border-gray-300 p-4 rounded-lg">
+          <div className="text-sm text-gray-600">
+            <span className="font-medium text-gray-800">
+              Showing {((pagination.currentPage - 1) * pagination.pageSize) + 1} - {Math.min(pagination.currentPage * pagination.pageSize, pagination.totalRecords)} of {pagination.totalRecords} records
+            </span>
+            <span className="ml-4">
+              Total Outstanding: ₹{formatCurrency(
+                dashboardData.detailedReceivables.reduce((sum, row) => 
+                  sum + row.over90Days + row.under90Days + row.days0To30 + row.days30To60 + row.days60Plus, 0
+                )
+              )}
+            </span>
+          </div>
+        </div> */}
+      </div>
     </div>
-  )
+  );
 }

@@ -350,7 +350,11 @@ const handleSend = useCallback(async () => {
           chartType: botResponse.chartType,
           dataPeriod: botResponse.dataPeriod,
           showChart: botResponse.showChart,
-          relevantColumns: botResponse.relevantColumns || []
+          relevantColumns: botResponse.relevantColumns || [],
+          xAxis: botResponse.xAxis,
+          yAxis: botResponse.yAxis,
+          series: botResponse.series,
+          has_explicit_limit: botResponse.has_explicit_limit
         }
       });
 
@@ -515,7 +519,11 @@ const handleSend = useCallback(async () => {
               chartType: botResponse.chartType,
               datePeriod: botResponse.dataPeriod,
               showChart: botResponse.showChart,
-              relevantColumns: botResponse.relevantColumns || []
+              relevantColumns: botResponse.relevantColumns || [],
+              xAxis: botResponse.xAxis,
+              yAxis: botResponse.yAxis,
+              series: botResponse.series,
+              has_explicit_limit: botResponse.has_explicit_limit
             }
           });
         } else {
@@ -528,7 +536,11 @@ const handleSend = useCallback(async () => {
               chartType: botResponse.chartType,
               datePeriod: botResponse.dataPeriod,
               showChart: botResponse.showChart,
-              relevantColumns: botResponse.relevantColumns || []
+              relevantColumns: botResponse.relevantColumns || [],
+              xAxis: botResponse.xAxis,
+              yAxis: botResponse.yAxis,
+              series: botResponse.series,
+              has_explicit_limit: botResponse.has_explicit_limit
             }
           });
         }
@@ -682,188 +694,161 @@ const handleSend = useCallback(async () => {
     }
   }, [currentMessages, likedMessages, toast]);
 
-  // Update the executeQueryAndPrepareChart function to handle race conditions better
-  const executeQueryAndPrepareChart = useCallback(async (sql: string, messageId: number) => {
+  
+
+const executeQueryAndPrepareChart = useCallback(async (sql: string, messageId: number) => {
     if (!sql) return;
-    
-    // Create a unique request ID to prevent race conditions
+
     const requestId = `${messageId}-${Date.now()}`;
-    
     if (fetchingChartData[messageId]) {
-      console.log(`Already fetching chart data for message ${messageId}, skipping`);
-      return;
+        console.log(`Already fetching chart data for message ${messageId}, skipping`);
+        return;
     }
-    
-    // **REMOVE THIS CHECK TO ALLOW RE-PROCESSING**
-    // This was preventing updates when chart data already existed
-    // if (chartData[messageId] !== undefined) {
-    //   console.log(`Message ${messageId} already has chart data, skipping`);
-    //   return;
-    // }
-    
-    // Extract chartType, dataPeriod, and showChart from the message metadata
+
     const message = messages[messageId];
     if (!message) {
-      console.log(`Message ${messageId} not found, skipping chart processing`);
-      return;
+        console.log(`Message ${messageId} not found, skipping chart processing`);
+        return;
     }
-    
-    let extractedChartType: string | null = null;
-    let dateFrom: string | null = null;
-    let dateTo: string | null = null;
+
+    // This part remains the same as your trusted code
+    let extractedChartType = null;
+    let dateFrom = null;
+    let dateTo = null;
     let showChart = true;
-    
-    // Check metadata first (preferred method)
     if (message?.metadata) {
-      showChart = message.metadata.showChart !== false;
-      extractedChartType = message.metadata.chartType || null;
-      if (message.metadata.datePeriod) {
-        dateFrom = message.metadata.datePeriod.from_ || null;
-        dateTo = message.metadata.datePeriod.to_ || null;
-      }
+        showChart = message.metadata.showChart !== false;
+        extractedChartType = message.metadata.chartType || null;
+        if (message.metadata.datePeriod) {
+            dateFrom = message.metadata.datePeriod.from_ || null;
+            dateTo = message.metadata.datePeriod.to_ || null;
+        }
     }
     
     console.log(`[${requestId}] Starting to fetch data for message ${messageId}, showChart: ${showChart}`);
     setFetchingChartData(prev => ({ ...prev, [messageId]: true }));
     
     try {
-      const apiUrl = `${import.meta.env.VITE_API_BASE_URL}/queryDB/execute-raw-sql`;
-      const validToken = localStorage.getItem('token');
-      
-      const response = await axios.post(apiUrl, 
-        { sql }, 
-        { 
-          headers: { 
-            Authorization: validToken,
-            'Content-Type': 'application/json'
-          } 
-        }
-      );
-      
-      // Check if this request is still valid (message still exists and hasn't been updated)
-      const currentMessage = messages[messageId];
-      if (!currentMessage || currentMessage.guid !== message.guid) {
-        console.log(`[${requestId}] Message changed during processing, discarding result`);
-        return;
-      }
-      
-      const responseData = response.data;
-      let data = responseData?.data;
-      
-      if (!data || !Array.isArray(data) || data.length === 0) {
-        console.log(`[${requestId}] No data returned for message ${messageId}`);
-        setChartData(prev => ({
-          ...prev,
-          [messageId]: null
-        }));
-        return;
-      }
-
-      console.log(`[${requestId}] Data received for message ${messageId}:`, data.length, "rows");
-      
-      // Store the raw data regardless of showChart flag
-      const processedData = {
-        id: `data-${messageId}-${Date.now()}`,
-        rawData: data,
-        sql: sql,
-        timestamp: Date.now(),
-        datePeriod: dateFrom && dateTo ? { from: dateFrom, to: dateTo } : null,
-        showChart: showChart,
-        requestId: requestId
-      };
-
-      // If showChart is true, process the data for chart visualization
-      if (showChart) {
-        const dataColumns = Object.keys(data[0]);
-        // Replace the existing dateColumns filter with this more robust logic
-
-      const dateColumns = dataColumns.filter(col => {
-        const value = String(data[0][col]);
-        if (!value) return false;
-        const isoDateRegex = /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}:\d{2}(\.\d+)?Z?)?$/;
-        if (isoDateRegex.test(value)) {
-          return true; // It's definitely a date.
-        }
-        const yearMonthRegex = /^\d{4}-\d{2}$/;
-        const yearOnlyRegex = /^\d{4}$/;
-    
-        const isPotentiallyPartialDate = yearMonthRegex.test(value) || yearOnlyRegex.test(value);
-    
-        if (isPotentiallyPartialDate) {
-        // CONTEXT CHECK: Does the column name imply it's a date?
-        const colName = col.toLowerCase();
-        if (colName.includes('year') || colName.includes('month') || colName.includes('period') || colName.includes('date')) {
-            return true; 
-        }
-        }
-        return false;
-      });
-
-        const numericColumns = dataColumns.filter(col => {
-          const value = data[0][col];
-          return typeof value === 'number' || 
-                 (!isNaN(parseFloat(String(value))) && isFinite(parseFloat(String(value))));
+        const apiUrl = `${import.meta.env.VITE_API_BASE_URL}/queryDB/execute-raw-sql`;
+        const validToken = localStorage.getItem('token');
+        const response = await axios.post(apiUrl, { sql }, { 
+            headers: { Authorization: validToken, 'Content-Type': 'application/json' } 
         });
 
-        const xAxisColumn = dateColumns.length > 0 ? dateColumns[0] : dataColumns[0];
-        let yAxisColumns = numericColumns.length > 0 ? numericColumns : dataColumns.filter(col => col !== xAxisColumn).slice(0, 3);
-        yAxisColumns = yAxisColumns.filter(col => col !== xAxisColumn);
+        const currentMessage = messages[messageId];
+        if (!currentMessage || currentMessage.guid !== message.guid) {
+            console.log(`[${requestId}] Message changed during processing, discarding result`);
+            return;
+        }
 
-        let chartType = extractedChartType || detectAppropriateChartType(xAxisColumn, yAxisColumns, data);
+        let data = response.data?.data;
+        if (!data || !Array.isArray(data) || data.length === 0) {
+            console.log(`[${requestId}] No data returned for message ${messageId}`);
+            setChartData(prev => ({ ...prev, [messageId]: null }));
+            return;
+        }
 
-        const formattedData = {
-          labels: data.map(row => {
-            const value = row[xAxisColumn];
-            if (dateColumns.includes(xAxisColumn) && value) {
-              const date = new Date(value);
-              const day = date.getDate().toString().padStart(2, '0');
-              const month = (date.getMonth() + 1).toString().padStart(2, '0');
-              const year = date.getFullYear().toString().slice(-2);
-              return `${day}/${month}/${year}`;
-            }
-            return String(row[xAxisColumn]);
-          }),
-          datasets: yAxisColumns.map((col, idx) => ({
-            label: col,
-            data: data.map(row => parseFloat(row[col]) || 0),
-            backgroundColor: getChartColor(idx, 0.7),
-            borderColor: getChartColor(idx, 1),
-            borderWidth: 1
-          }))
+        console.log(`[${requestId}] Data received for message ${messageId}:`, data.length, "rows");
+      
+        const processedData = {
+            id: `data-${messageId}-${Date.now()}`,
+            rawData: data,
+            sql: sql,
+            timestamp: Date.now(),
+            datePeriod: dateFrom && dateTo ? { from: dateFrom, to: dateTo } : null,
+            showChart: showChart,
+            requestId: requestId
         };
-        
-        // Add chart-specific data
-        processedData.data = formattedData;
-        processedData.type = chartType;
-        processedData.xAxisColumn = xAxisColumn;
-        processedData.yAxisColumns = yAxisColumns;
-      }
+
+        if (showChart) {
+            const { metadata } = message;
+
+            let chartDataForProcessing = data;
+            const { xAxis, yAxis, series, chartType, has_explicit_limit } = metadata;
+            const yAxisColumns = Array.isArray(yAxis) ? yAxis : [yAxis];
+            const seriesColumn = series ? series[0] : null;
+
+            if (has_explicit_limit === false && chartType !== 'line') {
+                const totals = chartDataForProcessing.reduce((acc, row) => {
+                    acc[row[xAxis]] = (acc[row[xAxis]] || 0) + (parseFloat(row[yAxisColumns[0]]) || 0);
+                    return acc;
+                }, {});
+                const top25Keys = Object.keys(totals).sort((a, b) => totals[b] - totals[a]).slice(0, 25);
+                chartDataForProcessing = chartDataForProcessing.filter(row => top25Keys.includes(row[xAxis]));
+            }
+
+            if (chartType === 'stackedBar' && seriesColumn) {
+                const labels = [...new Set(chartDataForProcessing.map(row => row[xAxis]))].sort();
+                const seriesValues = [...new Set(chartDataForProcessing.map(row => row[seriesColumn]))].sort();
+                processedData.data = {
+                    labels,
+                    datasets: seriesValues.map((seriesName, index) => ({
+                        label: seriesName,
+                        data: labels.map(label => {
+                            const row = chartDataForProcessing.find(r => r[xAxis] === label && r[seriesColumn] === seriesName);
+                            return row ? parseFloat(row[yAxisColumns[0]]) || 0 : 0;
+                        }),
+                        backgroundColor: getChartColor(index, 0.8),
+                        stack: 'stack1'
+                    })),
+                };
+            } else {
+                // This is your trusted logic, now powered by explicit axes
+                processedData.data = {
+                    labels: chartDataForProcessing.map(row => {
+                        const value = row[xAxis];
+                        const sampleXValue = String(value);
+                        if (/^\d{4}-\d{2}-\d{2}/.test(sampleXValue)) {
+                            try {
+                                const date = new Date(value);
+                                const day = String(date.getDate()).padStart(2, '0');
+                                const month = String(date.getMonth() + 1).padStart(2, '0');
+                                const year = String(date.getFullYear()).slice(-2);
+                                return `${day}/${month}/${year}`;
+                            } catch (e) { return value; }
+                        }
+                        return value;
+                    }),
+                    datasets: yAxisColumns.map((col, idx) => ({
+                        label: col,
+                        data: chartDataForProcessing.map(row => parseFloat(row[col]) || 0),
+                        backgroundColor: getChartColor(idx, 0.7),
+                        borderColor: getChartColor(idx, 1),
+                        borderWidth: 1,
+                        
+                    }))
+                };
+            }
+            
+            processedData.type = chartType;
+            processedData.xAxisColumn = xAxis;
+            processedData.yAxisColumns = yAxisColumns;
+            
+            const sampleXValue = chartDataForProcessing[0] ? String(chartDataForProcessing[0][xAxis]) : '';
+            processedData.isDateAxis = /^\d{4}-\d{2}-\d{2}/.test(sampleXValue);
+
+          
+        }
+         // Final check before setting data
+        const finalMessage = messages[messageId];
+        if (!finalMessage || finalMessage.guid !== message.guid) {
+            console.log(`[${requestId}] Message changed during processing, discarding result`);
+            return;
+        }
       
-      // Final check before setting data
-      const finalMessage = messages[messageId];
-      if (!finalMessage || finalMessage.guid !== message.guid) {
-        console.log(`[${requestId}] Message changed during processing, discarding result`);
-        return;
-      }
-      
-      setChartData(prev => ({ 
+         setChartData(prev => ({ 
         ...prev, 
         [messageId]: processedData
       }));
-      
-      console.log(`[${requestId}] Data processed for message ${messageId} with ${data.length} rows, showChart: ${showChart}`);
+        console.log(`[${requestId}] Data processed for message ${messageId} with ${data.length} rows, showChart: ${showChart}`);
       
     } catch (error) {
       console.error(`[${requestId}] Error executing SQL query for message ${messageId}:`, error);
-      setChartData(prev => ({
-        ...prev,
-        [messageId]: null
-      }));
+      setChartData(prev => ({ ...prev, [messageId]: null }));
     } finally {
       setFetchingChartData(prev => ({ ...prev, [messageId]: false }));
     }
-  }, [messages, chartData, fetchingChartData]);
-
+}, [messages, fetchingChartData]); // Corrected dependency array
   const detectAppropriateChartType = (xAxisColumn, yAxisColumns, data) => {
     const isDateLike = data.some(row => 
       row[xAxisColumn] && !isNaN(Date.parse(String(row[xAxisColumn])))
@@ -965,7 +950,11 @@ const handleSend = useCallback(async () => {
         
         if (Object.prototype.hasOwnProperty.call(firstRow, lowerKey)) {
           let value = firstRow[lowerKey];
-
+          
+          if (typeof value === 'string' && !isNaN(parseFloat(value)) && isFinite(value)) {
+        
+             value = parseFloat(value);
+             }
           
           if (typeof value === 'number' && format) {
             const formatMatch = format.match(/\.(\d+)f/);
@@ -980,10 +969,17 @@ const handleSend = useCallback(async () => {
           }
 
           if (typeof value === 'number') {
-            return value.toLocaleString('en-US', {
-              maximumFractionDigits: Number.isInteger(value) ? 0 : 2
+           if (Number.isInteger(value)) {
+   
+           return value.toLocaleString('en-US', { maximumFractionDigits: 0 });
+          } else {
+    
+           return value.toLocaleString('en-US', {
+             minimumFractionDigits: 2,
+             maximumFractionDigits: 2
             });
           }
+         }
           if (lowerKey === 'month' && typeof value === 'string' && /^\d{4}-\d{2}$/.test(value)) {
             return new Date(`${value}-02`).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
           }
@@ -1051,7 +1047,7 @@ const handleSend = useCallback(async () => {
               // Render chart when showChart is true
               <div 
                 className="relative pdf-chart" 
-                style={{ height: '300px' }}
+                style={{ height: '450px' }}
                 ref={(el) => {
                   if (el) {
                     chartContainerRefs.current.set(messageId, el);
@@ -1065,8 +1061,9 @@ const handleSend = useCallback(async () => {
                     type: chartData[messageId].type,
                     chartData: chartData[messageId].data,
                     axisInfo: {
-                      xAxis: [{ path: `.${chartData[messageId].xAxisColumn}` }],
-                      yAxis: chartData[messageId].yAxisColumns?.map(col => ({ path: `.${col}` })) || []
+                       xAxisColumn: chartData[messageId].xAxisColumn,
+                       yAxisColumns: chartData[messageId].yAxisColumns,
+                       isDateAxis: chartData[messageId].isDateAxis,
                     },
                     size: { width: '100%', height: '100%' },
                     isChatbotChart: true
@@ -1163,16 +1160,17 @@ const handleSend = useCallback(async () => {
     }
     
     if (typeof value === 'number') {
-      // Format numbers with appropriate precision
-      if (Number.isInteger(value)) {
-        return value.toLocaleString();
-      } else {
-        return value.toLocaleString(undefined, { 
-          minimumFractionDigits: 0, 
-          maximumFractionDigits: 2 
-        });
-      }
-    }
+  if (Number.isInteger(value)) {
+    // For whole numbers, show no decimal places
+    return value.toLocaleString('en-US', { maximumFractionDigits: 0 });
+  } else {
+    // For decimal numbers, force exactly two decimal places
+    return value.toLocaleString('en-US', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    });
+  }
+}
     
     if (typeof value === 'string') {
       // Check if it's a date string and format it

@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState, useEffect } from "react"
@@ -63,8 +64,10 @@ export default function CashflowPage1() {
   }
 
   const formatLargeAmount = (amount: number): string => {
-    if (amount >= 1000) {
-      return (amount / 1000).toFixed(1) + "K"
+    if (amount >= 100000) {
+      return (amount / 100000).toFixed(2) + " L"
+    } else if (amount >= 1000) {
+      return (amount / 1000).toFixed(2) + " K"
     }
     return amount.toFixed(2)
   }
@@ -144,7 +147,7 @@ export default function CashflowPage1() {
 
     return (
       <div
-        className={`grid grid-cols-5 border-b border-gray-200 ${bgClass} ${fontClass} hover:bg-gray-50 cursor-pointer`}
+        className={`grid grid-cols-4 border-b border-gray-200 ${bgClass} ${fontClass} hover:bg-gray-50 cursor-pointer`}
         onClick={onClick}
       >
         <div className={`p-3 text-sm border-r border-gray-200`} style={{ paddingLeft: `${paddingLeft}px` }}>
@@ -167,11 +170,8 @@ export default function CashflowPage1() {
         <div className="p-3 text-sm text-right border-r border-gray-200">
           {formatAmount(may)}
         </div>
-        <div className="p-3 text-sm text-right border-r border-gray-200">
+        <div className="p-3 text-sm text-right">
           {formatAmount(total)}
-        </div>
-        <div className="p-3 text-sm text-center">
-          {/* Action column - can be used for additional features */}
         </div>
       </div>
     )
@@ -180,37 +180,37 @@ export default function CashflowPage1() {
   return (
     <div className="p-6 bg-gray-50 min-h-screen">
       {/* Cashflow Summary Cards */}
+      <div className="mb-2">
+        <h2 className="text-2xl font-bold text-center text-blue-900 mb-4">
+          Cashflow Summary (Amount in Lakhs)
+        </h2>
+      </div>
       <div className="mb-4">
         <div className="bg-white rounded-2xl border-2 border-blue-300 p-6">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
             <div className="text-center">
               <div className="text-sm text-blue-600 font-medium mb-2">Total Opening Balance</div>
               <div className="text-2xl font-bold text-blue-800">
-                {formatLargeAmount(dashboardData.totalOpeningBalance)}L
+                {formatLargeAmount(dashboardData.totalOpeningBalance)}
               </div>
             </div>
             <div className="text-center">
               <div className="text-sm text-green-600 font-medium mb-2">Total Receipt</div>
               <div className="text-2xl font-bold text-green-700">
-                {formatLargeAmount(dashboardData.totalReceipt)}L
+                {formatLargeAmount(dashboardData.totalReceipt)}
               </div>
             </div>
             <div className="text-center">
               <div className="text-sm text-red-600 font-medium mb-2">Total Payment</div>
               <div className="text-2xl font-bold text-red-700">
-                {formatLargeAmount(Math.abs(dashboardData.totalPayment))}L
+                {formatLargeAmount(Math.abs(dashboardData.totalPayment))}
               </div>
             </div>
             <div className="text-center">
               <div className="text-sm text-purple-600 font-medium mb-2">Total Closing Balance</div>
               <div className="text-2xl font-bold text-purple-700">
-                {formatLargeAmount(dashboardData.totalClosingBalance)}L
+                {formatLargeAmount(dashboardData.totalClosingBalance)}
               </div>
-            </div>
-          </div>
-          <div className="mt-4 text-center">
-            <div className="text-lg font-semibold text-gray-700">
-              Net Cashflow: {formatLargeAmount(dashboardData.totalReceipt + dashboardData.totalPayment)}L
             </div>
           </div>
         </div>
@@ -220,18 +220,14 @@ export default function CashflowPage1() {
       <div className="bg-white rounded-lg shadow-lg overflow-hidden">
         <div className="bg-blue-600 text-white p-4">
           <h2 className="text-xl font-bold text-center">CASHFLOW STATEMENT (All amounts in Lakhs)</h2>
-          {/* <p className="text-center text-blue-100 text-sm">
-            April 2025 - May 2025 (All amounts in Lakhs)
-          </p> */}
         </div>
 
         {/* Table Header */}
-        <div className="grid grid-cols-5 bg-gray-100 border-b-2 border-gray-300 font-semibold">
+        <div className="grid grid-cols-4 bg-gray-100 border-b-2 border-gray-300 font-semibold">
           <div className="p-4 text-sm border-r border-gray-300">Ledger Name</div>
           <div className="p-4 text-sm text-center border-r border-gray-300">April 2025</div>
           <div className="p-4 text-sm text-center border-r border-gray-300">May 2025</div>
-          <div className="p-4 text-sm text-center border-r border-gray-300">Total</div>
-          <div className="p-4 text-sm text-center">Actions</div>
+          <div className="p-4 text-sm text-center">Total</div>
         </div>
 
         {/* Table Body */}
@@ -312,17 +308,6 @@ export default function CashflowPage1() {
           </div>
         )}
       </div>
-
-      {/* Data Summary */}
-      {/* <div className="mt-6 bg-white border border-gray-300 p-4 rounded">
-        <div className="text-sm text-gray-600">
-          Data Summary: 
-          <span className="ml-2">Groups: {Object.keys(groupedCashflowData).length}</span>
-          <span className="ml-4">Total Ledgers: {dashboardData.cashflowStatement.length}</span>
-          <span className="ml-4">Period: April 2025 - May 2025</span>
-          <span className="ml-4">Currency: INR (Lakhs)</span>
-        </div>
-      </div> */}
     </div>
   )
 }

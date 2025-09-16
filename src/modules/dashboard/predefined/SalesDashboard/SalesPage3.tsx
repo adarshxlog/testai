@@ -1,25 +1,12 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { Bar, BarChart, XAxis, YAxis, ResponsiveContainer, Cell, LabelList } from "recharts"
-import { ChartTooltip } from "@/components/ui/chart"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { XAxis, YAxis, ResponsiveContainer, LineChart, Line, Tooltip } from "recharts"
+import FunnelChart from "@/components/dashboards/FunnelChart"
+import CustomerPieChart from "@/components/dashboards/PieCharts"
 import { dashboardAPI, SalesData } from "@/services/dashboard.api"
 import { Loader2 } from "lucide-react"
-
-const CustomTooltip = ({ active, payload, label }: any) => {
-  if (active && payload && payload.length) {
-    return (
-      <div className="bg-white p-2 border border-gray-200 rounded-lg shadow-lg">
-        <p className="font-medium text-gray-900 text-sm">{label}</p>
-        <p className="text-purple-600 text-sm">
-          <span className="font-medium">Count: </span>
-          {payload[0].value.toLocaleString()}
-        </p>
-      </div>
-    )
-  }
-  return null
-}
 
 export default function SalesPage3() {
   const [dashboardData, setDashboardData] = useState<SalesData | null>(null)
@@ -46,7 +33,7 @@ export default function SalesPage3() {
 
   if (loading) {
     return (
-      <div className="p-4 bg-gray-50 h-[85vh] flex items-center justify-center">
+      <div className="min-h-screen bg-gray-50 p-6 flex items-center justify-center">
         <div className="flex items-center space-x-2">
           <Loader2 className="h-5 w-5 animate-spin" />
           <span className="text-sm">Loading sales data...</span>
@@ -57,7 +44,7 @@ export default function SalesPage3() {
 
   if (error) {
     return (
-      <div className="p-4 bg-gray-50 h-[85vh] flex items-center justify-center">
+      <div className="min-h-screen bg-gray-50 p-6 flex items-center justify-center">
         <div className="text-center">
           <p className="text-red-600 mb-3 text-sm">Error loading dashboard: {error}</p>
           <button 
@@ -75,207 +62,169 @@ export default function SalesPage3() {
     return null
   }
 
-  // Use actual data or fallback to dummy data
+  // Process top customers data for FunnelChart
   const topCustomersData = dashboardData.topCustomers.length > 0 
     ? dashboardData.topCustomers.map(customer => ({
-        name: customer.customerName.length > 18 ? customer.customerName.substring(0, 18) + '...' : customer.customerName,
-        value: customer.totalSales,
-        fullName: customer.customerName
+        label: customer.customerName.length > 25 ? customer.customerName.substring(0, 25) + '...' : customer.customerName,
+        value: customer.totalSales
       }))
     : [
-        { name: "Morphis Mana...", value: 7981944, fullName: "Morphis Management" },
-        { name: "Procurity AI", value: 6868201, fullName: "Procurity AI" },
-        { name: "FynDNA Techc...", value: 6018000, fullName: "FynDNA Technologies" },
-        { name: "Veeva Systems ...", value: 4676829, fullName: "Veeva Systems" },
-        { name: "MARSH INDIA ...", value: 3782197, fullName: "MARSH INDIA" },
-      ];
+        { label: "Morphis Management Servi...", value: 7981943.62 },
+        { label: "Procurity.AI", value: 6868200.64 },
+        { label: "FynDNA Techcorp Private Li...", value: 6018000.0 },
+        { label: "Veeva Systems Inc.", value: 4676828.57 },
+        { label: "MARSH INDIA INSURANCE ...", value: 3782197.0 },
+      ]
 
+  // Process bottom customers data for PieChart
   const bottomCustomersData = dashboardData.bottomCustomers.length > 0 
-    ? dashboardData.bottomCustomers.map(customer => ({
-        name: customer.customerName.length > 22 ? customer.customerName.substring(0, 22) + '...' : customer.customerName,
-        value: customer.totalSales,
-        fullName: customer.customerName
-      }))
+    ? dashboardData.bottomCustomers.map((customer, index) => {
+        const colors = ["#E91E63", "#1565C0", "#FF7043", "#7B1FA2", "#8E24AA"]
+        const totalNegative = dashboardData.bottomCustomers.reduce((sum, c) => sum + Math.abs(c.totalSales), 0)
+        const percentage = totalNegative > 0 ? (Math.abs(customer.totalSales) / totalNegative) * 100 : 0
+        
+        return {
+          name: customer.customerName.length > 30 ? customer.customerName.substring(0, 30) + '...' : customer.customerName,
+          value: Math.abs(customer.totalSales), // Use absolute value for pie chart
+          percentage: percentage,
+          color: colors[index % colors.length]
+        }
+      })
     : [
-        { name: "Foxtrot Beverag...", value: -2778, fullName: "Foxtrot Beverages" },
-        { name: "ASA Corporate ...", value: -44368, fullName: "ASA Corporate" },
-        { name: "ARJATE FARMS ...", value: -59000, fullName: "ARJATE FARMS" },
-        { name: "JUGAAD", value: -84566, fullName: "JUGAAD" },
-        { name: "Valued Epistemi...", value: -245834, fullName: "Valued Epistemics" },
-      ];
+        { name: "Valued Epidemics Pvt Ltd", value: 24583, percentage: 56.3, color: "#E91E63" },
+        { name: "Control Beverages Pvt Ltd", value: 2778, percentage: 6.64, color: "#1565C0" },
+        { name: "ASA Corporate Catalyst", value: 5900, percentage: 13.52, color: "#FF7043" },
+        { name: "PRIVATE FARMS PRIVATE", value: 845, percentage: 1.93, color: "#7B1FA2" },
+        { name: "NUGAS", value: 9500, percentage: 21.68, color: "#8E24AA" },
+      ]
 
+  // Process sales types data for LineChart with word wrapping
   const salesTypeData = dashboardData.topSalesTypes.length > 0 
-    ? dashboardData.topSalesTypes.map(salesType => ({
-        name: salesType.salesType.length > 12 ? salesType.salesType.substring(0, 12) + '...' : salesType.salesType,
-        value: salesType.salesTypeCount,
-        fullName: salesType.salesType
-      }))
+    ? dashboardData.topSalesTypes.map(salesType => {
+        // Split the name by spaces and join with line breaks for display
+        const words = salesType.salesType.split(' ')
+        const displayName = words.length > 1 
+          ? words.map((word, index) => (
+              <tspan key={index} x={0} dy={index === 0 ? 0 : 12}>
+                {word}
+              </tspan>
+            ))
+          : salesType.salesType
+        
+        return {
+          name: salesType.salesType, // Keep original for data key
+          displayName: displayName,
+          value: salesType.salesTypeCount,
+          fullName: salesType.salesType
+        }
+      })
     : [
-        { name: "(Blank)", value: 1224469948, fullName: "(Blank)" },
-        { name: "SALES ACCO...", value: 200080924, fullName: "SALES ACCOUNT" },
-        { name: "Export Sales", value: 119679414, fullName: "Export Sales" },
-        { name: "Sales Account", value: 25636850, fullName: "Sales Account" },
-        { name: "IGST Sales", value: 5656958, fullName: "IGST Sales" },
-        { name: "Intrast... Sales", value: 5615666, fullName: "Interstate Sales" },
-        { name: "Sales IGST", value: 3644928, fullName: "Sales IGST" },
-        { name: "TNGST B2B Sales", value: 2504820, fullName: "TNGST B2B Sales" },
-        { name: "Sales @ 18%", value: 1215327, fullName: "Sales @ 18%" },
-        { name: "Dome... Sales", value: 925907, fullName: "Domestic Sales" },
-        { name: "React Resou...", value: 219553, fullName: "React Resources" },
-        { name: "Interst... Sales @ 18%", value: 184140, fullName: "Interstate Sales @ 18%" },
-        { name: "Income Recruit... and Project", value: 174597, fullName: "Income Recruitment and Project" },
-        { name: "Rental Income", value: 0, fullName: "Rental Income" },
-        { name: "Sales", value: 0, fullName: "Sales" },
-      ];
+        { name: "TNGST B2B Sales", value: 5615666, fullName: "TNGST B2B Sales" },
+        { name: "Sales IGST", value: 5650558, fullName: "Sales IGST" },
+        { name: "SALES ACCO", value: 200080924, fullName: "SALES ACCOUNT" },
+        { name: "Sales Account", value: 112679414, fullName: "Sales Account" },
+        { name: "Sales @ 18%", value: 3044928, fullName: "Sales @ 18%" },
+      ]
 
-  // Calculate max values for scaling
-  const maxTopCustomerValue = topCustomersData.length > 0 ? Math.max(...topCustomersData.map(item => Math.abs(item.value))) : 8000000;
-  const maxBottomCustomerValue = bottomCustomersData.length > 0 ? Math.max(...bottomCustomersData.map(item => Math.abs(item.value))) : 300000;
+  // Custom tick component for wrapped text
+  const CustomXAxisTick = (props) => {
+    const { x, y, payload } = props
+    const words = payload.value.split(' ').slice(0, 3) // Limit to first 3 words
+    
+    return (
+      <g transform={`translate(${x},${y})`}>
+        <text 
+          x={0} 
+          y={0} 
+          dy={16} 
+          textAnchor="middle" 
+          fill="#666"
+          fontSize="12"
+          fontFamily="Arial, sans-serif"
+        >
+          {words.map((word, index) => (
+            <tspan key={index} x={0} dy={index === 0 ? 0 : 14}>
+              {word}
+            </tspan>
+          ))}
+        </text>
+      </g>
+    )
+  }
 
   return (
-    <div className="p-4 bg-gray-50 h-[85vh] overflow-auto">
-      <div className="max-w-7xl mx-auto space-y-4">
-        {/* Top Row - Top 5 and Bottom 5 Customers */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          {/* Top 5 Customers */}
-          <div className="bg-white rounded-lg border shadow-sm overflow-hidden">
-            <div className="bg-purple-700 text-white text-center py-2">
-              <h2 className="text-base font-semibold">Top 5 Customers (Sales)</h2>
-            </div>
-            <div className="p-4">
-              <div className="space-y-3">
-                {topCustomersData.map((item, index) => (
-                  <div key={index} className="flex items-center">
-                    <div className="w-28 text-xs font-medium text-gray-700 text-right pr-3 flex-shrink-0" title={item.fullName}>
-                      {item.name}
-                    </div>
-                    <div className="flex-1 flex items-center">
-                      <div
-                        className="h-6 bg-purple-500 rounded-r flex items-center justify-end pr-2"
-                        style={{
-                          width: `${(Math.abs(item.value) / maxTopCustomerValue) * 100}%`,
-                          minWidth: "18px",
-                        }}
-                      >
-                        <span className="text-white text-xs font-medium">{item.value.toLocaleString()}</span>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
+    <div className="min-h-screen bg-gray-50 p-2">
+      <div className="max-w-8xl mx-auto space-y-2">
+        {/* Top Row - Two Cards */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-2">
+          {/* Top 5 Customers Card */}
+          <Card className="bg-white border border-gray-200">
+            <CardHeader className="bg-purple-700 text-white py-3">
+              <CardTitle className="text-center text-lg font-medium">Top 5 Customers (Sales)</CardTitle>
+            </CardHeader>
+            <CardContent className="p-4">
+              <FunnelChart data={topCustomersData} />
+            </CardContent>
+          </Card>
 
-              {/* X-axis labels */}
-              <div className="flex justify-between mt-4 text-xs text-gray-500 ml-28">
-                <span>0</span>
-                <span>{(maxTopCustomerValue / 4).toLocaleString()}</span>
-                <span>{(maxTopCustomerValue / 2).toLocaleString()}</span>
-                <span>{((maxTopCustomerValue * 3) / 4).toLocaleString()}</span>
-                <span>{maxTopCustomerValue.toLocaleString()}</span>
-              </div>
-            </div>
-          </div>
-
-          {/* Bottom 5 Customers */}
-          <div className="bg-white rounded-lg border shadow-sm overflow-hidden">
-            <div className="bg-purple-700 text-white text-center py-2">
-              <h2 className="text-base font-semibold">Bottom 5 Customers (Sales)</h2>
-            </div>
-            <div className="p-4">
-              <div className="space-y-3">
-                {bottomCustomersData.map((item, index) => (
-                  <div key={index} className="flex items-center justify-between">
-                    <span className="text-xs font-medium text-gray-700 min-w-0 flex-1" title={item.fullName}>
-                      {item.name}
-                    </span>
-                    <div className="flex items-center space-x-2">
-                      <span className="text-xs font-semibold text-gray-900">{item.value.toLocaleString()}</span>
-                      <div
-                        className="h-6 bg-purple-500 rounded-l"
-                        style={{
-                          width: `${(Math.abs(item.value) / maxBottomCustomerValue) * 80}px`,
-                          minWidth: "8px",
-                          maxWidth: "80px",
-                        }}
-                      />
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              {/* X-axis labels */}
-              <div className="flex justify-between mt-3 text-xs text-gray-500">
-                <span>-{maxBottomCustomerValue.toLocaleString()}</span>
-                <span>-{(maxBottomCustomerValue * 0.75).toLocaleString()}</span>
-                <span>-{(maxBottomCustomerValue * 0.5).toLocaleString()}</span>
-                <span>-{(maxBottomCustomerValue * 0.25).toLocaleString()}</span>
-                <span>0</span>
-              </div>
-            </div>
-          </div>
+          {/* Bottom 5 Customers Card */}
+          <Card className="bg-white border border-gray-200">
+            <CardHeader className="bg-purple-700 text-white py-3">
+              <CardTitle className="text-center text-lg font-medium">Bottom 5 Customers (Sales)</CardTitle>
+            </CardHeader>
+            <CardContent className="p-0">
+              <CustomerPieChart data={bottomCustomersData} />
+            </CardContent>
+          </Card>
         </div>
 
-        {/* Bottom Row - Top 15 Sales Type */}
-        <div className="bg-white rounded-lg border shadow-sm overflow-hidden">
-          <div className="bg-purple-700 text-white text-center py-2">
-            <h2 className="text-base font-semibold">Top 15 Sales Type</h2>
-          </div>
-          <div className="p-4">
-            <div className="h-72">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={salesTypeData} margin={{ top: 15, right: 20, left: 15, bottom: 80 }}>
-                  <XAxis
-                    dataKey="name"
-                    axisLine={false}
-                    tickLine={false}
-                    angle={-45}
-                    textAnchor="end"
-                    height={80}
-                    tick={{ fontSize: 12 }}
-                    interval={0}
-                  />
-                  <YAxis
-                    axisLine={false}
-                    tickLine={false}
-                    tick={{ fontSize: 12 }}
-                    tickFormatter={(value) => {
-                      if (value >= 1000000000) return `${(value / 1000000000).toFixed(1)}B`
-                      if (value >= 1000000) return `${(value / 1000000).toFixed(0)}M`
-                      if (value >= 1000) return `${(value / 1000).toFixed(0)}K`
-                      return value.toString()
-                    }}
-                  />
-                  <ChartTooltip content={<CustomTooltip />} />
-                  <Bar dataKey="value" fill="#8b5cf6" radius={[3, 3, 0, 0]} stroke="#7c3aed" strokeWidth={1}>
-                    <LabelList
-                      dataKey="value"
-                      position="top"
-                      formatter={(value: number) => value.toLocaleString()}
-                      style={{ fontSize: 12, fill: "#6b7280" }}
-                    />
-                    {salesTypeData.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill="#8b5cf6" />
-                    ))}
-                  </Bar>
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-          </div>
-        </div>
-
-        {/* Data Summary */}
-        <div className="bg-white border border-gray-300 p-3 rounded">
-          <div className="text-xs text-gray-600">
-            Data Summary: 
-            <span className="ml-2">Top Customers: {dashboardData.topCustomers.length} records</span>
-            <span className="ml-4">Bottom Customers: {dashboardData.bottomCustomers.length} records</span>
-            <span className="ml-4">Sales Types: {dashboardData.topSalesTypes.length} types</span>
-            {dashboardData.topCustomers.length > 0 && (
-              <span className="ml-4">
-                Highest Sales: {dashboardData.topCustomers[0]?.totalSales.toLocaleString()}
-              </span>
-            )}
-          </div>
-        </div>
+        {/* Bottom Row - Line Chart */}
+        <Card className="bg-white border border-gray-200">
+          <CardHeader className="bg-purple-700 text-white py-3">
+            <CardTitle className="text-center text-lg font-medium">Top Sales Types</CardTitle>
+          </CardHeader>
+          <CardContent className="pt-4 h-[280px] lg:h-[330px]">
+            <ResponsiveContainer width="100%" height={Math.max(400, window.innerHeight * 0.28)}>
+              <LineChart 
+                data={salesTypeData}
+                margin={{ top: 20, right: 30, left: 20, bottom: 80 }}
+              >
+                <XAxis 
+                  dataKey="name"
+                  tick={<CustomXAxisTick />}
+                  height={80}
+                  interval={0}
+                  tickMargin={20}
+                />
+                <YAxis
+                  domain={[0, 'dataMax']}
+                  tickFormatter={(value) => {
+                    if (value >= 1000) return (value / 1000).toFixed(0) + "K"
+                    return value.toString()
+                  }}
+                  fontSize={10}
+                />
+                <Tooltip 
+                  formatter={(value) => [value.toLocaleString(), "Sales Count"]}
+                  labelFormatter={(label) => {
+                    const item = salesTypeData.find(d => d.name === label)
+                    return `Sales Type: ${item ? item.fullName : label}`
+                  }}
+                  contentStyle={{ backgroundColor: "#fff", borderRadius: "8px", border: "1px solid #e5e7eb" }}
+                  itemStyle={{ color: "#374151" }}
+                />
+                <Line 
+                  type="monotone" 
+                  dataKey="value" 
+                  stroke="#8b5cf6" 
+                  strokeWidth={2} 
+                  dot={{ stroke: "#6b7280", strokeWidth: 2, r: 4 }}
+                  activeDot={{ stroke: "#4f46e5", strokeWidth: 2, r: 6 }}
+                />
+              </LineChart>
+            </ResponsiveContainer>
+          </CardContent>
+        </Card>
       </div>
     </div>
   )

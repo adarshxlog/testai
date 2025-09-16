@@ -1,3 +1,5 @@
+//@ts-nocheck
+
 import apiClient from '@/modules/auth/services/apiClient';
 
 export interface OverviewDashboardData {
@@ -125,6 +127,9 @@ export interface CollectionsData {
 }
 
 export interface SalesData {
+  averageSales: any[];
+  customerGrowth: any[];
+  customerRevenue: any;
   monthlySalesTrend: Array<{
     month: string;
     totalSales: number;
@@ -160,6 +165,40 @@ export interface SalesData {
   topSalesTypes: Array<{
     salesType: string;
     salesTypeCount: number;
+  }>;
+  // Add new data for Sales Page 4
+  salesCurrentMonth: Array<{
+    customerName: string;
+    invoiceNumber: string;
+    billDate: string;
+    totalAmountSum: number;
+  }>;
+  avgSalesVsCurrentMonth: Array<{
+    customerName: string;
+    avgSalesLast3Months: number;
+    currentMonthSales: number;
+  }>;
+  salespersonSalesCurrentMonth: Array<{
+    salesPersonName: string;
+    totalSales: number;
+  }>;
+  // Add new data for Sales Page 5 - Credit Notes
+  creditNotesCurrentMonth: Array<{
+    customerName: string;
+    cnNumber: string;
+    cnAgainstInvoice: string;
+    billDate: string;
+    sumTotalAmount: number;
+  }>;
+  cnSummaryByCustomer: Array<{
+    customerName: string;
+    cnCount: number;
+    totalCnAmount: number;
+  }>;
+  cnSummaryBySalesPerson: Array<{
+    salesPersonName: string;
+    cnCount: number;
+    cnTotalAmount: number;
   }>;
 }
 
@@ -271,6 +310,23 @@ export interface ReceivablesData {
   }>;
   netReceivables: number;
   notDue: number;
+  // Add new interfaces for Page 2
+  receivablesBySalesperson: Array<{
+    customerName: string;
+    percentOutstanding: number;
+  }>;
+  customerWiseOutstanding: Array<{
+    customerName: string;
+    invAmount: number;
+    balanceAmount: number;
+    percentOS: number;
+  }>;
+  salespersonWiseOutstanding: Array<{
+    salesPersonName: string;
+    invAmount: number;
+    balanceAmount: number;
+    percentOS: number;
+  }>;
   // Add new interfaces for Page 5
   receivablesDueNext30Days: Array<{
     customerName: string;

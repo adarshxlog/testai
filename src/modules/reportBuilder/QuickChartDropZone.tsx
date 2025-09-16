@@ -295,19 +295,21 @@ const QuickChartDropZone = ({ onDataSelect, chartType, axisInfo }) => {
 
     console.log("Sending data to chart:", {
       data: droppedData,
+      dataLength: droppedData.length,
+      sampleData: droppedData.slice(0, 3),
       xAxis: xAxis.map(x => ({ 
         path: x.path, 
         grouping: x.grouping,
         aggregation: x.aggregation,
         analysis: x.analysis,
-        columnName: x.columnName // <-- add this
+        columnName: x.columnName
       })),
       yAxis: yAxis.map(y => ({ 
         path: y.path, 
         grouping: y.grouping,
         aggregation: y.aggregation,
         analysis: y.analysis,
-        columnName: y.columnName // <-- add this
+        columnName: y.columnName
       })),
       stackBy,
       orderBy
@@ -476,10 +478,10 @@ const QuickChartDropZone = ({ onDataSelect, chartType, axisInfo }) => {
   ), [stackBy, isOverStack, dropStack, removeStackBy]);
 
   return (
-    <div className="p-6 bg-gray-50 rounded-lg">
+    <div className="p-6 bg-gray-50 rounded-lg h-full overflow-auto">
       <h2 className="text-xl font-semibold mb-4">Quick Chart Builder</h2>
       
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">
         {XAxisDisplay}
         {YAxisDisplay}
       </div>
@@ -519,7 +521,7 @@ const QuickChartDropZone = ({ onDataSelect, chartType, axisInfo }) => {
       <button
         onClick={handleDisplayGraph}
         disabled={!droppedData || !xAxis.length || !yAxis.length}
-        className="w-full bg-blue-600 text-white py-3 px-4 rounded-lg font-medium hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors"
+        className="w-full bg-blue-600 text-white py-4 px-6 rounded-lg font-semibold text-lg hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors shadow-md"
       >
         Generate Chart
       </button>
