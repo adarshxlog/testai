@@ -285,7 +285,10 @@ export interface ReceivablesData {
   };
   customersWithOutstanding90: Array<{
     customerName: string;
-    receivables: number;
+    salesPersonName: string;
+    invoiceNumber: string;
+    totalAmount: number;
+    totalOS: number;
   }>;
   // New interfaces for Page 1
   agingBucket: Array<{

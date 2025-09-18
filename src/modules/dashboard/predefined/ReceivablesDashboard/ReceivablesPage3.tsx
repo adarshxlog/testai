@@ -94,25 +94,27 @@ export default function ReceivablesPage3() {
   // Prepare chart data (top 15 customers for better visibility)
   const chartData = dashboardData.customersWithOutstanding90
     .slice(0, 15)
+    .filter((customer) => customer.totalOS > 0) // Filter out zero values
     .map((customer) => ({
       name:
         customer.customerName.length > 25
           ? customer.customerName.substring(0, 25) + "..."
           : customer.customerName,
       fullName: customer.customerName,
-      value: parseFloat(formatDisplayValue(customer.receivables)),
+      value: parseFloat(formatDisplayValue(customer.totalOS)), // ✅ Use totalOS instead of receivables
     }));
 
-  // Prepare table data (showing customers with 100% outstanding for the table)
+  // Prepare table data (showing customers with outstanding for the table)
   const tableData = dashboardData.customersWithOutstanding90
     .slice(0, 10)
+    .filter((customer) => customer.totalOS > 0) // Filter out zero values
     .map((customer) => ({
       customerName: customer.customerName,
-      salesPerson: "", // This data is not available in the current query
-      invoiceNumber: "", // This would need a separate query to get specific invoice numbers
-      totalAmount: customer.receivables.toFixed(2),
-      totalOS: customer.receivables.toFixed(2),
-      percentOS: "100.00%", // Since we're filtering for > 90 days, these are effectively 100% outstanding
+      salesPerson: customer.salesPersonName || "Not Available", // ✅ Use salesPersonName from backend
+      invoiceNumber: customer.invoiceNumber || "Not Available", // ✅ Use invoiceNumber from backend
+      totalAmount: customer.totalAmount.toFixed(2), // ✅ Use totalAmount from backend
+      totalOS: customer.totalOS.toFixed(2), // ✅ Use totalOS from backend
+      percentOS: customer.totalAmount > 0 ? ((customer.totalOS / customer.totalAmount) * 100).toFixed(2) + "%" : "0.00%", // Calculate percentage
     }));
 
   const maxValue = Math.max(...chartData.map((item) => item.value), 1);
@@ -219,16 +221,14 @@ export default function ReceivablesPage3() {
         data={tableData.map((row, index) => ({
           id: index,
           customerName: row.customerName,
-          // salesPerson: `Sales Person ${index + 1}`,
-          // invoiceNumber: `Multiple invoices`,
           totalAmount: parseFloat(row.totalAmount),
           totalOS: parseFloat(row.totalOS),
           percentOS: row.percentOS,
           children: [{
             id: `${index}-0`,
             customerName: "",
-            salesPerson: row.salesPerson || 'Not Available',
-            invoiceNumber: row.invoiceNumber ||'Multiple',
+            salesPerson: row.salesPerson,
+            invoiceNumber: row.invoiceNumber,
             totalAmount: parseFloat(row.totalAmount),
             totalOS: parseFloat(row.totalOS),
             percentOS: row.percentOS
