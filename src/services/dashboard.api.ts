@@ -3,6 +3,7 @@
 import apiClient from '@/modules/auth/services/apiClient';
 
 export interface OverviewDashboardData {
+  last_updated_time: string;
   revenue: {
     current: number;
   };
@@ -370,6 +371,7 @@ export const dashboardAPI = {
       
       const url = `/dashboards/overview${params.toString() ? `?${params.toString()}` : ''}`;
       const response = await apiClient.get(url);
+
       return response.data;
     } catch (error) {
       console.error('Error fetching overview dashboard data:', error);
