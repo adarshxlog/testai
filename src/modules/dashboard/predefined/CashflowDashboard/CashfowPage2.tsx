@@ -1,4 +1,3 @@
-
 // @ts-nocheck
 "use client"
 
@@ -36,6 +35,34 @@ const StackedBarLabel = (props: any) => {
   return (
     <text x={x + width / 2} y={labelY} fill="white" textAnchor="middle" fontSize="10" fontWeight="500">
       {Math.abs(value).toFixed(2)}
+    </text>
+  )
+}
+
+// Enhanced label component specifically for payments (negative values)
+const PaymentLabel = (props: any) => {
+  const { x, y, width, height, value } = props
+
+  if (isNaN(x) || isNaN(y) || isNaN(width) || isNaN(height)) {
+    return null
+  }
+
+  // Show labels for values with absolute value >= 1 and height >= 20
+  if (!value || Math.abs(value) < 1 || height < 20) return null
+
+  const labelY = y + height / 2
+
+  return (
+    <text
+      x={x + width / 2}
+      y={labelY}
+      fill="white"
+      textAnchor="middle"
+      dominantBaseline="middle"
+      fontSize="9"
+      fontWeight="600"
+    >
+      {Math.abs(value).toFixed(1)}L
     </text>
   )
 }
@@ -301,7 +328,7 @@ export default function CashflowPage2() {
                                 fontSize={9}
                                 fontWeight="500"
                               >
-                                {Number(value).toFixed(1)}
+                                {Number(value).toFixed(1)}L
                               </text>
                             );
                           }}
@@ -327,7 +354,7 @@ export default function CashflowPage2() {
           </div>
         </div>
 
-        {/* MoM Payments Chart */}
+        {/* MoM Payments Chart - SHOWING CURRENT ASSETS VALUES INSIDE BARS */}
         <div className="bg-white rounded-lg border shadow">
           <div className="bg-purple-700 text-white p-2 rounded-t-lg flex justify-between items-center">
             <h2 className="text-lg font-semibold">MoM Payments by Ledger Group</h2>
@@ -422,23 +449,7 @@ export default function CashflowPage2() {
                         stackId="payments"
                         fill={paymentsConfig[key as keyof typeof paymentsConfig].color}
                       >
-                        <LabelList
-                          content={({ x, y, width, height, value }) => {
-                            if (!value || Math.abs(value) < 5 || height < 25) return null;
-                            return (
-                              <text
-                                x={x + width / 2}
-                                y={y + height / 2}
-                                fill="white"
-                                textAnchor="middle"
-                                fontSize={10}
-                                fontWeight="500"
-                              >
-                                {Math.abs(value).toFixed(2)}
-                              </text>
-                            );
-                          }}
-                        />
+                        {key === "Current Assets" && <LabelList content={PaymentLabel} />}
                       </Bar>
                     ))}
                   </BarChart>
