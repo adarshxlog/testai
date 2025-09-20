@@ -14,6 +14,7 @@ export default function CollectionsPage1() {
   const [dashboardData, setDashboardData] = useState<CollectionsData | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  // This state controls the currency format for all charts.
   const [currencyFormat, setCurrencyFormat] = useState<CurrencyFormat>("none")
 
   useEffect(() => {
@@ -34,6 +35,8 @@ export default function CollectionsPage1() {
     }
   }
 
+  // This function reads the `currencyFormat` state and formats the number accordingly.
+  // The charts will use this function for their display values.
   const formatCurrency = (value: number): string => {
     switch (currencyFormat) {
       case "thousands":
@@ -47,6 +50,7 @@ export default function CollectionsPage1() {
     }
   }
 
+  // This function is for the top KPI card and is independent of the dropdown.
   const formatDisplayValue = (value: number): string => {
     if (value >= 10000000) {
       return (value / 1000000).toFixed(2) + "M"
@@ -74,7 +78,7 @@ export default function CollectionsPage1() {
       <div className="p-6 bg-gray-50 min-h-screen flex items-center justify-center">
         <div className="text-center">
           <p className="text-red-600 mb-4">Error loading dashboard: {error}</p>
-          <button 
+          <button
             onClick={fetchDashboardData}
             className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700"
           >
@@ -89,6 +93,7 @@ export default function CollectionsPage1() {
     return null
   }
 
+  // Chart data remains as raw numbers. Formatting is handled by the chart components.
   const monthlyCollectionData = dashboardData.monthlySalesVsCollection.length > 0
   ? dashboardData.monthlySalesVsCollection.map(item => ({
       month: item.month,
@@ -187,6 +192,7 @@ export default function CollectionsPage1() {
               <CardTitle className="text-sm font-medium text-purple-700">Currency Format</CardTitle>
             </CardHeader>
             <CardContent>
+              {/* This Select component updates the state, triggering a re-render */}
               <Select value={currencyFormat} onValueChange={(value: CurrencyFormat) => setCurrencyFormat(value)}>
                 <SelectTrigger className="w-full">
                   <SelectValue placeholder="None" />
@@ -232,10 +238,12 @@ export default function CollectionsPage1() {
                       axisLine={false}
                       tickLine={false}
                       tick={{ fontSize: 12 }}
+                      // The Y-Axis is formatted using the state-aware function
                       tickFormatter={(value) => formatCurrency(value)}
                     />
                     <ChartTooltip
                       content={<ChartTooltipContent />}
+                      // The tooltip is also formatted using the state-aware function
                       formatter={(value: number) => [formatCurrency(value), "Collections"]}
                     />
                     <Area
@@ -289,10 +297,12 @@ export default function CollectionsPage1() {
                       axisLine={false}
                       tickLine={false}
                       tick={{ fontSize: 12 }}
+                      // The Y-Axis is formatted using the state-aware function
                       tickFormatter={(value) => formatCurrency(value)}
                     />
                     <ChartTooltip
                       content={<ChartTooltipContent />}
+                      // The tooltip is also formatted using the state-aware function
                       formatter={(value: number, name: string) => [formatCurrency(value), name]}
                     />
                     <Bar dataKey="sales" fill="#dc2626" />
@@ -326,10 +336,12 @@ export default function CollectionsPage1() {
                     axisLine={false}
                     tickLine={false}
                     tick={{ fontSize: 12 }}
+                    // The Y-Axis is formatted using the state-aware function
                     tickFormatter={(value) => formatCurrency(value)}
                   />
                   <ChartTooltip
                     content={<ChartTooltipContent />}
+                    // The tooltip is also formatted using the state-aware function
                     formatter={(value: number) => [formatCurrency(value), "Collections"]}
                   />
                   <Line

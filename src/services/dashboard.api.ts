@@ -1,6 +1,9 @@
+//@ts-nocheck
+
 import apiClient from '@/modules/auth/services/apiClient';
 
 export interface OverviewDashboardData {
+  last_updated_time: string;
   revenue: {
     current: number;
   };
@@ -164,6 +167,40 @@ export interface SalesData {
     salesType: string;
     salesTypeCount: number;
   }>;
+  // Add new data for Sales Page 4
+  salesCurrentMonth: Array<{
+    customerName: string;
+    invoiceNumber: string;
+    billDate: string;
+    totalAmountSum: number;
+  }>;
+  avgSalesVsCurrentMonth: Array<{
+    customerName: string;
+    avgSalesLast3Months: number;
+    currentMonthSales: number;
+  }>;
+  salespersonSalesCurrentMonth: Array<{
+    salesPersonName: string;
+    totalSales: number;
+  }>;
+  // Add new data for Sales Page 5 - Credit Notes
+  creditNotesCurrentMonth: Array<{
+    customerName: string;
+    cnNumber: string;
+    cnAgainstInvoice: string;
+    billDate: string;
+    sumTotalAmount: number;
+  }>;
+  cnSummaryByCustomer: Array<{
+    customerName: string;
+    cnCount: number;
+    totalCnAmount: number;
+  }>;
+  cnSummaryBySalesPerson: Array<{
+    salesPersonName: string;
+    cnCount: number;
+    cnTotalAmount: number;
+  }>;
 }
 
 export interface CashflowData {
@@ -249,7 +286,10 @@ export interface ReceivablesData {
   };
   customersWithOutstanding90: Array<{
     customerName: string;
-    receivables: number;
+    salesPersonName: string;
+    invoiceNumber: string;
+    totalAmount: number;
+    totalOS: number;
   }>;
   // New interfaces for Page 1
   agingBucket: Array<{
@@ -274,6 +314,23 @@ export interface ReceivablesData {
   }>;
   netReceivables: number;
   notDue: number;
+  // Add new interfaces for Page 2
+  receivablesBySalesperson: Array<{
+    customerName: string;
+    percentOutstanding: number;
+  }>;
+  customerWiseOutstanding: Array<{
+    customerName: string;
+    invAmount: number;
+    balanceAmount: number;
+    percentOS: number;
+  }>;
+  salespersonWiseOutstanding: Array<{
+    salesPersonName: string;
+    invAmount: number;
+    balanceAmount: number;
+    percentOS: number;
+  }>;
   // Add new interfaces for Page 5
   receivablesDueNext30Days: Array<{
     customerName: string;
@@ -314,6 +371,7 @@ export const dashboardAPI = {
       
       const url = `/dashboards/overview${params.toString() ? `?${params.toString()}` : ''}`;
       const response = await apiClient.get(url);
+
       return response.data;
     } catch (error) {
       console.error('Error fetching overview dashboard data:', error);

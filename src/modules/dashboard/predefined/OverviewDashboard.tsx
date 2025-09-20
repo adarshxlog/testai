@@ -12,6 +12,7 @@ import {
   Wallet,
   ArrowUpRight,
   ArrowDownRight,
+  Clock,
   Loader2,
 } from "lucide-react"
 import { dashboardAPI, OverviewDashboardData } from "@/services/dashboard.api"
@@ -20,6 +21,7 @@ export default function OverviewDashboard() {
   const [dashboardData, setDashboardData] = useState<OverviewDashboardData | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [lastUpdated, setLastUpdated] = useState<string | null>(null);
 
   // Date selection state
   const currentDate = new Date()
@@ -36,6 +38,9 @@ export default function OverviewDashboard() {
       setError(null)
       const response = await dashboardAPI.getOverviewDashboard(selectedMonth, selectedYear)
       setDashboardData(response.data)
+      setLastUpdated(response.data.last_updated_time); 
+      
+      
     } catch (err: any) {
       setError(err.message || "Failed to load dashboard data")
       console.error("Error fetching overview dashboard:", err)
@@ -46,6 +51,18 @@ export default function OverviewDashboard() {
 
   const formatCurrency = (amount: number): string => {
     return (amount / 100000).toFixed(2)
+  }
+  const formatTimestamp = (timestamp: string | null): string => {
+    if (!timestamp) return "Not available"; // Fallback text
+    const date = new Date(timestamp);
+    return date.toLocaleString('en-US', {
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric',
+      hour: 'numeric',
+      minute: '2-digit',
+      hour12: true,
+    });
   }
 
   // Generate month options
@@ -120,64 +137,75 @@ export default function OverviewDashboard() {
                 Monitor your business performance for {selectedMonthName} {selectedYear}
               </p>
             </div>
-            <div className="flex items-center gap-4">
-              {/* Month Selector */}
-              <div className="flex flex-col">
-                <label className="text-xs text-muted-foreground mb-1">Month</label>
-                <Select
-                  value={selectedMonth.toString()}
-                  onValueChange={(value) => setSelectedMonth(parseInt(value))}
-                >
-                  <SelectTrigger className="w-32 bg-background border-border shadow-sm">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {months.map((month) => (
-                      <SelectItem key={month.value} value={month.value.toString()}>
-                        {month.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
 
-              {/* Year Selector */}
-              <div className="flex flex-col">
-                <label className="text-xs text-muted-foreground mb-1">Year</label>
-                <Select
-                  value={selectedYear.toString()}
-                  onValueChange={(value) => setSelectedYear(parseInt(value))}
-                >
-                  <SelectTrigger className="w-24 bg-background border-border shadow-sm">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {years.map((year) => (
-                      <SelectItem key={year} value={year.toString()}>
-                        {year}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
+            <div className="flex flex-col items-end">
+              {lastUpdated && (
+                <div className="flex items-center text-sm text-muted-foreground mb-1">
+                  <Clock className="h-4 w-4 mr-1.5" />
+                  Last Refreshed: {formatTimestamp(lastUpdated)}
+                </div>
+              )}
 
-              {/* Refresh Button */}
-              <div className="flex flex-col">
-                <label className="text-xs text-transparent mb-1">.</label>
-                <Button
-                  onClick={handleRefresh}
-                  variant="outline"
-                  size="sm"
-                  disabled={loading}
-                  className="bg-background border-border shadow-sm"
-                >
-                  {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Refresh"}
-                </Button>
+              {/* This is the original row of controls */}
+              <div className="flex items-center gap-4">
+                {/* Month Selector */}
+                <div className="flex flex-col">
+                  <label className="text-xs text-muted-foreground mb-1">Month</label>
+                  <Select
+                    value={selectedMonth.toString()}
+                    onValueChange={(value) => setSelectedMonth(parseInt(value))}
+                  >
+                    <SelectTrigger className="w-32 bg-background border-border shadow-sm">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {months.map((month) => (
+                        <SelectItem key={month.value} value={month.value.toString()}>
+                          {month.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                {/* Year Selector */}
+                <div className="flex flex-col">
+                  <label className="text-xs text-muted-foreground mb-1">Year</label>
+                  <Select
+                    value={selectedYear.toString()}
+                    onValueChange={(value) => setSelectedYear(parseInt(value))}
+                  >
+                    <SelectTrigger className="w-24 bg-background border-border shadow-sm">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {years.map((year) => (
+                        <SelectItem key={year} value={year.toString()}>
+                          {year}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                {/* Refresh Button */}
+                <div className="flex flex-col">
+                  <label className="text-xs text-transparent mb-1">.</label>
+                  <Button
+                    onClick={handleRefresh}
+                    variant="outline"
+                    size="sm"
+                    disabled={loading}
+                    className="bg-background border-border shadow-sm"
+                  >
+                    {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Refresh"}
+                  </Button>
+                </div>
               </div>
             </div>
-          </div>
         </div>
       </div>
+    </div>
 
       <div className="max-w-7xl mx-auto px-6 py-8">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">

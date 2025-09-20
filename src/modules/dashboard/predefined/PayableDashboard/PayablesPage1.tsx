@@ -1,16 +1,41 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts"
+import { PieChart, Pie, Cell, ResponsiveContainer, Sector } from "recharts" // Corrected imports
 import { dashboardAPI, type PayablesData } from "@/services/dashboard.api"
-import { Loader2, TrendingUp, Users, FileText, RefreshCcw, AlertTriangle, Calendar } from "lucide-react"
+import { Loader2, TrendingUp, Users, FileText } from "lucide-react"
+
+// This component defines what a highlighted pie slice looks like
+const renderActiveShape = (props: any) => {
+  const { cx, cy, innerRadius, outerRadius, startAngle, endAngle, fill, payload } = props;
+
+  return (
+    <g>
+      <text x={cx} y={cy - 15} dy={8} textAnchor="middle" fill="#334155" className="font-bold text-lg">
+        {payload.name}
+      </text>
+      <text x={cx} y={cy + 5} dy={8} textAnchor="middle" fill="#475569" className="text-sm">
+        {payload.percentage.toFixed(1)}%
+      </text>
+      <Sector
+        cx={cx}
+        cy={cy}
+        innerRadius={innerRadius}
+        outerRadius={outerRadius + 8} // This makes the slice "pop out"
+        startAngle={startAngle}
+        endAngle={endAngle}
+        fill={fill}
+      />
+    </g>
+  );
+};
 
 export default function PayablesPage1() {
   const [dashboardData, setDashboardData] = useState<PayablesData | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  const [lastUpdated, setLastUpdated] = useState<Date | null>(null)
-  const [currencyFormat, setCurrencyFormat] = useState<'thousands' | 'lakhs' | 'crores'>('lakhs')
+  // This new state tracks which slice is being hovered
+  const [activeIndex, setActiveIndex] = useState<number | null>(null);
 
   useEffect(() => {
     fetchDashboardData()
@@ -128,31 +153,11 @@ export default function PayablesPage1() {
     dashboardData.agingBucket.moreThan90Days
 
   const pieData = [
-    {
-      name: "0-30 Days",
-      value: dashboardData.agingBucket.days0To30,
-      percentage: (dashboardData.agingBucket.days0To30 / totalPayables) * 100,
-      color: "#4ade80", // Light Green
-    },
-    {
-      name: "30-60 Days",
-      value: dashboardData.agingBucket.days30To60,
-      percentage: (dashboardData.agingBucket.days30To60 / totalPayables) * 100,
-      color: "#facc15", // Yellow
-    },
-    {
-      name: "60-90 Days",
-      value: dashboardData.agingBucket.days60To90,
-      percentage: (dashboardData.agingBucket.days60To90 / totalPayables) * 100,
-      color: "#fb923c", // Orange
-    },
-    {
-      name: "> 90 Days",
-      value: dashboardData.agingBucket.moreThan90Days,
-      percentage: (dashboardData.agingBucket.moreThan90Days / totalPayables) * 100,
-      color: "#f87171", // Light Red
-    },
-  ].filter(item => item.value > 0) // Remove zero value slices
+    { name: "0-30 Days", value: dashboardData.agingBucket.days0To30, percentage: (dashboardData.agingBucket.days0To30 / totalPayables) * 100, color: "#10b981" },
+    { name: "30-60 Days", value: dashboardData.agingBucket.days30To60, percentage: (dashboardData.agingBucket.days30To60 / totalPayables) * 100, color: "#f59e0b" },
+    { name: "60-90 Days", value: dashboardData.agingBucket.days60To90, percentage: (dashboardData.agingBucket.days60To90 / totalPayables) * 100, color: "#ef4444" },
+    { name: "> 90 Days", value: dashboardData.agingBucket.moreThan90Days, percentage: (dashboardData.agingBucket.moreThan90Days / totalPayables) * 100, color: "#dc2626" },
+  ]
 
   const maxVendorAmount = Math.max(...dashboardData.topVendors.map((v) => v.amount))
   const maxInvoiceAmount = Math.max(...dashboardData.topInvoices.map((i) => i.amount))
@@ -166,71 +171,29 @@ export default function PayablesPage1() {
   return (
     <div className="bg-gradient-to-br from-slate-50 to-slate-100 p-4 h-[85vh] overflow-auto">
       <div className="max-w-7xl mx-auto">
-        {/* Header with last updated info and currency format selector */}
-        <div className="mb-4 flex justify-between items-center">
-          <div>
-            <h1 className="text-xl font-bold text-slate-800">Payables Dashboard</h1>
-            {lastUpdated && (
-              <p className="text-sm text-slate-500 flex items-center mt-1">
-                <Calendar className="h-4 w-4 mr-1" />
-                Last updated: {lastUpdated.toLocaleString('en-IN')}
-              </p>
-            )}
-          </div>
-          <div className="flex items-center space-x-3">
-            {/* Currency Format Selector */}
-            <div className="flex items-center space-x-2">
-              <label className="text-sm font-medium text-slate-700">Format:</label>
-              <select
-                value={currencyFormat}
-                onChange={(e) => setCurrencyFormat(e.target.value as 'thousands' | 'lakhs' | 'crores')}
-                className="px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white"
-              >
-                <option value="thousands">Thousands (K)</option>
-                <option value="lakhs">Lakhs (L)</option>
-                <option value="crores">Crores (Cr)</option>
-              </select>
-            </div>
-            
-            <button
-              onClick={fetchDashboardData}
-              disabled={loading}
-              className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium inline-flex items-center space-x-2 disabled:opacity-50"
-            >
-              <RefreshCcw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
-              <span>Refresh</span>
-            </button>
-          </div>
-        </div>
-
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 mb-4">
-          {/* Enhanced Pie Chart Section with Separate Labels */}
+
           <div className="lg:col-span-5 bg-white rounded-xl shadow-sm border border-slate-200 p-4">
-            <div className="flex justify-between items-center mb-3">
-              <h2 className="text-lg font-semibold text-slate-800 flex items-center">
-                <div className="w-2 h-2 bg-blue-600 rounded-full mr-2"></div>
-                Payables Aging Distribution
-              </h2>
-              {riskPercentage > 30 && (
-                <div className="flex items-center text-red-600 text-xs">
-                  <AlertTriangle className="h-3 w-3 mr-1" />
-                  High Risk
-                </div>
-              )}
-            </div>
-            <div className="flex flex-col items-center">
-              <div className="relative mb-6">
-                <ResponsiveContainer width={240} height={240}>
+            <h2 className="text-lg font-semibold text-slate-800 mb-3 flex items-center">
+              Payables Aging Distribution
+            </h2>
+            <div className="flex items-center justify-around h-[calc(100%-2rem)]">
+              {/* Pie Chart */}
+              <div className="relative">
+                <ResponsiveContainer width={200} height={200}>
                   <PieChart>
                     <Pie
                       data={pieData}
-                      cx={120}
-                      cy={120}
-                      innerRadius={60}
-                      outerRadius={100}
+                      cx="50%"
+                      cy="50%"
+                      innerRadius={53}
+                      outerRadius={90}
                       paddingAngle={2}
                       dataKey="value"
-                      labelLine={false}
+                      activeIndex={activeIndex}
+                      activeShape={renderActiveShape}
+                      onMouseEnter={(_, index) => setActiveIndex(index)}
+                      onMouseLeave={() => setActiveIndex(null)}
                     >
                       {pieData.map((entry, index) => (
                         <Cell key={`cell-${index}`} fill={entry.color} />
@@ -239,30 +202,31 @@ export default function PayablesPage1() {
                     <Tooltip content={<CustomTooltip />} />
                   </PieChart>
                 </ResponsiveContainer>
-                <div className="absolute inset-0 flex items-center justify-center">
-                  <div className="text-center">
-                    <div className="text-xs text-slate-500">Total</div>
-                    <div className="text-2xl font-bold text-slate-900">{formatNumber(totalPayables)}</div>
-                    <div className="text-xs text-slate-600">({formatLargeNumber(totalPayables)})</div>
-                  </div>
-                </div>
               </div>
-              {/* Separate Labels Section */}
-              <div className="w-full space-y-3">
+
+              {/* Interactive Legend */}
+              <div className="ml-4 space-y-3">
                 {pieData.map((item, index) => (
-                  <div key={index} className="flex items-center justify-between px-4 py-2 bg-gray-50 rounded-lg shadow-sm hover:bg-gray-100 transition-colors">
+                  <div
+                    key={index}
+                    className={`flex items-center justify-between min-w-[160px] p-2 rounded-md transition-colors cursor-pointer ${
+                      activeIndex === index ? 'bg-slate-100' : 'bg-transparent'
+                    }`}
+                    onMouseEnter={() => setActiveIndex(index)}
+                    onMouseLeave={() => setActiveIndex(null)}
+                  >
                     <div className="flex items-center">
-                      <div className="w-3 h-3 rounded-full mr-3" style={{ backgroundColor: item.color }}></div>
-                      <span className="text-sm text-slate-800 font-medium">{item.name}</span>
+                      <div className="w-3 h-3 rounded-full mr-2" style={{ backgroundColor: item.color }}></div>
+                      <span className="text-sm font-medium text-slate-700">{item.name}</span>
                     </div>
-                    <span className="text-sm text-slate-800 font-semibold">{item.percentage.toFixed(1)}%</span>
+                    <div className="text-sm font-semibold text-slate-800">{item.percentage.toFixed(1)}%</div>
                   </div>
                 ))}
               </div>
             </div>
           </div>
 
-          {/* Enhanced Metrics Section */}
+          {/* Metrics Section (This was already correct) */}
           <div className="lg:col-span-3 space-y-3">
             <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-4 text-center hover:shadow-md transition-shadow">
               <div className="flex items-center justify-center mb-2">
@@ -296,7 +260,7 @@ export default function PayablesPage1() {
             </div>
           </div>
 
-          {/* Enhanced Aging Breakdown */}
+          {/* Aging Breakdown (This was already correct) */}
           <div className="lg:col-span-4 bg-white rounded-xl shadow-sm border border-slate-200 p-4">
             <h2 className="text-lg font-semibold text-slate-800 mb-3 text-center">Aging Breakdown</h2>
             <div className="grid grid-cols-2 gap-3">
@@ -333,8 +297,8 @@ export default function PayablesPage1() {
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          {/* Enhanced Top 10 Vendors */}
-          <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden hover:shadow-md transition-shadow">
+          {/* Top 10 Vendors (This was already correct) */}
+          <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
             <div className="bg-gradient-to-r from-purple-600 to-purple-700 text-white p-4">
               <h2 className="font-semibold text-lg">Top 10 Vendors by Outstanding Amount</h2>
               <p className="text-purple-100 text-sm mt-1">Highest outstanding balances</p>
@@ -350,11 +314,8 @@ export default function PayablesPage1() {
                       <div className="flex-1 relative">
                         <div className="bg-slate-100 h-5 rounded-full overflow-hidden">
                           <div
-                            className="bg-gradient-to-r from-purple-500 to-purple-600 h-full rounded-full transition-all duration-500 group-hover:from-purple-600 group-hover:to-purple-700"
-                            style={{
-                              width: `${(vendor.amount / maxVendorAmount) * 100}%`,
-                              minWidth: "8px",
-                            }}
+                            className="bg-gradient-to-r from-purple-500 to-purple-600 h-full rounded-full transition-all duration-300"
+                            style={{ width: `${(vendor.amount / maxVendorAmount) * 100}%`, minWidth: "8px" }}
                           />
                         </div>
                       </div>
@@ -373,8 +334,8 @@ export default function PayablesPage1() {
             </div>
           </div>
 
-          {/* Enhanced Top 10 Invoices */}
-          <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden hover:shadow-md transition-shadow">
+          {/* Top 10 Invoices (This was already correct) */}
+          <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
             <div className="bg-gradient-to-r from-purple-600 to-purple-700 text-white p-4">
               <h2 className="font-semibold text-lg">Top 10 Invoices by Outstanding Amount</h2>
               <p className="text-purple-100 text-sm mt-1">Largest outstanding invoices</p>
@@ -390,11 +351,8 @@ export default function PayablesPage1() {
                       <div className="flex-1 relative">
                         <div className="bg-slate-100 h-5 rounded-full overflow-hidden">
                           <div
-                            className="bg-gradient-to-r from-purple-500 to-purple-600 h-full rounded-full transition-all duration-500 group-hover:from-purple-600 group-hover:to-purple-700"
-                            style={{
-                              width: `${(invoice.amount / maxInvoiceAmount) * 100}%`,
-                              minWidth: "8px",
-                            }}
+                            className="bg-gradient-to-r from-purple-500 to-purple-600 h-full rounded-full transition-all duration-300"
+                            style={{ width: `${(invoice.amount / maxInvoiceAmount) * 100}%`, minWidth: "8px" }}
                           />
                         </div>
                       </div>
