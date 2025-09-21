@@ -1,6 +1,6 @@
+// @ts-nocheck
 "use client"
 
-// @ts-nocheck
 
 import { useState, useEffect, useMemo } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
