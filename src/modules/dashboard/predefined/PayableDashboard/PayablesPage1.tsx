@@ -1,10 +1,74 @@
-//@ts-nocheck
 "use client"
 
 import { useState, useEffect } from "react"
-import { PieChart, Pie, Cell, ResponsiveContainer, Sector } from "recharts" // Corrected imports
+import { PieChart, Pie, Cell, ResponsiveContainer, Sector, Tooltip } from "recharts"
+import { Loader2, TrendingUp, Users, FileText, AlertTriangle, RefreshCcw, Calendar, DollarSign } from "lucide-react"
 import { dashboardAPI, type PayablesData } from "@/services/dashboard.api"
-import { Loader2, TrendingUp, Users, FileText } from "lucide-react"
+// Mock API service (replace with your actual service)
+// const dashboardAPI = {
+//   getPayablesDashboard: async (year?: number, month?: number) => {
+//     // Simulate API delay
+//     await new Promise(resolve => setTimeout(resolve, 1000))
+    
+//     // Mock data - replace with your actual API call
+//     return {
+//       data: {
+//         agingBucket: {
+//           days0To30: 1500000,
+//           days30To60: 800000,
+//           days60To90: 400000,
+//           moreThan90Days: 300000
+//         },
+//         metrics: {
+//           netPayables: 3000000,
+//           vendorsWithMoreThan50PercentOS: 25,
+//           invoicesWithMoreThan50PercentOS: 45
+//         },
+//         topVendors: [
+//           { name: "Vendor A", amount: 450000 },
+//           { name: "Vendor B", amount: 380000 },
+//           { name: "Vendor C", amount: 320000 },
+//           { name: "Vendor D", amount: 280000 },
+//           { name: "Vendor E", amount: 250000 },
+//           { name: "Vendor F", amount: 220000 },
+//           { name: "Vendor G", amount: 190000 },
+//           { name: "Vendor H", amount: 160000 },
+//           { name: "Vendor I", amount: 140000 },
+//           { name: "Vendor J", amount: 120000 }
+//         ],
+//         topInvoices: [
+//           { name: "INV-001", amount: 180000 },
+//           { name: "INV-002", amount: 165000 },
+//           { name: "INV-003", amount: 150000 },
+//           { name: "INV-004", amount: 135000 },
+//           { name: "INV-005", amount: 120000 },
+//           { name: "INV-006", amount: 110000 },
+//           { name: "INV-007", amount: 95000 },
+//           { name: "INV-008", amount: 85000 },
+//           { name: "INV-009", amount: 75000 },
+//           { name: "INV-010", amount: 65000 }
+//         ]
+//       }
+//     }
+//   }
+// }
+
+// // Type definitions
+// type PayablesData = {
+//   agingBucket: {
+//     days0To30: number
+//     days30To60: number
+//     days60To90: number
+//     moreThan90Days: number
+//   }
+//   metrics: {
+//     netPayables: number
+//     vendorsWithMoreThan50PercentOS: number
+//     invoicesWithMoreThan50PercentOS: number
+//   }
+//   topVendors: Array<{ name: string; amount: number }>
+//   topInvoices: Array<{ name: string; amount: number }>
+// }
 
 // This component defines what a highlighted pie slice looks like
 const renderActiveShape = (props: any) => {
@@ -22,7 +86,7 @@ const renderActiveShape = (props: any) => {
         cx={cx}
         cy={cy}
         innerRadius={innerRadius}
-        outerRadius={outerRadius + 8} // This makes the slice "pop out"
+        outerRadius={outerRadius + 8}
         startAngle={startAngle}
         endAngle={endAngle}
         fill={fill}
@@ -31,22 +95,46 @@ const renderActiveShape = (props: any) => {
   );
 };
 
-export default function PayablesPage1() {
+export default function PayablesPage() {
   const [dashboardData, setDashboardData] = useState<PayablesData | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  // This new state tracks which slice is being hovered
-  const [activeIndex, setActiveIndex] = useState<number | null>(null);
+  const [activeIndex, setActiveIndex] = useState<number | null>(null)
+  const [lastUpdated, setLastUpdated] = useState<Date | null>(null)
+  
+  // Filter states
+  const [selectedYear, setSelectedYear] = useState<number>(new Date().getFullYear())
+  const [selectedMonth, setSelectedMonth] = useState<number>(new Date().getMonth() + 1)
+  const [currencyFormat, setCurrencyFormat] = useState<'thousands' | 'lakhs' | 'crores'>('thousands')
+
+  // Generate year options (current year and 4 years back)
+  const yearOptions = Array.from({ length: 5 }, (_, i) => new Date().getFullYear() - i)
+  
+  // Month options
+  const monthOptions = [
+    { value: 1, label: 'January' },
+    { value: 2, label: 'February' },
+    { value: 3, label: 'March' },
+    { value: 4, label: 'April' },
+    { value: 5, label: 'May' },
+    { value: 6, label: 'June' },
+    { value: 7, label: 'July' },
+    { value: 8, label: 'August' },
+    { value: 9, label: 'September' },
+    { value: 10, label: 'October' },
+    { value: 11, label: 'November' },
+    { value: 12, label: 'December' }
+  ]
 
   useEffect(() => {
     fetchDashboardData()
-  }, [])
+  }, [selectedYear, selectedMonth])
 
   const fetchDashboardData = async () => {
     try {
       setLoading(true)
       setError(null)
-      const response = await dashboardAPI.getPayablesDashboard()
+      const response = await dashboardAPI.getPayablesDashboard(selectedYear, selectedMonth)
       setDashboardData(response.data)
       setLastUpdated(new Date())
     } catch (err: any) {
@@ -57,7 +145,7 @@ export default function PayablesPage1() {
     }
   }
 
-  // Currency formatting - thousands, lakhs, and crores only
+  // Currency formatting - thousands, lakhs, and crores
   const formatNumber = (num: number) => {
     switch (currencyFormat) {
       case 'thousands':
@@ -165,13 +253,73 @@ export default function PayablesPage1() {
   const vendorScaleLabels = createScaleLabels(maxVendorAmount)
   const invoiceScaleLabels = createScaleLabels(maxInvoiceAmount)
 
-  // Calculate risk metrics
-  const overdueAmount = dashboardData.agingBucket.days60To90 + dashboardData.agingBucket.moreThan90Days
-  const riskPercentage = (overdueAmount / totalPayables) * 100
-
   return (
     <div className="bg-gradient-to-br from-slate-50 to-slate-100 p-4 h-[85vh] overflow-auto">
       <div className="max-w-7xl mx-auto">
+        
+        {/* Header with Filters */}
+        <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-4 mb-4">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <h1 className="text-2xl font-bold text-slate-800">Payables Dashboard</h1>
+            
+            <div className="flex flex-wrap items-center gap-3">
+              {/* Year Filter */}
+              <div className="flex items-center space-x-2">
+                <Calendar className="w-4 h-4 text-slate-600" />
+                <select
+                  value={selectedYear}
+                  onChange={(e) => setSelectedYear(Number(e.target.value))}
+                  className="px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                >
+                  {yearOptions.map(year => (
+                    <option key={year} value={year}>{year}</option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Month Filter */}
+              <select
+                value={selectedMonth}
+                onChange={(e) => setSelectedMonth(Number(e.target.value))}
+                className="px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+              >
+                {monthOptions.map(month => (
+                  <option key={month.value} value={month.value}>{month.label}</option>
+                ))}
+              </select>
+
+              {/* Currency Format Filter */}
+              <div className="flex items-center space-x-2">
+                <DollarSign className="w-4 h-4 text-slate-600" />
+                <select
+                  value={currencyFormat}
+                  onChange={(e) => setCurrencyFormat(e.target.value as 'thousands' | 'lakhs' | 'crores')}
+                  className="px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                >
+                  <option value="thousands">Thousands</option>
+                  <option value="lakhs">Lakhs</option>
+                  <option value="crores">Crores</option>
+                </select>
+              </div>
+
+              {/* Refresh Button */}
+              <button
+                onClick={fetchDashboardData}
+                className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium inline-flex items-center space-x-2"
+              >
+                <RefreshCcw className="h-4 w-4" />
+                <span>Refresh</span>
+              </button>
+            </div>
+          </div>
+          
+          {lastUpdated && (
+            <p className="text-xs text-slate-500 mt-2">
+              Last updated: {lastUpdated.toLocaleString()}
+            </p>
+          )}
+        </div>
+
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 mb-4">
 
           <div className="lg:col-span-5 bg-white rounded-xl shadow-sm border border-slate-200 p-4">
@@ -227,7 +375,7 @@ export default function PayablesPage1() {
             </div>
           </div>
 
-          {/* Metrics Section (This was already correct) */}
+          {/* Metrics Section */}
           <div className="lg:col-span-3 space-y-3">
             <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-4 text-center hover:shadow-md transition-shadow">
               <div className="flex items-center justify-center mb-2">
@@ -241,7 +389,7 @@ export default function PayablesPage1() {
             <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-4 text-center hover:shadow-md transition-shadow">
               <div className="flex items-center justify-center mb-2">
                 <Users className="w-5 h-5 text-orange-600 mr-2" />
-                <div className="text-sm font-medium text-slate-600">Vendors &gt 50% OS</div>
+                <div className="text-sm font-medium text-slate-600">Vendors &gt; 50% OS</div>
               </div>
               <div className="text-2xl font-bold text-slate-800">
                 {dashboardData.metrics.vendorsWithMoreThan50PercentOS}
@@ -252,7 +400,7 @@ export default function PayablesPage1() {
             <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-4 text-center hover:shadow-md transition-shadow">
               <div className="flex items-center justify-center mb-2">
                 <FileText className="w-5 h-5 text-red-600 mr-2" />
-                <div className="text-sm font-medium text-slate-600">Invoices &gt 50% OS</div>
+                <div className="text-sm font-medium text-slate-600">Invoices &gt; 50% OS</div>
               </div>
               <div className="text-2xl font-bold text-slate-800">
                 {dashboardData.metrics.invoicesWithMoreThan50PercentOS}
@@ -261,7 +409,7 @@ export default function PayablesPage1() {
             </div>
           </div>
 
-          {/* Aging Breakdown (This was already correct) */}
+          {/* Aging Breakdown */}
           <div className="lg:col-span-4 bg-white rounded-xl shadow-sm border border-slate-200 p-4">
             <h2 className="text-lg font-semibold text-slate-800 mb-3 text-center">Aging Breakdown</h2>
             <div className="grid grid-cols-2 gap-3">
@@ -287,7 +435,7 @@ export default function PayablesPage1() {
                 <div className="text-xs text-orange-600 mt-1">Overdue</div>
               </div>
               <div className="bg-gradient-to-br from-red-50 to-red-100 border border-red-200 rounded-lg p-3 text-center hover:shadow-sm transition-shadow">
-                <div className="text-red-700 font-medium text-sm mb-1">&gt 90 Days</div>
+                <div className="text-red-700 font-medium text-sm mb-1">&gt; 90 Days</div>
                 <div className="text-lg font-bold text-red-800">
                   {formatNumber(dashboardData.agingBucket.moreThan90Days)}
                 </div>
@@ -298,7 +446,7 @@ export default function PayablesPage1() {
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          {/* Top 10 Vendors (This was already correct) */}
+          {/* Top 10 Vendors */}
           <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
             <div className="bg-gradient-to-r from-purple-600 to-purple-700 text-white p-4">
               <h2 className="font-semibold text-lg">Top 10 Vendors by Outstanding Amount</h2>
@@ -335,7 +483,7 @@ export default function PayablesPage1() {
             </div>
           </div>
 
-          {/* Top 10 Invoices (This was already correct) */}
+          {/* Top 10 Invoices */}
           <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
             <div className="bg-gradient-to-r from-purple-600 to-purple-700 text-white p-4">
               <h2 className="font-semibold text-lg">Top 10 Invoices by Outstanding Amount</h2>
