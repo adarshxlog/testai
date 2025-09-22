@@ -21,7 +21,7 @@ const ItemTypes = {
   FIELD: "field",
 };
 
-const CanvasPivotTable = ({ data, onUpdate, elementId }) => {
+const CanvasPivotTable = ({ data, onUpdate, elementId, customizations }) => {
   // Field analysis for automatic detection
   const analyzeFields = useMemo(() => {
     if (!data || !Array.isArray(data) || data.length === 0) {
@@ -292,10 +292,18 @@ const CanvasPivotTable = ({ data, onUpdate, elementId }) => {
       });
 
       // Prepare chart data
-      const chartLabel =
-        config.rows.length && config.cols.length
+      let chartLabel;
+      if (customizations?.concatenateLabels) {
+        // Concatenate labels without separator for pivot table
+        chartLabel = config.rows.length && config.cols.length
+          ? `${rowKey}${colKey}`
+          : rowKey || colKey || "Total";
+      } else {
+        // Default behavior with separator
+        chartLabel = config.rows.length && config.cols.length
           ? `${rowKey} - ${colKey}`
           : rowKey || colKey || "Total";
+      }
 
       chartData.push({
         name: chartLabel,

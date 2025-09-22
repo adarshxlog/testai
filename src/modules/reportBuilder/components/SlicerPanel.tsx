@@ -57,10 +57,28 @@ const SlicerPanel: React.FC<SlicerPanelProps> = React.memo(({
       return [];
     }
     
-    const fields = Object.keys(data[0] || {});
+    // Handle different data structures
+    let processedData = data;
+    
+    // If data has chartData structure, extract the raw data
+    if (data.chartData && data.chartData.rawData) {
+      processedData = data.chartData.rawData;
+    } else if (data.rawData) {
+      processedData = data.rawData;
+    } else if (Array.isArray(data)) {
+      processedData = data;
+    } else {
+      return [];
+    }
+    
+    if (!processedData || processedData.length === 0) {
+      return [];
+    }
+    
+    const fields = Object.keys(processedData[0] || {});
     
     const processedFields = fields.map(field => {
-      const values = data.map(item => item[field]).filter(v => v !== null && v !== undefined);
+      const values = processedData.map(item => item[field]).filter(v => v !== null && v !== undefined);
       const sampleValue = values[0];
       
       let type: 'categorical' | 'numeric' | 'date' | 'boolean' | 'text' = 'categorical';
@@ -85,15 +103,70 @@ const SlicerPanel: React.FC<SlicerPanelProps> = React.memo(({
       };
     });
     
-    // Show all fields, not just those with multiple values
     return processedFields;
   }, [data]);
+
+  // Memoize filter type options to prevent infinite re-renders
+  const filterTypeOptions = useMemo(() => {
+    if (!newSlicerField) {
+      return [
+        <SelectItem key="categorical" value="categorical">Categorical (Dropdown)</SelectItem>
+      ];
+    }
+    
+    const fieldInfo = availableFields.find(f => f.field === newSlicerField);
+    const fieldType = fieldInfo?.type || 'categorical';
+    
+    switch (fieldType) {
+      case 'numeric':
+        return [
+          <SelectItem key="numeric" value="numeric">Numeric Range</SelectItem>,
+          <SelectItem key="slider" value="slider">Slider Range</SelectItem>,
+          <SelectItem key="categorical" value="categorical">Categorical (Dropdown)</SelectItem>
+        ];
+      case 'date':
+        return [
+          <SelectItem key="date" value="date">Date Range</SelectItem>,
+          <SelectItem key="categorical" value="categorical">Categorical (Dropdown)</SelectItem>
+        ];
+      case 'boolean':
+        return [
+          <SelectItem key="boolean" value="boolean">Boolean (Yes/No)</SelectItem>,
+          <SelectItem key="checkbox" value="checkbox">Checkbox List</SelectItem>
+        ];
+      case 'text':
+        return [
+          <SelectItem key="text" value="text">Text Search</SelectItem>,
+          <SelectItem key="categorical" value="categorical">Categorical (Dropdown)</SelectItem>
+        ];
+      default:
+        return [
+          <SelectItem key="categorical" value="categorical">Categorical (Dropdown)</SelectItem>,
+          <SelectItem key="multiselect" value="multiselect">Multi-Select</SelectItem>,
+          <SelectItem key="checkbox" value="checkbox">Checkbox List</SelectItem>
+        ];
+    }
+  }, [newSlicerField, availableFields]);
 
   // Apply all active filters to data
   useEffect(() => {
     if (!data || data.length === 0) return;
     
-    let filteredData = [...data];
+    // Handle different data structures
+    let processedData = data;
+    
+    // If data has chartData structure, extract the raw data
+    if (data.chartData && data.chartData.rawData) {
+      processedData = data.chartData.rawData;
+    } else if (data.rawData) {
+      processedData = data.rawData;
+    } else if (Array.isArray(data)) {
+      processedData = data;
+    } else {
+      return;
+    }
+    
+    let filteredData = [...processedData];
     const allFilters = [];
 
     // Apply each filter sequentially
@@ -241,14 +314,7 @@ const SlicerPanel: React.FC<SlicerPanelProps> = React.memo(({
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="categorical">Categorical (Dropdown)</SelectItem>
-                      <SelectItem value="numeric">Numeric Range</SelectItem>
-                      <SelectItem value="date">Date Range</SelectItem>
-                      <SelectItem value="boolean">Boolean (Yes/No)</SelectItem>
-                      <SelectItem value="text">Text Search</SelectItem>
-                      <SelectItem value="multiselect">Multi-Select</SelectItem>
-                      <SelectItem value="slider">Slider Range</SelectItem>
-                      <SelectItem value="checkbox">Checkbox List</SelectItem>
+                      {filterTypeOptions}
                     </SelectContent>
                   </Select>
                 </div>

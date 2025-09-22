@@ -2,6 +2,7 @@
 import React, { useState, useRef, useEffect, forwardRef } from 'react';
 import { Bar, Line, Pie, Doughnut } from 'react-chartjs-2';
 import { Chart as ChartJS, CategoryScale, LinearScale, LogarithmicScale, PointElement, LineElement, BarElement, ArcElement, Title, Tooltip, Legend, Filler } from 'chart.js';
+import ChartDataLabels from 'chartjs-plugin-datalabels';
 import { ChevronDown, ArrowLeft, Download } from 'lucide-react';
 import ChartDropZone from './ChartDropZone';
 import QuickChartDropZone from './QuickChartDropZone';
@@ -21,7 +22,8 @@ ArcElement,
 Title,
 Tooltip,
 Legend,
-Filler
+Filler,
+ChartDataLabels
 );
 
 const colorPalette = [
@@ -37,6 +39,51 @@ const r = parseInt(hex.slice(1, 3), 16);
 const g = parseInt(hex.slice(3, 5), 16);
 const b = parseInt(hex.slice(5, 7), 16);
 return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+};
+
+// Helper function to format values based on units
+const formatValue = (value: number, units: string = 'auto', decimals: number = 0, numberFormat: string = 'general'): string => {
+  let formattedValue = value;
+  
+  // Apply units conversion
+  if (units === 'thousands') {
+    formattedValue = value / 1000;
+  } else if (units === 'millions') {
+    formattedValue = value / 1000000;
+  } else if (units === 'billions') {
+    formattedValue = value / 1000000000;
+  }
+  
+  // Apply number format
+  if (numberFormat === 'currency') {
+    return new Intl.NumberFormat('en-US', { 
+      style: 'currency', 
+      currency: 'USD',
+      minimumFractionDigits: decimals,
+      maximumFractionDigits: decimals
+    }).format(formattedValue);
+  } else if (numberFormat === 'percentage') {
+    return new Intl.NumberFormat('en-US', { 
+      style: 'percent',
+      minimumFractionDigits: decimals,
+      maximumFractionDigits: decimals
+    }).format(formattedValue / 100);
+  } else if (numberFormat === 'scientific') {
+    return formattedValue.toExponential(decimals);
+  } else if (numberFormat === 'number') {
+    return new Intl.NumberFormat('en-US', {
+      minimumFractionDigits: decimals,
+      maximumFractionDigits: decimals
+    }).format(formattedValue);
+  }
+  
+  // Default general format
+  if (units !== 'auto') {
+    const suffix = units === 'thousands' ? 'K' : units === 'millions' ? 'M' : units === 'billions' ? 'B' : '';
+    return formattedValue.toFixed(decimals) + suffix;
+  }
+  
+  return value.toLocaleString();
 };
 
 const ChartControls = ({
@@ -226,35 +273,48 @@ family: 'Inter, sans-serif',
 padding: 20,
 },
 },
-tooltip: {
-mode: 'index',
-intersect: false,
-backgroundColor: 'rgba(0, 0, 0, 0.8)',
-titleColor: '#fff',
-bodyColor: '#fff',
-borderColor: '#fff',
-borderWidth: 1,
-padding: 12,
-boxPadding: 6,
-usePointStyle: true,
-callbacks: {
-label: function(context) {
-let label = context.label || '';
-if (label) {
-label += ': ';
-}
-if (context.parsed !== null && context.parsed !== undefined) {
-const value = context.parsed.y !== undefined ? context.parsed.y : context.parsed;
-if (context.dataset.isPercentage) {
-label += value.toFixed(2) + '%';
-} else {
-label += (typeof value.toLocaleString === 'function') ? value.toLocaleString() : value;
-}
-}
-return label;
-}
+datalabels: {
+display: false,
+color: '#000000',
+font: {
+size: 12,
+weight: 'normal'
 },
+anchor: 'end',
+align: 'top'
 },
+  tooltip: {
+    mode: 'index',
+    intersect: false,
+    backgroundColor: 'rgba(0, 0, 0, 0.8)',
+    titleColor: '#fff',
+    bodyColor: '#fff',
+    borderColor: '#fff',
+    borderWidth: 1,
+    padding: 12,
+    boxPadding: 6,
+    usePointStyle: true,
+    callbacks: {
+      title: function(context) {
+        return customizations?.tooltipText || context[0]?.label || '';
+      },
+      label: function(context) {
+        let label = context.label || '';
+        if (label) {
+          label += ': ';
+        }
+        if (context.parsed !== null && context.parsed !== undefined) {
+          const value = context.parsed.y !== undefined ? context.parsed.y : context.parsed;
+          if (context.dataset.isPercentage) {
+            label += value.toFixed(2) + '%';
+          } else {
+            label += (typeof value.toLocaleString === 'function') ? value.toLocaleString() : value;
+          }
+        }
+        return label;
+      }
+    },
+  },
 title: {
 display: customizations?.title?.visible !== false, // Show title by default unless explicitly disabled
 text: customizations?.title?.text || elementTitle || 'Chart Title',
@@ -317,6 +377,7 @@ y: {
   },
   beginAtZero: !customizations?.logarithmicScale,
   type: customizations?.logarithmicScale ? 'logarithmic' : 'linear',
+  reverse: customizations?.invertRange || false,
   grid: {
     display: customizations?.gridlines?.visible !== false,
     color: customizations?.gridlines?.color || '#e0e0e0',
@@ -337,7 +398,7 @@ y: {
 },
 },
 animation: {
-duration: 1000,
+duration: 0, // Disable animation to prevent loading effects
 easing: 'easeInOutQuart',
 },
 };
@@ -379,10 +440,20 @@ const [isInitialized, setIsInitialized] = useState(false);
 // Update chart options when customizations change (without destroying chart)
 useEffect(() => {
 if (element.customizations && chartRef.current) {
-// Just update the chart options without destroying the chart
+// Only update for structural changes that require re-rendering
 const chart = chartRef.current;
 if (chart && typeof chart.update === 'function') {
-chart.update('none'); // Use 'none' to prevent animation
+// Only update for structural changes, not color changes
+const hasStructuralChange = element.customizations.maxAreaHeight || 
+                           element.customizations.invertRange || 
+                           element.customizations.dynamicAxisRange ||
+                           element.customizations.labelDensity ||
+                           element.customizations.sorting?.field !== 'none';
+                           
+if (hasStructuralChange) {
+// Use a very subtle update
+chart.update('none');
+}
 }
 }
 }, [element.customizations]);
@@ -936,6 +1007,39 @@ if (orderBy && orderBy.column) {
       return orderBy.direction === 'asc' ? valueA - valueB : valueB - valueA;
     });
 
+    labels = sortedIndices.map(i => labels[i]);
+    datasets = datasets.map(dataset => ({
+      ...dataset,
+      data: sortedIndices.map(i => dataset.data[i])
+    }));
+  }
+}
+
+// Apply customizations-based sorting
+if (element.customizations?.sorting?.field && element.customizations.sorting.field !== 'none') {
+  let sortedIndices;
+  
+  if (element.customizations.sorting.field === 'value') {
+    // Sort by the first dataset's values
+    if (datasets.length > 0) {
+      sortedIndices = labels.map((_, i) => i).sort((a, b) => {
+        const valueA = datasets[0].data[a];
+        const valueB = datasets[0].data[b];
+        return element.customizations.sorting.direction === 'asc' ? valueA - valueB : valueB - valueA;
+      });
+    }
+  } else if (element.customizations.sorting.field === 'label') {
+    // Sort by labels alphabetically
+    sortedIndices = labels.map((_, i) => i).sort((a, b) => {
+      const labelA = labels[a];
+      const labelB = labels[b];
+      return element.customizations.sorting.direction === 'asc' 
+        ? labelA.localeCompare(labelB) 
+        : labelB.localeCompare(labelA);
+    });
+  }
+
+  if (sortedIndices) {
     labels = sortedIndices.map(i => labels[i]);
     datasets = datasets.map(dataset => ({
       ...dataset,
@@ -1890,7 +1994,7 @@ if (element.type === 'area') {
   };
 }
 
-// Force a new object reference to ensure Chart.js detects changes
+// Get chart options with customizations
 let finalOptions = getChartOptions(
 currentPeriod,
 element.axisInfo?.xAxis?.[0]?.label || element.xAxisColumn || 'X Axis',
@@ -1974,19 +2078,73 @@ if (element.customizations) {
     finalOptions.backgroundColor = element.customizations.backgroundColor;
   }
 
-  // Apply data colors - IMPORTANT: Apply to chartData before rendering
-  if (element.customizations.dataColors && element.customizations.dataColors.primary) {
+  // Apply axis color (only to ticks, not gridlines)
+  if (element.customizations.axisColor) {
+    if (finalOptions.scales?.x?.ticks) {
+      finalOptions.scales.x.ticks.color = element.customizations.axisColor;
+    }
+    if (finalOptions.scales?.y?.ticks) {
+      finalOptions.scales.y.ticks.color = element.customizations.axisColor;
+    }
+    // Don't apply axis color to gridlines - they should use their own color setting
+  }
+
+  // Apply conditional formatting or data colors
+  if (element.customizations.conditionalFormatting?.enabled && chartData && chartData.datasets) {
+    // Apply custom conditional formatting rules
+    chartData.datasets.forEach((dataset) => {
+      if (dataset.data && Array.isArray(dataset.data)) {
+        dataset.backgroundColor = dataset.data.map(val => {
+          if (typeof val !== 'number') return element.customizations.dataColors?.primary || '#9694FF';
+          
+          // Check each rule in order
+          for (const rule of element.customizations.conditionalFormatting.rules) {
+            let matches = false;
+            
+            switch (rule.condition) {
+              case 'less_than':
+                matches = val < rule.value;
+                break;
+              case 'greater_than':
+                matches = val > rule.value;
+                break;
+              case 'equal_to':
+                matches = val === rule.value;
+                break;
+              case 'between':
+                // For between, we'll use the value as the lower bound and add 1000 as upper bound
+                matches = val >= rule.value && val <= (rule.value + 1000);
+                break;
+            }
+            
+            if (matches) {
+              return rule.color;
+            }
+          }
+          
+          // Return default color if no rules match
+          return element.customizations.dataColors?.primary || '#9694FF';
+        });
+        
+        dataset.borderColor = dataset.backgroundColor;
+      }
+    });
+  } else if (element.customizations.dataColors && element.customizations.dataColors.primary) {
+    // Apply standard data colors
     const primaryColor = element.customizations.dataColors.primary;
     if (chartData && chartData.datasets) {
-      chartData.datasets = chartData.datasets.map((dataset) => {
-        const newDataset = { ...dataset };
-        
-        // Apply primary color to all datasets
-        newDataset.backgroundColor = primaryColor;
-        newDataset.borderColor = primaryColor;
-        
-        return newDataset;
+      // Apply colors directly to the datasets without creating new objects
+      chartData.datasets.forEach((dataset) => {
+        dataset.backgroundColor = primaryColor;
+        dataset.borderColor = primaryColor;
       });
+    }
+    
+    // Also apply data color to data labels if they don't have a specific color set
+    if (element.customizations.dataLabels && !element.customizations.dataLabels.color) {
+      if (finalOptions.plugins?.datalabels) {
+        finalOptions.plugins.datalabels.color = primaryColor;
+      }
     }
   }
 
@@ -2051,6 +2209,12 @@ if (element.customizations) {
       if (element.customizations.dataLabels.color) {
         finalOptions.plugins.datalabels.color = element.customizations.dataLabels.color;
       }
+      if (element.customizations.dataLabels.position) {
+        finalOptions.plugins.datalabels.anchor = element.customizations.dataLabels.position === 'top' ? 'end' : 
+                                                element.customizations.dataLabels.position === 'bottom' ? 'start' : 'center';
+        finalOptions.plugins.datalabels.align = element.customizations.dataLabels.position === 'top' ? 'top' : 
+                                               element.customizations.dataLabels.position === 'bottom' ? 'bottom' : 'center';
+      }
     }
   }
 
@@ -2066,6 +2230,156 @@ if (element.customizations) {
         finalOptions.plugins.tooltip.backgroundColor = rgba;
       }
     }
+  }
+
+  // Apply max area height - this should be a minimum height, not maximum
+  if (element.customizations.maxAreaHeight) {
+    finalOptions.maintainAspectRatio = false;
+    // Don't limit height, just ensure minimum height
+  }
+
+  // Apply invert range
+  if (element.customizations.invertRange && finalOptions.scales?.y) {
+    finalOptions.scales.y.reverse = true;
+  }
+
+  // Apply dynamic axis range
+  if (element.customizations.dynamicAxisRange && finalOptions.scales?.y) {
+    finalOptions.scales.y.beginAtZero = false;
+    // Calculate min/max from data for dynamic range
+    if (chartData && chartData.datasets && chartData.datasets.length > 0) {
+      const allValues = chartData.datasets.flatMap(dataset => dataset.data).filter(val => typeof val === 'number');
+      if (allValues.length > 0) {
+        const min = Math.min(...allValues);
+        const max = Math.max(...allValues);
+        const padding = (max - min) * 0.1; // 10% padding
+        finalOptions.scales.y.min = Math.max(0, min - padding);
+        finalOptions.scales.y.max = max + padding;
+      }
+    }
+  }
+
+  // Apply label density control
+  if (element.customizations.labelDensity && finalOptions.scales?.x?.ticks) {
+    finalOptions.scales.x.ticks.maxTicksLimit = Math.max(1, Math.floor((element.customizations.labelDensity / 100) * 10));
+  }
+  if (element.customizations.labelDensity && finalOptions.scales?.y?.ticks) {
+    finalOptions.scales.y.ticks.maxTicksLimit = Math.max(1, Math.floor((element.customizations.labelDensity / 100) * 10));
+  }
+
+  // Apply small multiples
+  if (element.customizations.smallMultiples && chartData && chartData.datasets) {
+    // Create multiple datasets for small multiples
+    const originalDataset = chartData.datasets[0];
+    if (originalDataset && originalDataset.data.length > 0) {
+      // Split data into groups for small multiples (e.g., every 3 data points)
+      const groupSize = Math.max(1, Math.floor(originalDataset.data.length / 3));
+      const newDatasets = [];
+      
+      for (let i = 0; i < originalDataset.data.length; i += groupSize) {
+        const groupData = originalDataset.data.slice(i, i + groupSize);
+        
+        newDatasets.push({
+          ...originalDataset,
+          data: groupData,
+          label: `Group ${Math.floor(i / groupSize) + 1}`,
+          backgroundColor: `hsl(${(Math.floor(i / groupSize) * 60) % 360}, 70%, 60%)`
+        });
+      }
+      
+      // Update chart data with multiple datasets
+      chartData.datasets = newDatasets;
+    }
+  }
+
+  // Apply shadow effects
+  if (element.customizations.shadow && element.customizations.shadow.enabled) {
+    finalOptions.plugins = finalOptions.plugins || {};
+    finalOptions.plugins.shadow = {
+      enabled: true,
+      color: element.customizations.shadow.color || '#000000',
+      blur: element.customizations.shadow.blur || 4,
+      offsetX: element.customizations.shadow.offset || 2,
+      offsetY: element.customizations.shadow.offset || 2
+    };
+  }
+
+  // Apply border radius and color
+  if (element.customizations.border && element.customizations.border.visible) {
+    finalOptions.plugins = finalOptions.plugins || {};
+    finalOptions.plugins.border = {
+      enabled: true,
+      color: element.customizations.border.color || '#000000',
+      width: element.customizations.border.width || 1,
+      radius: element.customizations.border.radius || 0
+    };
+  }
+
+  // Apply transparency
+  if (element.customizations.transparency !== undefined && element.customizations.transparency < 1) {
+    finalOptions.plugins = finalOptions.plugins || {};
+    finalOptions.plugins.transparency = {
+      enabled: true,
+      alpha: element.customizations.transparency
+    };
+  }
+
+  // Apply data labels formatting
+  if (element.customizations.dataLabels && element.customizations.dataLabels.formatting) {
+    if (finalOptions.plugins?.datalabels) {
+      if (element.customizations.dataLabels.formatting.bold) {
+        finalOptions.plugins.datalabels.font.weight = 'bold';
+      }
+      if (element.customizations.dataLabels.formatting.italic) {
+        finalOptions.plugins.datalabels.font.style = 'italic';
+      }
+    }
+  }
+
+  // Apply value format units and number format
+  if (element.customizations.valueFormat) {
+    if (finalOptions.scales?.y?.ticks) {
+      finalOptions.scales.y.ticks.callback = function(value) {
+        const decimals = element.customizations.valueFormat.decimals || 0;
+        const numberFormat = element.customizations.valueFormat.numberFormat || 'general';
+        const units = element.customizations.valueFormat.units || 'auto';
+        
+        let formattedValue = value;
+        
+        // Apply units first
+        if (units === 'thousands') {
+          formattedValue = value / 1000;
+        } else if (units === 'millions') {
+          formattedValue = value / 1000000;
+        } else if (units === 'billions') {
+          formattedValue = value / 1000000000;
+        }
+        
+        // Apply number format
+        if (numberFormat === 'currency') {
+          return '$' + formattedValue.toFixed(decimals).toLocaleString();
+        } else if (numberFormat === 'percentage') {
+          return (formattedValue * 100).toFixed(decimals) + '%';
+        } else if (numberFormat === 'scientific') {
+          return formattedValue.toExponential(decimals);
+        } else if (numberFormat === 'number') {
+          return formattedValue.toFixed(decimals).toLocaleString();
+        } else {
+          // General format
+          if (units !== 'auto') {
+            const unitSuffix = units === 'thousands' ? 'K' : units === 'millions' ? 'M' : units === 'billions' ? 'B' : '';
+            return formattedValue.toFixed(decimals) + unitSuffix;
+          }
+          return formattedValue.toFixed(decimals).toLocaleString();
+        }
+      };
+    }
+  }
+
+  // Apply responsive scaling
+  if (element.customizations.responsiveScaling !== undefined) {
+    finalOptions.responsive = element.customizations.responsiveScaling;
+    finalOptions.maintainAspectRatio = !element.customizations.responsiveScaling;
   }
   
   
@@ -2192,7 +2506,10 @@ return (
           backgroundColor: element.customizations?.backgroundColor || 'transparent',
           opacity: element.customizations?.transparency !== undefined ? element.customizations.transparency : 1,
           borderRadius: element.customizations?.border?.radius ? `${element.customizations.border.radius}px` : '0',
-          border: element.customizations?.border?.color ? `${element.customizations.border.width || 1}px solid ${element.customizations.border.color}` : 'none'
+          border: element.customizations?.border?.color ? `${element.customizations.border.width || 1}px solid ${element.customizations.border.color}` : 'none',
+          boxShadow: element.customizations?.shadow?.enabled ? 
+            `${element.customizations.shadow.offset || 2}px ${element.customizations.shadow.offset || 2}px ${element.customizations.shadow.blur || 4}px ${element.customizations.shadow.color || '#000000'}` : 
+            'none'
         }}
         data-background-color={element.customizations?.backgroundColor || 'transparent'}
       >
@@ -2207,9 +2524,29 @@ return (
           onDownloadChart={onDownloadChart}
         />
         
+        {/* Filter Icon */}
+        {element.customizations?.filterIconToggle && (
+          <div className="absolute top-2 right-2 z-10">
+            <button 
+              className="p-2 bg-white rounded-full shadow-md hover:shadow-lg transition-shadow"
+              title="Filter Options"
+            >
+              <svg className="w-4 h-4 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
+              </svg>
+            </button>
+          </div>
+        )}
 
         
-        <div className="w-full h-full p-2 pt-8 flex flex-col">
+        <div 
+          className="w-full h-full p-2 pt-8 flex flex-col"
+          style={{
+            minHeight: element.customizations?.maxAreaHeight ? `${element.customizations.maxAreaHeight}px` : 'auto'
+          }}
+          role="img"
+          aria-label={element.customizations?.altText || `Chart showing ${element.title || 'data visualization'}`}
+        >
           <div className="flex-1 min-h-0">
             {isDataEmpty ? (
               <div className="w-full h-full flex items-center justify-center bg-gray-50 p-4 rounded-lg">
@@ -2315,7 +2652,7 @@ return data ? (
 );
 case 'pivotTable':
 return data ? (
-<CanvasPivotTable data={data} onUpdate={onUpdate} elementId={element.id} />
+<CanvasPivotTable data={data} onUpdate={onUpdate} elementId={element.id} customizations={element.customizations} />
 ) : (
 <div className="w-full h-full flex items-center justify-center bg-gray-100 p-4 rounded-lg">
 <p className="text-gray-600">No data available for pivot table</p>

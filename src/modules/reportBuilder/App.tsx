@@ -353,14 +353,21 @@ function App() {
             currentReportName={currentReportName}
           />
         )}
-        {showSlicerPanel && selectedElement && (
-          <SlicerPanel
-            data={selectedElement.filteredData || selectedElement.data || filteredData || []}
-            onFiltersChange={handleDataUpdate}
-            isVisible={showSlicerPanel}
-            onToggleVisibility={() => setShowSlicerPanel(false)}
-          />
-        )}
+        {showSlicerPanel && selectedElement && (() => {
+          // Get the latest element data from pages to ensure we have the most up-to-date rawData
+          const currentPage = pages.find(page => page.id === currentPageId);
+          const latestElement = currentPage?.elements?.find(el => el.id === selectedElement.id);
+          const elementData = latestElement || selectedElement;
+          
+          return (
+            <SlicerPanel
+              data={elementData.rawData || elementData.data || []}
+              onFiltersChange={handleDataUpdate}
+              isVisible={showSlicerPanel}
+              onToggleVisibility={() => setShowSlicerPanel(false)}
+            />
+          );
+        })()}
       </div>
     </DndProvider>
   );
