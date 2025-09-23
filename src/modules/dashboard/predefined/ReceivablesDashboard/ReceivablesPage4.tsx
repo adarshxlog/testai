@@ -53,6 +53,9 @@ export default function ReceivablesPage4() {
   };
 
   const formatCurrency = (amount: number): string => {
+    if (amount === null || amount === undefined || isNaN(amount)) {
+      return "0.00";
+    }
     return amount.toLocaleString("en-IN", {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
@@ -133,57 +136,133 @@ export default function ReceivablesPage4() {
     <div className="min-h-screen bg-gray-50 p-4">
       <div className="max-w-full mx-auto">
         <DrillDownTable
-          data={dashboardData.detailedReceivables.map((row, index) => ({
-            id: index,
-            customerName: row.customerName,
-            invoiceNumber: row.invoiceNumber,
-            billDate: row.billDate,
-            age: row.age,
-            salesPersonName: row.salesPersonName,
-            invoiceAmount: row.invoiceAmount,
-            over90Days: row.over90Days,
-            under90Days: row.under90Days,
-            days0To30: row.days0To30,
-            days30To60: row.days30To60,
-            days60Plus: row.days60Plus,
-          }))}
+          data={dashboardData.detailedReceivables.reduce((acc, row, index) => {
+            const existingCustomer = acc.find(customer => customer.customerName === row.customerName);
+            
+            if (existingCustomer) {
+              // Add current row to children
+              existingCustomer.children.push({
+                id: `${existingCustomer.id}-${existingCustomer.children.length}`,
+                customerName: "",
+                invoiceNumber: row.invoiceNumber,
+                billDate: row.billDate,
+                age: row.age,
+                salesPersonName: row.salesPersonName,
+                invoiceAmount: row.invoiceAmount,
+                over90Days: row.over90Days,
+                under90Days: row.under90Days,
+                days0To30: row.days0To30,
+                days30To60: row.days30To60,
+                days60Plus: row.days60Plus,
+              });
+              
+              // Update totals
+              existingCustomer.invoiceAmount += row.invoiceAmount;
+              existingCustomer.over90Days += row.over90Days;
+              existingCustomer.under90Days += row.under90Days;
+              existingCustomer.days0To30 += row.days0To30;
+              existingCustomer.days30To60 += row.days30To60;
+              existingCustomer.days60Plus += row.days60Plus;
+              
+              // Update invoice count display
+              const count = existingCustomer.children.length;
+              existingCustomer.invoiceNumber = `${count} ${count === 1 ? 'invoice' : 'invoices'}`;
+            } else {
+              // Create new customer group
+              acc.push({
+                id: acc.length,
+                customerName: row.customerName,
+                invoiceNumber: "1 invoice",
+                billDate: "",
+                age: "",
+                salesPersonName: "",
+                invoiceAmount: row.invoiceAmount,
+                over90Days: row.over90Days,
+                under90Days: row.under90Days,
+                days0To30: row.days0To30,
+                days30To60: row.days30To60,
+                days60Plus: row.days60Plus,
+                children: [{
+                  id: `${acc.length}-0`,
+                  customerName: "",
+                  invoiceNumber: row.invoiceNumber,
+                  billDate: row.billDate,
+                  age: row.age,
+                  salesPersonName: row.salesPersonName,
+                  invoiceAmount: row.invoiceAmount,
+                  over90Days: row.over90Days,
+                  under90Days: row.under90Days,
+                  days0To30: row.days0To30,
+                  days30To60: row.days30To60,
+                  days60Plus: row.days60Plus,
+                }]
+              });
+            }
+            
+            return acc;
+          }, [])
+        }
           columns={[
             {
               key: "customerName",
               label: "Customer Name",
               align: "left",
-
-              render: (value) => (
-                <span className="font-medium text-gray-900">{value}</span>
-              ),
+              render: (value) => {
+                return (
+                  <span
+                    className="font-medium text-gray-900 truncate"
+                    title={value}
+                  >
+                    {value.length > 25 ? value.substring(0, 25) + "..." : value}
+                  </span>
+                );
+              },
             },
             {
               key: "invoiceNumber",
               label: "Invoice Number",
               align: "center",
 
-              render: (value) => <span>{value}</span>,
+              // render: (value) => <span>{value}</span>,
             },
             {
               key: "billDate",
               label: "Bill Date",
               align: "center",
 
-              render: (value) => <span>{formatDate(value)}</span>,
+              // render: (value) => <span>{formatDate(value)}</span>,
             },
             {
               key: "age",
               label: "Age",
               align: "center",
 
-              render: (value) => <span>{value}</span>,
+              // render: (value) => <span>{value}</span>,
+              render: (value) => {
+                if (!value || value === 0) return "";
+                return (
+                  <span
+                    className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-sm font-medium ${
+                      value > 90
+                        ? "bg-red-100 text-red-800"
+                        : value > 60
+                        ? "bg-orange-100 text-orange-800"
+                        : value > 30
+                        ? "bg-yellow-100 text-yellow-800"
+                        : "bg-green-100 text-green-800"
+                    }`}
+                  >
+                    {value} days
+                  </span>
+                );
+              },
             },
             {
               key: "salesPersonName",
               label: "Sales Person",
               align: "center",
 
-              render: (value) => <span>{value}</span>,
+              // render: (value) => <span>{value}</span>,
             },
             {
               key: "invoiceAmount",
@@ -295,11 +374,12 @@ export default function ReceivablesPage4() {
           title="DETAILED RECEIVABLES TABLE"
           icon={FileText}
           colorTheme="purple"
-          maxHeight="calc(70vh - 8rem)"
+          maxChildItems={10} 
+          maxHeight="calc(80vh - 12rem)"
           maxItems={50}
           emptyMessage="No receivables records found"
           emptyIcon={Receipt}
-          enableCellDrillDown={true}
+         
         />
 
         {/* Pagination Footer */}

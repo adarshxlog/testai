@@ -5,6 +5,7 @@ import { Card } from "@/components/ui/card"
 import { TrendingUp, TrendingDown, Loader2 } from "lucide-react"
 import { dashboardAPI, SalesData } from "@/services/dashboard.api"
 
+
 // Interfaces for SalesPage2 specific data
 interface CustomerSalesGrowth {
   customerName: string;
@@ -105,7 +106,7 @@ export default function SalesPage2() {
   ]
 
   return (
-    <div className="p-4 bg-gray-50 h-[85vh] overflow-auto">
+    <div className="p-4 bg-gray-50 min-h-full">
       <div className="max-w-7xl mx-auto space-y-4 h-full">
         {/* Customer Sales Growth Chart */}
         <Card className="w-full overflow-hidden" style={{ height: "calc(50% - 8px)" }}>

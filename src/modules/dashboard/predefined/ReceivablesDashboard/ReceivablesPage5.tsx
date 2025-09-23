@@ -176,7 +176,7 @@ export default function ReceivablesPage5() {
   }
 
   return (
-    <div className="space-y-6 p-4 h-[80vh] overflow-auto">
+    <div className="space-y-6 p-4 min-h-full">
       {/* Receivables Due in Next 30 Days */}
       <Card className="p-4">
         <div className="bg-purple-700 text-white p-3 rounded-t-lg -m-4 mb-4">

@@ -199,7 +199,7 @@ export default function CollectionsPage2() {
   )
 
   return (
-    <div className="h-[87.5vh] bg-gradient-to-br from-slate-50 to-blue-50 p-2 overflow-y-auto">
+    <div className="min-h-full bg-gradient-to-br from-slate-50 to-blue-50 p-2">
       <div className="max-w-7xl mx-auto space-y-3">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-2">
           <div className="bg-white rounded-xl shadow-lg p-3 border-l-2 border-white">

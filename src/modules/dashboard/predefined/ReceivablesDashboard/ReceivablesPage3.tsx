@@ -100,7 +100,7 @@ export default function ReceivablesPage3() {
           ? customer.customerName.substring(0, 25) + "..."
           : customer.customerName,
       fullName: customer.customerName,
-      value: parseFloat(formatDisplayValue(customer.receivables)),
+      value: parseFloat(formatDisplayValue(customer.totalOS)),
     }));
 
   // Prepare table data (showing customers with 100% outstanding for the table)
@@ -108,17 +108,17 @@ export default function ReceivablesPage3() {
     .slice(0, 10)
     .map((customer) => ({
       customerName: customer.customerName,
-      salesPerson: "", // This data is not available in the current query
-      invoiceNumber: "", // This would need a separate query to get specific invoice numbers
-      totalAmount: customer.receivables.toFixed(2),
-      totalOS: customer.receivables.toFixed(2),
-      percentOS: "100.00%", // Since we're filtering for > 90 days, these are effectively 100% outstanding
+      salesPerson: customer.salesPersonName || "Not Available",
+      invoiceNumber: customer.invoiceNumber || "Multiple",
+      totalAmount: (customer.totalAmount || 0).toFixed(2), // ✅ Use totalAmount from backend
+      totalOS: (customer.totalOS || 0).toFixed(2), // ✅ Use totalOS from backend
+      percentOS: (customer.totalAmount || 0) > 0 ? (((customer.totalOS || 0) / (customer.totalAmount || 1)) * 100).toFixed(2) + "%" : "0.00%", // Calculate percentage
     }));
 
   const maxValue = Math.max(...chartData.map((item) => item.value), 1);
 
   return (
-    <div className="space-y-4 p-3 h-[80vh] overflow-auto">
+    <div className="space-y-4 p-3 min-h-full">
       {/* Summary Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
         <Card className="p-3 bg-gradient-to-r from-red-50 to-red-100 border-red-200">
@@ -272,7 +272,7 @@ export default function ReceivablesPage3() {
           },
           { 
             key: "percentOS", 
-            label: "%_OS", 
+            label: "_OS", 
             align: "right",
             icon: Percent,
             className: "text-red-600 font-semibold"

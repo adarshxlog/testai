@@ -12,7 +12,6 @@ import {
   BarChart3,
   PiggyBank,
   Receipt,
-  Banknote,
   TrendingDown,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -25,14 +24,13 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
-import { dashboardAPI, OverviewDashboardData } from "@/services/dashboard.api"
-
+import { dashboardAPI, OverviewDashboardData } from "@/services/dashboard.api";
 
 export default function OverviewDashboard() {
-  const [dashboardData, setDashboardData] = useState<OverviewDashboardData | null>(null)
+  const [dashboardData, setDashboardData] =
+    useState<OverviewDashboardData | null>(null);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null)
-
+  const [error, setError] = useState<string | null>(null);
 
   const currentDate = new Date();
   const [selectedMonth, setSelectedMonth] = useState(
@@ -41,23 +39,25 @@ export default function OverviewDashboard() {
   const [selectedYear, setSelectedYear] = useState(currentDate.getFullYear());
 
   useEffect(() => {
-    fetchDashboardData()
-  }, [selectedMonth, selectedYear])
+    fetchDashboardData();
+  }, [selectedMonth, selectedYear]);
 
   const fetchDashboardData = async () => {
     try {
-      setLoading(true)
-      setError(null)
-      const response = await dashboardAPI.getOverviewDashboard(selectedMonth, selectedYear)
-      setDashboardData(response.data)
+      setLoading(true);
+      setError(null);
+      const response = await dashboardAPI.getOverviewDashboard(
+        selectedMonth,
+        selectedYear
+      );
+      setDashboardData(response.data);
     } catch (err: any) {
-      setError(err.message || "Failed to load dashboard data")
-      console.error("Error fetching overview dashboard:", err)
+      setError(err.message || "Failed to load dashboard data");
+      console.error("Error fetching overview dashboard:", err);
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
-  }
-
+  };
 
   const formatCurrency = (amount) => {
     return (Math.abs(amount) / 100000).toFixed(2);
@@ -83,8 +83,6 @@ export default function OverviewDashboard() {
     (_, i) => currentDate.getFullYear() - 5 + i
   );
 
- 
-
   const handleRefresh = () => {
     fetchDashboardData();
   };
@@ -92,8 +90,6 @@ export default function OverviewDashboard() {
   useEffect(() => {
     fetchDashboardData();
   }, [selectedMonth, selectedYear]);
-
-  
 
   if (loading) {
     return (
@@ -109,12 +105,20 @@ export default function OverviewDashboard() {
             <h3 className="text-xl font-semibold bg-clip-text text mb-2">
               Loading Dashboard
             </h3>
-        
           </div>
           <div className="flex space-x-1">
-            <div className="w-2 h-2 bg-blue-400 rounded-full animate-bounce" style={{animationDelay: '0ms'}}></div>
-            <div className="w-2 h-2 bg-purple-400 rounded-full animate-bounce" style={{animationDelay: '150ms'}}></div>
-            <div className="w-2 h-2 bg-indigo-400 rounded-full animate-bounce" style={{animationDelay: '300ms'}}></div>
+            <div
+              className="w-2 h-2 bg-blue-400 rounded-full animate-bounce"
+              style={{ animationDelay: "0ms" }}
+            ></div>
+            <div
+              className="w-2 h-2 bg-purple-400 rounded-full animate-bounce"
+              style={{ animationDelay: "150ms" }}
+            ></div>
+            <div
+              className="w-2 h-2 bg-indigo-400 rounded-full animate-bounce"
+              style={{ animationDelay: "300ms" }}
+            ></div>
           </div>
         </div>
       </div>
@@ -130,7 +134,9 @@ export default function OverviewDashboard() {
               <div className="w-12 h-12 bg-destructive/10 rounded-full flex items-center justify-center mx-auto mb-3">
                 <TrendingDown className="h-6 w-6 text-destructive" />
               </div>
-              <p className="text-destructive font-medium mb-2">Error loading dashboard</p>
+              <p className="text-destructive font-medium mb-2">
+                Error loading dashboard
+              </p>
               <p className="text-sm text-muted-foreground">{error}</p>
             </div>
             <Button onClick={fetchDashboardData} className="w-full">
@@ -139,45 +145,48 @@ export default function OverviewDashboard() {
           </CardContent>
         </Card>
       </div>
-    )
+    );
   }
 
   if (!dashboardData) {
-    return null
+    return null;
   }
 
-  const selectedMonthName = months.find((m) => m.value === selectedMonth)?.label || "Unknown"
+  const selectedMonthName =
+    months.find((m) => m.value === selectedMonth)?.label || "Unknown";
 
   return (
-    <div className="min-h-screen ">
+    <div className="min-h-full">
       {/* Header */}
-      
-        <div className="max-w-7xl mx-auto px-6 py-8 bg-white shadow-md rounded-lg border border-gray-200">
-          <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
-            <div>
-              <h1 className="text-3xl font-bold text-black tracking-tight mb-3 flex items-center gap-3">
-                <div className="w-12 h-12 bg-gradient-to-br from-teal-400 to-teal-500 rounded-xl flex items-center justify-center shadow-lg">
-                  <BarChart3 className="h-6 w-6 text-white" />
-                </div>
-                Dashboard Overview
-              </h1>
-              <p className="text-black text-lg">
-                Monitor your business performance for {selectedMonthName}{" "}
-                {selectedYear}
-              </p>
-            </div>
-            <div className="flex items-end gap-4">
+
+      <div className="max-w-7xl mx-auto px-6 py-8 bg-white shadow-md rounded-lg border border-gray-200">
+        <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+          <div>
+            <h1 className="text-2xl font-bold text-black tracking-tight mb-3 flex items-center gap-3">
+              <div className="w-12 h-12 bg-gradient-to-br from-teal-400 to-teal-500 rounded-xl flex items-center justify-center shadow-lg">
+                <BarChart3 className="h-5 w-5 text-white" />
+              </div>
+              Dashboard Overview
+            </h1>
+            <p className="text-black text-md">
+              Monitor your business performance for {selectedMonthName}{" "}
+              {selectedYear}
+            </p>
+          </div>
+          <div className="flex items-end gap-4">
+            {/* Month & Year Selectors */}
+            <div className="flex items-end gap-6">
               {/* Month Selector */}
               <div className="flex flex-col">
-                <label className="text-xs text-black mb-2 font-medium">
+                <label className="text-sm text-black font-bold mb-1">
                   Month
                 </label>
                 <Select
                   value={selectedMonth.toString()}
                   onValueChange={(value) => setSelectedMonth(parseInt(value))}
                 >
-                  <SelectTrigger className="w-36 bg-white/10 backdrop-blur border-white/20 text-black shadow-lg hover:bg-white/20 transition-all">
-                    <SelectValue />
+                  <SelectTrigger className="w-36 h-10 bg-white/10 text-md backdrop-blur border border-gray-300 text-black shadow-sm hover:bg-white/20 transition-all">
+                    <SelectValue placeholder="Select month" />
                   </SelectTrigger>
                   <SelectContent>
                     {months.map((month) => (
@@ -194,15 +203,15 @@ export default function OverviewDashboard() {
 
               {/* Year Selector */}
               <div className="flex flex-col">
-                <label className="text-xs text-black mb-2 font-medium">
+                <label className="text-sm text-black font-bold mb-1">
                   Year
                 </label>
                 <Select
                   value={selectedYear.toString()}
                   onValueChange={(value) => setSelectedYear(parseInt(value))}
                 >
-                  <SelectTrigger className="w-28 bg-white/10 backdrop-blur border-white/20 text-black shadow-lg hover:bg-white/20 transition-all">
-                    <SelectValue />
+                  <SelectTrigger className="w-28 h-10 bg-white/10 text-md backdrop-blur border border-gray-300 text-black shadow-sm hover:bg-white/20 transition-all">
+                    <SelectValue placeholder="Select year" />
                   </SelectTrigger>
                   <SelectContent>
                     {years.map((year) => (
@@ -213,29 +222,29 @@ export default function OverviewDashboard() {
                   </SelectContent>
                 </Select>
               </div>
+            </div>
 
-              {/* Refresh Button */}
-              <div className="flex flex-col">
-                <label className="text-xs text-black mb-2">.</label>
-                <Button
-                  onClick={handleRefresh}
-                  disabled={loading}
-                  className="bg-white/10 backdrop-blur border-white/20 text-black hover:bg-white/20 shadow-lg transition-all flex items-center gap-2"
-                >
-                  {loading ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  ) : (
-                    <>
-                      <RefreshCcw className="h-4 w-4" />
-                      Refresh
-                    </>
-                  )}
-                </Button>
-              </div>
+            <div className="flex flex-col">
+              <label className="invisible mb-1">Refresh</label>{" "}
+              {/* keeps alignment */}
+              <Button
+                onClick={handleRefresh}
+                disabled={loading}
+                className="w-28 h-10  bg-white/10 backdrop-blur border-white/20 text-black border border-gray-300 hover:bg-white/20 shadow-lg transition-all flex items-center gap-2"
+              >
+                {loading ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <>
+                    <RefreshCcw className="h-4 w-4" />
+                    Refresh
+                  </>
+                )}
+              </Button>
             </div>
           </div>
         </div>
-    
+      </div>
 
       <div className="max-w-7xl mx-auto px-6 py-8">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -277,7 +286,9 @@ export default function OverviewDashboard() {
               <div className="text-3xl font-bold text-white mb-1">
                 ₹{formatCurrency(dashboardData.profitLoss.current)}L
               </div>
-              <p className="text-sm font-medium text-white">Net Profit from P&L</p>
+              <p className="text-sm font-medium text-white">
+                Net Profit from P&L
+              </p>
             </CardContent>
           </Card>
 
@@ -380,66 +391,22 @@ export default function OverviewDashboard() {
                   <div className="text-xl font-bold text-white mb-1">
                     ₹{formatCurrency(dashboardData.cashFlow.openingBalance)}L
                   </div>
-                  <p className="text-sm font-medium text-white">Opening Balance</p>
+                  <p className="text-sm font-medium text-white">
+                    Opening Balance
+                  </p>
                 </div>
                 <div className="border-t border-white/20 pt-4">
                   <div className="text-xl font-bold text-yellow-200 mb-1">
                     ₹{formatCurrency(dashboardData.cashFlow.closingBalance)}L
                   </div>
-                  <p className="text-sm font-medium text-white">Closing Balance</p>
+                  <p className="text-sm font-medium text-white">
+                    Closing Balance
+                  </p>
                 </div>
               </div>
             </CardContent>
           </Card>
         </div>
-
-        {/* Data Summary */}
-        <Card className="mt-8 bg-gradient-to-r from-slate-50 to-gray-50 border-0 shadow-xl">
-          <CardHeader className="bg-gradient-to-r from-slate-800 to-gray-800 text-white rounded-t-lg">
-            <CardTitle className="text-xl font-bold flex items-center gap-3">
-              <div className="w-8 h-8 bg-gradient-to-br from-yellow-400 to-orange-500 rounded-lg flex items-center justify-center">
-                <Banknote className="h-5 w-5 text-white" />
-              </div>
-              Financial Summary - {selectedMonthName} {selectedYear}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="p-6">
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
-              <div className="text-center p-4 bg-gradient-to-br from-emerald-100 to-emerald-200 rounded-xl border border-emerald-300 shadow-md">
-                <div className="text-sm font-semibold text-emerald-800 mb-2">
-                  Revenue
-                </div>
-                <div className="text-2xl font-bold text-emerald-900">
-                  ₹{formatCurrency(dashboardData.revenue.current)}L
-                </div>
-              </div>
-              <div className="text-center p-4 bg-gradient-to-br from-blue-100 to-blue-200 rounded-xl border border-blue-300 shadow-md">
-                <div className="text-sm font-semibold text-blue-800 mb-2">
-                  Profit/Loss
-                </div>
-                <div className="text-2xl font-bold text-blue-900">
-                  ₹{formatCurrency(dashboardData.profitLoss.current)}L
-                </div>
-              </div>
-              <div className="text-center p-4 bg-gradient-to-br from-purple-100 to-purple-200 rounded-xl border border-purple-300 shadow-md">
-                <div className="text-sm font-semibold text-purple-800 mb-2">
-                  Receivables
-                </div>
-                <div className="text-2xl font-bold text-purple-900">
-                  ₹{formatCurrency(dashboardData.netReceivables.current)}L
-                </div>
-              </div>
-              <div className="text-center p-4 bg-gradient-to-br from-orange-100 to-orange-200 rounded-xl border border-orange-300 shadow-md">
-                <div className="text-sm font-semibold text-orange-800 mb-2">
-                  Collections
-                </div>
-                <div className="text-2xl font-bold text-orange-900">
-                  ₹{formatCurrency(dashboardData.collections.current)}L
-                </div>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
       </div>
     </div>
   );

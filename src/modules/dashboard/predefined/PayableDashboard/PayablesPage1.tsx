@@ -116,7 +116,7 @@ export default function PayablesPage1() {
   const invoiceScaleLabels = createScaleLabels(maxInvoiceAmount)
 
   return (
-    <div className="bg-gradient-to-br from-slate-50 to-slate-100 p-4 h-[85vh] overflow-auto">
+    <div className="bg-gradient-to-br from-slate-50 to-slate-100 p-4 min-h-full">
       <div className="max-w-7xl mx-auto">
         {/* <div className="mb-6">
           <h1 className="text-2xl font-bold text-slate-800 mb-2">Payables Dashboard</h1>

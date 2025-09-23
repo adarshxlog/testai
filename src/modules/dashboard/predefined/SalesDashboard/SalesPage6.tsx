@@ -263,7 +263,7 @@ export default function SalesPage6() {
   ]
 
   return (
-    <div className="p-4 bg-gray-50 h-[85vh] overflow-auto">
+    <div className="p-4 bg-gray-50 min-h-full">
       <div className="max-w-7xl mx-auto">
         {/* Customer Revenue Comparison Table */}
         <div className="w-full overflow-hidden bg-white rounded-lg shadow-sm border border-gray-200">

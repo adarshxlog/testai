@@ -121,7 +121,7 @@ export default function StockPage1() {
   const maxValueValue = Math.max(...topItemsByClosingValue.map(item => Math.abs(item.closingValue)))
 
   return (
-    <div className="p-4 bg-gray-50 h-[80vh] overflow-auto">
+    <div className="p-4 bg-gray-50 min-h-full">
       <div className="max-w-7xl mx-auto space-y-4">
         {/* Summary Cards */}
         <Card className="p-4 rounded-2xl border-2 border-blue-300">

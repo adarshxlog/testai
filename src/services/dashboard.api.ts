@@ -3,6 +3,7 @@
 import apiClient from '@/modules/auth/services/apiClient';
 
 export interface OverviewDashboardData {
+  last_updated_time: string;
   revenue: {
     current: number;
   };
@@ -285,7 +286,10 @@ export interface ReceivablesData {
   };
   customersWithOutstanding90: Array<{
     customerName: string;
-    receivables: number;
+    salesPersonName: string;
+    invoiceNumber: string;
+    totalAmount: number;
+    totalOS: number;
   }>;
   // New interfaces for Page 1
   agingBucket: Array<{
@@ -367,6 +371,7 @@ export const dashboardAPI = {
       
       const url = `/dashboards/overview${params.toString() ? `?${params.toString()}` : ''}`;
       const response = await apiClient.get(url);
+
       return response.data;
     } catch (error) {
       console.error('Error fetching overview dashboard data:', error);
@@ -439,15 +444,19 @@ export const dashboardAPI = {
     }
   },
 
-  getReceivablesDashboard: async (): Promise<{ data: ReceivablesData; message: string }> => {
+  getReceivablesDashboard: async (page?: number, pageSize?: number): Promise<{ data: ReceivablesData; message: string }> => {
     try {
-      const response = await apiClient.get('/dashboards/receivables');
+      const params = new URLSearchParams();
+      if (page) params.append('page', page.toString());
+      if (pageSize) params.append('pageSize', pageSize.toString());
+      
+      const url = `/dashboards/receivables${params.toString() ? `?${params.toString()}` : ''}`;
+      const response = await apiClient.get(url);
       return response.data;
     } catch (error) {
       console.error('Error fetching receivables dashboard data:', error);
       throw error;
-    }
-  },
+  }},
 
   getProfitLossDashboard: async (month?: number, year?: number): Promise<{ data: ProfitLossData[]; message: string }> => {
     try {
