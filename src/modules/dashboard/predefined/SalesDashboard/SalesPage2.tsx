@@ -4,7 +4,7 @@ import { useState, useEffect } from "react"
 import { Card } from "@/components/ui/card"
 import { TrendingUp, TrendingDown, Loader2 } from "lucide-react"
 import { dashboardAPI, SalesData } from "@/services/dashboard.api"
-
+import { ChartZoomWrapper } from "../components/ChartZoomWrapper"
 
 // Interfaces for SalesPage2 specific data
 interface CustomerSalesGrowth {
@@ -106,7 +106,7 @@ export default function SalesPage2() {
   ]
 
   return (
-    <div className="p-4 bg-gray-50 min-h-full">
+    <div className="p-4 bg-gray-50 h-[85vh] overflow-auto">
       <div className="max-w-7xl mx-auto space-y-4 h-full">
         {/* Customer Sales Growth Chart */}
         <Card className="w-full overflow-hidden" style={{ height: "calc(50% - 8px)" }}>
@@ -114,79 +114,81 @@ export default function SalesPage2() {
             <h2 className="text-lg font-semibold text-center">Customer Sales Growth: Current vs Previous Year</h2>
           </div>
           <div className="p-4 h-full">
-            <div className="flex h-full">
-              {/* Y-axis */}
-              <div className="flex flex-col justify-between text-xs text-gray-600 pr-3 py-4" style={{ height: "calc(100% - 80px)" }}>
-                <span>1,200,000</span>
-                <span>1,000,000</span>
-                <span>800,000</span>
-                <span>600,000</span>
-                <span>400,000</span>
-                <span>200,000</span>
-                <span>0</span>
-              </div>
+            <ChartZoomWrapper>
+              <div className="flex h-full">
+                {/* Y-axis */}
+                <div className="flex flex-col justify-between text-xs text-gray-600 pr-3 py-4" style={{ height: "calc(100% - 80px)" }}>
+                  <span>1,200,000</span>
+                  <span>1,000,000</span>
+                  <span>800,000</span>
+                  <span>600,000</span>
+                  <span>400,000</span>
+                  <span>200,000</span>
+                  <span>0</span>
+                </div>
 
-              {/* Chart area */}
-              <div className="flex-1">
-                <div className="relative border-l border-b border-gray-300" style={{ height: "calc(100% - 100px)" }}>
-                  <div className="absolute bottom-0 left-0 right-0 flex items-end justify-between gap-1 h-full px-1">
-                    {salesGrowthData.map((item, index) => {
-                      // Use 1,200,000 as max value to match Y-axis
-                      const maxValue = 1200000
-                      const chartHeight = window.innerHeight * 0.85 * 0.5 - 200 // Responsive height calculation
-                      const currentHeight = (item.currentYear / maxValue) * chartHeight
-                      const previousHeight = (item.previousYear / maxValue) * chartHeight
+                {/* Chart area */}
+                <div className="flex-1">
+                  <div className="relative border-l border-b border-gray-300" style={{ height: "calc(100% - 100px)" }}>
+                    <div className="absolute bottom-0 left-0 right-0 flex items-end justify-between gap-1 h-full px-1">
+                      {salesGrowthData.map((item, index) => {
+                        // Use 1,200,000 as max value to match Y-axis
+                        const maxValue = 1200000
+                        const chartHeight = window.innerHeight * 0.85 * 0.5 - 200 // Responsive height calculation
+                        const currentHeight = (item.currentYear / maxValue) * chartHeight
+                        const previousHeight = (item.previousYear / maxValue) * chartHeight
 
-                      return (
-                        <div key={index} className="flex flex-col items-center flex-1 min-w-0 relative h-full">
-                          <div className="absolute left-1/2 transform -translate-x-1/2 text-center w-full">
-                            {/* Current year value positioned at current bar height */}
-                            <div
-                              className="absolute text-xs font-semibold text-purple-700 whitespace-nowrap"
-                              style={{ bottom: `${currentHeight + 5}px`, left: "-20px", width: "40px" }}
-                            >
-                              {item.currentYear.toLocaleString()}
+                        return (
+                          <div key={index} className="flex flex-col items-center flex-1 min-w-0 relative h-full">
+                            <div className="absolute left-1/2 transform -translate-x-1/2 text-center w-full">
+                              {/* Current year value positioned at current bar height */}
+                              <div
+                                className="absolute text-xs font-semibold text-purple-700 whitespace-nowrap"
+                                style={{ bottom: `${currentHeight + 5}px`, left: "-20px", width: "40px" }}
+                              >
+                                {item.currentYear.toLocaleString()}
+                              </div>
+
+                              {/* Previous year percentage positioned at previous bar height */}
+                              {item.growthPercentage !== 0 && (
+                                <div
+                                  className={`absolute text-xs font-semibold flex items-center justify-center gap-1 whitespace-nowrap ${
+                                    item.growthPercentage > 0 ? "text-green-600" : "text-red-600"
+                                  }`}
+                                  style={{ bottom: `${previousHeight + 5}px`, right: "-20px", width: "40px" }}
+                                >
+                                  {item.growthPercentage > 0 ? "+" : ""}
+                                  {item.growthPercentage}%
+                                  {item.growthPercentage > 0 ? (
+                                    <TrendingUp className="w-2 h-2" />
+                                  ) : (
+                                    <TrendingDown className="w-2 h-2" />
+                                  )}
+                                </div>
+                              )}
                             </div>
 
-                            {/* Previous year percentage positioned at previous bar height */}
-                            {item.growthPercentage !== 0 && (
-                              <div
-                                className={`absolute text-xs font-semibold flex items-center justify-center gap-1 whitespace-nowrap ${
-                                  item.growthPercentage > 0 ? "text-green-600" : "text-red-600"
-                                }`}
-                                style={{ bottom: `${previousHeight + 5}px`, right: "-20px", width: "40px" }}
-                              >
-                                {item.growthPercentage > 0 ? "+" : ""}
-                                {item.growthPercentage}%
-                                {item.growthPercentage > 0 ? (
-                                  <TrendingUp className="w-2 h-2" />
-                                ) : (
-                                  <TrendingDown className="w-2 h-2" />
-                                )}
-                              </div>
-                            )}
+                            {/* Bars aligned to bottom baseline with correct heights */}
+                            <div className="absolute bottom-0 flex items-end gap-1 w-full justify-center">
+                              <div className="bg-purple-600" style={{ height: `${currentHeight}px`, width: `${Math.max(100 / salesGrowthData.length - 4, 8)}%` }}></div>
+                              <div className="bg-purple-300" style={{ height: `${previousHeight}px`, width: `${Math.max(100 / salesGrowthData.length - 4, 8)}%` }}></div>
+                            </div>
                           </div>
+                        )
+                      })}
+                    </div>
 
-                          {/* Bars aligned to bottom baseline with correct heights */}
-                          <div className="absolute bottom-0 flex items-end gap-1 w-full justify-center">
-                            <div className="bg-purple-600" style={{ height: `${currentHeight}px`, width: `${Math.max(100 / salesGrowthData.length - 4, 8)}%` }}></div>
-                            <div className="bg-purple-300" style={{ height: `${previousHeight}px`, width: `${Math.max(100 / salesGrowthData.length - 4, 8)}%` }}></div>
-                          </div>
+                    <div className="absolute left-0 right-0 flex justify-between gap-1 mt-4" style={{ bottom: "-60px" }}>
+                      {salesGrowthData.map((item, index) => (
+                        <div key={index} className="flex-1 text-xs text-center font-medium leading-tight px-1">
+                          <div className="break-words">{item.customerName}</div>
                         </div>
-                      )
-                    })}
-                  </div>
-
-                  <div className="absolute left-0 right-0 flex justify-between gap-1 mt-4" style={{ bottom: "-60px" }}>
-                    {salesGrowthData.map((item, index) => (
-                      <div key={index} className="flex-1 text-xs text-center font-medium leading-tight px-1">
-                        <div className="break-words">{item.customerName}</div>
-                      </div>
-                    ))}
+                      ))}
+                    </div>
                   </div>
                 </div>
               </div>
-            </div>
+            </ChartZoomWrapper>
 
             <div className="flex items-center justify-center gap-6 mt-4 text-sm">
               <div className="flex items-center gap-2">
@@ -207,65 +209,67 @@ export default function SalesPage2() {
             <h2 className="text-lg font-semibold text-center">Average Sales by Customer</h2>
           </div>
           <div className="p-4 h-full">
-            <div className="relative w-full overflow-hidden" style={{ height: "calc(100% - 80px)" }}>
-              <svg className="w-full h-full" viewBox="0 0 1000 300" preserveAspectRatio="xMidYMid meet">
-                <defs>
-                  <linearGradient id="areaGradient" x1="0%" y1="0%" x2="0%" y2="100%">
-                    <stop offset="0%" stopColor="#9333ea" stopOpacity="0.8" />
-                    <stop offset="100%" stopColor="#9333ea" stopOpacity="0.2" />
-                  </linearGradient>
-                </defs>
+            <ChartZoomWrapper>
+              <div className="relative w-full overflow-hidden" style={{ height: "calc(100% - 80px)" }}>
+                <svg className="w-full h-full" viewBox="0 0 1000 300" preserveAspectRatio="xMidYMid meet">
+                  <defs>
+                    <linearGradient id="areaGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+                      <stop offset="0%" stopColor="#9333ea" stopOpacity="0.8" />
+                      <stop offset="100%" stopColor="#9333ea" stopOpacity="0.2" />
+                    </linearGradient>
+                  </defs>
 
-                {/* Create path for area chart */}
-                <path
-                  d={`M 0,${300 - (averageSalesData[0].averageSales / 2000000) * 200} 
-                     ${averageSalesData
-                       .map(
-                         (item, index) =>
-                           `L ${(index / (averageSalesData.length - 1)) * 1000},${300 - (item.averageSales / 2000000) * 200}`,
-                       )
-                       .join(" ")} 
-                     L 1000,300 L 0,300 Z`}
-                  fill="url(#areaGradient)"
-                />
+                  {/* Create path for area chart */}
+                  <path
+                    d={`M 0,${300 - (averageSalesData[0].averageSales / 2000000) * 200} 
+                       ${averageSalesData
+                         .map(
+                           (item, index) =>
+                             `L ${(index / (averageSalesData.length - 1)) * 1000},${300 - (item.averageSales / 2000000) * 200}`,
+                         )
+                         .join(" ")} 
+                       L 1000,300 L 0,300 Z`}
+                    fill="url(#areaGradient)"
+                  />
 
-                {/* Line */}
-                <path
-                  d={`M 0,${300 - (averageSalesData[0].averageSales / 2000000) * 200} 
-                     ${averageSalesData
-                       .map(
-                         (item, index) =>
-                           `L ${(index / (averageSalesData.length - 1)) * 1000},${300 - (item.averageSales / 2000000) * 200}`,
-                       )
-                       .join(" ")}`}
-                  fill="none"
-                  stroke="#7c3aed"
-                  strokeWidth="2"
-                />
+                  {/* Line */}
+                  <path
+                    d={`M 0,${300 - (averageSalesData[0].averageSales / 2000000) * 200} 
+                       ${averageSalesData
+                         .map(
+                           (item, index) =>
+                             `L ${(index / (averageSalesData.length - 1)) * 1000},${300 - (item.averageSales / 2000000) * 200}`,
+                         )
+                         .join(" ")}`}
+                    fill="none"
+                    stroke="#7c3aed"
+                    strokeWidth="2"
+                  />
 
-                {averageSalesData.map((item, index) => {
-                  const x = (index / (averageSalesData.length - 1)) * 1000
-                  const y = 300 - (item.averageSales / 2000000) * 200
-                  return (
-                    <g key={index}>
-                      <circle cx={x} cy={y} r="3" fill="#7c3aed" stroke="#ffffff" strokeWidth="2" />
-                      <text x={x} y={y - 10} textAnchor="middle" fontSize="10" fill="#7c3aed" fontWeight="bold">
-                        {item.averageSales.toLocaleString()}
-                      </text>
-                    </g>
-                  )
-                })}
-              </svg>
+                  {averageSalesData.map((item, index) => {
+                    const x = (index / (averageSalesData.length - 1)) * 1000
+                    const y = 300 - (item.averageSales / 2000000) * 200
+                    return (
+                      <g key={index}>
+                        <circle cx={x} cy={y} r="3" fill="#7c3aed" stroke="#ffffff" strokeWidth="2" />
+                        <text x={x} y={y - 10} textAnchor="middle" fontSize="10" fill="#7c3aed" fontWeight="bold">
+                          {item.averageSales.toLocaleString()}
+                        </text>
+                      </g>
+                    )
+                  })}
+                </svg>
 
-              {/* Y-axis labels */}
-              <div className="absolute left-0 top-0 h-full flex flex-col justify-between text-xs text-gray-600 -ml-12">
-                <span>2,000,000</span>
-                <span>1,500,000</span>
-                <span>1,000,000</span>
-                <span>500,000</span>
-                <span>0</span>
+                {/* Y-axis labels */}
+                <div className="absolute left-0 top-0 h-full flex flex-col justify-between text-xs text-gray-600 -ml-12">
+                  <span>2,000,000</span>
+                  <span>1,500,000</span>
+                  <span>1,000,000</span>
+                  <span>500,000</span>
+                  <span>0</span>
+                </div>
               </div>
-            </div>
+            </ChartZoomWrapper>
 
             <div className="grid gap-1 mt-2 text-xs text-gray-600 overflow-hidden" style={{ gridTemplateColumns: `repeat(${averageSalesData.length}, 1fr)` }}>
               {averageSalesData.map((item, index) => (

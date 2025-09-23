@@ -9,7 +9,6 @@ import { dashboardAPI, SalesData } from "@/services/dashboard.api"
 import { Loader2 } from "lucide-react"
 import { ChartZoomWrapper } from "../components/ChartZoomWrapper"
 
-
 export default function SalesPage3() {
   const [dashboardData, setDashboardData] = useState<SalesData | null>(null)
   const [loading, setLoading] = useState(true)
@@ -170,7 +169,7 @@ export default function SalesPage3() {
           </Card>
 
           {/* Bottom 5 Customers Card */}
-          <Card className="bg-white border border-gray-200">
+          <Card className="bg-white border border-gray-200 overflow-x-hidden">
             <CardHeader className="bg-purple-700 text-white py-3">
               <CardTitle className="text-center text-lg font-medium">Bottom 5 Customers (Sales)</CardTitle>
             </CardHeader>

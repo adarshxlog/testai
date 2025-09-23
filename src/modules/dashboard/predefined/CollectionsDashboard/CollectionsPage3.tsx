@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react"
 import { Loader2, TrendingUp } from "lucide-react"
 import { dashboardAPI, CollectionsData } from "@/services/dashboard.api"
+import { ChartZoomWrapper } from "../components/ChartZoomWrapper"
 
 export default function CollectionsPage3() {
   const [dashboardData, setDashboardData] = useState<CollectionsData | null>(null)
@@ -165,8 +166,12 @@ export default function CollectionsPage3() {
         </div>
 
         {/* Charts - Reduced margins and spacing */}
+        <ChartZoomWrapper>
         {renderChart(salespersonData, "Velocity Days by Salesperson")}
+        </ChartZoomWrapper>
+        <ChartZoomWrapper>
         {renderChart(customerData, "Velocity Days by Customer")}
+        </ChartZoomWrapper>
 
         {/* Data Summary - Reduced padding */}
         <div className="bg-white border border-gray-300 p-3 rounded">

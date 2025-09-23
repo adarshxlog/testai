@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react"
 import { dashboardAPI, type CollectionsData } from "@/services/dashboard.api"
 import { Loader2, TrendingUp, Users } from "lucide-react"
+import { ChartZoomWrapper } from "../components/ChartZoomWrapper"
 
 export default function CollectionsPage2() {
   const [dashboardData, setDashboardData] = useState<CollectionsData | null>(null)
@@ -234,17 +235,20 @@ export default function CollectionsPage2() {
         </div>
 
         <div className="space-y-3">
+          <ChartZoomWrapper>
           <ChartComponent
             data={salespersonData}
             title="Velocity Days by Salesperson"
             color="bg-gradient-to-r from-blue-600 to-blue-700"
           />
-
+          </ChartZoomWrapper>
+          <ChartZoomWrapper>
           <ChartComponent
             data={customerData}
             title="Velocity Days by Customer"
             color="bg-gradient-to-r from-emerald-600 to-emerald-700"
           />
+          </ChartZoomWrapper>
         </div>
 
         {(dashboardData.velocityDaysBySalesPerson.length > 0 || dashboardData.velocityDaysByCustomer.length > 0) && (
