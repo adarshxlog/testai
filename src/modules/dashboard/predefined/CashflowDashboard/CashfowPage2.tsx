@@ -6,6 +6,8 @@ import { ChartContainer, ChartTooltip } from "@/components/ui/chart"
 import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Cell, LabelList, CartesianGrid } from "recharts"
 import { dashboardAPI, CashflowData } from "@/services/dashboard.api"
 import { Loader2 } from "lucide-react"
+import { Chart } from "react-chartjs-2"
+import { ChartZoomWrapper } from "../components/ChartZoomWrapper"
 
 const CustomLabel = (props: any) => {
   const { x, y, width, height, value } = props
@@ -249,6 +251,7 @@ export default function CashflowPage2() {
                     No data available
                   </div>
                 ) : (
+                  <ChartZoomWrapper>
                   <BarChart
                     data={receiptsData}
                     margin={{ top: 20, right: 30, left: 40, bottom: 40 }}
@@ -336,6 +339,7 @@ export default function CashflowPage2() {
                       </Bar>
                     ))}
                   </BarChart>
+                  </ChartZoomWrapper>
                 )}
               </ChartContainer>
             </div>
@@ -383,6 +387,7 @@ export default function CashflowPage2() {
                     No data available
                   </div>
                 ) : (
+                  <ChartZoomWrapper>
                   <BarChart
                     data={paymentsData}
                     margin={{ top: 20, right: 30, left: 40, bottom: 40 }}
@@ -453,7 +458,9 @@ export default function CashflowPage2() {
                       </Bar>
                     ))}
                   </BarChart>
+                  </ChartZoomWrapper>
                 )}
+                
               </ChartContainer>
             </div>
             {/* Legend on the right */}
@@ -487,6 +494,7 @@ export default function CashflowPage2() {
                 </div>
               ) : (
                 <ResponsiveContainer width="100%" height="100%">
+                  <ChartZoomWrapper>
                   <BarChart
                     data={waterfallData}
                     margin={{ top: 30, right: 30, left: 20, bottom: 40 }}
@@ -534,6 +542,7 @@ export default function CashflowPage2() {
                       ))}
                     </Bar>
                   </BarChart>
+                  </ChartZoomWrapper>
                 </ResponsiveContainer>
               )}
             </div>

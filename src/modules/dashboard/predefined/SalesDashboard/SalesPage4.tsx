@@ -2,6 +2,9 @@
 import React from 'react';
 import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, LabelList } from 'recharts';
 import { ArrowUp, ArrowDown } from 'lucide-react';
+import { ChartZoomWrapper } from '../components/ChartZoomWrapper';
+import DrillDownTable from '@/components/common/DrillDownTable';
+
 
 const SalesDashboard = () => {
   const currentMonthSales = [
@@ -109,88 +112,103 @@ const SalesDashboard = () => {
       `}</style>
 
       {/* Sales for Current Month */}
-      <div className="mb-8">
-        <div className="bg-purple-700 text-white p-3 text-center font-semibold text-lg">
-          Sales for Current Month
-        </div>
-        <div className="bg-white shadow-md rounded-b-lg overflow-hidden">
-          <div className="overflow-x-auto max-h-[500px] overflow-y-auto custom-scrollbar">
-            <table className="w-full">
-              <thead className="bg-gray-100">
-                <tr>
-                  <th className="text-left p-3 border-b border-gray-300 font-semibold text-gray-700">Customer Name</th>
-                  <th className="text-left p-3 border-b border-gray-300 font-semibold text-gray-700">Invoice Number</th>
-                  <th className="text-left p-3 border-b border-gray-300 font-semibold text-gray-700">Bill Date</th>
-                  <th className="text-right p-3 border-b border-gray-300 font-semibold text-gray-700">Sum of Total Amount</th>
-                </tr>
-              </thead>
-              <tbody>
-                {currentMonthSales.map((row, index) => (
-                  <tr key={index} className="hover:bg-gray-50">
-                    <td className="p-3 border-b border-gray-200">
-                      <div className="flex items-center">
-                        <input type="checkbox" className="mr-2 text-purple-600" />
-                        {row.customer}
-                      </div>
-                    </td>
-                    <td className="p-3 border-b border-gray-200">
-                      <div className="flex items-center">
-                        <input type="checkbox" className="mr-2 text-purple-600" />
-                        {row.invoice}
-                      </div>
-                    </td>
-                    <td className="p-3 border-b border-gray-200">{row.billDate}</td>
-                    <td className="p-3 border-b border-gray-200 text-right font-mono">
-                      {row.amount < 0 ? '-' : ''}{formatAmount(Math.abs(row.amount))}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </div>
+      <DrillDownTable
+        data={currentMonthSales.map((row, index) => ({
+          id: index,
+          customerName: row.customer || "N/A",
+          invoiceNumber: "",
+          billDate: "",
+          totalAmount: "",
+          children: [{
+            id: `${index}-0`,
+            customerName: "",
+            invoiceNumber: row.invoice || "N/A",
+            billDate: row.billDate,
+            totalAmount: row.amount
+          }]
+        }))}
+        columns={[
+          { 
+            key: "customerName", 
+            label: "Customer Name", 
+            align: "left",
+            render: (value) => value || ""
+          },
+          { 
+            key: "invoiceNumber", 
+            label: "Invoice Number", 
+            align: "left",
+            render: (value) => value || ""
+          },
+          { 
+            key: "billDate", 
+            label: "Bill Date", 
+            align: "left",
+            render: (value) => value || ""
+          },
+          { 
+            key: "totalAmount", 
+            label: "Sum of Total Amount", 
+            align: "right",
+            render: (value) => value ? `${value < 0 ? '-' : ''}${formatAmount(Math.abs(value))}` : ""
+          }
+        ]}
+        title="Sales for Current Month"
+        colorTheme="purple"
+        maxHeight="500px"
+        maxItems={16}
+        emptyMessage="No sales data available"
+        formatNumber={(num) => formatAmount(num)}
+      />
 
       {/* Avg Sales vs Current Month Sales */}
-      <div className="mb-8">
-        <div className="bg-purple-700 text-white p-3 text-center font-semibold text-lg">
-          Avg Sales vs Current Month Sales (Customer-wise)
-        </div>
-        <div className="bg-white shadow-md rounded-b-lg overflow-hidden">
-          <div className="overflow-x-auto max-h-[500px] overflow-y-auto custom-scrollbar">
-            <table className="w-full">
-              <thead className="bg-gray-100">
-                <tr>
-                  <th className="text-left p-3 border-b border-gray-300 font-semibold text-gray-700">Customer Name</th>
-                  <th className="text-right p-3 border-b border-gray-300 font-semibold text-gray-700">Avg Sales - Last 3 Months</th>
-                  <th className="text-right p-3 border-b border-gray-300 font-semibold text-gray-700">Current Month Sales</th>
-                </tr>
-              </thead>
-              <tbody>
-                {comparisonData.map((row, index) => (
-                  <tr key={index} className="hover:bg-gray-50">
-                    <td className="p-3 border-b border-gray-200">{row.customer}</td>
-                    <td className="p-3 border-b border-gray-200 text-right font-mono">
-                      {formatAmount(row.avgSales)}
-                    </td>
-                    <td className="p-3 border-b border-gray-200 text-right">
-                      <div className="flex items-center justify-end">
-                        <span className="font-mono mr-1">{formatAmount(row.currentSales)}</span>
-                        <TrendIcon trend={row.trend} />
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-                <tr className="bg-gray-100 font-semibold">
-                  <td className="p-3 border-b border-gray-300">Total</td>
-                  <td className="p-3 border-b border-gray-300 text-right font-mono">2,06,32,657.68</td>
-                  <td className="p-3 border-b border-gray-300 text-right font-mono">2,39,81,142.03</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </div>
+      <DrillDownTable
+        data={comparisonData.map((row, index) => ({
+          id: index,
+          customerName: row.customer,
+          avgSales: "",
+          currentSales: "",
+          trend: "",
+          children: [{
+            id: `${index}-0`,
+            customerName: "",
+            avgSales: row.avgSales,
+            currentSales: row.currentSales,
+            trend: row.trend
+          }]
+        }))}
+        columns={[
+          { 
+            key: "customerName", 
+            label: "Customer Name", 
+            align: "left",
+            render: (value) => value || ""
+          },
+          { 
+            key: "avgSales", 
+            label: "Avg Sales - Last 3 Months", 
+            align: "right",
+            render: (value) => value ? formatAmount(value) : ""
+          },
+          { 
+            key: "currentSales", 
+            label: "Current Month Sales", 
+            align: "right",
+            render: (value, row) => value ? (
+              <div className="flex items-center justify-end">
+                <span className="font-mono mr-1">{formatAmount(value)}</span>
+                <TrendIcon trend={row.trend} />
+              </div>
+            ) : ""
+          }
+        ]}
+        title="Avg Sales vs Current Month Sales (Customer-wise)"
+        colorTheme="purple"
+        maxHeight="500px"
+        maxItems={9}
+        emptyMessage="No comparison data available"
+        formatNumber={(num) => formatAmount(num)}
+      />
 
       {/* Salesperson Sales for Current Month */}
       <div>
@@ -201,6 +219,7 @@ const SalesDashboard = () => {
           <div className="overflow-x-auto custom-scrollbar" style={{ minWidth: '1200px' }}>
             <div className="h-96">
               <ResponsiveContainer width="100%" height="100%">
+                <ChartZoomWrapper>
                 <BarChart 
                   data={salesPersonData} 
                   margin={{ top: 20, right: 30, left: 20, bottom: 100 }}
@@ -263,6 +282,7 @@ const SalesDashboard = () => {
                     />
                   </Bar>
                 </BarChart>
+                </ChartZoomWrapper>
               </ResponsiveContainer>
             </div>
           </div>

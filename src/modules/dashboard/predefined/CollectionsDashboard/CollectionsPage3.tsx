@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react"
 import { Loader2, TrendingUp } from "lucide-react"
 import { dashboardAPI, CollectionsData } from "@/services/dashboard.api"
+import { ChartZoomWrapper } from "../components/ChartZoomWrapper"
 
 export default function CollectionsPage3() {
   const [dashboardData, setDashboardData] = useState<CollectionsData | null>(null)
@@ -104,35 +105,37 @@ export default function CollectionsPage3() {
             <div className="absolute left-0 top-3/4 text-xs text-gray-600">{Math.round(maxScale * 0.25)}</div>
             <div className="absolute left-0 bottom-0 text-xs text-gray-600">0</div>
             
-            {/* Chart container with reduced height */}
-            <div className="ml-6 h-48 flex items-end justify-between gap-1">
-              {data.map((item, index) => (
-                <div key={index} className="flex flex-col items-center flex-1 h-full">
-                  {/* Bar container with flex-end alignment */}
-                  <div className="relative w-full flex flex-col justify-end h-full">
-                    {/* Value label above bar */}
-                    <div className="text-xs font-medium mb-1 text-gray-800 text-center">
-                      {item.value.toFixed(1)}
+            {/* Chart container with horizontal scroll */}
+            <div className="ml-6 overflow-x-auto">
+              <div className="h-48 flex items-end gap-2" style={{ minWidth: `${data.length * 60}px` }}>
+                {data.map((item, index) => (
+                  <div key={index} className="flex flex-col items-center h-full" style={{ minWidth: '50px' }}>
+                    {/* Bar container with flex-end alignment */}
+                    <div className="relative w-full flex flex-col justify-end h-full">
+                      {/* Value label above bar */}
+                      <div className="text-xs font-medium mb-1 text-gray-800 text-center">
+                        {item.value.toFixed(1)}
+                      </div>
+                      {/* Bar with calculated height */}
+                      <div
+                        className="bg-purple-700 w-full"
+                        style={{
+                          height: `${Math.max((item.value / maxScale) * 140, 6)}px`,
+                        }}
+                      />
                     </div>
-                    {/* Bar with calculated height */}
-                    <div
-                      className="bg-purple-700 w-full"
-                      style={{
-                        height: `${Math.max((item.value / maxScale) * 140, 6)}px`, // Reduced from 240px to 140px
-                      }}
-                    />
-                  </div>
-                  {/* Name label below chart with reduced height */}
-                  <div className="h-12 flex items-start justify-center mt-1">
-                    <div 
-                      className="text-xs text-center text-gray-800 leading-tight max-w-12"
-                      title={item.fullName || item.name} // Show full name on hover
-                    >
-                      {truncateName(item.name, 8)}
+                    {/* Name label below chart with reduced height */}
+                    <div className="h-12 flex items-start justify-center mt-1">
+                      <div 
+                        className="text-xs text-center text-gray-800 leading-tight w-12"
+                        title={item.fullName || item.name}
+                      >
+                        {truncateName(item.name, 8)}
+                      </div>
                     </div>
                   </div>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
           </div>
         ) : (
@@ -146,7 +149,7 @@ export default function CollectionsPage3() {
   )
 
   return (
-    <div className="h-[80vh] bg-gray-50 overflow-y-auto">
+    <div className="min-h-full bg-gray-50">
       <div className="p-4 space-y-4">
         {/* Top Information Boxes - Reduced padding and font size */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
@@ -163,8 +166,12 @@ export default function CollectionsPage3() {
         </div>
 
         {/* Charts - Reduced margins and spacing */}
+        <ChartZoomWrapper>
         {renderChart(salespersonData, "Velocity Days by Salesperson")}
+        </ChartZoomWrapper>
+        <ChartZoomWrapper>
         {renderChart(customerData, "Velocity Days by Customer")}
+        </ChartZoomWrapper>
 
         {/* Data Summary - Reduced padding */}
         <div className="bg-white border border-gray-300 p-3 rounded">

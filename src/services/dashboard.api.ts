@@ -444,15 +444,19 @@ export const dashboardAPI = {
     }
   },
 
-  getReceivablesDashboard: async (): Promise<{ data: ReceivablesData; message: string }> => {
+  getReceivablesDashboard: async (page?: number, pageSize?: number): Promise<{ data: ReceivablesData; message: string }> => {
     try {
-      const response = await apiClient.get('/dashboards/receivables');
+      const params = new URLSearchParams();
+      if (page) params.append('page', page.toString());
+      if (pageSize) params.append('pageSize', pageSize.toString());
+      
+      const url = `/dashboards/receivables${params.toString() ? `?${params.toString()}` : ''}`;
+      const response = await apiClient.get(url);
       return response.data;
     } catch (error) {
       console.error('Error fetching receivables dashboard data:', error);
       throw error;
-    }
-  },
+  }},
 
   getProfitLossDashboard: async (month?: number, year?: number): Promise<{ data: ProfitLossData[]; message: string }> => {
     try {

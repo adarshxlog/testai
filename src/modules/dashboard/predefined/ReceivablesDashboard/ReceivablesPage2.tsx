@@ -17,6 +17,7 @@ import { Card } from "@/components/ui/card"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Loader2, TrendingDown, Users, FileText } from "lucide-react"
 import { dashboardAPI, type ReceivablesData } from "@/services/dashboard.api"
+import { ChartZoomWrapper } from "../components/ChartZoomWrapper"
 
 export default function ReceivablesPage2() {
   const [dashboardData, setDashboardData] = useState<ReceivablesData | null>(null)
@@ -109,6 +110,7 @@ export default function ReceivablesPage2() {
         <div className="h-64">
           {salespersonData.length > 0 ? (
             <ResponsiveContainer width="100%" height="100%">
+              <ChartZoomWrapper>
               <BarChart data={salespersonData} margin={{ top: 15, right: 25, left: 15, bottom: 50 }}>
                 <CartesianGrid strokeDasharray="3 3" />
                 <XAxis 
@@ -126,6 +128,7 @@ export default function ReceivablesPage2() {
                 />
                 <Bar dataKey="value" fill="#7c3aed" />
               </BarChart>
+              </ChartZoomWrapper>
             </ResponsiveContainer>
           ) : (
             <div className="flex items-center justify-center h-full text-gray-500">

@@ -130,11 +130,12 @@ export default function PayablesPage() {
     fetchDashboardData()
   }, [selectedYear, selectedMonth])
 
-  const fetchDashboardData = async () => {
+  const fetchDashboardData = async (year?: number, month?: number) => {
     try {
       setLoading(true)
       setError(null)
-      const response = await dashboardAPI.getPayablesDashboard(selectedYear, selectedMonth)
+      const response = await dashboardAPI.getPayablesDashboard()
+
       setDashboardData(response.data)
       setLastUpdated(new Date())
     } catch (err: any) {
@@ -220,7 +221,7 @@ export default function PayablesPage() {
           <p className="text-red-600 mb-4 font-medium">Error loading dashboard</p>
           <p className="text-slate-600 text-sm mb-6">{error}</p>
           <button
-            onClick={fetchDashboardData}
+            onClick={() => fetchDashboardData()}
             className="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium inline-flex items-center space-x-2"
           >
             <RefreshCcw className="h-4 w-4" />
@@ -254,7 +255,7 @@ export default function PayablesPage() {
   const invoiceScaleLabels = createScaleLabels(maxInvoiceAmount)
 
   return (
-    <div className="bg-gradient-to-br from-slate-50 to-slate-100 p-4 h-[85vh] overflow-auto">
+    <div className="bg-gradient-to-br from-slate-50 to-slate-100 p-4 min-h-full">
       <div className="max-w-7xl mx-auto">
         
         {/* Header with Filters */}
@@ -304,7 +305,7 @@ export default function PayablesPage() {
 
               {/* Refresh Button */}
               <button
-                onClick={fetchDashboardData}
+                onClick={() => fetchDashboardData()}
                 className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium inline-flex items-center space-x-2"
               >
                 <RefreshCcw className="h-4 w-4" />

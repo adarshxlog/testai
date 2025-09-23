@@ -75,7 +75,7 @@ const PREDEFINED_DASHBOARDS: Dashboard[] = [
     type: "predefined",
     predefinedType: "sales",
     currentPage: 1,
-    totalPages: 6
+    totalPages: 5
   },
   {
     id: "profitLoss",

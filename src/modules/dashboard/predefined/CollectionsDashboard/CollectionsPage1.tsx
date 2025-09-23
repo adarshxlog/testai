@@ -7,6 +7,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart"
 import { dashboardAPI, CollectionsData } from "@/services/dashboard.api"
 import { Loader2 } from "lucide-react"
+import { Chart } from "react-chartjs-2"
+import { ChartZoomWrapper } from "../components/ChartZoomWrapper"
 
 type CurrencyFormat = "none" | "thousands" | "lakhs" | "crores"
 
@@ -141,7 +143,7 @@ export default function CollectionsPage1() {
       ];
 
   return (
-    <div className="p-6 bg-gray-50 h-[80vh] overflow-y-auto">
+    <div className="p-6 bg-gray-50 min-h-full">
       <div className="max-w-8xl mx-auto space-y-3">
         {/* Top KPI Cards */}
         <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
@@ -209,13 +211,13 @@ export default function CollectionsPage1() {
         </div>
 
         {/* Middle Charts Row */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 max-h-80">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
           {/* Monthly Collection Trend */}
-          <Card className="max-h-80">
-            <CardHeader className="bg-purple-700 text-white max-h-6">
-              <CardTitle className="text-center">Monthly Collection Trend</CardTitle>
+          <Card className="min-h-[20rem] lg:min-h-[24rem]">
+            <CardHeader className="bg-purple-700 text-white py-2">
+              <CardTitle className="text-center text-sm lg:text-base">Monthly Collection Trend</CardTitle>
             </CardHeader>
-            <CardContent className="p-6">
+            <CardContent className="p-4 lg:p-6 relative">
               <ChartContainer
                 config={{
                   value: {
@@ -223,10 +225,11 @@ export default function CollectionsPage1() {
                     color: "hsl(280, 100%, 70%)",
                   },
                 }}
-                className="h-[14rem]"
+                className="h-[12rem] lg:h-[14rem] w-full mt-4"
               >
                 <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={monthlyCollectionData}>
+                  <ChartZoomWrapper className="right-4">
+                  <AreaChart data={monthlyCollectionData} className="p-1">
                     <defs>
                       <linearGradient id="colorValue" x1="0" y1="0" x2="0" y2="1">
                         <stop offset="5%" stopColor="#8b5cf6" stopOpacity={0.8}/>
@@ -256,25 +259,26 @@ export default function CollectionsPage1() {
                       dot={{ fill: "#8b5cf6", strokeWidth: 1, r: 3 }}
                     />
                   </AreaChart>
+                  </ChartZoomWrapper>
                 </ResponsiveContainer>
               </ChartContainer>
             </CardContent>
           </Card>
 
           {/* Monthly Sales vs Collection */}
-          <Card className="max-h-80">
-            <CardHeader className="bg-purple-700 text-white  max-h-6">
-              <CardTitle className="text-center">Monthly Sales vs Collection</CardTitle>
+          <Card className="min-h-[20rem] lg:min-h-[24rem]">
+            <CardHeader className="bg-purple-700 text-white py-2">
+              <CardTitle className="text-center text-sm lg:text-base">Monthly Sales vs Collection</CardTitle>
             </CardHeader>
-            <CardContent className="p-6">
-              <div className="flex items-center justify-center gap-4 mb-4">
+            <CardContent className="p-4 lg:p-6 relative">
+              <div className="absolute top-8 lg:top-4 lg:right-28 flex flex-row gap-1 z-20 bg-white/90 rounded px-2 py-1">
                 <div className="flex items-center gap-2">
-                  <div className="w-3 h-3 bg-red-600 rounded-full"></div>
-                  <span className="text-sm">Sales</span>
+                  <div className="w-2 h-2 lg:w-3 lg:h-3 bg-red-600 rounded-full"></div>
+                  <span className="text-xs lg:text-sm font-medium">Sales</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <div className="w-3 h-3 bg-yellow-500 rounded-full"></div>
-                  <span className="text-sm">Collections</span>
+                  <div className="w-2 h-2 lg:w-3 lg:h-3 bg-yellow-500 rounded-full"></div>
+                  <span className="text-xs lg:text-sm font-medium">Collections</span>
                 </div>
               </div>
               <ChartContainer
@@ -288,10 +292,11 @@ export default function CollectionsPage1() {
                     color: "#eab308",
                   },
                 }}
-                className="h-[12rem]"
+                className="h-[12rem] lg:h-[14rem] w-full relative mt-4"
               >
                 <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={monthlySalesVsCollectionData}>
+                  <ChartZoomWrapper>
+                  <BarChart data={monthlySalesVsCollectionData} className="p-1">
                     <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fontSize: 12 }} />
                     <YAxis
                       axisLine={false}
@@ -308,7 +313,9 @@ export default function CollectionsPage1() {
                     <Bar dataKey="sales" fill="#dc2626" />
                     <Bar dataKey="collections" fill="#eab308" />
                   </BarChart>
+                  </ChartZoomWrapper>
                 </ResponsiveContainer>
+                
               </ChartContainer>
             </CardContent>
           </Card>
@@ -330,6 +337,7 @@ export default function CollectionsPage1() {
               className="h-[13rem] w-[100%]"
             >
               <ResponsiveContainer width="100%" height="100%">
+                <ChartZoomWrapper>
                 <LineChart data={dailyCollectionData}>
                   <XAxis dataKey="date" axisLine={false} tickLine={false} tick={{ fontSize: 12 }} />
                   <YAxis
@@ -353,6 +361,7 @@ export default function CollectionsPage1() {
                     activeDot={{ r: 6, fill: "#8b5cf6" }}
                   />
                 </LineChart>
+                </ChartZoomWrapper>
               </ResponsiveContainer>
             </ChartContainer>
           </CardContent>

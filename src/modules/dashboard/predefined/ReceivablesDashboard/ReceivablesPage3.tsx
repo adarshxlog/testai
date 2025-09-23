@@ -120,7 +120,7 @@ export default function ReceivablesPage3() {
   const maxValue = Math.max(...chartData.map((item) => item.value), 1);
 
   return (
-    <div className="space-y-4 p-3 h-[80vh] overflow-auto">
+    <div className="space-y-4 p-3 min-h-full">
       {/* Summary Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
         <Card className="p-3 bg-gradient-to-r from-red-50 to-red-100 border-red-200">
@@ -272,7 +272,7 @@ export default function ReceivablesPage3() {
           },
           { 
             key: "percentOS", 
-            label: "%_OS", 
+            label: "_OS", 
             align: "right",
             icon: Percent,
             className: "text-red-600 font-semibold"
