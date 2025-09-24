@@ -111,7 +111,7 @@ export default function PayablesPage3() {
   const payablesData = dashboardData.detailedPayables;
 
   return (
-    <div className="h-[78vh] bg-gradient-to-br from-slate-50 to-blue-50 p-4">
+    <div className="min-h-full bg-gradient-to-br from-slate-50 to-blue-50 p-4">
       <div className="h-full">
         <DrillDownTable
           data={payablesData.reduce((acc, row, index) => {

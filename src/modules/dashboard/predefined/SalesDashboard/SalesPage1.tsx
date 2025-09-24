@@ -6,6 +6,7 @@ import { useState, useEffect } from "react"
 import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, LineChart, Line, Area, AreaChart, LabelList } from "recharts"
 import { ChevronDown, Loader2 } from "lucide-react"
 import { dashboardAPI, SalesData } from "@/services/dashboard.api"
+import { ChartZoomWrapper } from "../components/ChartZoomWrapper"
 
 type CurrencyFormat = "none" | "thousands" | "lakhs" | "crores"
 
@@ -271,6 +272,7 @@ export default function SalesPage1() {
                 </div>
               ) : (
                 <ResponsiveContainer width="100%" height="100%">
+                  <ChartZoomWrapper>
                   <BarChart data={monthlyData} margin={{ top: 20, right: 10, left: 10, bottom: 5 }}>
                     <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fontSize: 10 }} />
                     <YAxis
@@ -287,6 +289,7 @@ export default function SalesPage1() {
                       />
                     </Bar>
                   </BarChart>
+                  </ChartZoomWrapper>
                 </ResponsiveContainer>
               )}
             </div>
@@ -369,6 +372,7 @@ export default function SalesPage1() {
                 </div>
               ) : (
                 <ResponsiveContainer width="100%" height="100%">
+                  <ChartZoomWrapper>
                   <AreaChart data={revenueComparisonData} margin={{ top: 20, right: 10, left: 10, bottom: 5 }}>
                     <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fontSize: 10 }} />
                     <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 10 }} domain={['dataMin', 'dataMax']} />
@@ -400,7 +404,9 @@ export default function SalesPage1() {
                       />
                     </Line>
                   </AreaChart>
+                  </ChartZoomWrapper>
                 </ResponsiveContainer>
+                
               )}
             </div>
             <div className="flex justify-center gap-4 mt-2">
@@ -536,6 +542,7 @@ export default function SalesPage1() {
               </div>
             ) : (
               <ResponsiveContainer width="100%" height="100%">
+                <ChartZoomWrapper>
                 <LineChart data={dailyData} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
                   <XAxis 
                     dataKey="date" 
@@ -568,6 +575,7 @@ export default function SalesPage1() {
                     />
                   </Line>
                 </LineChart>
+                </ChartZoomWrapper>
               </ResponsiveContainer>
             )}
           </div>

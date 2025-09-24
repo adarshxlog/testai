@@ -7,6 +7,7 @@ import FunnelChart from "@/components/dashboards/FunnelChart"
 import CustomerPieChart from "@/components/dashboards/PieCharts"
 import { dashboardAPI, SalesData } from "@/services/dashboard.api"
 import { Loader2 } from "lucide-react"
+import { ChartZoomWrapper } from "../components/ChartZoomWrapper"
 
 export default function SalesPage3() {
   const [dashboardData, setDashboardData] = useState<SalesData | null>(null)
@@ -168,12 +169,14 @@ export default function SalesPage3() {
           </Card>
 
           {/* Bottom 5 Customers Card */}
-          <Card className="bg-white border border-gray-200">
+          <Card className="bg-white border border-gray-200 overflow-x-hidden">
             <CardHeader className="bg-purple-700 text-white py-3">
               <CardTitle className="text-center text-lg font-medium">Bottom 5 Customers (Sales)</CardTitle>
             </CardHeader>
             <CardContent className="p-0">
+              <ChartZoomWrapper>
               <CustomerPieChart data={bottomCustomersData} />
+              </ChartZoomWrapper>
             </CardContent>
           </Card>
         </div>
@@ -185,6 +188,7 @@ export default function SalesPage3() {
           </CardHeader>
           <CardContent className="pt-4 h-[280px] lg:h-[330px]">
             <ResponsiveContainer width="100%" height={Math.max(400, window.innerHeight * 0.28)}>
+              <ChartZoomWrapper>
               <LineChart 
                 data={salesTypeData}
                 margin={{ top: 20, right: 30, left: 20, bottom: 80 }}
@@ -222,6 +226,7 @@ export default function SalesPage3() {
                   activeDot={{ stroke: "#4f46e5", strokeWidth: 2, r: 6 }}
                 />
               </LineChart>
+              </ChartZoomWrapper>
             </ResponsiveContainer>
           </CardContent>
         </Card>

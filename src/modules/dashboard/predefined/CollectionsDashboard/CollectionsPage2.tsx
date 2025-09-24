@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react"
 import { dashboardAPI, type CollectionsData } from "@/services/dashboard.api"
 import { Loader2, TrendingUp, Users } from "lucide-react"
+import { ChartZoomWrapper } from "../components/ChartZoomWrapper"
 
 export default function CollectionsPage2() {
   const [dashboardData, setDashboardData] = useState<CollectionsData | null>(null)
@@ -199,7 +200,7 @@ export default function CollectionsPage2() {
   )
 
   return (
-    <div className="h-[87.5vh] bg-gradient-to-br from-slate-50 to-blue-50 p-2 overflow-y-auto">
+    <div className="min-h-full bg-gradient-to-br from-slate-50 to-blue-50 p-2">
       <div className="max-w-7xl mx-auto space-y-3">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-2">
           <div className="bg-white rounded-xl shadow-lg p-3 border-l-2 border-white">
@@ -234,17 +235,20 @@ export default function CollectionsPage2() {
         </div>
 
         <div className="space-y-3">
+          <ChartZoomWrapper>
           <ChartComponent
             data={salespersonData}
             title="Velocity Days by Salesperson"
             color="bg-gradient-to-r from-blue-600 to-blue-700"
           />
-
+          </ChartZoomWrapper>
+          <ChartZoomWrapper>
           <ChartComponent
             data={customerData}
             title="Velocity Days by Customer"
             color="bg-gradient-to-r from-emerald-600 to-emerald-700"
           />
+          </ChartZoomWrapper>
         </div>
 
         {(dashboardData.velocityDaysBySalesPerson.length > 0 || dashboardData.velocityDaysByCustomer.length > 0) && (

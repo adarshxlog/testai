@@ -1,7 +1,6 @@
 "use client"
 
-import { useState, useEffect } from "react"
-import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer } from "recharts"
+import { useState, useEffect, useMemo } from "react"
 import { Card } from "@/components/ui/card"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
@@ -16,252 +15,148 @@ export default function ReceivablesPage1() {
     const [error, setError] = useState<string | null>(null)
     const [currencyFormat, setCurrencyFormat] = useState<CurrencyFormat>("lakhs")
 
+    const [topCustomerCount, setTopCustomerCount] = useState(10);
+    const [topInvoiceCount, setTopInvoiceCount] = useState(10);
+
     useEffect(() => {
         fetchDashboardData()
     }, [])
 
     const fetchDashboardData = async () => {
         try {
-            setLoading(true)
-            setError(null)
-            console.log('Fetching receivables dashboard data...')
-            const response = await dashboardAPI.getReceivablesDashboard()
-            console.log('Received response:', response)
-            setDashboardData(response.data)
+            setLoading(true);
+            setError(null);
+            const response = await dashboardAPI.getReceivablesDashboard();
+            setDashboardData(response.data);
         } catch (err: any) {
-            setError(err.message || 'Failed to load dashboard data')
-            console.error('Error fetching receivables dashboard:', err)
+            setError(err.message || 'Failed to load dashboard data');
+            console.error('Error fetching receivables dashboard:', err);
         } finally {
-            setLoading(false)
+            setLoading(false);
         }
     }
 
-    const formatCurrency = (value: number): string => {
-        if (!value || isNaN(value)) return "0"
-        
+    const generateDropdownOptions = (totalItems: number) => {
+        if (totalItems <= 5) return [totalItems > 0 ? totalItems : 5];
+        const options = [5, 10];
+        for (let i = 15; i < totalItems; i += 5) options.push(i);
+        if (totalItems > 10 && options[options.length - 1] !== totalItems) options.push(totalItems);
+        return Array.from(new Set(options)).filter(opt => opt <= totalItems).sort((a, b) => a - b);
+    };
+
+
+    const scaleValue = (value: number): number => {
         switch (currencyFormat) {
-            case "thousands":
-                return (value / 1000).toFixed(2) + "K"
-            case "lakhs":
-                return (value / 100000).toFixed(2) + "L"
-            case "crores":
-                return (value / 10000000).toFixed(2) + "Cr"
-            default:
-                return value.toLocaleString()
+            case "thousands": return value / 1000;
+            case "lakhs": return value / 100000;
+            case "crores": return value / 10000000;
+            default: return value;
         }
     }
 
-    const formatDisplayValue = (value: number): string => {
-        if (!value || isNaN(value)) return "0"
+    const getScaleSuffix = (): string => {
+        switch (currencyFormat) {
+            case "thousands": return "K";
+            case "lakhs": return "L";
+            case "crores": return "Cr";
+            default: return "";
+        }
+    }
+    
+    const formatDynamicValue = (value: number): string => {
+        if (!value || isNaN(value)) return currencyFormat === 'none' ? '0' : '0.00' + getScaleSuffix();
+        if (currencyFormat === 'none') return value.toLocaleString();
         
-        if (Math.abs(value) >= 10000000) {
-            return (value / 10000000).toFixed(2) + "Cr"
-        } else if (Math.abs(value) >= 100000) {
-            return (value / 100000).toFixed(2) + "L"
-        } else if (Math.abs(value) >= 1000) {
-            return (value / 1000).toFixed(2) + "K"
-        }
-        return value.toString()
+        const scaled = scaleValue(value);
+        const suffix = getScaleSuffix();
+        return `${scaled.toFixed(2)}${suffix}`;
     }
 
-    // Process aging metrics data to get summary values
     const getAgingSummary = () => {
-        if (!dashboardData?.agingMetrics || dashboardData.agingMetrics.length === 0) {
-            return {
-                '0-30': 0,
-                '30-60': 0,
-                '60-90': 0,
-                '>90': 0,
-                clientsWithGt50OS: 0,
-                invoicesWithGt50OS: 0,
-                daySalesOutstanding: 0
-            }
-        }
-
-        const summary = {
-            '0-30': 0,
-            '30-60': 0,
-            '60-90': 0,
-            '>90': 0,
-            clientsWithGt50OS: 0,
-            invoicesWithGt50OS: 0,
-            daySalesOutstanding: 0
-        }
-
+        if (!dashboardData?.agingMetrics) return { '0-30': 0, '30-60': 0, '60-90': 0, '>90': 0, clientsWithGt50OS: 0, invoicesWithGt50OS: 0, daySalesOutstanding: 0 };
+        const summary = { '0-30': 0, '30-60': 0, '60-90': 0, '>90': 0, clientsWithGt50OS: 0, invoicesWithGt50OS: 0, daySalesOutstanding: 0 };
         dashboardData.agingMetrics.forEach(metric => {
-            summary.clientsWithGt50OS += metric.noOfClientsWithGt50OS || 0
-            summary.invoicesWithGt50OS += metric.noOfInvoicesWithGt50OS || 0
-            
-            // Map bucket names to summary keys
-            if (metric.bucket.includes('0-30') || metric.bucket.includes('0 - 45')) {
-                summary['0-30'] += metric.daySalesOutstanding || 0
-            } else if (metric.bucket.includes('30-60') || metric.bucket.includes('46 - 90')) {
-                summary['30-60'] += metric.daySalesOutstanding || 0
-            } else if (metric.bucket.includes('60-90')) {
-                summary['60-90'] += metric.daySalesOutstanding || 0
-            } else if (metric.bucket.includes('90')) {
-                summary['>90'] += metric.daySalesOutstanding || 0
-            }
-        })
-
-        // Calculate average DSO
-        summary.daySalesOutstanding = dashboardData.agingMetrics.length > 0 
-            ? dashboardData.agingMetrics.reduce((sum, metric) => sum + (metric.daySalesOutstanding || 0), 0) / dashboardData.agingMetrics.length
-            : 0
-
-        return summary
+            summary.clientsWithGt50OS += metric.noOfClientsWithGt50OS || 0;
+            summary.invoicesWithGt50OS += metric.noOfInvoicesWithGt50OS || 0;
+            if (metric.bucket.includes('0-30')) summary['0-30'] += metric.daySalesOutstanding || 0;
+        });
+        summary.daySalesOutstanding = (dashboardData.agingMetrics.reduce((sum, item) => sum + (item.daySalesOutstanding || 0), 0)) / (dashboardData.agingMetrics.length || 1);
+        return summary;
     }
 
-    // Process top customers data for chart
-    const processTopCustomersData = () => {
-        if (!dashboardData?.topCustomers || dashboardData.topCustomers.length === 0) {
-            return []
-        }
-        
-        return dashboardData.topCustomers.map(customer => ({
-            name: customer.customerName.length > 30 
-                ? customer.customerName.substring(0, 30) + "..." 
-                : customer.customerName,
-            value: (customer.totalOutstanding || 0) / 100000, // Convert to lakhs for display
-            fullName: customer.customerName,
-            rawValue: customer.totalOutstanding || 0
-        })).filter(item => item.value > 0) // Filter out zero or negative values
-    }
 
-    // Process top invoices data for chart
-    const processTopInvoicesData = () => {
-        if (!dashboardData?.topInvoices || dashboardData.topInvoices.length === 0) {
-            return []
-        }
-        
-        return dashboardData.topInvoices.map(invoice => ({
-            name: invoice.invoiceNumber.length > 15 
-                ? invoice.invoiceNumber.substring(0, 15) + "..." 
-                : invoice.invoiceNumber,
-            value: (invoice.outstanding || 0) / 100000, // Convert to lakhs for display
-            fullName: invoice.invoiceNumber,
-            customer: invoice.customerName,
-            rawValue: invoice.outstanding || 0
-        })).filter(item => item.value > 0) // Filter out zero or negative values
-    }
+    const topCustomersDisplayData = useMemo(() => {
+        if (!dashboardData?.topCustomers) return [];
+        return dashboardData.topCustomers
+            .slice(0, topCustomerCount)
+            .map(customer => ({
+                name: customer.customerName,
+                value: customer.totalOutstanding || 0,
+            }));
+    }, [dashboardData, topCustomerCount]);
 
-    if (loading) {
-        return (
-            <div className="space-y-4 flex items-center justify-center h-64">
-                <div className="flex items-center space-x-2">
-                    <Loader2 className="h-6 w-6 animate-spin" />
-                    <span>Loading receivables data...</span>
-                </div>
-            </div>
-        )
-    }
+    const topInvoicesDisplayData = useMemo(() => {
+        if (!dashboardData?.topInvoices) return [];
+        return dashboardData.topInvoices
+            .slice(0, topInvoiceCount)
+            .map(invoice => ({
+                name: invoice.invoiceNumber,
+                value: invoice.outstanding || 0,
+                customer: invoice.customerName,
+            }));
+    }, [dashboardData, topInvoiceCount]);
 
-    if (error) {
-        return (
-            <div className="space-y-4 flex items-center justify-center h-64">
-                <div className="text-center">
-                    <p className="text-red-600 mb-4">Error loading dashboard: {error}</p>
-                    <button 
-                        onClick={fetchDashboardData}
-                        className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700"
-                    >
-                        Retry
-                    </button>
-                </div>
-            </div>
-        )
-    }
+    if (loading) { return (<div>Loading...</div>); }
+    if (error) { return (<div>Error...</div>); }
+    if (!dashboardData) { return null; }
 
-    if (!dashboardData) {
-        return null
-    }
-
-    const agingSummary = getAgingSummary()
-    const topCustomersChartData = processTopCustomersData()
-    const topInvoicesChartData = processTopInvoicesData()
-
+    const agingSummary = getAgingSummary();
+    const maxTopCustomerValue = topCustomersDisplayData.length > 0 ? Math.max(...topCustomersDisplayData.map(item => Math.abs(item.value))) : 1;
+    const maxTopInvoiceValue = topInvoicesDisplayData.length > 0 ? Math.max(...topInvoicesDisplayData.map(item => Math.abs(item.value))) : 1;
+    
     return (
-        <div className="space-y-4">
+        <div className="space-y-4 h-[calc(100vh-5rem)] !overflow-auto p-4">
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-                {/* Aging Bucket Table */}
+                {/* Aging Bucket Table (Now uses dynamic formatter) */}
                 <Card className="p-3">
-                    <div className="bg-purple-700 text-white p-2 rounded-t-lg -m-3 mb-3">
-                        <h3 className="text-base font-semibold text-center">Receivables Aging Bucket</h3>
-                    </div>
+                    <div className="bg-purple-700 text-white p-2 rounded-t-lg -m-3 mb-3"><h3 className="text-base font-semibold text-center">Receivables Aging Bucket</h3></div>
                     <Table className="text-sm">
-                        <TableHeader>
-                            <TableRow>
-                                <TableHead className="font-semibold py-2">Bucket</TableHead>
-                                <TableHead className="font-semibold py-2">Amount</TableHead>
-                                <TableHead className="font-semibold py-2">%_Outstanding</TableHead>
-                            </TableRow>
-                        </TableHeader>
+                        <TableHeader><TableRow><TableHead>Bucket</TableHead><TableHead>Amount</TableHead><TableHead>%_Outstanding</TableHead></TableRow></TableHeader>
                         <TableBody>
-                            {dashboardData.agingBucket && dashboardData.agingBucket.length > 0 ? (
-                                dashboardData.agingBucket.map((row, index) => (
-                                    <TableRow key={index}>
-                                        <TableCell className="font-medium py-1">
-                                            {row.bucket}
-                                        </TableCell>
-                                        <TableCell className="text-right py-1">
-                                            {formatDisplayValue(row.amount)}
-                                        </TableCell>
-                                        <TableCell className="text-right py-1">
-                                            {(row.percentOutstanding || 0).toFixed(2)}%
-                                        </TableCell>
-                                    </TableRow>
-                                ))
-                            ) : (
-                                <TableRow>
-                                    <TableCell colSpan={3} className="text-center py-4 text-gray-500">
-                                        No aging bucket data available
-                                    </TableCell>
-                                </TableRow>
-                            )}
+                            {dashboardData.agingBucket?.map((row, index) => (
+                                <TableRow key={index}><TableCell>{row.bucket}</TableCell><TableCell>{formatDynamicValue(row.amount)}</TableCell><TableCell>{(row.percentOutstanding || 0).toFixed(2)}%</TableCell></TableRow>
+                            ))}
                         </TableBody>
                     </Table>
                 </Card>
 
                 {/* Currency Format and Summary */}
                 <Card className="p-3 space-y-3">
-                    <div className="space-y-3">
-                        <div>
-                            <label className="text-xs font-medium text-gray-700 mb-1 block">Currency Format</label>
-                            <Select 
-                                value={currencyFormat} 
-                                onValueChange={(value: CurrencyFormat) => setCurrencyFormat(value)}
-                            >
-                                <SelectTrigger className="h-8 text-sm">
-                                    <SelectValue />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="lakhs">Lakhs</SelectItem>
-                                    <SelectItem value="crores">Crores</SelectItem>
-                                    <SelectItem value="thousands">Thousands</SelectItem>
-                                    <SelectItem value="none">Default</SelectItem>
-                                </SelectContent>
-                            </Select>
+                    <div>
+                        <label className="text-xs font-medium text-gray-700 mb-1 block">Currency Format</label>
+                        <Select value={currencyFormat} onValueChange={(value: CurrencyFormat) => setCurrencyFormat(value)}>
+                            <SelectTrigger className="h-8 text-sm"><SelectValue /></SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="lakhs">Lakhs</SelectItem>
+                                <SelectItem value="crores">Crores</SelectItem>
+                                <SelectItem value="thousands">Thousands</SelectItem>
+                                <SelectItem value="none">None</SelectItem>
+                            </SelectContent>
+                        </Select>
+                    </div>
+                    <div className="space-y-2">
+                        <div className="border rounded-lg p-2 text-center">
+                            <div className="text-xs font-medium text-blue-600">Net Receivables</div>
+                            <div className="text-lg font-bold">{formatDynamicValue(dashboardData.netReceivables || 0)}</div>
                         </div>
-
-                        <div className="space-y-2">
-                            <div className="border rounded-lg p-2 text-center">
-                                <div className="text-xs font-medium text-blue-600">Net Receivables</div>
-                                <div className="text-lg font-bold">
-                                    {dashboardData.netReceivables < 0 ? '-' : ''}
-                                    {formatCurrency(Math.abs(dashboardData.netReceivables || 0))}
-                                </div>
-                            </div>
-                            <div className="border rounded-lg p-2 text-center">
-                                <div className="text-xs font-medium text-blue-600">Not Due</div>
-                                <div className="text-lg font-bold">
-                                    {(dashboardData.notDue || 0) === 0 ? "(Blank)" : formatCurrency(dashboardData.notDue || 0)}
-                                </div>
-                            </div>
+                        <div className="border rounded-lg p-2 text-center">
+                            <div className="text-xs font-medium text-blue-600">Not Due</div>
+                            <div className="text-lg font-bold">{(dashboardData.notDue || 0) === 0 ? "(Blank)" : formatDynamicValue(dashboardData.notDue || 0)}</div>
                         </div>
                     </div>
                 </Card>
-
-                {/* Aging Summary Boxes */}
+                
+                {/* Aging Summary Boxes  */}
                 <Card className="p-3">
                     <div className="text-center mb-2">
                         <h3 className="text-base font-semibold text-blue-600">Receivables - Aging</h3>
@@ -301,100 +196,96 @@ export default function ReceivablesPage1() {
                         </div>
                     </div>
                 </Card>
+
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                {/* Top 10 Customers */}
-                <Card className="p-3">
-                    <div className="bg-purple-700 text-white p-2 rounded-t-lg -m-3 mb-3">
-                        <h3 className="text-base font-semibold text-center">Top 10 Customers by Outstanding Amount</h3>
-                    </div>
-                    <div className="h-72">
-                        {topCustomersChartData.length > 0 ? (
-                            <ResponsiveContainer width="100%" height="100%">
-                                <BarChart
-                                    data={topCustomersChartData}
-                                    layout="horizontal"
-                                    margin={{ top: 15, right: 25, left: 60, bottom: 5 }}
-                                >
-                                    <XAxis 
-                                        type="number" 
-                                        domain={[0, 'dataMax']} 
-                                        tickFormatter={(value) => formatDisplayValue(value * 100000)}
-                                        fontSize={12} 
-                                    />
-                                    <YAxis 
-                                        type="category" 
-                                        dataKey="name" 
-                                        tickFormatter={(name) => name.length > 15 ? name.substring(0, 15) + "..." : name}
-                                        fontSize={12} 
-                                        width={100}
-                                    />
-                                    <Bar 
-                                        dataKey="value" 
-                                        fill="#a855f7"
-                                    />
-                                </BarChart>
-                            </ResponsiveContainer>
-                        ) : (
-                            <div className="flex items-center justify-center h-full text-gray-500">
-                                No customer data available
+                
+                {/* Top Customers CARD  */}
+                <Card className="p-0 overflow-hidden rounded-lg flex flex-col h-[450px]">
+                    <div className="bg-purple-800 text-white p-2 text-center">
+                        <div className="flex justify-between items-center">
+                            <h3 className="font-bold text-base text-center flex-1 ml-24">Top {topCustomerCount} Customers by Outstanding</h3>
+                             <div className="flex items-center gap-2">
+                                <label className="text-xs">Show:</label>
+                                <Select value={topCustomerCount.toString()} onValueChange={(val) => setTopCustomerCount(parseInt(val))}>
+                                    <SelectTrigger className="h-7 w-20 text-xs bg-purple-700 border-purple-600"/>
+                                    <SelectContent>
+                                        {generateDropdownOptions(dashboardData.topCustomers.length).map(opt => (
+                                            <SelectItem key={opt} value={opt.toString()}>{opt}</SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
                             </div>
-                        )}
+                        </div>
+                    </div>
+                    <div className="p-4 bg-gray-100 flex-1 overflow-y-auto">
+                        <div className="space-y-2">
+                            {topCustomersDisplayData.map((item, index) => (
+                                <div key={index} className="flex items-center gap-2">
+                                    <div className="w-40 text-xs font-medium text-right" title={item.name}>
+                                        {item.name.length > 25 ? item.name.substring(0, 25) + '...' : item.name}
+                                    </div>
+                                    <div className="flex-1 relative">
+                                        <div className="bg-gray-300 h-5 rounded">
+                                            <div className="bg-purple-600 h-5 rounded" style={{ width: `${(Math.abs(item.value) / maxTopCustomerValue) * 100}%` }}/>
+                                        </div>
+                                    </div>
+                                    <div className="w-20 text-xs font-bold text-right" title={`₹${item.value.toLocaleString()}`}>
+                                        {formatDynamicValue(item.value)}
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
                     </div>
                 </Card>
 
-                {/* Top 10 Invoices */}
-                <Card className="p-3">
-                    <div className="bg-purple-700 text-white p-2 rounded-t-lg -m-3 mb-3">
-                        <h3 className="text-base font-semibold text-center">Top 10 Invoices by Outstanding Amount</h3>
-                    </div>
-                    <div className="h-72">
-                        {topInvoicesChartData.length > 0 ? (
-                            <ResponsiveContainer width="100%" height="100%">
-                                <BarChart
-                                    data={topInvoicesChartData}
-                                    layout="horizontal"
-                                    margin={{ top: 15, right: 25, left: 60, bottom: 5 }}
-                                >
-                                    <XAxis 
-                                        type="number" 
-                                        domain={[0, 'dataMax']} 
-                                        tickFormatter={(value) => formatDisplayValue(value * 100000)}
-                                        fontSize={13} 
-                                    />
-                                    <YAxis 
-                                        type="category" 
-                                        dataKey="name" 
-                                        fontSize={12}
-                                        width={80}
-                                        tickFormatter={(name) => name.length > 15 ? name.substring(0, 15) + "..." : name}
-                                    />
-                                    <Bar 
-                                        dataKey="value" 
-                                        fill="#a855f7"
-                                    />
-                                </BarChart>
-                            </ResponsiveContainer>
-                        ) : (
-                            <div className="flex items-center justify-center h-full text-gray-500">
-                                No invoice data available
+                {/* Top Invoices */}
+                <Card className="p-0 overflow-hidden rounded-lg flex flex-col h-[450px]">
+                    <div className="bg-purple-800 text-white p-2 text-center">
+                         <div className="flex justify-between items-center">
+                            <h3 className="font-bold text-base text-center flex-1 ml-24">Top {topInvoiceCount} Invoices by Outstanding</h3>
+                             <div className="flex items-center gap-2">
+                                <label className="text-xs">Show:</label>
+                                <Select value={topInvoiceCount.toString()} onValueChange={(val) => setTopInvoiceCount(parseInt(val))}>
+                                    <SelectTrigger className="h-7 w-20 text-xs bg-purple-700 border-purple-600"/>
+                                    <SelectContent>
+                                        {generateDropdownOptions(dashboardData.topInvoices.length).map(opt => (
+                                            <SelectItem key={opt} value={opt.toString()}>{opt}</SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
                             </div>
-                        )}
+                        </div>
+                    </div>
+                     <div className="p-4 bg-gray-100 flex-1 overflow-y-auto">
+                        <div className="space-y-2">
+                            {topInvoicesDisplayData.map((item, index) => (
+                                <div key={index} className="flex items-center gap-2">
+                                    <div className="w-40 text-xs font-medium text-right" title={`${item.name} (${item.customer})`}>
+                                        <p className="font-bold truncate">{item.name}</p>
+                                        <p className="text-gray-500 truncate">{item.customer}</p>
+                                    </div>
+                                    <div className="flex-1 relative">
+                                        <div className="bg-gray-300 h-5 rounded">
+                                            <div className="bg-purple-600 h-5 rounded" style={{ width: `${(Math.abs(item.value) / maxTopInvoiceValue) * 100}%` }}/>
+                                        </div>
+                                    </div>
+                                    <div className="w-20 text-xs font-bold text-right" title={`₹${item.value.toLocaleString()}`}>
+                                        {formatDynamicValue(item.value)}
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
                     </div>
                 </Card>
             </div>
-
-            {/* Data Summary */}
+            
             <div className="mt-4 bg-white border border-gray-300 p-3 rounded">
                 <div className="text-xs text-gray-600">
                     Data Summary: 
-                    <span className="ml-2">Net Receivables: {formatCurrency(dashboardData.netReceivables || 0)}</span>
-                    <span className="ml-4">Aging Buckets: {dashboardData.agingBucket?.length || 0}</span>
+                    <span className="ml-2">Net Receivables: {formatDynamicValue(dashboardData.netReceivables || 0)}</span>
                     <span className="ml-4">Top Customers: {dashboardData.topCustomers?.length || 0}</span>
-                    <span className="ml-4">Top Invoices: {dashboardData.topInvoices?.length || 0}</span>
-                    <span className="ml-4">Clients with &gt; 50% OS: {agingSummary.clientsWithGt50OS}</span>
-                    <span className="ml-4">Avg DSO: {agingSummary.daySalesOutstanding.toFixed(2)} days</span>
                 </div>
             </div>
         </div>

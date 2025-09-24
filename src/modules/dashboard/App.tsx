@@ -19,7 +19,6 @@ import SalesPage2 from "./predefined/SalesDashboard/SalesPage2";
 import SalesPage3 from "./predefined/SalesDashboard/SalesPage3";
 import SalesPage4 from "./predefined/SalesDashboard/SalesPage4";
 import SalesPage5 from "./predefined/SalesDashboard/SalesPage5";
-import SalesPage6 from "./predefined/SalesDashboard/SalesPage6";
 import ProfitLossStatement from "./predefined/ProfitLossDashboard/ProfitLossPage";
 import CashflowPage1 from "./predefined/CashflowDashboard/CashflowPage1";
 import CashflowPage2 from "./predefined/CashflowDashboard/CashfowPage2";
@@ -76,7 +75,7 @@ const PREDEFINED_DASHBOARDS: Dashboard[] = [
     type: "predefined",
     predefinedType: "sales",
     currentPage: 1,
-    totalPages: 6
+    totalPages: 5
   },
   {
     id: "profitLoss",
@@ -418,8 +417,6 @@ export function Dashboard() {
             return <SalesPage4 />
           case 5:
             return <SalesPage5 />
-          case 6:
-            return <SalesPage6 />
           default:
             return <SalesPage1 />
         }
