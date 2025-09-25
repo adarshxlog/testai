@@ -286,7 +286,7 @@ export interface ReceivablesData {
   };
   customersWithOutstanding90: Array<{
     customerName: string;
-    // receivables?: number; // For backward compatibility
+    receivables?: number; // For backward compatibility
     salesPersonName?: string;
     invoiceNumber?: string;
     totalAmount?: number;
