@@ -286,10 +286,11 @@ export interface ReceivablesData {
   };
   customersWithOutstanding90: Array<{
     customerName: string;
-    salesPersonName: string;
-    invoiceNumber: string;
-    totalAmount: number;
-    totalOS: number;
+    receivables?: number; // For backward compatibility
+    salesPersonName?: string;
+    invoiceNumber?: string;
+    totalAmount?: number;
+    totalOS?: number;
   }>;
   // New interfaces for Page 1
   agingBucket: Array<{
@@ -331,6 +332,7 @@ export interface ReceivablesData {
     balanceAmount: number;
     percentOS: number;
   }>;
+
   // Add new interfaces for Page 5
   receivablesDueNext30Days: Array<{
     customerName: string;
@@ -456,7 +458,8 @@ export const dashboardAPI = {
     } catch (error) {
       console.error('Error fetching receivables dashboard data:', error);
       throw error;
-  }},
+    }
+  },
 
   getProfitLossDashboard: async (month?: number, year?: number): Promise<{ data: ProfitLossData[]; message: string }> => {
     try {

@@ -94,27 +94,27 @@ export default function ReceivablesPage3() {
   // Prepare chart data (top 15 customers for better visibility)
   const chartData = dashboardData.customersWithOutstanding90
     .slice(0, 15)
-    .filter((customer) => customer.totalOS > 0) // Filter out zero values
+    .filter((customer) => (customer.totalOS || customer.receivables || 0) > 0) // Filter out zero values
     .map((customer) => ({
       name:
         customer.customerName.length > 25
           ? customer.customerName.substring(0, 25) + "..."
           : customer.customerName,
       fullName: customer.customerName,
-      value: parseFloat(formatDisplayValue(customer.totalOS)), // ✅ Use totalOS instead of receivables
+      value: parseFloat(formatDisplayValue(customer.totalOS || customer.receivables || 0)), // Use totalOS or receivables
     }));
 
   // Prepare table data (showing customers with outstanding for the table)
   const tableData = dashboardData.customersWithOutstanding90
     .slice(0, 10)
-    .filter((customer) => customer.totalOS > 0) // Filter out zero values
+    .filter((customer) => (customer.totalOS || customer.receivables || 0) > 0) // Filter out zero values
     .map((customer) => ({
       customerName: customer.customerName,
-      salesPerson: customer.salesPersonName || "Not Available", // ✅ Use salesPersonName from backend
-      invoiceNumber: customer.invoiceNumber || "Not Available", // ✅ Use invoiceNumber from backend
-      totalAmount: customer.totalAmount.toFixed(2), // ✅ Use totalAmount from backend
-      totalOS: customer.totalOS.toFixed(2), // ✅ Use totalOS from backend
-      percentOS: customer.totalAmount > 0 ? ((customer.totalOS / customer.totalAmount) * 100).toFixed(2) + "%" : "0.00%", // Calculate percentage
+      salesPerson: customer.salesPersonName || "Not Available",
+      invoiceNumber: customer.invoiceNumber || "Not Available",
+      totalAmount: (customer.totalAmount || customer.receivables || 0).toFixed(2),
+      totalOS: (customer.totalOS || customer.receivables || 0).toFixed(2),
+      percentOS: "100.00%", // Since we only have outstanding amount, assume 100%
     }));
 
   const maxValue = Math.max(...chartData.map((item) => item.value), 1);
