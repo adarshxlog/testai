@@ -5,9 +5,6 @@ import {
   Loader2,
   FileText,
   Package,
-  Hash,
-  TrendingUp,
-  TrendingDown,
 } from "lucide-react";
 import { dashboardAPI, type StocksData } from "@/services/dashboard.api";
 import DrillDownTable from "@/components/common/DrillDownTable";
@@ -16,6 +13,16 @@ export default function StockPage2() {
   const [dashboardData, setDashboardData] = useState<StocksData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  // Filters
+  const [year, setYear] = useState<number>(2025);
+  const [month, setMonth] = useState<string>("September");
+  const [currencyUnit, setCurrencyUnit] = useState<string>("Thousands");
+
+  const months = [
+    "January","February","March","April","May","June",
+    "July","August","September","October","November","December"
+  ];
 
   useEffect(() => {
     fetchDashboardData();
@@ -33,6 +40,20 @@ export default function StockPage2() {
     } finally {
       setLoading(false);
     }
+  };
+
+  // Currency formatter with Thousand, Lakh, Crore
+  const formatCurrency = (value: number): string => {
+    if (currencyUnit === "Thousands") {
+      return (value / 1_000).toFixed(2) + " K";
+    }
+    if (currencyUnit === "Lakhs") {
+      return (value / 1_00_000).toFixed(2) + " Lakh";
+    }
+    if (currencyUnit === "Crores") {
+      return (value / 1_00_00_000).toFixed(2) + " Cr";
+    }
+    return value.toString();
   };
 
   const formatNumber = (value: number): string => {
@@ -99,6 +120,56 @@ export default function StockPage2() {
 
   return (
     <div className="h-[80vh] p-4">
+      {/* 🔹 Filter Bar */}
+      <div className="flex items-center justify-between bg-white shadow rounded-xl px-4 py-3 mb-4">
+        <p className="text-sm text-gray-500">
+          Last updated: {new Date().toLocaleString()}
+        </p>
+        <div className="flex items-center space-x-3">
+          {/* Year */}
+          <select
+            value={year}
+            onChange={(e) => setYear(Number(e.target.value))}
+            className="border rounded-md px-2 py-1"
+          >
+            {[2023, 2024, 2025].map((y) => (
+              <option key={y} value={y}>{y}</option>
+            ))}
+          </select>
+
+          {/* Month */}
+          <select
+            value={month}
+            onChange={(e) => setMonth(e.target.value)}
+            className="border rounded-md px-2 py-1"
+          >
+            {months.map((m) => (
+              <option key={m} value={m}>{m}</option>
+            ))}
+          </select>
+
+          {/* Currency Unit */}
+          <select
+            value={currencyUnit}
+            onChange={(e) => setCurrencyUnit(e.target.value)}
+            className="border rounded-md px-2 py-1"
+          >
+            <option value="Thousands">Thousands</option>
+            <option value="Lakhs">Lakhs</option>
+            <option value="Crores">Crores</option>
+          </select>
+
+          {/* Refresh */}
+          <button
+            onClick={fetchDashboardData}
+            className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition"
+          >
+            Refresh
+          </button>
+        </div>
+      </div>
+
+      {/* 🔹 Drill Down Table */}
       <div className="h-full">
         <DrillDownTable
           data={inventoryData.map((item, index) => ({
@@ -115,8 +186,7 @@ export default function StockPage2() {
               key: "itemName",
               label: "Item Name",
               align: "left",
-
-              render: (value, item, isExpanded) => (
+              render: (value) => (
                 <span
                   className="font-medium text-gray-900 truncate"
                   title={value}
@@ -141,7 +211,7 @@ export default function StockPage2() {
               key: "openingBalance",
               label: "Opening Balance",
               align: "left",
-              render: (value) => <span>₹{formatNumber(value)}</span>,
+              render: (value) => <span>₹{formatCurrency(value)}</span>,
             },
             {
               key: "closingQty",
@@ -154,7 +224,7 @@ export default function StockPage2() {
               label: "Closing Balance",
               align: "center",
               className: "font-bold text-gray-900",
-              render: (value) => <span>₹{formatNumber(value)}</span>,
+              render: (value) => <span>₹{formatCurrency(value)}</span>,
             },
           ]}
           title="Detailed Inventory - Item Wise Breakdown"
