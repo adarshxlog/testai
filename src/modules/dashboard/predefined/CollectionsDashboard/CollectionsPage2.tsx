@@ -1,24 +1,36 @@
-"use client"
 
 import { useState, useEffect } from "react"
 import { dashboardAPI, type CollectionsData } from "@/services/dashboard.api"
-import { Loader2, TrendingUp, Users } from "lucide-react"
+import { Loader2, TrendingUp, ChevronDown } from "lucide-react"
 import { ChartZoomWrapper } from "../components/ChartZoomWrapper"
 
-export default function CollectionsPage2() {
+export default function CollectionsPage() {
   const [dashboardData, setDashboardData] = useState<CollectionsData | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [selectedMonth, setSelectedMonth] = useState("September")
+  const [selectedYear, setSelectedYear] = useState(2025)
+  const [currencyFormat, setCurrencyFormat] = useState("Thousands") // Options: Thousands, Lakhs, Crores
+
+  const months = [
+    "January", "February", "March", "April", "May", "June",
+    "July", "August", "September", "October", "November", "December"
+  ]
+
+  const years = Array.from({ length: 11 }, (_, i) => 2020 + i) // 2020 to 2030
 
   useEffect(() => {
     fetchDashboardData()
-  }, [])
+  }, [selectedMonth, selectedYear])
 
   const fetchDashboardData = async () => {
     try {
       setLoading(true)
       setError(null)
-      const response = await dashboardAPI.getCollectionsDashboard()
+      const response = await dashboardAPI.getCollectionsDashboard({
+        month: selectedMonth,
+        year: selectedYear,
+      })
       setDashboardData(response.data)
     } catch (err: any) {
       setError(err.message || "Failed to load dashboard data")
@@ -28,12 +40,38 @@ export default function CollectionsPage2() {
     }
   }
 
+  const getScaleFactor = () => {
+    switch (currencyFormat) {
+      case "Thousands": return 1000
+      case "Lakhs": return 100000
+      case "Crores": return 10000000
+      default: return 1000
+    }
+  }
+
+  const getUnitSuffix = () => {
+    switch (currencyFormat) {
+      case "Thousands": return "K"
+      case "Lakhs": return "L"
+      case "Crores": return "Cr"
+      default: return "K"
+    }
+  }
+
+  const formatNumber = (num: number, isPercent: boolean = false) => {
+    const scaleFactor = getScaleFactor()
+    const unit = getUnitSuffix()
+    const scaled = num / scaleFactor
+    const formatted = scaled.toLocaleString("en-IN", { maximumFractionDigits: 2 })
+    return isPercent ? `${formatted}%` : `${formatted}${unit ? ` ${unit}` : ""}`
+  }
+
   if (loading) {
     return (
       <div className="min-h-[87.5vh] bg-gradient-to-br from-slate-50 to-blue-50 flex items-center justify-center">
         <div className="flex items-center space-x-3 bg-white px-6 py-4 rounded-lg shadow-lg">
           <Loader2 className="h-6 w-6 animate-spin text-blue-600" />
-          <span className="text-slate-700 font-medium">Loading velocity data...</span>
+          <span className="text-slate-700 font-medium">Loading collections data...</span>
         </div>
       </div>
     )
@@ -62,71 +100,30 @@ export default function CollectionsPage2() {
     return null
   }
 
-  // Use actual data or fallback to dummy data
-  const salespersonData =
-    dashboardData.velocityDaysBySalesPerson.length > 0
-      ? dashboardData.velocityDaysBySalesPerson.map((item) => ({
-          name: item.salesPerson.length > 15 ? item.salesPerson.substring(0, 15) + "..." : item.salesPerson,
-          value: item.velocityDays,
+  // Assume dashboardData has trend, customerCollections, detailedSummary
+  const trendData =
+    dashboardData.trend?.length > 0
+      ? dashboardData.trend.map((item) => ({
+          name: item.month,
+          value: item.rate,
         }))
-      : [
-          // { name: "Siva Kumar", value: 102.67 },
-          // { name: "Sachin Gokhale", value: 59.89 },
-          // { name: "Nitin Jain", value: 52.0 },
-          // { name: "Srini Sir", value: 32.63 },
-          // { name: "K.Srinivas", value: 31.86 },
-          // { name: "Sundar Sampath", value: 24.0 },
-          // { name: "Mugundan Thirumalai", value: 21.41 },
-          // { name: "Subramanian G", value: 17.43 },
-          // { name: "Ram Narayanan", value: 17.0 },
-          // { name: "Mugundan Thirumalai", value: 16.47 },
-          // { name: "Prabhu R", value: 13.91 },
-          // { name: "Chandibaram Iyer", value: 11.8 },
-          // { name: "Manish Aggarwal", value: 6.0 },
-        ]
+      : []
 
   const customerData =
-    dashboardData.velocityDaysByCustomer.length > 0
-      ? dashboardData.velocityDaysByCustomer.map((item) => ({
-          name: item.customer.length > 20 ? item.customer.substring(0, 20) + "..." : item.customer,
-          value: item.velocityDays,
+    dashboardData.customerCollections?.length > 0
+      ? dashboardData.customerCollections.map((item) => ({
+          name: item.customer.length > 10 ? item.customer.substring(0, 10) + "..." : item.customer,
+          value: item.amount,
         }))
-      : [
-          // { name: "70mm Digiverse Private Ltd", value: 102.67 },
-          // { name: "Accurex Biomedical Pvt Ltd", value: 90.0 },
-          // { name: "A-1 Fence Products Company ...", value: 59.89 },
-          // { name: "A Z SPORTS LENS LLP", value: 52.0 },
-          // { name: "91DE SOLUTIONS PRIVATE L...", value: 30.88 },
-          // { name: "3C3 India Private Limited", value: 23.13 },
-          // { name: "AB Mauri India Private Limited", value: 21.44 },
-          // { name: "Acrannolife Genomics Pvt Ltd", value: 21.0 },
-          // { name: "ACT CAPITAL FOUNDATI...", value: 20.76 },
-          // { name: "Aerostrovil Energy Pvt. Ltd.", value: 19.67 },
-          // { name: "42 Card Solutions Private Li...", value: 16.81 },
-          // { name: "ABILITIES INDIA PISTONS ...", value: 16.26 },
-          // { name: "ABSOLUTE BARBEQUE PRIVATE LI...", value: 11.8 },
-          // { name: "Acalpo Pte Ltd", value: 9.92 },
-          // { name: "5-Curves Business Ventures P...", value: 6.0 },
-        ]
+      : []
 
-  // Get max customer and sales person info
-  const maxCustomer =
-    dashboardData.maxCustomerVelocityDays.length > 0
-      ? dashboardData.maxCustomerVelocityDays[0]
-      : { name: "Bridgelabz Solutions Pvt Ltd", value: 729 }
+  const detailedSummary = dashboardData.detailedSummary || []
 
-  const maxSalesPerson =
-    dashboardData.maxSalesPersonVelocityDays.length > 0
-      ? dashboardData.maxSalesPersonVelocityDays[0]
-      : { name: "Parag Vyavahare", value: 729 }
+  const scaleFactor = getScaleFactor()
+  const maxScaleTrend = Math.max(...(trendData.map((item) => item.value)), 100) // Percentages not scaled
+  const maxScaleCustomer = Math.max(...(customerData.map((item) => item.value / scaleFactor)), 100)
 
-  const maxScale = Math.max(
-    Math.max(...salespersonData.map((item) => item.value)),
-    Math.max(...customerData.map((item) => item.value)),
-    100,
-  )
-
-  const ChartComponent = ({ data, title, color }: { data: any[]; title: string; color: string }) => (
+  const ChartComponent = ({ data, title, color, isPercent, maxScale }: { data: any[]; title: string; color: string; isPercent: boolean; maxScale: number }) => (
     <div className="bg-white rounded-xl shadow-lg overflow-hidden">
       <div className={`${color} text-white px-3 py-2`}>
         <h2 className="text-sm font-semibold flex items-center gap-2">
@@ -138,35 +135,44 @@ export default function CollectionsPage2() {
         {data.length > 0 ? (
           <div className="relative">
             <div className="absolute left-0 top-0 w-10 h-40 flex flex-col justify-between text-xs text-slate-600 font-medium">
-              <span className="leading-none text-right pr-1">{Math.round(maxScale)}</span>
-              <span className="leading-none text-right pr-1">{Math.round(maxScale * 0.75)}</span>
-              <span className="leading-none text-right pr-1">{Math.round(maxScale * 0.5)}</span>
-              <span className="leading-none text-right pr-1">{Math.round(maxScale * 0.25)}</span>
-              <span className="leading-none text-right pr-1">0</span>
+              <span className="leading-none text-right pr-1">{formatNumber(maxScale, isPercent)}</span>
+              <span className="leading-none text-right pr-1">{formatNumber(maxScale * 0.75, isPercent)}</span>
+              <span className="leading-none text-right pr-1">{formatNumber(maxScale * 0.5, isPercent)}</span>
+              <span className="leading-none text-right pr-1">{formatNumber(maxScale * 0.25, isPercent)}</span>
+              <span className="leading-none text-right pr-1">0{isPercent ? "%" : getUnitSuffix()}</span>
             </div>
 
             <div className="absolute -left-8 top-20 -rotate-90 text-xs font-medium text-slate-700 whitespace-nowrap origin-center">
-              Velocity Days
+              {isPercent ? "Collection Rate (%)" : "Collections Amount"}
             </div>
 
             <div className="ml-12 mr-1">
               <div className="relative h-40 border-l-2 border-b-2 border-slate-200">
                 <div className="absolute bottom-0 left-1 right-0 h-full flex items-end justify-between gap-1">
-                  {data.map((item, index) => (
-                    <div key={index} className="flex flex-col items-center flex-1 group h-full relative">
-                      <div className="relative w-full flex flex-col items-center h-full justify-end">
-                        <div className="absolute -top-6 left-1/2 transform -translate-x-1/2 opacity-0 group-hover:opacity-100 transition-opacity duration-150 text-xs font-semibold text-slate-700 bg-white border border-slate-200 px-2 py-1 rounded shadow-sm z-20 pointer-events-none whitespace-nowrap">
-                          {item.value.toFixed(1)}
+                  {data.map((item, index) => {
+                    const scaledValue = isPercent ? item.value : item.value / scaleFactor
+                    return (
+                      <div key={index} className="flex flex-col items-center flex-1 group h-full relative">
+                        <div className="relative w-full flex flex-col items-center h-full justify-end">
+                          <div className="absolute -top-6 left-1/2 transform -translate-x-1/2 opacity-0 group-hover:opacity-100 transition-opacity duration-150 text-xs font-semibold text-slate-700 bg-white border border-slate-200 px-2 py-1 rounded shadow-sm z-20 pointer-events-none whitespace-nowrap">
+                            {formatNumber(item.value, isPercent)}
+                          </div>
+                          <div
+                            className="absolute -top-4 text-xs text-slate-800 font-medium"
+                            style={{ left: "50%", transform: "translateX(-50%)" }}
+                          >
+                            {formatNumber(scaledValue, isPercent)}
+                          </div>
+                          <div
+                            className={`${color.replace("bg-", "bg-").replace("text-white", "")} w-full rounded-t transition-all duration-200 hover:opacity-90`}
+                            style={{
+                              height: `${Math.max((scaledValue / maxScale) * 160, 2)}px`,
+                            }}
+                          />
                         </div>
-                        <div
-                          className={`${color.replace("bg-", "bg-").replace("text-white", "")} w-full rounded-t transition-all duration-200 hover:opacity-90`}
-                          style={{
-                            height: `${Math.max((item.value / maxScale) * 160, 2)}px`,
-                          }}
-                        />
                       </div>
-                    </div>
-                  ))}
+                    )
+                  })}
                 </div>
 
                 <div className="absolute -bottom-8 left-1 right-0 flex justify-between gap-1">
@@ -183,7 +189,7 @@ export default function CollectionsPage2() {
               </div>
 
               <div className="text-center mt-10 text-xs font-medium text-slate-700">
-                {title.includes("Salesperson") ? "Sales Personnel" : "Customers"}
+                {title.includes("Trend") ? "Months" : "Customers"}
               </div>
             </div>
           </div>
@@ -202,72 +208,109 @@ export default function CollectionsPage2() {
   return (
     <div className="min-h-full bg-gradient-to-br from-slate-50 to-blue-50 p-2">
       <div className="max-w-7xl mx-auto space-y-3">
+        <div className="bg-purple-600 text-white p-4 rounded-lg flex justify-between items-center">
+          <h1 className="text-3xl font-bold">Collections</h1>
+          <div className="flex items-end gap-4 text-right">
+            <div>
+              <label className="text-sm block">Currency Format</label>
+              <div className="relative">
+                <select
+                  value={currencyFormat}
+                  onChange={(e) => setCurrencyFormat(e.target.value)}
+                  className="bg-white text-black rounded-md px-3 py-1 text-sm appearance-none pr-8"
+                >
+                  <option value="Thousands">Thousands</option>
+                  <option value="Lakhs">Lakhs</option>
+                  <option value="Crores">Crores</option>
+                </select>
+                <ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500 pointer-events-none" />
+              </div>
+            </div>
+            <div>
+              <label className="text-sm block">Month</label>
+              <div className="relative">
+                <select
+                  value={selectedMonth}
+                  onChange={(e) => setSelectedMonth(e.target.value)}
+                  className="bg-white text-black rounded-md px-3 py-1 text-sm appearance-none pr-8"
+                >
+                  {months.map((m) => (
+                    <option key={m} value={m}>{m}</option>
+                  ))}
+                </select>
+                <ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500 pointer-events-none" />
+              </div>
+            </div>
+            <div>
+              <label className="text-sm block">Year</label>
+              <div className="relative">
+                <select
+                  value={selectedYear}
+                  onChange={(e) => setSelectedYear(Number(e.target.value))}
+                  className="bg-white text-black rounded-md px-3 py-1 text-sm appearance-none pr-8"
+                >
+                  {years.map((y) => (
+                    <option key={y} value={y}>{y}</option>
+                  ))}
+                </select>
+                <ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500 pointer-events-none" />
+              </div>
+            </div>
+          </div>
+        </div>
+
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-2">
-          <div className="bg-white rounded-xl shadow-lg p-3 border-l-2 border-white">
-            <div className="flex items-start gap-2">
-              <div className="w-8 h-8 bg-emerald-100 rounded-lg flex items-center justify-center">
-                <Users className="h-4 w-4 text-emerald-600" />
-              </div>
-              <div>
-                <h3 className="font-semibold text-slate-800 mb-1 text-xs">Top Customer</h3>
-                <p className="text-xs text-slate-600 leading-relaxed">
-                  <span className="font-medium text-slate-800">{maxCustomer.name}</span> leads with{" "}
-                  <span className="font-bold text-emerald-600">{maxCustomer.value} days</span>
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <div className="bg-white rounded-xl shadow-lg p-3 border-l-4 border-white">
-            <div className="flex items-start gap-2">
-              <div className="w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center">
-                <TrendingUp className="h-4 w-4 text-blue-600" />
-              </div>
-              <div>
-                <h3 className="font-semibold text-slate-800 mb-1 text-xs">Top Salesperson</h3>
-                <p className="text-xs text-slate-600 leading-relaxed">
-                  <span className="font-medium text-slate-800">{maxSalesPerson.name}</span> leads with{" "}
-                  <span className="font-bold text-blue-600">{maxSalesPerson.value} days</span>
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div className="space-y-3">
           <ChartZoomWrapper>
-          <ChartComponent
-            data={salespersonData}
-            title="Velocity Days by Salesperson"
-            color="bg-gradient-to-r from-blue-600 to-blue-700"
-          />
+            <ChartComponent
+              data={trendData}
+              title="Collection Rate (%) - Trend"
+              color="bg-gradient-to-r from-purple-600 to-purple-700"
+              isPercent={true}
+              maxScale={maxScaleTrend}
+            />
           </ChartZoomWrapper>
           <ChartZoomWrapper>
-          <ChartComponent
-            data={customerData}
-            title="Velocity Days by Customer"
-            color="bg-gradient-to-r from-emerald-600 to-emerald-700"
-          />
+            <ChartComponent
+              data={customerData}
+              title="Collections for Current Month by Customers"
+              color="bg-gradient-to-r from-purple-600 to-purple-700"
+              isPercent={false}
+              maxScale={maxScaleCustomer}
+            />
           </ChartZoomWrapper>
         </div>
 
-        {(dashboardData.velocityDaysBySalesPerson.length > 0 || dashboardData.velocityDaysByCustomer.length > 0) && (
-          <div className="bg-white rounded-xl shadow-lg p-2">
-            <div className="flex items-center gap-2 text-xs text-slate-600">
-              <span className="font-medium text-slate-800">Data Summary:</span>
-              {dashboardData.velocityDaysBySalesPerson.length > 0 && (
-                <span className="bg-blue-50 text-blue-700 px-2 py-1 rounded-full font-medium">
-                  {dashboardData.velocityDaysBySalesPerson.length} Sales Records
-                </span>
-              )}
-              {dashboardData.velocityDaysByCustomer.length > 0 && (
-                <span className="bg-emerald-50 text-emerald-700 px-2 py-1 rounded-full font-medium">
-                  {dashboardData.velocityDaysByCustomer.length} Customer Records
-                </span>
-              )}
-            </div>
+        <div className="bg-white rounded-xl shadow-lg overflow-hidden">
+          <div className="bg-purple-600 text-white px-3 py-2">
+            <h2 className="text-sm font-semibold">Detailed Collections Summary for Current Month</h2>
           </div>
-        )}
+          {detailedSummary.length > 0 ? (
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="bg-slate-100 text-slate-700">
+                  <th className="p-2 text-left">Transaction detail</th>
+                  <th className="p-2 text-left">date</th>
+                  <th className="p-2 text-left">Invoice Number</th>
+                  <th className="p-2 text-right">Sum of ledger_amount</th>
+                </tr>
+              </thead>
+              <tbody>
+                {detailedSummary.map((item, index) => (
+                  <tr key={index} className="border-t">
+                    <td className="p-2">{item.transaction}</td>
+                    <td className="p-2">{item.date}</td>
+                    <td className="p-2">{item.invoice}</td>
+                    <td className="p-2 text-right">{formatNumber(item.amount)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ) : (
+            <div className="text-center py-6 text-slate-500">
+              <p className="text-xs">No detailed summary data available</p>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   )
