@@ -9,65 +9,49 @@ import { Loader2 } from "lucide-react"
 import { Chart } from "react-chartjs-2"
 import { ChartZoomWrapper } from "../components/ChartZoomWrapper"
 
+// Corrected CustomLabel to ensure it's always outside the bar for all non-zero values.
 const CustomLabel = (props: any) => {
-  const { x, y, width, height, value } = props
-  if (isNaN(x) || isNaN(y) || isNaN(width) || isNaN(height)) {
-    return null
-  }
-  const labelY = value >= 0 ? y - 5 : y + height + 15
-
-  return (
-    <text x={x + width / 2} y={labelY} fill="#374151" textAnchor="middle" fontSize="12" fontWeight="500">
-      {Math.abs(value).toFixed(2)}
-    </text>
-  )
-}
-
-const StackedBarLabel = (props: any) => {
-  const { x, y, width, height, value } = props
+  const { x, y, width, height, value } = props;
 
   if (isNaN(x) || isNaN(y) || isNaN(width) || isNaN(height)) {
-    return null
+    return null;
+  }
+  
+  // Only hide the label if the value is exactly 0.
+  if (!value || value === 0) {
+    return null;
   }
 
-  if (!value || Math.abs(value) < 5 || height < 25) return null
 
-  const labelY = y + height / 2
-
-  return (
-    <text x={x + width / 2} y={labelY} fill="white" textAnchor="middle" fontSize="10" fontWeight="500">
-      {Math.abs(value).toFixed(2)}
-    </text>
-  )
-}
-
-// Enhanced label component specifically for payments (negative values)
-const PaymentLabel = (props: any) => {
-  const { x, y, width, height, value } = props
-
-  if (isNaN(x) || isNaN(y) || isNaN(width) || isNaN(height)) {
-    return null
+  
+   if (value > 0) {
+    const labelY = y - 5; 
+    return (
+      <text x={x + width / 2} y={labelY} fill="#374151" textAnchor="middle" fontSize="12" fontWeight="500">
+        {Math.abs(value).toFixed(2)}
+      </text>
+    );
+  } 
+  
+  else {
+    const labelY = y + 15; 
+    return (
+      <text 
+        x={x + width / 2} 
+        y={labelY} 
+        fill="#374151" 
+        textAnchor="middle" 
+        fontSize="12" 
+        fontWeight="500"
+      >
+        {Math.abs(value).toFixed(2)}
+      </text>
+    );
   }
+  
+};
 
-  // Show labels for values with absolute value >= 1 and height >= 20
-  if (!value || Math.abs(value) < 1 || height < 20) return null
 
-  const labelY = y + height / 2
-
-  return (
-    <text
-      x={x + width / 2}
-      y={labelY}
-      fill="white"
-      textAnchor="middle"
-      dominantBaseline="middle"
-      fontSize="9"
-      fontWeight="600"
-    >
-      {Math.abs(value).toFixed(1)}L
-    </text>
-  )
-}
 
 export default function CashflowPage2() {
   const [dashboardData, setDashboardData] = useState<CashflowData | null>(null)
@@ -89,8 +73,12 @@ export default function CashflowPage2() {
         Number(item.month.split('-')[0])
       ))
       
-      setSelectedReceiptsYear(Math.max(...Array.from(receiptYears)))
-      setSelectedPaymentsYear(Math.max(...Array.from(paymentYears)))
+      if (receiptYears.size > 0) {
+        setSelectedReceiptsYear(Math.max(...Array.from(receiptYears)))
+      }
+      if (paymentYears.size > 0) {
+        setSelectedPaymentsYear(Math.max(...Array.from(paymentYears)))
+      }
     }
   }, [dashboardData])
 
@@ -139,6 +127,27 @@ export default function CashflowPage2() {
     return null
   }
 
+  const receiptsConfig = {
+    "Current Assets": { label: "Current Assets", color: "#f97316" },
+    "Current Liabilities": { label: "Current Liabilities", color: "#7c3aed" },
+    "Branch / Divisions": { label: "Branch / Divisions", color: "#3b82f6" },
+    "Indirect Expenses": { label: "Indirect Expenses", color: "#ec4899" },
+    "Indirect Incomes": { label: "Indirect Incomes", color: "#ef4444" },
+    "Suspense A/c": { label: "Suspense A/c", color: "#06b6d4" },
+  }
+
+  const paymentsConfig = {
+    "Current Liabilities": { label: "Current Liabilities", color: "#7c3aed" },
+    "Capital Account": { label: "Capital Account", color: "#1e40af" },
+    "Branch / Divisions": { label: "Branch / Divisions", color: "#3b82f6" },
+    "Current Assets": { label: "Current Assets", color: "#f97316" },
+    "Indirect Expenses": { label: "Indirect Expenses", color: "#ec4899" },
+    "Investments": { label: "Investments", color: "#8b5cf6" },
+    "Loans (Liability)": { label: "Loans (Liability)", color: "#eab308" },
+    "Suspense A/c": { label: "Suspense A/c", color: "#06b6d4" },
+    "Indirect Incomes": { label: "Indirect Incomes", color: "#ef4444" },
+  }
+
   // Process receipts data for MoM chart
   const processReceiptsData = () => {
     const monthlyData: { [month: string]: any } = {}
@@ -153,7 +162,15 @@ export default function CashflowPage2() {
         monthlyData[monthKey][item.ledgerSecondaryGroup] = item.totalReceipts / 100000
       })
     
-    return Object.values(monthlyData).sort((a: any, b: any) => a.month.localeCompare(b.month))
+    const dataArray = Object.values(monthlyData).sort((a: any, b: any) => a.month.localeCompare(b.month));
+
+    // Calculate total for each stack
+    return dataArray.map(monthData => {
+      const total = Object.keys(receiptsConfig).reduce((sum, key) => {
+        return sum + (monthData[key] || 0);
+      }, 0);
+      return { ...monthData, total };
+    });
   }
 
   // Process payments data for MoM chart
@@ -170,7 +187,15 @@ export default function CashflowPage2() {
         monthlyData[monthKey][item.ledgerSecondaryGroup] = -Math.abs(item.totalPayments) / 100000
       })
     
-    return Object.values(monthlyData).sort((a: any, b: any) => a.month.localeCompare(b.month))
+    const dataArray = Object.values(monthlyData).sort((a: any, b: any) => a.month.localeCompare(b.month));
+
+    // Calculate total for each stack
+    return dataArray.map(monthData => {
+      const total = Object.keys(paymentsConfig).reduce((sum, key) => {
+        return sum + (monthData[key] || 0);
+      }, 0);
+      return { ...monthData, total };
+    });
   }
 
   // Process waterfall chart data
@@ -196,27 +221,6 @@ export default function CashflowPage2() {
   const receiptsData = processReceiptsData()
   const paymentsData = processPaymentsData()
   const waterfallData = processWaterfallData()
-
-  const receiptsConfig = {
-    "Current Assets": { label: "Current Assets", color: "#f97316" },
-    "Current Liabilities": { label: "Current Liabilities", color: "#7c3aed" },
-    "Branch / Divisions": { label: "Branch / Divisions", color: "#3b82f6" },
-    "Indirect Expenses": { label: "Indirect Expenses", color: "#ec4899" },
-    "Indirect Incomes": { label: "Indirect Incomes", color: "#ef4444" },
-    "Suspense A/c": { label: "Suspense A/c", color: "#06b6d4" },
-  }
-
-  const paymentsConfig = {
-    "Current Liabilities": { label: "Current Liabilities", color: "#7c3aed" },
-    "Capital Account": { label: "Capital Account", color: "#1e40af" },
-    "Branch / Divisions": { label: "Branch / Divisions", color: "#3b82f6" },
-    "Current Assets": { label: "Current Assets", color: "#f97316" },
-    "Indirect Expenses": { label: "Indirect Expenses", color: "#ec4899" },
-    "Investments": { label: "Investments", color: "#8b5cf6" },
-    "Loans (Liability)": { label: "Loans (Liability)", color: "#eab308" },
-    "Suspense A/c": { label: "Suspense A/c", color: "#06b6d4" },
-    "Indirect Incomes": { label: "Indirect Incomes", color: "#ef4444" },
-  }
 
   return (
     <div className="p-6 space-y-6 bg-gray-50 min-h-screen">
@@ -264,7 +268,7 @@ export default function CashflowPage2() {
                       dataKey="month"
                       axisLine={false}
                       tickLine={false}
-                      tick={{ fontSize: 11 }}
+                      tick={{ fontSize: 11, dy: 15 }} 
                       tickFormatter={(value) => {
                         const [_, month] = value.split('-')
                         const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
@@ -274,8 +278,8 @@ export default function CashflowPage2() {
                       height={60}
                       label={{ 
                         value: `Monthly Data (${selectedReceiptsYear})`, 
-                        position: "insideBottom", 
-                        offset: -15,
+                        position: "bottom", 
+                        offset: 0,
                         fontSize: 12 
                       }}
                     />
@@ -311,33 +315,31 @@ export default function CashflowPage2() {
                         return null
                       }}
                     />
-                    {Object.keys(receiptsConfig).map((key) => (
-                      <Bar
-                        key={key}
-                        dataKey={key}
-                        stackId="receipts"
-                        fill={receiptsConfig[key as keyof typeof receiptsConfig].color}
-                      >
-                        <LabelList
-                          content={({ x, y, width, height, value }) => {
-                            if (!value || value < 0.5 || height < 30) return null;
-                            return (
-                              <text
-                                x={x + width / 2}
-                                y={y + height / 2}
-                                fill="white"
-                                textAnchor="middle"
-                                dominantBaseline="middle"
-                                fontSize={9}
-                                fontWeight="500"
-                              >
-                                {Number(value).toFixed(1)}L
-                              </text>
-                            );
-                          }}
-                        />
-                      </Bar>
-                    ))}
+                    {Object.keys(receiptsConfig).map((key, index) => {
+                      const isLastBarInStack = index === Object.keys(receiptsConfig).length - 1;
+                      return (
+                        <Bar
+                          key={key}
+                          dataKey={key}
+                          stackId="receipts"
+                          fill={receiptsConfig[key as keyof typeof receiptsConfig].color}
+                        >
+                          {isLastBarInStack && (
+                            <LabelList
+                              dataKey="total"
+                              position="top"
+                              offset={8}
+                              formatter={(value) => `${Number(value).toFixed(1)}L`}
+                              style={{ 
+                                fontSize: 11, 
+                                fill: "#374151" ,
+                                fontWeight: '600'
+                              }}
+                            />
+                          )}
+                        </Bar>
+                      );
+                    })}
                   </BarChart>
                   </ChartZoomWrapper>
                 )}
@@ -358,7 +360,7 @@ export default function CashflowPage2() {
           </div>
         </div>
 
-        {/* MoM Payments Chart - SHOWING CURRENT ASSETS VALUES INSIDE BARS */}
+        {/* MoM Payments Chart */}
         <div className="bg-white rounded-lg border shadow">
           <div className="bg-purple-700 text-white p-2 rounded-t-lg flex justify-between items-center">
             <h2 className="text-lg font-semibold">MoM Payments by Ledger Group</h2>
@@ -400,7 +402,7 @@ export default function CashflowPage2() {
                       dataKey="month"
                       axisLine={false}
                       tickLine={false}
-                      tick={{ fontSize: 11 }}
+                      tick={{ fontSize: 11, dy: 15 }}
                       tickFormatter={(value) => {
                         const [_, month] = value.split('-')
                         const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
@@ -410,8 +412,8 @@ export default function CashflowPage2() {
                       height={60}
                       label={{ 
                         value: `Monthly Data (${selectedPaymentsYear})`, 
-                        position: "insideBottom", 
-                        offset: -15,
+                        position: "bottom", 
+                        offset: 0,
                         fontSize: 12 
                       }}
                     />
@@ -419,8 +421,8 @@ export default function CashflowPage2() {
                       domain={['dataMin', 0]}
                       axisLine={false}
                       tickLine={false}
-                      tick={{ fontSize: 11 }}
-                      tickFormatter={(value) => `${Math.abs(value).toFixed(2)}L`}
+                      tick={{ fontSize: 11 , dy: 15}}
+                      tickFormatter={(value) => `${Math.abs(value).toFixed(1)}L`}
                       width={60}
                       label={{ 
                         value: "Amount (Lakhs)", 
@@ -447,20 +449,34 @@ export default function CashflowPage2() {
                         return null
                       }}
                     />
-                    {Object.keys(paymentsConfig).map((key) => (
-                      <Bar
-                        key={key}
-                        dataKey={key}
-                        stackId="payments"
-                        fill={paymentsConfig[key as keyof typeof paymentsConfig].color}
-                      >
-                        {key === "Current Assets" && <LabelList content={PaymentLabel} />}
-                      </Bar>
-                    ))}
+                    {Object.keys(paymentsConfig).map((key, index) => {
+                      const isLastBarInStack = index === Object.keys(paymentsConfig).length - 1;
+                      return (
+                        <Bar
+                          key={key}
+                          dataKey={key}
+                          stackId="payments"
+                          fill={paymentsConfig[key as keyof typeof paymentsConfig].color}
+                        >
+                          {isLastBarInStack && (
+                            <LabelList
+                              dataKey="total"
+                              position="bottom"
+                              offset={8}
+                              formatter={(value) => `${Math.abs(Number(value)).toFixed(1)}L`}
+                              style={{ 
+                                fontSize: 11, 
+                                fill: "#374151" ,
+                                fontWeight: '600'
+                              }}
+                            />
+                          )}
+                        </Bar>
+                      );
+                    })}
                   </BarChart>
                   </ChartZoomWrapper>
                 )}
-                
               </ChartContainer>
             </div>
             {/* Legend on the right */}
@@ -507,7 +523,7 @@ export default function CashflowPage2() {
                       dataKey="name"
                       axisLine={false}
                       tickLine={false}
-                      tick={{ fontSize: 13, textAnchor: "middle" }}
+                      tick={{ fontSize: 13, textAnchor: "middle"}}
                       interval={0}
                       angle={-15}
                       textAnchor="end"
@@ -516,7 +532,7 @@ export default function CashflowPage2() {
                     <YAxis
                       axisLine={false}
                       tickLine={false}
-                      tick={{ fontSize: 12 }}
+                      tick={{ fontSize: 12, }}
                       tickFormatter={(value) => `${value}L`}
                       allowDecimals={false}
                     />
