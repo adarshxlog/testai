@@ -130,12 +130,11 @@ export default function PayablesPage() {
     fetchDashboardData()
   }, [selectedYear, selectedMonth])
 
-  const fetchDashboardData = async (year?: number, month?: number) => {
+  const fetchDashboardData = async () => {
     try {
       setLoading(true)
       setError(null)
-      const response = await dashboardAPI.getPayablesDashboard()
-
+      const response = await dashboardAPI.getPayablesDashboard(selectedYear, selectedMonth)
       setDashboardData(response.data)
       setLastUpdated(new Date())
     } catch (err: any) {
@@ -146,37 +145,38 @@ export default function PayablesPage() {
     }
   }
 
+  
   // Currency formatting - thousands, lakhs, and crores
-  const formatNumber = (num: number) => {
-    switch (currencyFormat) {
-      case 'thousands':
-        if (num >= 1000) {
-          return (num / 1000).toFixed(1) + "K"
-        }
-        return num.toString()
-        
-      case 'lakhs':
-        if (num >= 100000) {
-          return (num / 100000).toFixed(1) + "L"
-        } else if (num >= 1000) {
-          return (num / 1000).toFixed(0) + "K"
-        }
-        return num.toString()
-        
-      case 'crores':
-        if (num >= 10000000) {
-          return (num / 10000000).toFixed(1) + "Cr"
-        } else if (num >= 100000) {
-          return (num / 100000).toFixed(1) + "L"
-        } else if (num >= 1000) {
-          return (num / 1000).toFixed(0) + "K"
-        }
-        return num.toString()
-        
-      default:
-        return num.toString()
-    }
+const formatNumber = (num: number) => {
+  switch (currencyFormat) {
+    case 'thousands':
+      if (num >= 1000) {
+        return (num / 1000).toFixed(1) + "K"
+      }
+      return num.toString()
+      
+    case 'lakhs':
+      if (num >= 100000) {
+        return (num / 100000).toFixed(1) + "L"
+      } else if (num >= 1000) {
+        return (num / 1000).toFixed(1) + "K"
+      }
+      return num.toString()
+      
+    case 'crores':
+      if (num >= 10000000) {
+        return (num / 10000000).toFixed(1) + "Cr"
+      } else if (num >= 100000) {
+        return (num / 100000).toFixed(1) + "L"
+      } else if (num >= 1000) {
+        return (num / 1000).toFixed(1) + "K"
+      }
+      return num.toString()
+      
+    default:
+      return num.toString()
   }
+}
 
   const formatLargeNumber = (num: number) => {
     return new Intl.NumberFormat('en-IN').format(num)
@@ -221,7 +221,7 @@ export default function PayablesPage() {
           <p className="text-red-600 mb-4 font-medium">Error loading dashboard</p>
           <p className="text-slate-600 text-sm mb-6">{error}</p>
           <button
-            onClick={() => fetchDashboardData()}
+            onClick={fetchDashboardData}
             className="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium inline-flex items-center space-x-2"
           >
             <RefreshCcw className="h-4 w-4" />
@@ -245,7 +245,7 @@ export default function PayablesPage() {
   const pieData = [
     { name: "0-30 Days", value: dashboardData.agingBucket.days0To30, percentage: (dashboardData.agingBucket.days0To30 / totalPayables) * 100, color: "#10b981" },
     { name: "30-60 Days", value: dashboardData.agingBucket.days30To60, percentage: (dashboardData.agingBucket.days30To60 / totalPayables) * 100, color: "#f59e0b" },
-    { name: "60-90 Days", value: dashboardData.agingBucket.days60To90, percentage: (dashboardData.agingBucket.days60To90 / totalPayables) * 100, color: "#ef4444" },
+    { name: "60-90 Days", value: dashboardData.agingBucket.days60To90, percentage: (dashboardData.agingBucket.days60To90 / totalPayables) * 100, color: "#502be5ff" },
     { name: "> 90 Days", value: dashboardData.agingBucket.moreThan90Days, percentage: (dashboardData.agingBucket.moreThan90Days / totalPayables) * 100, color: "#dc2626" },
   ]
 
@@ -255,7 +255,7 @@ export default function PayablesPage() {
   const invoiceScaleLabels = createScaleLabels(maxInvoiceAmount)
 
   return (
-    <div className="bg-gradient-to-br from-slate-50 to-slate-100 p-4 min-h-full">
+    <div className="bg-gradient-to-br from-slate-50 to-slate-100 p-4 h-[85vh] overflow-auto">
       <div className="max-w-7xl mx-auto">
         
         {/* Header with Filters */}
@@ -305,7 +305,7 @@ export default function PayablesPage() {
 
               {/* Refresh Button */}
               <button
-                onClick={() => fetchDashboardData()}
+                onClick={fetchDashboardData}
                 className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium inline-flex items-center space-x-2"
               >
                 <RefreshCcw className="h-4 w-4" />
