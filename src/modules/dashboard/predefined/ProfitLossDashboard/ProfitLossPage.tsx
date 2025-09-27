@@ -1,9 +1,8 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Loader2, TrendingUp, TrendingDown, ChevronRight, ChevronDown } from "lucide-react"
+import { Loader2, ChevronRight, ChevronDown } from "lucide-react"
 import { dashboardAPI } from "@/services/dashboard.api"
 
 // Types
@@ -25,10 +24,8 @@ interface ProfitLossData {
   ledgerPrimaryGroup: string
   ledgerGroup: string
   ledgerName: string
-  may24: number
-  apr25: number
-  may25: number
   total: number
+  [key: string]: number | string
 }
 
 export default function ProfitLossPage() {
@@ -36,11 +33,30 @@ export default function ProfitLossPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set())
+  const [selectedFormat, setSelectedFormat] = useState<string>("Lakhs")
 
   // Date selection state
   const currentDate = new Date()
   const [selectedMonth, setSelectedMonth] = useState<number>(currentDate.getMonth() + 1) // 1-12
   const [selectedYear, setSelectedYear] = useState<number>(currentDate.getFullYear())
+
+  const monthAbbrs = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+
+  const currentMonthAbbr = monthAbbrs[selectedMonth - 1];
+  const currentShortYear = (selectedYear % 100).toString().padStart(2, "0");
+  const currentKey = currentMonthAbbr + currentShortYear;
+
+  const prevMonthNum = selectedMonth - 1 || 12;
+  const prevMonthYear = selectedMonth === 1 ? selectedYear - 1 : selectedYear;
+  const prevMonthAbbr = monthAbbrs[prevMonthNum - 1];
+  const prevMonthShortYear = (prevMonthYear % 100).toString().padStart(2, "0");
+  const prevMonthKey = prevMonthAbbr + prevMonthShortYear;
+
+  const prevYearYear = selectedYear - 1;
+  const prevYearShortYear = (prevYearYear % 100).toString().padStart(2, "0");
+  const prevYearKey = currentMonthAbbr + prevYearShortYear;
+
+  const columns = [prevYearKey, prevMonthKey, currentKey, "total"];
 
   useEffect(() => {
     fetchDashboardData()
@@ -90,11 +106,41 @@ export default function ProfitLossPage() {
   }
 
   const formatAmount = (amount: number): string => {
-    if (amount === 0) return ""
-    return amount.toLocaleString(undefined, { 
+    const factors: { [key: string]: number } = {
+      Thousands: 1000,
+      Lakhs: 100000,
+      Crore: 10000000,
+    }
+    const factor = factors[selectedFormat] || 1
+    const adjusted = amount / factor
+    return adjusted.toLocaleString("en-IN", { 
       minimumFractionDigits: 2, 
       maximumFractionDigits: 2 
     })
+  }
+
+  const formatColumnLabel = (key: string): string => {
+    if (key === "total") return "Total"
+    const monthStr = key.slice(0, 3)
+    const yearStr = key.slice(3)
+    const monthMap: { [key: string]: string } = {
+      jan: "Jan",
+      feb: "Feb",
+      mar: "Mar",
+      apr: "Apr",
+      may: "May",
+      jun: "Jun",
+      jul: "Jul",
+      aug: "Aug",
+      sep: "Sep",
+      oct: "Oct",
+      nov: "Nov",
+      dec: "Dec",
+    }
+    const month = monthMap[monthStr.toLowerCase()] || monthStr.charAt(0).toUpperCase() + monthStr.slice(1)
+    const year = parseInt(yearStr)
+    const shortYear = year.toString().padStart(2, "0")
+    return `${month}-${shortYear}`
   }
 
   const processFinancialData = (): LedgerItem[] => {
@@ -122,7 +168,7 @@ export default function ProfitLossPage() {
         existingSubGroup = {
           id: `${primaryGroupKey}-${subGroupKey}`,
           name: subGroupKey,
-          values: { may24: 0, apr25: 0, may25: 0, total: 0 },
+          values: { [prevYearKey]: 0, [prevMonthKey]: 0, [currentKey]: 0, total: 0 },
           isGroup: true,
           children: [],
           level: 2,
@@ -135,20 +181,20 @@ export default function ProfitLossPage() {
         id: `${primaryGroupKey}-${item.ledgerGroup}-${item.ledgerName}`,
         name: item.ledgerName,
         values: {
-          may24: item.may24,
-          apr25: item.apr25,
-          may25: item.may25,
-          total: item.total
+          [prevYearKey]: item[prevYearKey] || 0,
+          [prevMonthKey]: item[prevMonthKey] || 0,
+          [currentKey]: item[currentKey] || 0,
+          total: item.total || 0
         },
         level: existingSubGroup ? 3 : 2
       }
 
       if (existingSubGroup) {
         existingSubGroup.children!.push(ledgerItem)
-        existingSubGroup.values.may24 += item.may24
-        existingSubGroup.values.apr25 += item.apr25
-        existingSubGroup.values.may25 += item.may25
-        existingSubGroup.values.total += item.total
+        existingSubGroup.values[prevYearKey] += item[prevYearKey] || 0
+        existingSubGroup.values[prevMonthKey] += item[prevMonthKey] || 0
+        existingSubGroup.values[currentKey] += item[currentKey] || 0
+        existingSubGroup.values.total += item.total || 0
       } else {
         groupedData[primaryGroupKey].push(ledgerItem)
       }
@@ -157,11 +203,11 @@ export default function ProfitLossPage() {
     // Create main groups (ledgerPrimaryGroup level)
     return Object.entries(groupedData).map(([groupName, items]) => {
       const totalValues = items.reduce((acc, item) => ({
-        may24: acc.may24 + (item.values.may24 || 0),
-        apr25: acc.apr25 + (item.values.apr25 || 0),
-        may25: acc.may25 + (item.values.may25 || 0),
+        [prevYearKey]: acc[prevYearKey] + (item.values[prevYearKey] || 0),
+        [prevMonthKey]: acc[prevMonthKey] + (item.values[prevMonthKey] || 0),
+        [currentKey]: acc[currentKey] + (item.values[currentKey] || 0),
         total: acc.total + (item.values.total || 0)
-      }), { may24: 0, apr25: 0, may25: 0, total: 0 })
+      }), { [prevYearKey]: 0, [prevMonthKey]: 0, [currentKey]: 0, total: 0 })
 
       return {
         id: groupName,
@@ -180,20 +226,56 @@ export default function ProfitLossPage() {
     onClick?: () => void
   ) => {
     const hasChildren = item.children && item.children.length > 0
-    const paddingLeft = (item.level || 0) * 20
+    const isGroup = !!item.isGroup
+    const level = item.level || 1
+
+    // Determine content and padding for each name column
+    let col1Content = ""
+    let col2Content = ""
+    let col3Content = ""
+    let col1Padding = 0
+    let col2Padding = 0
+    let col3Padding = 0
+    let chevronColumn = 0 // 1,2,3 indicating which column has the chevron
+
+    if (level === 1) {
+      col1Content = item.name
+      col2Content = ""
+      col3Content = ""
+      col1Padding = 0
+      col2Padding = 0
+      col3Padding = 0
+      chevronColumn = 1
+    } else if (level === 2) {
+      col1Content = ""
+      col2Content = item.name
+      col3Content = ""
+      col1Padding = 0
+      col2Padding = 20
+      col3Padding = 0
+      chevronColumn = 2
+    } else if (level === 3) {
+      col1Content = ""
+      col2Content = ""
+      col3Content = item.name
+      col1Padding = 0
+      col2Padding = 0
+      col3Padding = 20
+      chevronColumn = 0 // No chevron
+    }
 
     return (
       <div key={item.id}>
         <div
           className={`grid grid-cols-7 border-b border-gray-200 hover:bg-gray-50 cursor-pointer ${
-            item.isGroup ? 'bg-gray-50 font-medium' : 'bg-white'
+            isGroup ? 'bg-gray-50 font-medium' : 'bg-white'
           }`}
           onClick={onClick}
         >
           {/* Ledger Primary Group Column */}
-          <div className="p-3 text-sm border-r border-gray-200" style={{ paddingLeft: `${paddingLeft}px` }}>
+          <div className="p-3 text-sm border-r border-gray-200" style={{ paddingLeft: `${col1Padding}px` }}>
             <div className="flex items-center">
-              {hasChildren && (
+              {chevronColumn === 1 && hasChildren && (
                 <div className="mr-2">
                   {item.isExpanded ? (
                     <ChevronDown className="h-4 w-4 text-gray-500" />
@@ -202,39 +284,58 @@ export default function ProfitLossPage() {
                   )}
                 </div>
               )}
-              <span title={item.name}>
-                {item.level === 1 ? item.name : ''}
-              </span>
+              <span title={col1Content}>{col1Content}</span>
             </div>
           </div>
           
           {/* Ledger Group Column */}
-          <div className="p-3 text-sm border-r border-gray-200" style={{ paddingLeft: item.level === 2 ? '20px' : '0px' }}>
-            <span title={item.name}>
-              {item.level === 2 ? item.name : ''}
-            </span>
+          <div className="p-3 text-sm border-r border-gray-200" style={{ paddingLeft: `${col2Padding}px` }}>
+            <div className="flex items-center">
+              {chevronColumn === 2 && hasChildren && (
+                <div className="mr-2">
+                  {item.isExpanded ? (
+                    <ChevronDown className="h-4 w-4 text-gray-500" />
+                  ) : (
+                    <ChevronRight className="h-4 w-4 text-gray-500" />
+                  )}
+                </div>
+              )}
+              <span title={col2Content}>{col2Content}</span>
+            </div>
           </div>
           
           {/* Ledger Name Column */}
-          <div className="p-3 text-sm border-r border-gray-200" style={{ paddingLeft: item.level === 3 ? '20px' : '0px' }}>
-            <span title={item.name}>
-              {item.level === 3 ? item.name : ''}
-            </span>
+          <div className="p-3 text-sm border-r border-gray-200" style={{ paddingLeft: `${col3Padding}px` }}>
+            <div className="flex items-center">
+              {chevronColumn === 3 && hasChildren && (
+                <div className="mr-2">
+                  {item.isExpanded ? (
+                    <ChevronDown className="h-4 w-4 text-gray-500" />
+                  ) : (
+                    <ChevronRight className="h-4 w-4 text-gray-500" />
+                  )}
+                </div>
+              )}
+              <span title={col3Content}>{col3Content}</span>
+            </div>
           </div>
           
           {/* Amount Columns */}
-          <div className="p-3 text-sm text-right border-r border-gray-200">
-            {formatAmount(item.values.may24)}
-          </div>
-          <div className="p-3 text-sm text-right border-r border-gray-200">
-            {formatAmount(item.values.apr25)}
-          </div>
-          <div className="p-3 text-sm text-right border-r border-gray-200">
-            {formatAmount(item.values.may25)}
-          </div>
-          <div className="p-3 text-sm text-right">
-            {formatAmount(item.values.total)}
-          </div>
+          {columns.map((key, index) => {
+            const amount = item.values[key] || 0
+            return (
+              <div
+                key={key}
+                className={`p-3 text-sm text-right ${index < columns.length - 1 ? 'border-r border-gray-200' : ''}`}
+              >
+                <div className="flex justify-end items-center gap-1">
+                  {formatAmount(amount)}
+                  {amount > 0 && <span className="inline-block h-2 w-2 rounded-full bg-green-500" />}
+                  {amount < 0 && <span className="inline-block h-2 w-2 rounded-full bg-red-500" />}
+                </div>
+              </div>
+            )
+          })}
         </div>
 
         {/* Render children if expanded */}
@@ -285,25 +386,17 @@ export default function ProfitLossPage() {
   const financialData = processFinancialData()
   const selectedMonthName = months.find((m) => m.value === selectedMonth)?.label || "Unknown"
 
-  // Calculate totals
-  const totalValues = financialData.reduce((acc, item) => ({
-    may24: acc.may24 + item.values.may24,
-    apr25: acc.apr25 + item.values.apr25,
-    may25: acc.may25 + item.values.may25,
-    total: acc.total + item.values.total
-  }), { may24: 0, apr25: 0, may25: 0, total: 0 })
-
   return (
     <div className="p-6 bg-gray-50 min-h-screen">
       <div className="max-w-7xl mx-auto">
         {/* Header with Month/Year Selection */}
         <div className="mb-6 bg-white rounded-lg shadow-lg overflow-hidden">
-          <div className="bg-blue-600 text-white p-4">
+          <div className="bg-purple-600 text-white p-4">
             <div className="flex justify-between items-center">
               <h1 className="text-2xl font-bold">Profit & Loss Statement</h1>
               <div className="flex items-center gap-4">
                 <div className="flex flex-col">
-                  <label className="text-xs text-blue-100 mb-1">Month</label>
+                  <label className="text-xs text-purple-100 mb-1">Month</label>
                   <Select value={selectedMonth.toString()} onValueChange={(value) => setSelectedMonth(parseInt(value))}>
                     <SelectTrigger className="w-32 bg-white text-gray-900">
                       <SelectValue />
@@ -319,7 +412,7 @@ export default function ProfitLossPage() {
                 </div>
 
                 <div className="flex flex-col">
-                  <label className="text-xs text-blue-100 mb-1">Year</label>
+                  <label className="text-xs text-purple-100 mb-1">Year</label>
                   <Select value={selectedYear.toString()} onValueChange={(value) => setSelectedYear(parseInt(value))}>
                     <SelectTrigger className="w-24 bg-white text-gray-900">
                       <SelectValue />
@@ -333,11 +426,22 @@ export default function ProfitLossPage() {
                     </SelectContent>
                   </Select>
                 </div>
+
+                <div className="flex flex-col">
+                  <label className="text-xs text-purple-100 mb-1">Currency Format</label>
+                  <Select value={selectedFormat} onValueChange={setSelectedFormat}>
+                    <SelectTrigger className="w-32 bg-white text-gray-900">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="Thousands">Thousands</SelectItem>
+                      <SelectItem value="Lakhs">Lakhs</SelectItem>
+                      <SelectItem value="Crore">Crore</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
               </div>
             </div>
-            <p className="text-blue-100 text-sm mt-2">
-              Financial data for {selectedMonthName} {selectedYear}
-            </p>
           </div>
         </div>
 
@@ -348,10 +452,14 @@ export default function ProfitLossPage() {
             <div className="p-4 text-sm border-r border-gray-300">Ledger Primary Group</div>
             <div className="p-4 text-sm border-r border-gray-300">Ledger Group</div>
             <div className="p-4 text-sm border-r border-gray-300">Ledger Name</div>
-            <div className="p-4 text-sm text-center border-r border-gray-300">May 2024</div>
-            <div className="p-4 text-sm text-center border-r border-gray-300">Apr 2025</div>
-            <div className="p-4 text-sm text-center border-r border-gray-300">May 2025</div>
-            <div className="p-4 text-sm text-center">Total</div>
+            {columns.map((key, index) => (
+              <div
+                key={key}
+                className={`p-4 text-sm text-center ${index < columns.length - 1 ? 'border-r border-gray-300' : ''}`}
+              >
+                {formatColumnLabel(key)}
+              </div>
+            ))}
           </div>
 
           {/* Table Body */}
@@ -365,39 +473,6 @@ export default function ProfitLossPage() {
                 No financial data available for {selectedMonthName} {selectedYear}
               </div>
             )}
-          </div>
-
-          {/* Grand Total */}
-          {financialData.length > 0 && (
-            <div className="border-t-2 border-gray-300 bg-blue-50">
-              <div className="grid grid-cols-7 font-bold">
-                <div className="p-4 text-sm border-r border-gray-300">GRAND TOTAL</div>
-                <div className="p-4 text-sm border-r border-gray-300"></div>
-                <div className="p-4 text-sm border-r border-gray-300"></div>
-                <div className="p-4 text-sm text-right border-r border-gray-300">
-                  {formatAmount(totalValues.may24)}
-                </div>
-                <div className="p-4 text-sm text-right border-r border-gray-300">
-                  {formatAmount(totalValues.apr25)}
-                </div>
-                <div className="p-4 text-sm text-right border-r border-gray-300">
-                  {formatAmount(totalValues.may25)}
-                </div>
-                <div className="p-4 text-sm text-right">
-                  {formatAmount(totalValues.total)}
-                </div>
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* Data Summary */}
-        <div className="mt-6 bg-white border border-gray-300 p-4 rounded">
-          <div className="text-sm text-gray-600">
-            Data Summary for {selectedMonthName} {selectedYear}: 
-            <span className="ml-2">Groups: {financialData.length}</span>
-            <span className="ml-4">Total Records: {dashboardData.length}</span>
-            <span className="ml-4">Grand Total: ₹{formatAmount(totalValues.total)}</span>
           </div>
         </div>
       </div>
