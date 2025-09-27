@@ -360,7 +360,7 @@ export default function SalesPage1() {
             <div className="bg-purple-700 text-white text-center py-2 px-4 rounded-t-lg -mx-4 -mt-4 mb-4">
               <h2 className="font-semibold text-sm">Revenue Comparison: This Year vs Last Year</h2>
             </div>
-            <div className="h-48">
+            <div className="h-72">
               {revenueComparisonData.length === 0 ? (
                 <div className="flex flex-col items-center justify-center w-full h-full text-gray-400 text-lg font-medium">
                   <svg width="48" height="48" fill="none" stroke="currentColor" strokeWidth="1.5" className="mb-2">
@@ -421,58 +421,79 @@ export default function SalesPage1() {
             </div>
           </div>
 
-          {/* Sales by Region */}
-          <div className="lg:col-span-3 bg-white rounded-lg border border-gray-200 p-4">
-            <div className="bg-purple-700 text-white text-center py-2 px-4 rounded-t-lg -mx-4 -mt-4 mb-4">
-              <h2 className="font-semibold text-sm">Sales by Region</h2>
-            </div>
-            <div className="space-y-3">
-              {regionData.length === 0 ? (
-                <div className="flex flex-col items-center justify-center w-full h-full text-gray-400 text-sm font-medium py-8">
-                  <svg width="32" height="32" fill="none" stroke="currentColor" strokeWidth="1.5" className="mb-2">
-                    <circle cx="16" cy="16" r="14" stroke="#cbd5e1" strokeWidth="2"/>
-                    <path d="M16 8v8l4 4" stroke="#cbd5e1" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                  </svg>
-                  No data available
-                </div>
-              ) : (
-                <>
-                  {regionData.map((item) => (
-                    <div key={item.region} className="flex items-center gap-2">
-                      <div className="w-6 text-xs font-medium">{item.region}</div>
-                      <div className="flex-1 bg-gray-200 h-4 relative">
-                        <div
-                          className="bg-purple-700 h-4 relative"
-                          style={{ width: `${Math.max(item.percentage, 15)}%` }}
-                        >
-                          {item.value >= 20 ? (
-                            <span className="absolute right-2 top-1/2 transform -translate-y-1/2 text-white text-xs font-medium">
-                              {item.value}
-                            </span>
-                          ) : null}
-                        </div>
-                        {item.value < 20 && (
-                          <span
-                            className="absolute left-2 top-1/2 transform -translate-y-1/2 text-gray-700 text-xs font-medium"
-                            style={{ left: `${Math.max(item.percentage, 15) + 2}%` }}
-                          >
-                            {item.value}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  ))}
-                  <div className="flex justify-between text-xs text-gray-500 mt-2">
-                    <span>0</span>
-                    <span>25%</span>
-                    <span>50%</span>
-                    <span>75%</span>
-                    <span>100%</span>
+         {/* Sales by Region */}
+     <div className="lg:col-span-3 bg-white rounded-lg border border-gray-200 p-4">
+       <div className="bg-purple-700 text-white text-center py-2 px-4 rounded-t-lg -mx-4 -mt-4 mb-4">
+       <h2 className="font-semibold text-sm">Sales by Region</h2>
+      </div>
+        <div className="space-y-4">
+          {regionData.length === 0 ? (
+        <div className="flex flex-col items-center justify-center w-full h-full text-gray-400 text-sm font-medium py-8">
+        <svg width="32" height="32" fill="none" stroke="currentColor" strokeWidth="1.5" className="mb-2">
+          <circle cx="16" cy="16" r="14" stroke="#cbd5e1" strokeWidth="2" />
+          <path d="M16 8v8l4 4" stroke="#cbd5e1" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+        No data available
+      </div>
+      ) : (
+      (() => {
+        
+        const maxValue = Math.max(...regionData.map(item => item.value), 0);
+        const magnitude = Math.pow(10, Math.floor(Math.log10(maxValue || 1)));
+        const scaleMax = maxValue > 0 ? Math.ceil(maxValue / magnitude) * magnitude : 10; // Adjusted for robustness
+        const axisLabels = [0, scaleMax * 0.25, scaleMax * 0.5, scaleMax * 0.75, scaleMax];
+       
+
+        return (
+          <>
+            {regionData.map((item) => {
+              const barWidthPercentage = scaleMax > 0 ? (item.value / scaleMax) * 100 : 0;
+              
+              
+              const isBarLong = barWidthPercentage > 85;
+
+              return (
+                <div key={item.region} className="flex items-center gap-2">
+                  <div className="w-8 text-xs font-medium text-gray-800">{item.region}</div>
+                  <div className="flex-1 relative h-8">
+                    {/* The gray background bar representing 100% of the scale */}
+                    <div className="absolute top-0 left-0 w-full h-4 bg-gray-200 rounded-sm"></div>
+
+                    {/* The purple data bar */}
+                    <div
+                      className="absolute top-0 left-0 h-4 bg-purple-700 rounded-sm"
+                      style={{ width: `${barWidthPercentage}%` }}
+                    ></div>
+
+                   
+                    <span
+                      className={`
+                        absolute top-0 h-4 flex items-center text-xs font-medium whitespace-nowrap
+                        ${isBarLong ? 'text-white right-2' : 'text-gray-700 ml-2'}
+                      `}
+                      style={isBarLong ? {} : { left: `${barWidthPercentage}%` }}
+                    >
+                      {item.value.toFixed(2)}
+                    </span>
                   </div>
-                </>
-              )}
+                </div>
+              );
+            })}
+            
+            <div className="flex text-xs text-gray-500 mt-2">
+              <div className="w-8"></div> {/* Spacer to align with region labels */}
+              <div className="flex-1 flex justify-between">
+                {axisLabels.map((label, index) => (
+                  <span key={index}>{Math.round(label)}</span>
+                ))}
+              </div>
             </div>
-          </div>
+          </>
+        );
+        })()
+        )}
+      </div>
+    </div>
 
           {/* All Sales Metrics Stacked */}
           <div className="lg:col-span-3 space-y-2">
