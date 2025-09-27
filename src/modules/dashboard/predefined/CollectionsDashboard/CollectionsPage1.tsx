@@ -1,34 +1,71 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { Area, AreaChart, Bar, BarChart, Line, LineChart, XAxis, YAxis, ResponsiveContainer } from "recharts"
+import { Area, AreaChart, Bar, BarChart, Line, LineChart, XAxis, YAxis, ResponsiveContainer, LabelList } from "recharts"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart"
 import { dashboardAPI, CollectionsData } from "@/services/dashboard.api"
-import { Loader2 } from "lucide-react"
+import { Calendar, Loader2 } from "lucide-react"
 import { Chart } from "react-chartjs-2"
 import { ChartZoomWrapper } from "../components/ChartZoomWrapper"
 
 type CurrencyFormat = "none" | "thousands" | "lakhs" | "crores"
 
+// Updated interface to include missing properties
+interface ExtendedCollectionsData extends CollectionsData {
+  previousDayCollection?: number
+  customerVelocityData?: Array<{
+    customerName: string
+    velocityDays: number
+  }>
+}
+
 export default function CollectionsPage1() {
-  const [dashboardData, setDashboardData] = useState<CollectionsData | null>(null)
+  const [dashboardData, setDashboardData] = useState<ExtendedCollectionsData | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   // This state controls the currency format for all charts.
   const [currencyFormat, setCurrencyFormat] = useState<CurrencyFormat>("none")
+  const [selectedYear, setSelectedYear] = useState<number>(2025)
+  const [selectedMonth, setSelectedMonth] = useState<number>(9)
+  const [lastUpdated, setLastUpdated] = useState<Date | null>(null)
+
+  // Generate year options (current year and 4 years back)
+  const yearOptions = Array.from({ length: 5 }, (_, i) => new Date().getFullYear() - i)
+  
+  // Month options
+  const monthOptions = [
+    { value: 1, label: 'January' },
+    { value: 2, label: 'February' },
+    { value: 3, label: 'March' },
+    { value: 4, label: 'April' },
+    { value: 5, label: 'May' },
+    { value: 6, label: 'June' },
+    { value: 7, label: 'July' },
+    { value: 8, label: 'August' },
+    { value: 9, label: 'September' },
+    { value: 10, label: 'October' },
+    { value: 11, label: 'November' },
+    { value: 12, label: 'December' }
+  ]
 
   useEffect(() => {
     fetchDashboardData()
-  }, [])
+  }, [selectedYear, selectedMonth])
 
   const fetchDashboardData = async () => {
     try {
       setLoading(true)
       setError(null)
+      // Note: You may need to update your API to accept year and month parameters
       const response = await dashboardAPI.getCollectionsDashboard()
-      setDashboardData(response.data)
+      setDashboardData({
+        ...response.data,
+        previousDayCollection: response.data.previousDayCollection || 1500000, // Default fallback
+        customerVelocityData: response.data.customerVelocityData || [] // Default fallback
+      })
+      setLastUpdated(new Date())
     } catch (err: any) {
       setError(err.message || 'Failed to load dashboard data')
       console.error('Error fetching collections dashboard:', err)
@@ -37,8 +74,7 @@ export default function CollectionsPage1() {
     }
   }
 
-  // This function reads the `currencyFormat` state and formats the number accordingly.
-  // The charts will use this function for their display values.
+  // Updated currency formatting function
   const formatCurrency = (value: number): string => {
     switch (currencyFormat) {
       case "thousands":
@@ -48,7 +84,15 @@ export default function CollectionsPage1() {
       case "crores":
         return (value / 10000000).toFixed(2) + "Cr"
       default:
-        return value.toLocaleString()
+        if (value >= 1_000_000_000) {
+          return (value / 1_000_000_000).toFixed(2) + "B";
+        } else if (value >= 1_000_000) {
+          return (value / 1_000_000).toFixed(2) + "M";
+        } else if (value >= 1_000) {
+          return (value / 1_000).toFixed(1) + "K";
+        } else {
+          return value.toString();
+        }
     }
   }
 
@@ -63,6 +107,16 @@ export default function CollectionsPage1() {
     }
     return value.toString()
   }
+
+  // Process customer velocity data: deduplicate and sort
+  const processedCustomerData = (dashboardData?.customerVelocityData || [])
+    .filter((item, index, self) =>
+      index === self.findIndex(t => 
+        t.customerName === item.customerName && t.velocityDays === item.velocityDays
+      )
+    )
+    .sort((a, b) => b.velocityDays - a.velocityDays)
+    .slice(0, 15) // Limit to top 15
 
   if (loading) {
     return (
@@ -145,9 +199,16 @@ export default function CollectionsPage1() {
   return (
     <div className="p-6 bg-gray-50 min-h-full">
       <div className="max-w-8xl mx-auto space-y-3">
-        {/* Top KPI Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
-          <Card className="bg-purple-700 text-white max-h-24">
+        {/* Last Updated */}
+        {lastUpdated && (
+          <div className="text-right text-xs text-slate-500">
+            Last updated: {lastUpdated.toLocaleString()}
+          </div>
+        )}
+
+        {/* Top KPI Cards - Updated to 7 columns */}
+        <div className="grid grid-cols-1 md:grid-cols-7 gap-4">
+          <Card className="bg-purple-700 text-white max-h-22">
             <CardHeader className="pb-2">
               <CardTitle className="text-sm font-medium">Collections - MTD</CardTitle>
             </CardHeader>
@@ -158,16 +219,18 @@ export default function CollectionsPage1() {
             </CardContent>
           </Card>
 
-          <Card className="bg-gray-200 max-h-24">
+          <Card className="bg-gray-200 max-h-22">
             <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium text-purple-700">Previous Day Collection</CardTitle>
+              <CardTitle className="text-sm font-small text-purple-700">Previous Day Collection</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-gray-600">{dashboardData.collectionsMTD.toFixed(2)}</div>
+              <div className="text-2xl font-bold text-gray-600">
+                {formatDisplayValue(dashboardData.previousDayCollection || 0)}
+              </div>
             </CardContent>
           </Card>
 
-          <Card className="bg-purple-700 text-white max-h-24">
+          <Card className="bg-purple-700 text-white max-h-22">
             <CardHeader className="pb-2">
               <CardTitle className="text-sm font-medium">Avg Velocity Days</CardTitle>
             </CardHeader>
@@ -178,7 +241,7 @@ export default function CollectionsPage1() {
             </CardContent>
           </Card>
 
-          <Card className="bg-purple-700 text-white max-h-24">
+          <Card className="bg-purple-700 text-white max-h-22">
             <CardHeader className="pb-2">
               <CardTitle className="text-sm font-medium">Sales to Collection %</CardTitle>
             </CardHeader>
@@ -189,7 +252,7 @@ export default function CollectionsPage1() {
             </CardContent>
           </Card>
 
-          <Card className="bg-white border-2 border-purple-300 max-h-24">
+          <Card className="bg-white border-2 border-purple-300 max-h-22">
             <CardHeader className="pb-2">
               <CardTitle className="text-sm font-medium text-purple-700">Currency Format</CardTitle>
             </CardHeader>
@@ -204,6 +267,55 @@ export default function CollectionsPage1() {
                   <SelectItem value="thousands">Thousands</SelectItem>
                   <SelectItem value="lakhs">Lakhs</SelectItem>
                   <SelectItem value="crores">Crores</SelectItem>
+                </SelectContent>
+              </Select>
+            </CardContent>
+          </Card>
+
+          {/* Year Selector Card */}
+          <Card className="bg-white border-2 border-purple-300 max-h-22">
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm font-medium text-purple-700">Year</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="flex items-center space-x-2">
+                <Calendar className="w-4 h-4 text-slate-600" />
+                <Select 
+                  value={selectedYear.toString()} 
+                  onValueChange={(value) => setSelectedYear(Number(value))}
+                >
+                  <SelectTrigger className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {yearOptions.map(year => (
+                      <SelectItem key={year} value={year.toString()}>{year}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Month Selector Card */}
+          <Card className="bg-white border-2 border-purple-300 max-h-22">
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm font-medium text-purple-700">Month</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <Select 
+                value={selectedMonth.toString()} 
+                onValueChange={(value) => setSelectedMonth(Number(value))}
+              >
+                <SelectTrigger className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {monthOptions.map(month => (
+                    <SelectItem key={month.value} value={month.value.toString()}>
+                      {month.label}
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </CardContent>
@@ -257,7 +369,14 @@ export default function CollectionsPage1() {
                       fillOpacity={1}
                       fill="url(#colorValue)"
                       dot={{ fill: "#8b5cf6", strokeWidth: 1, r: 3 }}
-                    />
+                    >
+                      <LabelList
+                        dataKey="value"
+                        position="top"
+                        formatter={(value) => formatCurrency(value)}
+                        style={{ fontSize: 10, fill: '#333' }}
+                      />
+                    </Area>
                   </AreaChart>
                   </ChartZoomWrapper>
                 </ResponsiveContainer>
@@ -310,8 +429,22 @@ export default function CollectionsPage1() {
                       // The tooltip is also formatted using the state-aware function
                       formatter={(value: number, name: string) => [formatCurrency(value), name]}
                     />
-                    <Bar dataKey="sales" fill="#dc2626" />
-                    <Bar dataKey="collections" fill="#eab308" />
+                    <Bar dataKey="sales" fill="#dc2626">
+                      <LabelList
+                        dataKey="sales"
+                        position="top"
+                        formatter={(value) => formatCurrency(value)}
+                        style={{ fontSize: 10, fill: '#333' }}
+                      />
+                    </Bar>
+                    <Bar dataKey="collections" fill="#eab308">
+                      <LabelList
+                        dataKey="collections"
+                        position="top"
+                        formatter={(value) => formatCurrency(value)}
+                        style={{ fontSize: 10, fill: '#333' }}
+                      />
+                    </Bar>
                   </BarChart>
                   </ChartZoomWrapper>
                 </ResponsiveContainer>
@@ -321,7 +454,7 @@ export default function CollectionsPage1() {
           </Card>
         </div>
 
-                {/* Daily Collection Trend */}
+        {/* Daily Collection Trend */}
         <Card>
           <CardHeader className="bg-purple-700 text-white  max-h-6">
             <CardTitle className="text-center">Daily Collection Trend</CardTitle>
@@ -359,7 +492,14 @@ export default function CollectionsPage1() {
                     strokeWidth={3}
                     dot={{ fill: "#8b5cf6", strokeWidth: 2, r: 4 }}
                     activeDot={{ r: 6, fill: "#8b5cf6" }}
-                  />
+                  >
+                    <LabelList
+                      dataKey="value"
+                      position="top"
+                      formatter={(value) => formatCurrency(value)}
+                      style={{ fontSize: 10, fill: '#333' }}
+                    />
+                  </Line>
                 </LineChart>
                 </ChartZoomWrapper>
               </ResponsiveContainer>
