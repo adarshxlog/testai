@@ -1,27 +1,53 @@
+
 //@ts-nocheck
 "use client"
 
 import { useState, useEffect } from "react"
 import { dashboardAPI, type PayablesData } from "@/services/dashboard.api"
-import { Loader2, TrendingUp, Users, FileText, AlertTriangle } from "lucide-react"
+import { Loader2, TrendingUp, Users, FileText, AlertTriangle, RefreshCcw, Calendar, DollarSign } from "lucide-react"
 import DrillDownTable, { type DrillDownColumn } from "@/components/common/DrillDownTable"
 
 export default function PayablesPage2() {
   const [dashboardData, setDashboardData] = useState<PayablesData | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [lastUpdated, setLastUpdated] = useState<Date | null>(null)
+  
+  // Filter states
+  const [selectedYear, setSelectedYear] = useState<number>(new Date("2025-09-23T16:08:00Z").getFullYear()) // 04:08 PM IST, September 23, 2025
+  const [selectedMonth, setSelectedMonth] = useState<number>(new Date("2025-09-23T16:08:00Z").getMonth() + 1) // September (9)
+  const [currencyFormat, setCurrencyFormat] = useState<'thousands' | 'lakhs' | 'crores'>('thousands')
 
+  // Generate year options (current year and 4 years back)
+  const yearOptions = Array.from({ length: 5 }, (_, i) => new Date("2025-09-23T16:08:00Z").getFullYear() - i)
+  
+  // Month options
+  const monthOptions = [
+    { value: 1, label: 'January' },
+    { value: 2, label: 'February' },
+    { value: 3, label: 'March' },
+    { value: 4, label: 'April' },
+    { value: 5, label: 'May' },
+    { value: 6, label: 'June' },
+    { value: 7, label: 'July' },
+    { value: 8, label: 'August' },
+    { value: 9, label: 'September' },
+    { value: 10, label: 'October' },
+    { value: 11, label: 'November' },
+    { value: 12, label: 'December' }
+  ]
 
   useEffect(() => {
     fetchDashboardData()
-  }, [])
+  }, [selectedYear, selectedMonth])
 
   const fetchDashboardData = async () => {
     try {
       setLoading(true)
       setError(null)
-      const response = await dashboardAPI.getPayablesDashboard()
+      const response = await dashboardAPI.getPayablesDashboard(selectedYear, selectedMonth)
       setDashboardData(response.data)
+      setLastUpdated(new Date())
     } catch (err: any) {
       setError(err.message || "Failed to load dashboard data")
       console.error("Error fetching payables dashboard:", err)
@@ -31,15 +57,40 @@ export default function PayablesPage2() {
   }
 
   const formatNumber = (num: number): string => {
-    if (num >= 1000000) {
-      return (num / 1000000).toFixed(1) + "M"
-    } else if (num >= 1000) {
-      return (num / 1000).toFixed(0) + "K"
+    switch (currencyFormat) {
+      case 'thousands':
+        if (num >= 1000) {
+          return (num / 1000).toFixed(1) + "K"
+        }
+        return num.toString()
+      
+      case 'lakhs':
+        if (num >= 100000) {
+          return (num / 100000).toFixed(1) + "L"
+        } else if (num >= 1000) {
+          return (num / 1000).toFixed(1) + "K"
+        }
+        return num.toString()
+      
+      case 'crores':
+        if (num >= 10000000) {
+          return (num / 10000000).toFixed(1) + "Cr"
+        } else if (num >= 100000) {
+          return (num / 100000).toFixed(1) + "L"
+        } else if (num >= 1000) {
+          return (num / 1000).toFixed(1) + "K"
+        }
+        return num.toString()
+      
+      default:
+        return num.toString()
     }
-    return num.toLocaleString()
   }
 
-
+  const getScaleLabels = (maxValue: number) => {
+    const step = Math.ceil(maxValue / 4)
+    return [0, step, step * 2, step * 3, maxValue]
+  }
 
   if (loading) {
     return (
@@ -85,16 +136,71 @@ export default function PayablesPage2() {
   const totalVendors = dashboardData?.metrics?.vendorsWithMoreThan50PercentOS || 0
   const totalInvoices = dashboardData?.metrics?.invoicesWithMoreThan50PercentOS || 0
 
-  const getScaleLabels = (maxValue: number) => {
-    const step = Math.ceil(maxValue / 4)
-    return [0, step, step * 2, step * 3, maxValue]
-  }
-
   const scaleLabels = getScaleLabels(maxAmount)
 
   return (
-    <div className="min-h-full bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50 p-4">
+    <div className="min-h-[85vh] bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50 p-4">
       <div className="max-w-7xl mx-auto space-y-6">
+        {/* Header with Filters */}
+        <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-4 mb-4">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            {lastUpdated && (
+              <p className="text-xs text-slate-500">
+                Last updated: {lastUpdated.toLocaleString()}
+              </p>
+            )}
+            <div className="flex flex-wrap items-center gap-3">
+              {/* Year Filter */}
+              <div className="flex items-center space-x-2">
+                <Calendar className="w-4 h-4 text-slate-600" />
+                <select
+                  value={selectedYear}
+                  onChange={(e) => setSelectedYear(Number(e.target.value))}
+                  className="px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                >
+                  {yearOptions.map(year => (
+                    <option key={year} value={year}>{year}</option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Month Filter */}
+              <select
+                value={selectedMonth}
+                onChange={(e) => setSelectedMonth(Number(e.target.value))}
+                className="px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+              >
+                {monthOptions.map(month => (
+                  <option key={month.value} value={month.value}>{month.label}</option>
+                ))}
+              </select>
+
+              {/* Currency Format Filter */}
+              <div className="flex items-center space-x-2">
+                <DollarSign className="w-4 h-4 text-slate-600" />
+                <select
+                  value={currencyFormat}
+                  onChange={(e) => setCurrencyFormat(e.target.value as 'thousands' | 'lakhs' | 'crores')}
+                  className="px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                >
+                  <option value="thousands">Thousands</option>
+                  <option value="lakhs">Lakhs</option>
+                  <option value="crores">Crores</option>
+                </select>
+              </div>
+
+              {/* Refresh Button */}
+              <button
+                onClick={fetchDashboardData}
+                className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium inline-flex items-center space-x-2"
+              >
+                <RefreshCcw className="h-4 w-4" />
+                <span>Refresh</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div className="bg-gradient-to-r from-red-600 to-red-700 text-white p-6 rounded-2xl shadow-lg hover:shadow-xl transition-all duration-200">
             <div className="flex items-center justify-between">
@@ -149,13 +255,18 @@ export default function PayablesPage2() {
                           >
                             {vendor.name}
                           </div>
-                          <div className="flex-1 relative bg-gray-100 rounded-full h-6">
+                          <div className="flex-1 relative">
                             <div
-                              className="bg-gradient-to-r from-purple-500 to-purple-600 h-6 rounded-full flex items-center justify-end pr-2 transition-all duration-300"
-                              style={{ width: `${Math.max((vendor.amount / maxAmount) * 100, 8)}%` }}
+                              className="bg-gray-100 h-6 rounded-full"
                             >
-                              <span className="text-xs text-white font-semibold">{formatNumber(vendor.amount)}</span>
+                              <div
+                                className="bg-gradient-to-r from-purple-500 to-purple-600 h-6 rounded-full transition-all duration-300"
+                                style={{ width: `${Math.max((vendor.amount / maxAmount) * 100, 8)}%` }}
+                              />
                             </div>
+                          </div>
+                          <div className="w-20 text-sm text-right font-semibold text-purple-700 ml-2">
+                            {formatNumber(vendor.amount)}
                           </div>
                         </div>
                       ))}
@@ -245,7 +356,12 @@ export default function PayablesPage2() {
               columns={[
                 { key: "vendorName", label: "Vendor Name", align: "left" },
                 { key: "invoiceCount", label: "Invoice Number", align: "left" },
-                { key: "invAmount", label: "Inv Amount", align: "right" },
+                { 
+                  key: "invAmount", 
+                  label: "Inv Amount", 
+                  align: "right",
+                  render: (value) => formatNumber(value)
+                },
                 { 
                   key: "balanceAmount", 
                   label: "Balance Amount", 
