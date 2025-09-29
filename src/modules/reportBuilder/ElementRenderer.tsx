@@ -304,7 +304,7 @@ const label = this.getLabelForValue(value);
     }
   },
 },
-y: {
+  y: {
   display: true,
   title: {
     display: customizations?.axisTitles?.yAxis?.visible !== false && (customizations?.axisTitles?.yAxis?.text || yAxisLabel),
@@ -317,6 +317,9 @@ y: {
   },
   beginAtZero: !customizations?.logarithmicScale,
   type: customizations?.logarithmicScale ? 'logarithmic' : 'linear',
+  suggestedMin: customizations?.axisRange?.yMin !== undefined ? customizations.axisRange.yMin : undefined,
+  suggestedMax: customizations?.axisRange?.yMax !== undefined ? customizations.axisRange.yMax : undefined,
+  reverse: !!customizations?.axisRange?.invertY,
   grid: {
     display: customizations?.gridlines?.visible !== false,
     color: customizations?.gridlines?.color || '#e0e0e0',
@@ -1754,12 +1757,12 @@ const xAxisLabel = axisInfo?.xAxis?.[0]?.columnName || axisInfo?.xAxis?.[0]?.lab
 const yAxisLabel = axisInfo?.yAxis?.[0]?.columnName || axisInfo?.yAxis?.[0]?.label || 'Y Axis';
 
 // Get base chart options with customizations
-const baseChartOptions = getChartOptions(currentPeriod, xAxisLabel, yAxisLabel, hasDateColumn, element.customizations, element.title);
+const baseChartOptions = getChartOptions(currentPeriod, xAxisLabel, yAxisLabel, element.customizations, element.title);
 
 // Apply customizations directly to base options
 let finalChartOptions = { ...baseChartOptions };
 
-// Apply element customizations
+// Apply element customizations live
 if (element.customizations) {
   
   // Apply gridlines
@@ -1888,6 +1891,57 @@ if (element.type === 'area') {
     ...chartSpecificOptions.elements,
     line: { fill: true }
   };
+}
+
+// Small Multiples: render grid of subcharts when enabled
+if (element.customizations?.smallMultiples?.enabled && element.customizations?.smallMultiples?.groupBy && (effectiveData || data)) {
+  try {
+    const groupField = element.customizations.smallMultiples.groupBy;
+    const records = effectiveData || data;
+    if (!records || !records.length || !(groupField in (records[0] || {}))) {
+      throw new Error('Invalid groupBy field');
+    }
+    const gridCols = Math.max(1, Math.min(4, element.customizations.smallMultiples.columns || 2));
+    const groups = Array.from(new Set(records.map((r) => r[groupField]).filter(v => v !== null && v !== undefined)));
+    if (groups.length === 0) {
+      throw new Error('No groups');
+    }
+    const perGroup = groups.map((g) => ({ key: g, rows: records.filter((r) => r[groupField] === g) }));
+    const { xAxis, yAxis } = axisInfo || {};
+    const xAxisArray = Array.isArray(xAxis) ? xAxis : [xAxis].filter(Boolean);
+    const yAxisArray = Array.isArray(yAxis) ? yAxis : [yAxis].filter(Boolean);
+    let globalMax = 0;
+    const series = perGroup.map(({ key, rows }) => {
+      const [labels, datasets] = processRegularData(rows, xAxisArray, yAxisArray, axisInfo?.groupByColumns, axisInfo?.stackBy);
+      datasets.forEach(ds => { const m = Math.max(...(ds.data || []).map((v) => Number(v) || 0)); if (m > globalMax) globalMax = m; });
+      return { key: String(key), labels, datasets };
+    });
+    const colStyle = { display: 'grid', gridTemplateColumns: `repeat(${gridCols}, 1fr)`, gap: '8px' } as React.CSSProperties;
+    return (
+      <div className="w-full h-full p-2 pt-8 flex flex-col">
+        <div className="text-sm font-semibold mb-2">{element.title || ''}</div>
+        <div style={colStyle}>
+          {series.map((s, i) => {
+            const opts = getChartOptions(currentPeriod, xAxisLabel, yAxisLabel, element.customizations, s.key);
+            if (element.customizations.smallMultiples.unifiedYMax !== false && opts?.scales?.y) {
+              opts.scales.y.suggestedMax = globalMax;
+            }
+            const C = ChartComponent;
+            return (
+              <div key={i} className="bg-white rounded border p-2" style={{ minHeight: 220 }}>
+                <div className="text-xs font-medium mb-1">{s.key}</div>
+                <div style={{ height: 200 }}>
+                  <C data={{ labels: s.labels, datasets: s.datasets }} options={opts} />
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    );
+  } catch(_) {
+    // fallback to default rendering below
+  }
 }
 
 // Force a new object reference to ensure Chart.js detects changes
@@ -2209,7 +2263,7 @@ return (
         
 
         
-        <div className="w-full h-full p-2 pt-8 flex flex-col">
+        <div className="w-full h-full p-2 pt-8 flex flex-col" aria-label={element.customizations?.altText || ''}>
           <div className="flex-1 min-h-0">
             {isDataEmpty ? (
               <div className="w-full h-full flex items-center justify-center bg-gray-50 p-4 rounded-lg">

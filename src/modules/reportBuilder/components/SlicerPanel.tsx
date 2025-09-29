@@ -22,6 +22,7 @@ interface SlicerPanelProps {
   onFiltersChange: (filteredData: any[], allFilters: any[]) => void;
   isVisible?: boolean;
   onToggleVisibility?: () => void;
+  selectedElement?: any;
 }
 
 interface SlicerConfig {
@@ -36,13 +37,15 @@ const SlicerPanel: React.FC<SlicerPanelProps> = React.memo(({
   data,
   onFiltersChange,
   isVisible = true,
-  onToggleVisibility
+  onToggleVisibility,
+  selectedElement
 }) => {
   const [slicers, setSlicers] = useState<SlicerConfig[]>([]);
   const [activeFilters, setActiveFilters] = useState<any[]>([]);
   const [showAddSlicer, setShowAddSlicer] = useState(false);
   const [newSlicerField, setNewSlicerField] = useState('');
   const [newSlicerType, setNewSlicerType] = useState<'categorical' | 'numeric' | 'date' | 'boolean' | 'text'>('categorical');
+  const elementKey = selectedElement?.id ? `rb:slicers:${selectedElement.id}` : undefined;
 
   // Reset form when opening add slicer
   const openAddSlicer = () => {
@@ -88,6 +91,29 @@ const SlicerPanel: React.FC<SlicerPanelProps> = React.memo(({
     // Show all fields, not just those with multiple values
     return processedFields;
   }, [data]);
+
+  // Restore persisted slicers for this element
+  useEffect(() => {
+    try {
+      if (elementKey) {
+        const persisted = localStorage.getItem(elementKey);
+        if (persisted) {
+          const parsed = JSON.parse(persisted);
+          if (Array.isArray(parsed?.slicers)) setSlicers(parsed.slicers);
+          if (Array.isArray(parsed?.activeFilters)) setActiveFilters(parsed.activeFilters);
+        }
+      }
+    } catch (_) {}
+  }, [elementKey]);
+
+  // Persist slicers per element
+  useEffect(() => {
+    try {
+      if (elementKey) {
+        localStorage.setItem(elementKey, JSON.stringify({ slicers, activeFilters }));
+      }
+    } catch (_) {}
+  }, [slicers, activeFilters, elementKey]);
 
   // Apply all active filters to data
   useEffect(() => {
@@ -299,6 +325,34 @@ const SlicerPanel: React.FC<SlicerPanelProps> = React.memo(({
                 }
                 isVisible={slicer.isVisible}
                 onToggleVisibility={() => toggleSlicerVisibility(slicer.id)}
+                // Provide context for API-driven slicers
+                tableName={(() => {
+                  // Try to infer from selectedElement axisInfo paths like "table"."column"
+                  const path = selectedElement?.axisInfo?.xAxis?.[0]?.path || selectedElement?.axisInfo?.yAxis?.[0]?.path;
+                  if (typeof path === 'string' && path.includes('.')) {
+                    const m = path.match(/^"?([^"\.]+)"?\./);
+                    if (m && m[1]) return m[1];
+                  }
+                  return undefined;
+                })()}
+                cascadingFilters={activeFilters
+                  .filter(f => f.field !== slicer.field)
+                  .map(f => {
+                    if (f.filterType === 'categorical') {
+                      return { field: f.field, type: 'categorical', values: f.selectedValues };
+                    }
+                    if (f.filterType === 'numeric') {
+                      return { field: f.field, type: 'numeric', min: f.minValue, max: f.maxValue };
+                    }
+                    if (f.filterType === 'date') {
+                      return { field: f.field, type: 'date', min: f.dateRange?.start, max: f.dateRange?.end };
+                    }
+                    if (f.filterType === 'text') {
+                      return { field: f.field, type: 'text', values: [f.textSearch] };
+                    }
+                    return null;
+                  })
+                  .filter(Boolean)}
               />
               
               {/* Slicer Controls */}

@@ -359,6 +359,7 @@ function App() {
             onFiltersChange={handleDataUpdate}
             isVisible={showSlicerPanel}
             onToggleVisibility={() => setShowSlicerPanel(false)}
+            selectedElement={selectedElement}
           />
         )}
       </div>

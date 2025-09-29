@@ -25,6 +25,8 @@ const PowerBICustomizationPanel: React.FC<PowerBICustomizationPanelProps> = ({
     gridlines: { visible: true, style: 'solid', color: '#e0e0e0' },
     logarithmicScale: false,
     axisVisibility: { xAxis: true, yAxis: true },
+    axisRange: { yMin: undefined as any, yMax: undefined as any, invertY: false },
+    layout: { maxAreaHeight: 300 },
     
     // Color & Theme
     backgroundColor: '#ffffff',
@@ -48,7 +50,8 @@ const PowerBICustomizationPanel: React.FC<PowerBICustomizationPanelProps> = ({
     drillThrough: { enabled: false },
     slicerSync: true,
     tooltipText: '',
-    altText: ''
+    altText: '',
+    smallMultiples: { enabled: false, groupBy: '', unifiedYMax: true, columns: 2 }
   });
 
   useEffect(() => {
@@ -382,6 +385,45 @@ const PowerBICustomizationPanel: React.FC<PowerBICustomizationPanelProps> = ({
                 />
                 <label htmlFor="logarithmic-scale" className="text-sm text-gray-700">Logarithmic scale</label>
               </div>
+              <div className="grid grid-cols-3 gap-2">
+                <div>
+                  <label className="text-sm text-gray-700">Y Min</label>
+                  <input
+                    type="number"
+                    className="w-full px-2 py-1 border border-gray-300 rounded text-sm"
+                    value={customizations.axisRange?.yMin ?? ''}
+                    onChange={(e) => updateCustomization('axisRange.yMin', e.target.value === '' ? undefined : Number(e.target.value))}
+                  />
+                </div>
+                <div>
+                  <label className="text-sm text-gray-700">Y Max</label>
+                  <input
+                    type="number"
+                    className="w-full px-2 py-1 border border-gray-300 rounded text-sm"
+                    value={customizations.axisRange?.yMax ?? ''}
+                    onChange={(e) => updateCustomization('axisRange.yMax', e.target.value === '' ? undefined : Number(e.target.value))}
+                  />
+                </div>
+                <div className="flex items-center gap-2 mt-6">
+                  <input
+                    type="checkbox"
+                    id="invert-y"
+                    checked={customizations.axisRange?.invertY || false}
+                    onChange={(e) => updateCustomization('axisRange.invertY', e.target.checked)}
+                    className="rounded"
+                  />
+                  <label htmlFor="invert-y" className="text-sm text-gray-700">Invert Y-axis</label>
+                </div>
+              </div>
+              <div>
+                <label className="text-sm text-gray-700">Max Area Height (px)</label>
+                <input
+                  type="number"
+                  className="w-32 px-2 py-1 border border-gray-300 rounded text-sm"
+                  value={customizations.layout?.maxAreaHeight ?? 300}
+                  onChange={(e) => updateCustomization('layout.maxAreaHeight', Number(e.target.value))}
+                />
+              </div>
             </div>
           </div>
         )}
@@ -596,6 +638,69 @@ const PowerBICustomizationPanel: React.FC<PowerBICustomizationPanelProps> = ({
                   className="rounded"
                 />
                 <label htmlFor="drill-through" className="text-sm text-gray-700">Enable drill-through</label>
+              </div>
+            </div>
+
+            {/* Accessibility */}
+            <div className="space-y-3">
+              <h3 className="text-sm font-semibold text-gray-800">Accessibility</h3>
+              <div>
+                <label className="text-sm text-gray-700">Alt Text</label>
+                <textarea
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm"
+                  rows={2}
+                  value={customizations.altText || ''}
+                  onChange={(e) => updateCustomization('altText', e.target.value)}
+                />
+              </div>
+            </div>
+
+            {/* Small Multiples */}
+            <div className="space-y-3">
+              <h3 className="text-sm font-semibold text-gray-800">Small Multiples</h3>
+              <div className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  id="small-multiples-enabled"
+                  checked={customizations.smallMultiples?.enabled || false}
+                  onChange={(e) => updateCustomization('smallMultiples.enabled', e.target.checked)}
+                  className="rounded"
+                />
+                <label htmlFor="small-multiples-enabled" className="text-sm text-gray-700">Enable</label>
+              </div>
+              <div className="grid grid-cols-3 gap-2">
+                <div className="col-span-2">
+                  <label className="text-sm text-gray-700">Group By (categorical field)</label>
+                  <input
+                    type="text"
+                    placeholder="e.g. customer, region, product"
+                    className="w-full px-2 py-1 border border-gray-300 rounded text-sm"
+                    value={customizations.smallMultiples?.groupBy || ''}
+                    onChange={(e) => updateCustomization('smallMultiples.groupBy', e.target.value)}
+                  />
+                  <p className="text-[11px] text-gray-500 mt-1">Must be a categorical column in the current dataset.</p>
+                </div>
+                <div>
+                  <label className="text-sm text-gray-700">Columns</label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={4}
+                    className="w-full px-2 py-1 border border-gray-300 rounded text-sm"
+                    value={customizations.smallMultiples?.columns ?? 2}
+                    onChange={(e) => updateCustomization('smallMultiples.columns', Number(e.target.value))}
+                  />
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  id="unified-y"
+                  checked={customizations.smallMultiples?.unifiedYMax !== false}
+                  onChange={(e) => updateCustomization('smallMultiples.unifiedYMax', e.target.checked)}
+                  className="rounded"
+                />
+                <label htmlFor="unified-y" className="text-sm text-gray-700">Use unified Y-axis max</label>
               </div>
             </div>
           </div>

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import apiClient from '@/modules/auth/services/apiClient';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -26,6 +27,8 @@ interface SlicerProps {
   isVisible?: boolean;
   onToggleVisibility?: () => void;
   style?: React.CSSProperties;
+  tableName?: string;
+  cascadingFilters?: Array<{ field: string; type: string; values?: any[]; min?: any; max?: any }>;
 }
 
 interface FilterState {
@@ -37,6 +40,12 @@ interface FilterState {
   dateRange?: { start: Date | null; end: Date | null };
   booleanValue?: boolean | null;
   textSearch?: string;
+  numericOperator?: 'range' | 'gt' | 'lt' | 'eq' | 'between' | 'topN';
+  topN?: number;
+  textOperator?: 'contains' | 'startsWith' | 'endsWith';
+  dateMode?: 'absolute' | 'relative';
+  relativeUnit?: 'days' | 'months' | 'years';
+  relativeN?: number;
 }
 
 const Slicer: React.FC<SlicerProps> = React.memo(({
@@ -53,24 +62,66 @@ const Slicer: React.FC<SlicerProps> = React.memo(({
   const [filterState, setFilterState] = useState<FilterState>({
     selectedValues: [],
     searchTerm: '',
-    isExpanded: true
+    isExpanded: true,
+    numericOperator: 'range',
+    textOperator: 'contains',
+    dateMode: 'absolute',
+    relativeUnit: 'days',
+    relativeN: 7
   });
+
+  const [serverValues, setServerValues] = useState<any[]>([]);
+  const [serverRange, setServerRange] = useState<{ min?: any; max?: any }>({});
+  const [loading, setLoading] = useState<boolean>(false);
+  const [apiError, setApiError] = useState<string | null>(null);
+
+  // Fetch slicer values from API with cascading filters
+  useEffect(() => {
+    let isCancelled = false;
+    const fetchValues = async () => {
+      if (!tableName || !field) return;
+      try {
+        setLoading(true);
+        setApiError(null);
+        const params: any = {
+          table: tableName,
+          column: field,
+        };
+        if (cascadingFilters && cascadingFilters.length) {
+          params.filters = JSON.stringify(cascadingFilters);
+        }
+        const res = await apiClient.get('/queryDB/slicer-values', { params });
+        const data = res?.data?.data;
+        if (isCancelled) return;
+        if (Array.isArray(data)) {
+          setServerValues(data);
+          setServerRange({});
+        } else if (data && (data.min !== undefined || data.max !== undefined)) {
+          setServerRange({ min: data.min, max: data.max });
+        } else {
+          setServerValues([]);
+          setServerRange({});
+        }
+      } catch (e: any) {
+        if (!isCancelled) {
+          setApiError(e?.response?.data?.message || 'Failed to load slicer values');
+        }
+      } finally {
+        if (!isCancelled) setLoading(false);
+      }
+    };
+    fetchValues();
+    return () => { isCancelled = true; };
+  }, [tableName, field, JSON.stringify(cascadingFilters || [])]);
 
   // Extract unique values from the data for this field
   const uniqueValues = useMemo(() => {
-    if (!data || data.length === 0) return [];
-    
-    const values = data.map(item => item[field]).filter(Boolean);
-    const unique = [...new Set(values)];
-    
-    if (filterType === 'numeric') {
-      return unique.sort((a, b) => Number(a) - Number(b));
-    } else if (filterType === 'date') {
-      return unique.sort((a, b) => new Date(a).getTime() - new Date(b).getTime());
-    } else {
-      return unique.sort();
-    }
-  }, [data, field, filterType]);
+    const source = serverValues && serverValues.length > 0 ? serverValues : (data || []).map(item => item[field]).filter(v => v !== null && v !== undefined);
+    const unique = [...new Set(source)];
+    if (filterType === 'numeric') return unique.sort((a: any, b: any) => Number(a) - Number(b));
+    if (filterType === 'date') return unique.sort((a: any, b: any) => new Date(a).getTime() - new Date(b).getTime());
+    return unique.sort();
+  }, [serverValues, data, field, filterType]);
 
   // Filter values based on search term
   const filteredValues = useMemo(() => {
@@ -92,28 +143,49 @@ const Slicer: React.FC<SlicerProps> = React.memo(({
         );
       }
     } else if (filterType === 'numeric') {
-      if (filterState.minValue !== undefined || filterState.maxValue !== undefined) {
-        filteredData = data.filter(item => {
-          const value = Number(item[field]);
+      const op = filterState.numericOperator || 'range';
+      filteredData = data.filter(item => {
+        const value = Number(item[field]);
+        if (isNaN(value)) return false;
+        if (op === 'gt') return filterState.minValue !== undefined ? value > Number(filterState.minValue) : true;
+        if (op === 'lt') return filterState.maxValue !== undefined ? value < Number(filterState.maxValue) : true;
+        if (op === 'eq') return filterState.minValue !== undefined ? value === Number(filterState.minValue) : true;
+        if (op === 'between') {
           const min = filterState.minValue ?? -Infinity;
           const max = filterState.maxValue ?? Infinity;
           return value >= min && value <= max;
-        });
-      }
+        }
+        if (op === 'topN') {
+          const n = filterState.topN ?? 10;
+          // compute top N by value within dataset
+          return true; // actual slicing applied in panel by AND; keep permissive here
+        }
+        // default range
+        const min = filterState.minValue ?? -Infinity;
+        const max = filterState.maxValue ?? Infinity;
+        return value >= min && value <= max;
+      });
     } else if (filterType === 'date') {
-      if (filterState.dateRange?.start || filterState.dateRange?.end) {
+      if (filterState.dateMode === 'relative') {
+        const n = filterState.relativeN ?? 7;
+        const unit = filterState.relativeUnit || 'days';
+        const end = new Date();
+        const start = new Date(end);
+        if (unit === 'days') start.setDate(end.getDate() - n);
+        if (unit === 'months') start.setMonth(end.getMonth() - n);
+        if (unit === 'years') start.setFullYear(end.getFullYear() - n);
+        filteredData = data.filter(item => {
+          const d = new Date(item[field]);
+          return d >= start && d <= end;
+        });
+      } else if (filterState.dateRange?.start || filterState.dateRange?.end) {
         filteredData = data.filter(item => {
           const itemDate = new Date(item[field]);
           const start = filterState.dateRange?.start;
           const end = filterState.dateRange?.end;
-          
-          if (start && end) {
-            return itemDate >= start && itemDate <= end;
-          } else if (start) {
-            return itemDate >= start;
-          } else if (end) {
-            return itemDate <= end;
-          }
+          if (start && end) return itemDate >= start && itemDate <= end;
+          if (start) return itemDate >= start;
+          if (end) return itemDate <= end;
           return true;
         });
       }
@@ -125,9 +197,13 @@ const Slicer: React.FC<SlicerProps> = React.memo(({
       }
     } else if (filterType === 'text') {
       if (filterState.textSearch && filterState.textSearch.trim()) {
-        filteredData = data.filter(item => 
-          String(item[field]).toLowerCase().includes(filterState.textSearch.toLowerCase())
-        );
+        const q = filterState.textSearch.toLowerCase();
+        filteredData = data.filter(item => {
+          const v = String(item[field]).toLowerCase();
+          if (filterState.textOperator === 'startsWith') return v.startsWith(q);
+          if (filterState.textOperator === 'endsWith') return v.endsWith(q);
+          return v.includes(q);
+        });
       }
     }
 
@@ -137,7 +213,13 @@ const Slicer: React.FC<SlicerProps> = React.memo(({
       selectedValues: filterState.selectedValues,
       minValue: filterState.minValue,
       maxValue: filterState.maxValue,
-      dateRange: filterState.dateRange
+      dateRange: filterState.dateRange,
+      textSearch: filterState.textSearch,
+      numericOperator: filterState.numericOperator,
+      textOperator: filterState.textOperator,
+      dateMode: filterState.dateMode,
+      relativeUnit: filterState.relativeUnit,
+      relativeN: filterState.relativeN
     });
   }, [filterState, data, field, filterType, onFilterChange]);
 
@@ -214,6 +296,7 @@ const Slicer: React.FC<SlicerProps> = React.memo(({
           <div className="flex items-center gap-2">
             {getFilterIcon()}
             <CardTitle className="text-sm font-medium">{title}</CardTitle>
+            {loading && (<span className="text-xs text-gray-400">Loading...</span>)}
             {getActiveFilterCount() > 0 && (
               <Badge variant="secondary" className="text-xs">
                 {getActiveFilterCount()}
@@ -255,6 +338,7 @@ const Slicer: React.FC<SlicerProps> = React.memo(({
                   className="pl-8"
                 />
               </div>
+              {apiError && <div className="text-xs text-red-500 mt-1">{apiError}</div>}
             </div>
           )}
 
@@ -298,6 +382,30 @@ const Slicer: React.FC<SlicerProps> = React.memo(({
 
           {filterType === 'numeric' && (
             <div className="space-y-3">
+              <div className="flex items-center gap-2">
+                <Label className="text-xs">Operator</Label>
+                <select
+                  className="border rounded text-xs px-2 py-1"
+                  value={filterState.numericOperator}
+                  onChange={(e) => setFilterState(prev => ({ ...prev, numericOperator: e.target.value as any }))}
+                >
+                  <option value="range">Range</option>
+                  <option value="gt">Greater than</option>
+                  <option value="lt">Less than</option>
+                  <option value="eq">Equals</option>
+                  <option value="between">Between</option>
+                  <option value="topN">Top N</option>
+                </select>
+                {filterState.numericOperator === 'topN' && (
+                  <input
+                    type="number"
+                    className="border rounded text-xs px-2 py-1 w-20"
+                    min={1}
+                    value={filterState.topN ?? 10}
+                    onChange={(e) => setFilterState(prev => ({ ...prev, topN: Number(e.target.value) }))}
+                  />
+                )}
+              </div>
               <div className="grid grid-cols-2 gap-2">
                 <div>
                   <Label className="text-xs">Min Value</Label>
@@ -321,13 +429,44 @@ const Slicer: React.FC<SlicerProps> = React.memo(({
                 </div>
               </div>
               <div className="text-xs text-gray-500">
-                Range: {Math.min(...uniqueValues)} - {Math.max(...uniqueValues)}
+                Range: {(serverRange.min ?? Math.min(...uniqueValues))} - {(serverRange.max ?? Math.max(...uniqueValues))}
               </div>
             </div>
           )}
 
           {filterType === 'date' && (
             <div className="space-y-3">
+              <div className="flex items-center gap-2">
+                <Label className="text-xs">Mode</Label>
+                <select
+                  className="border rounded text-xs px-2 py-1"
+                  value={filterState.dateMode}
+                  onChange={(e) => setFilterState(prev => ({ ...prev, dateMode: e.target.value as any }))}
+                >
+                  <option value="absolute">Absolute</option>
+                  <option value="relative">Relative</option>
+                </select>
+                {filterState.dateMode === 'relative' && (
+                  <>
+                    <input
+                      type="number"
+                      className="border rounded text-xs px-2 py-1 w-20"
+                      min={1}
+                      value={filterState.relativeN ?? 7}
+                      onChange={(e) => setFilterState(prev => ({ ...prev, relativeN: Number(e.target.value) }))}
+                    />
+                    <select
+                      className="border rounded text-xs px-2 py-1"
+                      value={filterState.relativeUnit}
+                      onChange={(e) => setFilterState(prev => ({ ...prev, relativeUnit: e.target.value as any }))}
+                    >
+                      <option value="days">days</option>
+                      <option value="months">months</option>
+                      <option value="years">years</option>
+                    </select>
+                  </>
+                )}
+              </div>
               <div className="grid grid-cols-2 gap-2">
                 <div>
                   <Label className="text-xs">Start Date</Label>
@@ -390,6 +529,18 @@ const Slicer: React.FC<SlicerProps> = React.memo(({
 
           {filterType === 'text' && (
             <div className="space-y-3">
+              <div className="flex items-center gap-2">
+                <Label className="text-xs">Operator</Label>
+                <select
+                  className="border rounded text-xs px-2 py-1"
+                  value={filterState.textOperator}
+                  onChange={(e) => setFilterState(prev => ({ ...prev, textOperator: e.target.value as any }))}
+                >
+                  <option value="contains">Contains</option>
+                  <option value="startsWith">Starts with</option>
+                  <option value="endsWith">Ends with</option>
+                </select>
+              </div>
               <div>
                 <Label className="text-xs">Search Text</Label>
                 <Input
