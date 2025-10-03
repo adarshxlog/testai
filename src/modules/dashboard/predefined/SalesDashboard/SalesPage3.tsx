@@ -8,6 +8,7 @@ import CustomerPieChart from "@/components/dashboards/PieCharts"
 import { dashboardAPI, SalesData } from "@/services/dashboard.api"
 import { Loader2 } from "lucide-react"
 import { ChartZoomWrapper } from "../components/ChartZoomWrapper"
+import LastUpdatedDisplay from "@/components/dashboard/LastUpdatedDisplay"
 
 export default function SalesPage3() {
   const [dashboardData, setDashboardData] = useState<SalesData | null>(null)
@@ -171,7 +172,14 @@ export default function SalesPage3() {
           {/* Bottom 5 Customers Card */}
           <Card className="bg-white border border-gray-200 overflow-x-hidden">
             <CardHeader className="bg-purple-700 text-white py-3">
-              <CardTitle className="text-center text-lg font-medium">Bottom 5 Customers (Sales)</CardTitle>
+              <CardTitle className="text-center text-lg font-medium flex items-center justify-between">Bottom 5 Customers (Sales)
+                <LastUpdatedDisplay
+                  dashboardType="overview"
+                  showRefresh={true}
+                  onRefresh={fetchDashboardData}
+                  className="text-white"
+                />
+              </CardTitle>
             </CardHeader>
             <CardContent className="p-0">
               <ChartZoomWrapper>

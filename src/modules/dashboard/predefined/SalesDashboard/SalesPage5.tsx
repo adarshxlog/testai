@@ -4,6 +4,7 @@ import { Chart as ChartJS, CategoryScale, LinearScale, BarElement, Title, Toolti
 import { dashboardAPI, SalesData } from '@/services/dashboard.api';
 import { Loader2 } from 'lucide-react';
 import { ChartZoomWrapper } from '../components/ChartZoomWrapper';
+import { LastUpdatedDisplay } from '@/components/dashboard/LastUpdatedDisplay';
 
 // Register Chart.js components
 ChartJS.register(CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend);
@@ -177,8 +178,14 @@ const CreditNotesPage: React.FC = () => {
     <div className="p-5 bg-gray-100 min-h-screen overflow-y-auto">
       {/* Main Table Section */}
       <div className="bg-white rounded-lg shadow-md overflow-hidden mb-5">
-        <div className="bg-purple-800 text-white p-3 text-center font-semibold text-lg">
+        <div className="bg-purple-800 text-white p-3 text-center font-semibold text-lg flex items-center justify-between">
           Credit Notes for Current Month
+          <LastUpdatedDisplay
+            dashboardType="overview"
+            showRefresh={true}
+            onRefresh={fetchDashboardData}
+            className="text-white"
+          />
         </div>
         <div className="overflow-x-auto">
           <table className="w-full border-collapse">

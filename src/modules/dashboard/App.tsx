@@ -30,6 +30,7 @@ import ReceivablesPage2 from './predefined/ReceivablesDashboard/ReceivablesPage2
 import  ReceivablesPage3  from './predefined/ReceivablesDashboard/ReceivablesPage3'
 import  ReceivablesPage4  from './predefined/ReceivablesDashboard/ReceivablesPage4'
 import  ReceivablesPage5  from './predefined/ReceivablesDashboard/ReceivablesPage5'
+import SalesPage6 from "./predefined/SalesDashboard/SalesPage6";
 
 const DEFAULT_CARD: Omit<DashboardCard, "id" | "type"> = {
   title: "New Card",
@@ -75,7 +76,7 @@ const PREDEFINED_DASHBOARDS: Dashboard[] = [
     type: "predefined",
     predefinedType: "sales",
     currentPage: 1,
-    totalPages: 5
+    totalPages: 6
   },
   {
     id: "profitLoss",
@@ -417,6 +418,8 @@ export function Dashboard() {
             return <SalesPage4 />
           case 5:
             return <SalesPage5 />
+          case 6:
+            return <SalesPage6 />
           default:
             return <SalesPage1 />
         }
