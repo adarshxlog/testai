@@ -28,6 +28,7 @@ function App() {
   const [filteredData, setFilteredData] = useState([]);
   const [currentReportId, setCurrentReportId] = useState(null);
   const [currentReportName, setCurrentReportName] = useState('');
+  const [currentTableName, setCurrentTableName] = useState('');
 
   const handleExport = () => {
     setShowExportModal(true);
@@ -48,31 +49,22 @@ function App() {
   };
 
   const handleDataUpdate = (newData, allFilters) => {
-    setFilteredData(newData);
-    
-    // Update the selected element with filtered data
+    // Avoid feedback loops by only updating when reference actually changes
+    setFilteredData(prev => (prev === newData ? prev : newData));
     if (selectedElement) {
-      setSelectedElement(prev => ({
-        ...prev,
-        filteredData: newData,
-        activeFilters: allFilters
-      }));
-      
-      // Update the element in the pages array
-      setPages(prevPages =>
-        prevPages.map(page =>
-          page.id === currentPageId
-            ? {
-                ...page,
-                elements: page.elements.map(element =>
-                  element.id === selectedElement.id
-                    ? { ...element, filteredData: newData, activeFilters: allFilters }
-                    : element
-                )
-              }
-            : page
-        )
-      );
+      const selId = selectedElement.id;
+      // Update selectedElement shallowly without causing re-renders from identity churn
+      setSelectedElement(prev => (prev ? { ...prev, filteredData: newData, activeFilters: allFilters } : prev));
+      setPages(prevPages => prevPages.map(page => (
+        page.id === currentPageId
+          ? {
+              ...page,
+              elements: page.elements.map(el => (
+                el.id === selId ? { ...el, filteredData: newData, activeFilters: allFilters } : el
+              ))
+            }
+          : page
+      )));
     }
   };
 
@@ -324,6 +316,7 @@ function App() {
             showCustomizePanel={showCustomizePanel}
             onToggleCustomizePanel={handleToggleCustomizePanel}
             currentReportId={currentReportId}
+            onSelectedTableChange={setCurrentTableName}
           />
         </div>
         {showExportModal && (
@@ -356,9 +349,12 @@ function App() {
         {showSlicerPanel && selectedElement && (
           <SlicerPanel
             data={selectedElement.filteredData || selectedElement.data || filteredData || []}
+            tableName={currentTableName}
             onFiltersChange={handleDataUpdate}
             isVisible={showSlicerPanel}
             onToggleVisibility={() => setShowSlicerPanel(false)}
+            instanceId={selectedElement.id}
+            chartType={selectedElement.type}
           />
         )}
       </div>

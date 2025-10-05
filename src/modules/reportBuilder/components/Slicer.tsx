@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { useFieldValues } from '@/hooks/useFieldValues';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -26,6 +27,8 @@ interface SlicerProps {
   isVisible?: boolean;
   onToggleVisibility?: () => void;
   style?: React.CSSProperties;
+  tableName?: string;
+  allFilters?: any[]; // other slicers for cascading values
 }
 
 interface FilterState {
@@ -48,21 +51,30 @@ const Slicer: React.FC<SlicerProps> = React.memo(({
   onFilterChange,
   isVisible = true,
   onToggleVisibility,
-  style
+  style,
+  tableName,
+  allFilters,
 }) => {
   const [filterState, setFilterState] = useState<FilterState>({
     selectedValues: [],
     searchTerm: '',
     isExpanded: true
   });
+  const [serverValues, setServerValues] = useState<any>(null);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(50);
+  const [total, setTotal] = useState(0);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  // Extract unique values from the data for this field
+  // Extract unique values from the data for this field (fallback)
   const uniqueValues = useMemo(() => {
+    if (serverValues && serverValues.type === 'string') {
+      return serverValues.values || [];
+    }
     if (!data || data.length === 0) return [];
-    
     const values = data.map(item => item[field]).filter(Boolean);
     const unique = [...new Set(values)];
-    
     if (filterType === 'numeric') {
       return unique.sort((a, b) => Number(a) - Number(b));
     } else if (filterType === 'date') {
@@ -70,76 +82,230 @@ const Slicer: React.FC<SlicerProps> = React.memo(({
     } else {
       return unique.sort();
     }
-  }, [data, field, filterType]);
+  }, [data, field, filterType, serverValues]);
 
-  // Filter values based on search term
+  const fallbackNumericRange = useMemo(() => {
+    if (!uniqueValues || uniqueValues.length === 0) return { min: undefined as any, max: undefined as any };
+    const nums = uniqueValues.map((v: any) => Number(v)).filter((v: any) => !Number.isNaN(v));
+    if (nums.length === 0) return { min: undefined as any, max: undefined as any };
+    return { min: Math.min(...nums), max: Math.max(...nums) };
+  }, [uniqueValues]);
+
+  const fallbackDateRange = useMemo(() => {
+    if (!uniqueValues || uniqueValues.length === 0) return { min: undefined as any, max: undefined as any };
+    const times = uniqueValues.map((v: any) => new Date(v).getTime()).filter((t: any) => !Number.isNaN(t));
+    if (times.length === 0) return { min: undefined as any, max: undefined as any };
+    return { min: new Date(Math.min(...times)), max: new Date(Math.max(...times)) };
+  }, [uniqueValues]);
+
+  // Load distinct values/min-max from backend when tableName is available
+  const cascadeFilters = useMemo(() => {
+    const result: any[] = [];
+    for (const f of (allFilters || [])) {
+      if (!f || !f.field || f.slicerId === id) continue;
+      if (f.filterType === 'categorical') {
+        if (Array.isArray(f.selectedValues) && f.selectedValues.length > 0) {
+          result.push({ field: f.field, operator: 'in', values: f.selectedValues });
+        }
+      } else if (f.filterType === 'numeric') {
+        if (typeof f.minValue === 'number' && typeof f.maxValue === 'number') {
+          result.push({ field: f.field, operator: 'between', min: f.minValue, max: f.maxValue });
+        }
+      } else if (f.filterType === 'date') {
+        const start = f.dateRange?.start ? new Date(f.dateRange.start).toISOString() : undefined;
+        const end = f.dateRange?.end ? new Date(f.dateRange.end).toISOString() : undefined;
+        if (start && end) {
+          result.push({ field: f.field, operator: 'between', start, end });
+        }
+      } else if (f.filterType === 'boolean') {
+        if (f.booleanValue === true || f.booleanValue === false) {
+          result.push({ field: f.field, operator: 'equals', values: [f.booleanValue] });
+        }
+      } else if (f.filterType === 'text') {
+        const q = (f.textSearch || '').trim();
+        if (q) result.push({ field: f.field, operator: 'contains', values: [q] });
+      }
+    }
+    return result;
+  }, [JSON.stringify(allFilters), id]);
+
+  const { data: fetchedValues, loading: valuesLoading, error: valuesError } = useFieldValues({
+    tableName, field, filters: cascadeFilters, page, pageSize, search: filterState.searchTerm,
+  });
+
+  useEffect(() => {
+    setLoading(valuesLoading);
+  }, [valuesLoading]);
+  useEffect(() => {
+    if (valuesError) setError(valuesError);
+  }, [valuesError]);
+  useEffect(() => {
+    if (fetchedValues) {
+      setServerValues(fetchedValues);
+      if ((fetchedValues as any)?.total != null) setTotal((fetchedValues as any).total);
+    }
+  }, [fetchedValues]);
+
+  // Filter values based on search term (client fallback)
   const filteredValues = useMemo(() => {
+    if (serverValues && serverValues.type === 'string') return uniqueValues;
     if (!filterState.searchTerm) return uniqueValues;
-    
     return uniqueValues.filter(value => 
       String(value).toLowerCase().includes(filterState.searchTerm.toLowerCase())
     );
-  }, [uniqueValues, filterState.searchTerm]);
+  }, [uniqueValues, filterState.searchTerm, serverValues]);
 
-  // Apply filters and notify parent
+  // Apply filters and optionally fetch filtered dataset from backend
   useEffect(() => {
-    let filteredData = [...data];
-    
-    if (filterType === 'categorical') {
-      if (filterState.selectedValues.length > 0) {
-        filteredData = data.filter(item => 
-          filterState.selectedValues.includes(String(item[field]))
-        );
-      }
-    } else if (filterType === 'numeric') {
-      if (filterState.minValue !== undefined || filterState.maxValue !== undefined) {
-        filteredData = data.filter(item => {
-          const value = Number(item[field]);
-          const min = filterState.minValue ?? -Infinity;
-          const max = filterState.maxValue ?? Infinity;
-          return value >= min && value <= max;
-        });
-      }
-    } else if (filterType === 'date') {
-      if (filterState.dateRange?.start || filterState.dateRange?.end) {
-        filteredData = data.filter(item => {
-          const itemDate = new Date(item[field]);
-          const start = filterState.dateRange?.start;
-          const end = filterState.dateRange?.end;
-          
-          if (start && end) {
-            return itemDate >= start && itemDate <= end;
-          } else if (start) {
-            return itemDate >= start;
-          } else if (end) {
-            return itemDate <= end;
-          }
-          return true;
-        });
-      }
-    } else if (filterType === 'boolean') {
-      if (filterState.booleanValue !== null && filterState.booleanValue !== undefined) {
-        filteredData = data.filter(item => 
-          Boolean(item[field]) === filterState.booleanValue
-        );
-      }
-    } else if (filterType === 'text') {
-      if (filterState.textSearch && filterState.textSearch.trim()) {
-        filteredData = data.filter(item => 
-          String(item[field]).toLowerCase().includes(filterState.textSearch.toLowerCase())
-        );
-      }
-    }
+    const runApply = async () => {
+      // Build applied filter descriptor
+      const applied = {
+        slicerId: id,
+        field,
+        filterType,
+        selectedValues: filterState.selectedValues,
+        minValue: filterState.minValue,
+        maxValue: filterState.maxValue,
+        dateRange: filterState.dateRange,
+        booleanValue: filterState.booleanValue,
+        textSearch: filterState.textSearch,
+      };
 
-    onFilterChange(filteredData, {
-      field,
-      filterType,
-      selectedValues: filterState.selectedValues,
-      minValue: filterState.minValue,
-      maxValue: filterState.maxValue,
-      dateRange: filterState.dateRange
-    });
-  }, [filterState, data, field, filterType, onFilterChange]);
+      // If no backend tableName, fallback to client-side filtering
+      if (!tableName) {
+        let filteredData = [...data];
+        if (filterType === 'categorical') {
+          if (filterState.selectedValues.length > 0) {
+            filteredData = data.filter(item => 
+              filterState.selectedValues.includes(String(item[field]))
+            );
+          }
+        } else if (filterType === 'numeric') {
+          if (filterState.minValue !== undefined || filterState.maxValue !== undefined) {
+            filteredData = data.filter(item => {
+              const value = Number(item[field]);
+              const min = filterState.minValue ?? -Infinity;
+              const max = filterState.maxValue ?? Infinity;
+              return value >= min && value <= max;
+            });
+          }
+        } else if (filterType === 'date') {
+          if (filterState.dateRange?.start || filterState.dateRange?.end) {
+            filteredData = data.filter(item => {
+              const itemDate = new Date(item[field]);
+              const start = filterState.dateRange?.start;
+              const end = filterState.dateRange?.end;
+              if (start && end) return itemDate >= start && itemDate <= end;
+              if (start) return itemDate >= start;
+              if (end) return itemDate <= end;
+              return true;
+            });
+          }
+        } else if (filterType === 'boolean') {
+          if (filterState.booleanValue !== null && filterState.booleanValue !== undefined) {
+            filteredData = data.filter(item => Boolean(item[field]) === filterState.booleanValue);
+          }
+        } else if (filterType === 'text') {
+          if (filterState.textSearch && filterState.textSearch.trim()) {
+            filteredData = data.filter(item => 
+              String(item[field]).toLowerCase().includes(filterState.textSearch.toLowerCase())
+            );
+          }
+        }
+        onFilterChange(filteredData, applied);
+        return;
+      }
+
+      // Server-side filtering
+      // Normalize filters (drop incomplete numeric/date, etc.)
+      const payloadFiltersFromOthers: any[] = [];
+      for (const f of (allFilters || [])) {
+        if (!f || !f.field || f.slicerId === id) continue;
+        if (f.filterType === 'categorical' && Array.isArray(f.selectedValues) && f.selectedValues.length > 0) {
+          payloadFiltersFromOthers.push({ field: f.field, operator: 'in', values: f.selectedValues });
+        } else if (f.filterType === 'numeric' && typeof f.minValue === 'number' && typeof f.maxValue === 'number') {
+          payloadFiltersFromOthers.push({ field: f.field, operator: 'between', min: f.minValue, max: f.maxValue });
+        } else if (f.filterType === 'date') {
+          const start = f.dateRange?.start ? new Date(f.dateRange.start).toISOString() : undefined;
+          const end = f.dateRange?.end ? new Date(f.dateRange.end).toISOString() : undefined;
+          if (start && end) payloadFiltersFromOthers.push({ field: f.field, operator: 'between', start, end });
+        } else if (f.filterType === 'boolean' && (f.booleanValue === true || f.booleanValue === false)) {
+          payloadFiltersFromOthers.push({ field: f.field, operator: 'equals', values: [f.booleanValue] });
+        } else if (f.filterType === 'text') {
+          const q = (f.textSearch || '').trim();
+          if (q) payloadFiltersFromOthers.push({ field: f.field, operator: 'contains', values: [q] });
+        }
+      }
+
+      let currentFilter: any = null;
+      if (filterType === 'categorical' && filterState.selectedValues.length > 0) {
+        currentFilter = { field, operator: 'in', values: filterState.selectedValues };
+      } else if (filterType === 'numeric' && typeof filterState.minValue === 'number' && typeof filterState.maxValue === 'number') {
+        currentFilter = { field, operator: 'between', min: filterState.minValue, max: filterState.maxValue };
+      } else if (filterType === 'date') {
+        const start = filterState.dateRange?.start ? new Date(filterState.dateRange.start).toISOString() : undefined;
+        const end = filterState.dateRange?.end ? new Date(filterState.dateRange.end).toISOString() : undefined;
+        if (start && end) currentFilter = { field, operator: 'between', start, end };
+      } else if (filterType === 'boolean' && (filterState.booleanValue === true || filterState.booleanValue === false)) {
+        currentFilter = { field, operator: 'equals', values: [filterState.booleanValue] };
+      } else if (filterType === 'text') {
+        const q = (filterState.textSearch || '').trim();
+        if (q) currentFilter = { field, operator: 'contains', values: [q] };
+      }
+
+      const payloadFilters = [...(currentFilter ? [currentFilter] : []), ...payloadFiltersFromOthers];
+      let filtered: any[] | null = null;
+      try {
+        const { getFilteredDataset } = await import('../apiRoutes/api');
+        filtered = await getFilteredDataset(tableName!, { filters: payloadFilters, limit: 5000 });
+      } catch (e) {
+        filtered = null;
+      }
+      if (filtered) {
+        onFilterChange(filtered, applied);
+      } else {
+        // Robust client-side fallback when server route is missing (404)
+        let filteredData = [...data];
+        for (const f of (allFilters || [])) {
+          if (!f || !f.field) continue;
+          if (f.filterType === 'categorical') {
+            if (Array.isArray(f.selectedValues) && f.selectedValues.length > 0) {
+              const set = new Set(f.selectedValues.map((v: any) => String(v)));
+              filteredData = filteredData.filter((row: any) => set.has(String(row[f.field])));
+            }
+          } else if (f.filterType === 'numeric') {
+            const min = f.minValue ?? -Infinity;
+            const max = f.maxValue ?? Infinity;
+            filteredData = filteredData.filter((row: any) => {
+              const v = Number(row[f.field]);
+              return !Number.isNaN(v) && v >= min && v <= max;
+            });
+          } else if (f.filterType === 'date') {
+            const start = f.dateRange?.start || (f.start ? new Date(f.start) : null);
+            const end = f.dateRange?.end || (f.end ? new Date(f.end) : null);
+            filteredData = filteredData.filter((row: any) => {
+              const d = new Date(row[f.field]);
+              if (start && end) return d >= start && d <= end;
+              if (start) return d >= start;
+              if (end) return d <= end;
+              return true;
+            });
+          } else if (f.filterType === 'boolean') {
+            if (f.booleanValue !== null && f.booleanValue !== undefined) {
+              filteredData = filteredData.filter((row: any) => Boolean(row[f.field]) === f.booleanValue);
+            }
+          } else if (f.filterType === 'text') {
+            if (f.textSearch && String(f.textSearch).trim()) {
+              const needle = String(f.textSearch).toLowerCase();
+              filteredData = filteredData.filter((row: any) => String(row[f.field]).toLowerCase().includes(needle));
+            }
+          }
+        }
+        onFilterChange(filteredData, applied);
+      }
+    };
+    runApply();
+  }, [filterState, tableName, JSON.stringify(allFilters)]);
 
   const handleValueToggle = (value: string) => {
     setFilterState(prev => ({
@@ -228,37 +394,25 @@ const Slicer: React.FC<SlicerProps> = React.memo(({
             >
               {filterState.isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
             </Button>
-            {onToggleVisibility && (
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={onToggleVisibility}
-              >
-                <X className="w-4 h-4" />
-              </Button>
-            )}
           </div>
         </div>
       </CardHeader>
-      
       {filterState.isExpanded && (
         <CardContent className="pt-0">
-          {/* Search for categorical filters */}
           {filterType === 'categorical' && (
             <div className="mb-3">
               <div className="relative">
                 <Search className="absolute left-2 top-2.5 h-4 w-4 text-gray-400" />
                 <Input
-                  placeholder="Search values..."
+                  placeholder={loading ? 'Loading...' : 'Search values...'}
                   value={filterState.searchTerm}
-                  onChange={(e) => setFilterState(prev => ({ ...prev, searchTerm: e.target.value }))}
+                  onChange={(e) => { setPage(1); setFilterState(prev => ({ ...prev, searchTerm: e.target.value }))}}
                   className="pl-8"
                 />
               </div>
             </div>
           )}
 
-          {/* Filter controls based on type */}
           {filterType === 'categorical' && (
             <div className="space-y-2">
               <div className="flex gap-2">
@@ -267,6 +421,7 @@ const Slicer: React.FC<SlicerProps> = React.memo(({
                   size="sm"
                   onClick={handleSelectAll}
                   className="text-xs"
+                  disabled={loading}
                 >
                   Select All
                 </Button>
@@ -279,10 +434,10 @@ const Slicer: React.FC<SlicerProps> = React.memo(({
                   Clear All
                 </Button>
               </div>
-              
+
               <div className="max-h-40 overflow-y-auto space-y-1">
                 {filteredValues.map((value) => (
-                  <div key={value} className="flex items-center space-x-2">
+                  <div key={String(value)} className="flex items-center space-x-2">
                     <Checkbox
                       checked={filterState.selectedValues.includes(String(value))}
                       onCheckedChange={() => handleValueToggle(String(value))}
@@ -293,6 +448,28 @@ const Slicer: React.FC<SlicerProps> = React.memo(({
                   </div>
                 ))}
               </div>
+
+              {serverValues?.total != null && (
+                <div className="flex items-center justify-between text-xs text-gray-500 pt-2">
+                  <span>
+                    Page {page} of {Math.max(1, Math.ceil((total || 0) / pageSize))}
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={loading || page <= 1}
+                      onClick={() => setPage(p => Math.max(1, p - 1))}
+                    >Prev</Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={loading || page >= Math.ceil((total || 0) / pageSize)}
+                      onClick={() => setPage(p => p + 1)}
+                    >Next</Button>
+                  </div>
+                </div>
+              )}
             </div>
           )}
 
@@ -321,7 +498,7 @@ const Slicer: React.FC<SlicerProps> = React.memo(({
                 </div>
               </div>
               <div className="text-xs text-gray-500">
-                Range: {Math.min(...uniqueValues)} - {Math.max(...uniqueValues)}
+                Range: {(serverValues?.type === 'number' ? serverValues.min : fallbackNumericRange.min) ?? '—'} - {(serverValues?.type === 'number' ? serverValues.max : fallbackNumericRange.max) ?? '—'}
               </div>
             </div>
           )}
@@ -349,7 +526,11 @@ const Slicer: React.FC<SlicerProps> = React.memo(({
                 </div>
               </div>
               <div className="text-xs text-gray-500">
-                Range: {new Date(Math.min(...uniqueValues.map(v => new Date(v).getTime()))).toLocaleDateString()} - {new Date(Math.max(...uniqueValues.map(v => new Date(v).getTime()))).toLocaleDateString()}
+                Range: {((serverValues?.type === 'date' ? serverValues.min : fallbackDateRange.min)?.toString ? (serverValues?.type === 'date' ? new Date(serverValues.min) : fallbackDateRange.min) : null) ?
+                  ((serverValues?.type === 'date' ? new Date(serverValues.min) : fallbackDateRange.min) as Date).toLocaleDateString() : '—'}
+                {' '}-
+                {' '}{((serverValues?.type === 'date' ? serverValues.max : fallbackDateRange.max)?.toString ? (serverValues?.type === 'date' ? new Date(serverValues.max) : fallbackDateRange.max) : null) ?
+                  ((serverValues?.type === 'date' ? new Date(serverValues.max) : fallbackDateRange.max) as Date).toLocaleDateString() : '—'}
               </div>
             </div>
           )}
@@ -406,46 +587,40 @@ const Slicer: React.FC<SlicerProps> = React.memo(({
             </div>
           )}
 
-          {/* Summary */}
           <div className="mt-3 pt-2 border-t text-xs text-gray-500">
             {filterType === 'categorical' && (
               <span>
                 {filterState.selectedValues.length === 0 
-                  ? `${uniqueValues.length} values available`
-                  : `${filterState.selectedValues.length} of ${uniqueValues.length} values selected`
-                }
+                  ? `${uniqueValues.length} values available${serverValues?.total != null ? ` of ${serverValues.total}` : ''}`
+                  : `${filterState.selectedValues.length} selected`}
               </span>
             )}
             {filterType === 'numeric' && (
               <span>
                 {filterState.minValue !== undefined || filterState.maxValue !== undefined
                   ? 'Range filter applied'
-                  : 'No range filter applied'
-                }
+                  : 'No range filter applied'}
               </span>
             )}
             {filterType === 'date' && (
               <span>
                 {filterState.dateRange?.start || filterState.dateRange?.end
                   ? 'Date range filter applied'
-                  : 'No date range filter applied'
-                }
+                  : 'No date range filter applied'}
               </span>
             )}
             {filterType === 'boolean' && (
               <span>
                 {filterState.booleanValue !== null && filterState.booleanValue !== undefined
                   ? `Filtering by: ${filterState.booleanValue ? 'Yes' : 'No'}`
-                  : 'No boolean filter applied'
-                }
+                  : 'No boolean filter applied'}
               </span>
             )}
             {filterType === 'text' && (
               <span>
                 {filterState.textSearch && filterState.textSearch.trim()
                   ? `Text filter: "${filterState.textSearch}"`
-                  : 'No text filter applied'
-                }
+                  : 'No text filter applied'}
               </span>
             )}
           </div>
