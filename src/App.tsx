@@ -7,6 +7,7 @@ import ResetPassword from '@/modules/auth/ResetPassword';
 import { Dashboard } from '@/modules/dashboard/App';
 import ChatbotPage from '@/modules/chatbot/App';
 import ReportBuilder from '@/modules/reportBuilder/App';
+import UploadPage from '@/modules/upload/App';
 import AdminDashboard from "@/modules/admin/App";
 import RolesPage from '@/modules/admin/roles/page';
 import PoliciesPage from '@/modules/admin/policies/page';
@@ -117,6 +118,15 @@ const App = () => {
                 element={
                   <ProtectedRoute route="/reportdesigner">
                     <ReportBuilder />
+                  </ProtectedRoute>
+                } 
+              />
+
+              <Route 
+                path="/upload" 
+                element={
+                  <ProtectedRoute route="/upload">
+                    <UploadPage />
                   </ProtectedRoute>
                 } 
               />
