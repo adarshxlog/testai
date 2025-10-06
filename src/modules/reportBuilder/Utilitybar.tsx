@@ -106,6 +106,7 @@ function Utilitybar({
   showCustomizePanel,
   onToggleCustomizePanel,
   currentReportId,
+  onSelectedTableChange,
 }) {
   const [searchTerm, setSearchTerm] = useState("")
   const [activeCategory, setActiveCategory] = useState("charts")
@@ -139,6 +140,12 @@ function Utilitybar({
   useEffect(() => {
     if (selectedTable) {
       fetchColumns( selectedTable)
+    }
+  }, [selectedTable])
+
+  useEffect(() => {
+    if (typeof onSelectedTableChange === 'function') {
+      onSelectedTableChange(selectedTable)
     }
   }, [selectedTable])
 

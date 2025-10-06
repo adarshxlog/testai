@@ -16,12 +16,16 @@ import {
   X
 } from 'lucide-react';
 import Slicer from './Slicer';
+import { useDatasetFields } from '@/hooks/useDatasetFields';
 
 interface SlicerPanelProps {
   data: any[];
+  tableName?: string;
   onFiltersChange: (filteredData: any[], allFilters: any[]) => void;
   isVisible?: boolean;
   onToggleVisibility?: () => void;
+  instanceId?: string | number;
+  chartType?: string;
 }
 
 interface SlicerConfig {
@@ -34,15 +38,19 @@ interface SlicerConfig {
 
 const SlicerPanel: React.FC<SlicerPanelProps> = React.memo(({
   data,
+  tableName,
   onFiltersChange,
   isVisible = true,
-  onToggleVisibility
+  onToggleVisibility,
+  instanceId,
+  chartType
 }) => {
   const [slicers, setSlicers] = useState<SlicerConfig[]>([]);
   const [activeFilters, setActiveFilters] = useState<any[]>([]);
   const [showAddSlicer, setShowAddSlicer] = useState(false);
   const [newSlicerField, setNewSlicerField] = useState('');
   const [newSlicerType, setNewSlicerType] = useState<'categorical' | 'numeric' | 'date' | 'boolean' | 'text'>('categorical');
+  const { fields: fieldsFromApi, loading: loadingFields } = useDatasetFields(tableName);
 
   // Reset form when opening add slicer
   const openAddSlicer = () => {
@@ -51,61 +59,40 @@ const SlicerPanel: React.FC<SlicerPanelProps> = React.memo(({
     setShowAddSlicer(true);
   };
 
-  // Analyze data to determine available fields and their types
+  // Load fields dynamically from backend by tableName, fallback to local inference
   const availableFields = useMemo(() => {
-    if (!data || data.length === 0) {
-      return [];
+    if (fieldsFromApi.length > 0) {
+      return fieldsFromApi.map(f => ({ field: f.field, type: f.type, uniqueCount: undefined, sampleValues: [] }));
     }
-    
+    if (!data || data.length === 0) return [];
     const fields = Object.keys(data[0] || {});
-    
-    const processedFields = fields.map(field => {
-      const values = data.map(item => item[field]).filter(v => v !== null && v !== undefined);
-      const sampleValue = values[0];
-      
-      let type: 'categorical' | 'numeric' | 'date' | 'boolean' | 'text' = 'categorical';
-      
-      if (typeof sampleValue === 'boolean') {
-        type = 'boolean';
-      } else if (typeof sampleValue === 'number' || (!isNaN(Number(sampleValue)) && sampleValue !== '')) {
-        type = 'numeric';
-      } else if (sampleValue && !isNaN(new Date(sampleValue).getTime())) {
-        type = 'date';
-      } else if (typeof sampleValue === 'string' && sampleValue.length > 50) {
-        type = 'text';
-      } else {
-        type = 'categorical';
-      }
-      
-      return {
-        field,
-        type,
-        uniqueCount: new Set(values).size,
-        sampleValues: Array.from(new Set(values)).slice(0, 3)
-      };
-    });
-    
-    // Show all fields, not just those with multiple values
-    return processedFields;
-  }, [data]);
+    const processed = fields.map(field => ({ field, type: 'categorical', uniqueCount: undefined, sampleValues: [] }));
+    return processed;
+  }, [fieldsFromApi, data]);
 
-  // Apply all active filters to data
   useEffect(() => {
-    if (!data || data.length === 0) return;
-    
-    let filteredData = [...data];
-    const allFilters = [];
-
-    // Apply each filter sequentially
-    for (const filter of activeFilters) {
-      if (filter.filteredData && filter.filteredData.length > 0) {
-        filteredData = filter.filteredData;
-        allFilters.push(filter);
+    // Restore slicers state per chart/table and per element
+    const key = `slicerState:${String(chartType || 'any')}:${String(instanceId || tableName || 'local')}`;
+    try {
+      const saved = localStorage.getItem(key);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed?.slicers)) setSlicers(parsed.slicers);
+        if (Array.isArray(parsed?.activeFilters)) setActiveFilters(parsed.activeFilters);
       }
-    }
+    } catch {}
+  }, [tableName, chartType, instanceId]);
 
-    onFiltersChange(filteredData, allFilters);
-  }, [activeFilters, data, onFiltersChange]);
+  useEffect(() => {
+    // Persist state
+    const key = `slicerState:${String(chartType || 'any')}:${String(instanceId || tableName || 'local')}`;
+    const payload = { slicers, activeFilters };
+    try { localStorage.setItem(key, JSON.stringify(payload)); } catch {}
+  }, [slicers, activeFilters, tableName, chartType, instanceId]);
+
+  // fields fetched via hook
+
+  // No automatic re-filter here; child slicers send filtered dataset directly.
 
   const addSlicer = () => {
     if (!newSlicerField) return;
@@ -113,11 +100,15 @@ const SlicerPanel: React.FC<SlicerPanelProps> = React.memo(({
     const fieldInfo = availableFields.find(f => f.field === newSlicerField);
     if (!fieldInfo) return;
 
+    const inferredType = (fieldInfo.type === 'number' ? 'numeric' 
+      : fieldInfo.type === 'date' ? 'date' 
+      : fieldInfo.type === 'boolean' ? 'boolean' 
+      : 'categorical') as any; // treat string/text as categorical
     const newSlicer: SlicerConfig = {
       id: `slicer-${Date.now()}`,
       title: newSlicerField.charAt(0).toUpperCase() + newSlicerField.slice(1),
       field: newSlicerField,
-      filterType: newSlicerType,
+      filterType: inferredType,
       isVisible: true
     };
 
@@ -138,13 +129,14 @@ const SlicerPanel: React.FC<SlicerPanelProps> = React.memo(({
     ));
   };
 
-  const handleSlicerFilterChange = (slicerId: string, filteredData: any[], appliedFilter: any) => {
+  const handleSlicerFilterChange = (slicerId: string, filteredDataset: any[], appliedFilter: any) => {
+    // Store only filter descriptors (avoid embedding large datasets to prevent loops)
     setActiveFilters(prev => {
-      const filtered = prev.filter(f => f.slicerId !== slicerId);
-      if (appliedFilter) {
-        return [...filtered, { slicerId, filteredData, ...appliedFilter }];
-      }
-      return filtered;
+      const next = [...prev.filter(f => f.slicerId !== slicerId)];
+      if (appliedFilter) next.push({ slicerId, ...appliedFilter });
+      // Push the filtered dataset up immediately using the latest next filters
+      try { onFiltersChange(filteredDataset, next); } catch {}
+      return next;
     });
   };
 
@@ -207,14 +199,17 @@ const SlicerPanel: React.FC<SlicerPanelProps> = React.memo(({
                       // Auto-detect filter type based on field
                       const fieldInfo = availableFields.find(f => f.field === value);
                       if (fieldInfo) {
-                        setNewSlicerType(fieldInfo.type);
+                        setNewSlicerType(fieldInfo.type as any);
                       }
                     }}
                   >
                     <SelectTrigger>
-                      <SelectValue placeholder="Select a field" />
+                      <SelectValue placeholder={loadingFields ? 'Loading...' : 'Select a field'} />
                     </SelectTrigger>
                     <SelectContent>
+                      {availableFields.length === 0 && (
+                        <div className="px-3 py-2 text-xs text-gray-500">{loadingFields ? 'Loading fields…' : 'No fields available'}</div>
+                      )}
                       {availableFields.map(field => (
                         <SelectItem key={field.field} value={field.field}>
                           <div className="flex items-center justify-between w-full">
@@ -234,24 +229,7 @@ const SlicerPanel: React.FC<SlicerPanelProps> = React.memo(({
                   )}
                 </div>
 
-                <div>
-                  <Label className="text-sm font-medium">Filter Type</Label>
-                  <Select value={newSlicerType} onValueChange={(value: any) => setNewSlicerType(value)}>
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="categorical">Categorical (Dropdown)</SelectItem>
-                      <SelectItem value="numeric">Numeric Range</SelectItem>
-                      <SelectItem value="date">Date Range</SelectItem>
-                      <SelectItem value="boolean">Boolean (Yes/No)</SelectItem>
-                      <SelectItem value="text">Text Search</SelectItem>
-                      <SelectItem value="multiselect">Multi-Select</SelectItem>
-                      <SelectItem value="slider">Slider Range</SelectItem>
-                      <SelectItem value="checkbox">Checkbox List</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
+                {/* Filter Type selection removed; determined by field type */}
 
                 <div className="flex gap-2">
                   <Button
@@ -298,24 +276,29 @@ const SlicerPanel: React.FC<SlicerPanelProps> = React.memo(({
                   handleSlicerFilterChange(slicer.id, filteredData, appliedFilter)
                 }
                 isVisible={slicer.isVisible}
-                onToggleVisibility={() => toggleSlicerVisibility(slicer.id)}
+                tableName={tableName}
+                allFilters={activeFilters}
               />
               
               {/* Slicer Controls */}
-              <div className="absolute top-2 right-2 flex items-center gap-1">
+              <div className="absolute top-2 right-2 flex items-center gap-2">
                 <Button
                   variant="ghost"
-                  size="sm"
+                  size="icon"
+                  className="h-7 w-7"
                   onClick={() => toggleSlicerVisibility(slicer.id)}
+                  title={slicer.isVisible ? 'Hide' : 'Show'}
                 >
-                  {slicer.isVisible ? <Eye className="w-3 h-3" /> : <EyeOff className="w-3 h-3" />}
+                  {slicer.isVisible ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
                 </Button>
                 <Button
                   variant="ghost"
-                  size="sm"
+                  size="icon"
+                  className="h-7 w-7"
                   onClick={() => removeSlicer(slicer.id)}
+                  title="Remove"
                 >
-                  <Trash2 className="w-3 h-3" />
+                  <Trash2 className="w-4 h-4" />
                 </Button>
               </div>
             </div>

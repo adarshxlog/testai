@@ -407,6 +407,14 @@ chart.update('none'); // Use 'none' to prevent animation
 useEffect(() => {
 setCurrentPage(0);
 }, [originalChartData, currentPeriod, dateRange]);
+// Keep axisInfo in sync with incoming element prop updates
+useEffect(() => {
+  if (element && element.axisInfo) {
+    setAxisInfo(element.axisInfo);
+  }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+}, [JSON.stringify(element?.axisInfo || {})]);
+
 // Use filtered data when available, otherwise use original data
 const effectiveData = filteredData || data;
 
@@ -415,28 +423,26 @@ useEffect(() => {
 setIsInitialized(true);
 }, []);
 
-// Reprocess chart data when filtered data changes
+// Reprocess chart data when filtered data changes (with guard to prevent loops)
+const lastFilterSigRef = useRef<string>('');
 useEffect(() => {
-// Only run if component is initialized and we have both filtered data and valid axis configuration
-if (isInitialized &&
-filteredData &&
-filteredData.length > 0 &&
-axisInfo &&
-Object.keys(axisInfo).length > 0) {
+  if (!isInitialized) return;
+  if (!filteredData || filteredData.length === 0) return;
+  if (!axisInfo || Object.keys(axisInfo).length === 0) return;
 
-// Check if we have valid axis configuration before processing
   const { xAxis, yAxis } = axisInfo;
   const xAxisArray = Array.isArray(xAxis) ? xAxis : [xAxis].filter(Boolean);
   const yAxisArray = Array.isArray(yAxis) ? yAxis : [yAxis].filter(Boolean);
-  
-  if (xAxisArray.length > 0 && yAxisArray.length > 0) {
-    console.log("Reprocessing chart with filtered data");
-    // Reprocess the chart with filtered data
-    processChartData(filteredData, axisInfo);
-  } else {
-    console.log("Skipping chart reprocessing - no valid axis configuration");
-  }
-}
+  if (xAxisArray.length === 0 || yAxisArray.length === 0) return;
+
+  // Fingerprint the filtered dataset to avoid reprocessing the same data repeatedly
+  const filterSig = `${filteredData.length}|${Object.keys(filteredData[0] || {}).join(',')}`;
+  if (lastFilterSigRef.current === filterSig) return;
+  lastFilterSigRef.current = filterSig;
+
+  console.log("Reprocessing chart with filtered data");
+  processChartData(filteredData, axisInfo);
+  setChartUpdateTrigger((v) => v + 1);
 }, [isInitialized, filteredData, axisInfo]);
 
 // Update parent with data when it changes
@@ -959,7 +965,7 @@ if (orderBy && orderBy.column) {
   }
 }
 
-const newChartData = { labels, datasets };
+const newChartData = { labels, datasets, rawData: selectedData };
 setChartData(newChartData);
 setOriginalChartData(newChartData); // Store original data for period transformations
 onUpdate(element.id, { chartData: newChartData, axisInfo: axisConfig });
@@ -1783,7 +1789,7 @@ const xAxisLabel = axisInfo?.xAxis?.[0]?.columnName || axisInfo?.xAxis?.[0]?.lab
 const yAxisLabel = axisInfo?.yAxis?.[0]?.columnName || axisInfo?.yAxis?.[0]?.label || 'Y Axis';
 
 // Get base chart options with customizations
-const baseChartOptions = getChartOptions(currentPeriod, xAxisLabel, yAxisLabel, hasDateColumn, element.customizations, element.title);
+const baseChartOptions = getChartOptions(currentPeriod, xAxisLabel, yAxisLabel, element.customizations, element.title);
 
 // Apply customizations directly to base options
 let finalChartOptions = { ...baseChartOptions };
@@ -2407,8 +2413,9 @@ return (
                     } as any;
                   }
                   return (
-                    <ChartComponent
-                  key={`chart-${element.id}-${element.type}`}
+       
+                <ChartComponent
+                  key={`chart-${element.id}-${element.type}-${chartUpdateTrigger}`}
                   ref={chartRef}
                   data={renderData}
                   options={['pie', 'halfPie', 'hollowPie'].includes(element.type) ? pieOptions : finalOptions}
