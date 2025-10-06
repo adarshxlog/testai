@@ -2,6 +2,10 @@
 import React, { useState, useRef, useEffect, forwardRef } from 'react';
 import { Bar, Line, Pie, Doughnut } from 'react-chartjs-2';
 import { Chart as ChartJS, CategoryScale, LinearScale, LogarithmicScale, PointElement, LineElement, BarElement, ArcElement, Title, Tooltip, Legend, Filler } from 'chart.js';
+// Data labels plugin for label formatting
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore
+import ChartDataLabels from 'chartjs-plugin-datalabels';
 import { ChevronDown, ArrowLeft, Download } from 'lucide-react';
 import ChartDropZone from './ChartDropZone';
 import QuickChartDropZone from './QuickChartDropZone';
@@ -20,8 +24,10 @@ BarElement,
 ArcElement,
 Title,
 Tooltip,
-Legend,
-Filler
+  Legend,
+  Filler,
+  // Register datalabels
+  ChartDataLabels
 );
 
 const colorPalette = [
@@ -254,7 +260,16 @@ label += (typeof value.toLocaleString === 'function') ? value.toLocaleString() :
 return label;
 }
 },
-},
+    },
+    // Data labels defaults; will be overridden by customizations later
+    datalabels: {
+      display: false,
+      anchor: 'end',
+      align: 'top',
+      offset: 4,
+      color: '#000',
+      font: { size: 12, weight: 'bold' }
+    },
 title: {
 display: customizations?.title?.visible !== false, // Show title by default unless explicitly disabled
 text: customizations?.title?.text || elementTitle || 'Chart Title',
@@ -303,7 +318,7 @@ const label = this.getLabelForValue(value);
       return label; // Return the original label if it's short enough
     }
   },
-},
+      },
 y: {
   display: true,
   title: {
@@ -340,7 +355,7 @@ animation: {
 duration: 1000,
 easing: 'easeInOutQuart',
 },
-};
+  };
 };
 
 const BarLineChart = forwardRef(({ data, options }, ref) => {
@@ -392,6 +407,14 @@ chart.update('none'); // Use 'none' to prevent animation
 useEffect(() => {
 setCurrentPage(0);
 }, [originalChartData, currentPeriod, dateRange]);
+// Keep axisInfo in sync with incoming element prop updates
+useEffect(() => {
+  if (element && element.axisInfo) {
+    setAxisInfo(element.axisInfo);
+  }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+}, [JSON.stringify(element?.axisInfo || {})]);
+
 // Use filtered data when available, otherwise use original data
 const effectiveData = filteredData || data;
 
@@ -400,28 +423,26 @@ useEffect(() => {
 setIsInitialized(true);
 }, []);
 
-// Reprocess chart data when filtered data changes
+// Reprocess chart data when filtered data changes (with guard to prevent loops)
+const lastFilterSigRef = useRef<string>('');
 useEffect(() => {
-// Only run if component is initialized and we have both filtered data and valid axis configuration
-if (isInitialized &&
-filteredData &&
-filteredData.length > 0 &&
-axisInfo &&
-Object.keys(axisInfo).length > 0) {
+  if (!isInitialized) return;
+  if (!filteredData || filteredData.length === 0) return;
+  if (!axisInfo || Object.keys(axisInfo).length === 0) return;
 
-// Check if we have valid axis configuration before processing
   const { xAxis, yAxis } = axisInfo;
   const xAxisArray = Array.isArray(xAxis) ? xAxis : [xAxis].filter(Boolean);
   const yAxisArray = Array.isArray(yAxis) ? yAxis : [yAxis].filter(Boolean);
-  
-  if (xAxisArray.length > 0 && yAxisArray.length > 0) {
-    console.log("Reprocessing chart with filtered data");
-    // Reprocess the chart with filtered data
-    processChartData(filteredData, axisInfo);
-  } else {
-    console.log("Skipping chart reprocessing - no valid axis configuration");
-  }
-}
+  if (xAxisArray.length === 0 || yAxisArray.length === 0) return;
+
+  // Fingerprint the filtered dataset to avoid reprocessing the same data repeatedly
+  const filterSig = `${filteredData.length}|${Object.keys(filteredData[0] || {}).join(',')}`;
+  if (lastFilterSigRef.current === filterSig) return;
+  lastFilterSigRef.current = filterSig;
+
+  console.log("Reprocessing chart with filtered data");
+  processChartData(filteredData, axisInfo);
+  setChartUpdateTrigger((v) => v + 1);
 }, [isInitialized, filteredData, axisInfo]);
 
 // Update parent with data when it changes
@@ -944,7 +965,7 @@ if (orderBy && orderBy.column) {
   }
 }
 
-const newChartData = { labels, datasets };
+const newChartData = { labels, datasets, rawData: selectedData };
 setChartData(newChartData);
 setOriginalChartData(newChartData); // Store original data for period transformations
 onUpdate(element.id, { chartData: newChartData, axisInfo: axisConfig });
@@ -1499,21 +1520,35 @@ yData = labels.map((label) => {
 );
 }
 
-const labels = [
-...new Set(
-xAxisArray.flatMap((x) => {
-let xColumn;
-if (x.path && x.path.includes('.')) {
-xColumn = x.path.split(".")[1];
-} else if (x.columnName) {
-xColumn = x.columnName;
-} else {
-xColumn = x.path || x;
+// Determine base X column (first X field)
+let baseXColumn = (() => {
+  const x = xAxisArray[0];
+  if (!x) return undefined;
+  if (x.path && x.path.includes('.')) return x.path.split('.')[1];
+  if (x.columnName) return x.columnName;
+  return x.path || x;
+})();
+
+// Build labels from base X column
+let labels = baseXColumn
+  ? [...new Set(groupedData.map((row) => row[baseXColumn]).filter((v) => v !== undefined && v !== null))]
+  : [];
+
+// Concatenate labels if enabled
+if (element?.customizations?.concatLabels?.enabled && Array.isArray(element.customizations.concatLabels.columns) && element.customizations.concatLabels.columns.length > 0 && baseXColumn) {
+  const sep = element.customizations.concatLabels.separator || ' - ';
+  const cols = element.customizations.concatLabels.columns as any[];
+  // Map base label -> first composite we encounter
+  const compositeByBase: Record<string, string> = {};
+  groupedData.forEach((row: any) => {
+    const base = String(row[baseXColumn]);
+    if (!compositeByBase[base]) {
+      const parts = [row[baseXColumn], ...cols.filter((c) => c !== baseXColumn).map((c) => row[c]).filter((v) => v !== undefined && v !== null && v !== '')];
+      compositeByBase[base] = parts.join(sep);
+    }
+  });
+  labels = labels.map((l) => compositeByBase[String(l)] || String(l));
 }
-return groupedData.map((row) => row[xColumn]);
-})
-),
-];
 
 const datasets = yAxis
 .map((y, index) => {
@@ -1754,7 +1789,7 @@ const xAxisLabel = axisInfo?.xAxis?.[0]?.columnName || axisInfo?.xAxis?.[0]?.lab
 const yAxisLabel = axisInfo?.yAxis?.[0]?.columnName || axisInfo?.yAxis?.[0]?.label || 'Y Axis';
 
 // Get base chart options with customizations
-const baseChartOptions = getChartOptions(currentPeriod, xAxisLabel, yAxisLabel, hasDateColumn, element.customizations, element.title);
+const baseChartOptions = getChartOptions(currentPeriod, xAxisLabel, yAxisLabel, element.customizations, element.title);
 
 // Apply customizations directly to base options
 let finalChartOptions = { ...baseChartOptions };
@@ -1842,6 +1877,8 @@ if (element.customizations) {
     };
   }
 }
+
+// (Sorting applied later to processedChartData)
 
 // Merge with additional customization options if any
 if (customChartOptions) {
@@ -2041,7 +2078,7 @@ if (element.customizations) {
     }
   }
 
-  // Apply data labels
+  // Apply data labels & positioning
   if (element.customizations.dataLabels) {
     if (finalOptions.plugins?.datalabels) {
       finalOptions.plugins.datalabels.display = element.customizations.dataLabels.visible;
@@ -2050,6 +2087,36 @@ if (element.customizations) {
       }
       if (element.customizations.dataLabels.color) {
         finalOptions.plugins.datalabels.color = element.customizations.dataLabels.color;
+      }
+      // Number shortening for label text
+      finalOptions.plugins.datalabels.formatter = (value: any) => {
+        const units = element.customizations?.valueFormat?.units || 'auto';
+        const num = Number(value);
+        if (isNaN(num)) return value;
+        const formatAuto = (n: number) => {
+          if (n >= 1_000_000_000) return (n / 1_000_000_000).toFixed(1) + 'B';
+          if (n >= 1_000_000) return (n / 1_000_000).toFixed(1) + 'M';
+          if (n >= 1_000) return (n / 1_000).toFixed(1) + 'K';
+          return n.toLocaleString();
+        };
+        if (units === 'auto') return formatAuto(num);
+        if (units === 'K') return (num / 1_000).toFixed(1) + 'K';
+        if (units === 'M') return (num / 1_000_000).toFixed(1) + 'M';
+        if (units === 'B') return (num / 1_000_000_000).toFixed(1) + 'B';
+        return num.toLocaleString();
+      };
+      if (element.customizations.dataLabels.position) {
+        const pos = element.customizations.dataLabels.position;
+        if (pos === 'top') {
+          finalOptions.plugins.datalabels.anchor = 'end';
+          finalOptions.plugins.datalabels.align = 'top';
+        } else if (pos === 'bottom') {
+          finalOptions.plugins.datalabels.anchor = 'start';
+          finalOptions.plugins.datalabels.align = 'bottom';
+        } else if (pos === 'center') {
+          finalOptions.plugins.datalabels.anchor = 'center';
+          finalOptions.plugins.datalabels.align = 'center';
+        }
       }
     }
   }
@@ -2069,6 +2136,40 @@ if (element.customizations) {
   }
   
   
+  // Label density & units
+  if (element.customizations.valueFormat?.units && finalOptions.scales?.y?.ticks) {
+    const units = element.customizations.valueFormat.units;
+    finalOptions.scales.y.ticks.callback = function(value: any) {
+      const num = Number(value);
+      if (units === 'auto') {
+        if (num >= 1_000_000_000) return (num / 1_000_000_000).toFixed(1) + 'B';
+        if (num >= 1_000_000) return (num / 1_000_000).toFixed(1) + 'M';
+        if (num >= 1_000) return (num / 1_000).toFixed(1) + 'K';
+      } else if (units === 'K') return (num / 1_000).toFixed(1) + 'K';
+      else if (units === 'M') return (num / 1_000_000).toFixed(1) + 'M';
+      else if (units === 'B') return (num / 1_000_000_000).toFixed(1) + 'B';
+      return num.toLocaleString();
+    } as any;
+  }
+  if (element.customizations.labelDensity && finalOptions.scales?.x?.ticks) {
+    finalOptions.scales.x.ticks.maxTicksLimit = element.customizations.labelDensity === 'low' ? 5 : element.customizations.labelDensity === 'medium' ? 10 : undefined;
+  }
+
+  // Dynamic axis range & invert
+  if (element.customizations.dynamicAxisRange?.enabled && chartData?.datasets?.length) {
+    const allValues = chartData.datasets.flatMap((ds: any) => ds.data || []).filter((v: any) => typeof v === 'number');
+    if (allValues.length) {
+      const min = Math.min(...allValues);
+      const max = Math.max(...allValues);
+      const pad = (element.customizations.dynamicAxisRange.paddingPercent || 10) / 100;
+      finalOptions.scales.y.min = min - (max - min) * pad;
+      finalOptions.scales.y.max = max + (max - min) * pad;
+    }
+  }
+  if (element.customizations.invertRange && finalOptions.scales?.y) {
+    finalOptions.scales.y.reverse = true;
+  }
+
   // Force Chart.js to recognize the color changes by ensuring the options are properly structured
   if (finalOptions?.plugins?.title?.font) {
     finalOptions.plugins.title.font.color = finalOptions.plugins.title.font.color;
@@ -2091,7 +2192,7 @@ if (element.customizations) {
 
 
 
-// Apply conditional formatting to chart data if customization options exist
+// Apply conditional formatting & data color mapping to chart data if customization options exist
 
 let processedChartData = chartData;
 if (customChartOptions && customChartOptions.conditionalFormatting && customChartOptions.conditionalFormatting.enabled && customChartOptions.conditionalFormatting.rules && customChartOptions.conditionalFormatting.rules.length > 0) {
@@ -2131,6 +2232,63 @@ if (customChartOptions && customChartOptions.conditionalFormatting && customChar
       return newDataset;
     })
   };
+}
+
+// Apply category color mapping (for categorical datasets like bar/line labels)
+if (element?.customizations?.dataColorMap && processedChartData?.labels && processedChartData?.datasets?.length) {
+  const colorMap = element.customizations.dataColorMap as any;
+  processedChartData = {
+    ...processedChartData,
+    datasets: processedChartData.datasets.map((ds: any) => {
+      const baseColor = element?.customizations?.dataColors?.primary || ds.backgroundColor || 'rgba(150,150,255,0.7)';
+      const bg = (processedChartData.labels || []).map((label: any) => {
+        const key = String(label);
+        return colorMap[key] || baseColor;
+      });
+      return { ...ds, backgroundColor: bg, borderColor: bg, borderWidth: 0 };
+    })
+  } as any;
+}
+
+// If no conditional formatting or mapping, apply single Chart Color (fill) to all datasets
+if ((!element?.customizations?.dataColorMap || Object.keys(element.customizations.dataColorMap).length === 0)
+  && (!customChartOptions?.conditionalFormatting?.enabled)
+  && element?.customizations?.dataColors?.primary
+  && processedChartData?.datasets?.length) {
+  const col = element.customizations.dataColors.primary as string;
+  processedChartData = {
+    ...processedChartData,
+    datasets: processedChartData.datasets.map((ds: any) => ({ ...ds, backgroundColor: col, borderColor: col, borderWidth: 0 }))
+  } as any;
+}
+
+// Apply sorting by field/value using processedChartData (mutable)
+if (element?.customizations?.sorting && processedChartData?.labels && processedChartData?.datasets?.length) {
+  const { field, direction } = element.customizations.sorting;
+  if (field && field !== 'none') {
+    let indices: number[] = [];
+    if (field === 'value') {
+      indices = processedChartData.labels.map((_: any, i: number) => i).sort((a: number, b: number) => {
+        const va = Number(processedChartData.datasets[0].data[a] || 0);
+        const vb = Number(processedChartData.datasets[0].data[b] || 0);
+        return (direction || 'asc') === 'asc' ? va - vb : vb - va;
+      });
+    } else {
+      indices = processedChartData.labels.map((_: any, i: number) => i).sort((a: number, b: number) => {
+        const la = String((processedChartData as any).labels[a] ?? '');
+        const lb = String((processedChartData as any).labels[b] ?? '');
+        return (direction || 'asc') === 'asc' ? la.localeCompare(lb) : lb.localeCompare(la);
+      });
+    }
+    processedChartData = {
+      ...processedChartData,
+      labels: indices.map(i => (processedChartData as any).labels[i]),
+      datasets: processedChartData.datasets.map((ds: any) => ({
+        ...ds,
+        data: indices.map(i => ds.data[i])
+      }))
+    } as any;
+  }
 }
 
 if (element.type === "stackedBar" || element.type === "stackedColumn") {
@@ -2192,7 +2350,8 @@ return (
           backgroundColor: element.customizations?.backgroundColor || 'transparent',
           opacity: element.customizations?.transparency !== undefined ? element.customizations.transparency : 1,
           borderRadius: element.customizations?.border?.radius ? `${element.customizations.border.radius}px` : '0',
-          border: element.customizations?.border?.color ? `${element.customizations.border.width || 1}px solid ${element.customizations.border.color}` : 'none'
+          border: element.customizations?.border?.color ? `${element.customizations.border.width || 1}px solid ${element.customizations.border.color}` : 'none',
+          boxShadow: element.customizations?.shadow?.enabled ? `0 ${element.customizations.shadow.offset || 2}px ${element.customizations.shadow.blur || 6}px ${element.customizations.shadow.color || 'rgba(0,0,0,0.25)'}` : 'none'
         }}
         data-background-color={element.customizations?.backgroundColor || 'transparent'}
       >
@@ -2217,13 +2376,87 @@ return (
               </div>
             ) : (
               <>
+                {/* Main chart */}
+                {(() => {
+                  // Final data just before render; force fill color when requested
+                  let renderData: any = ['pie', 'halfPie', 'hollowPie'].includes(element.type) ? pieChartData : (customChartOptions?.processedChartData || processedChartData);
+                  const hasRules = !!customChartOptions?.conditionalFormatting?.enabled;
+                  const hasMap = !!(element?.customizations?.dataColorMap && Object.keys(element.customizations.dataColorMap).length > 0);
+                  const chartColor = element?.customizations?.dataColors?.primary;
+                  if (!['pie', 'halfPie', 'hollowPie'].includes(element.type) && chartColor && !hasRules && !hasMap && renderData?.datasets) {
+                    renderData = {
+                      ...renderData,
+                      datasets: renderData.datasets.map((ds: any) => ({
+                        ...ds,
+                        backgroundColor: chartColor,
+                        borderColor: chartColor,
+                        borderWidth: 0
+                      }))
+                    } as any;
+                  }
+                  // If category mapping exists, overlay it here so it wins last
+                  if (!['pie', 'halfPie', 'hollowPie'].includes(element.type) && hasMap && renderData?.datasets) {
+                    const colorMap = element.customizations.dataColorMap as any;
+                    const base = chartColor || (renderData.datasets[0]?.backgroundColor as any) || '#9694FF';
+                    renderData = {
+                      ...renderData,
+                      datasets: renderData.datasets.map((ds: any) => {
+                        const baseFill = Array.isArray(ds.backgroundColor) ? ds.backgroundColor : undefined;
+                        const bg = (renderData.labels || []).map((label: any, idx: number) => {
+                          const key = String(label);
+                          const mapped = colorMap[key];
+                          if (mapped) return mapped;
+                          return baseFill ? (baseFill[idx] || base) : base;
+                        });
+                        return { ...ds, backgroundColor: bg, borderColor: bg, borderWidth: 0 };
+                      })
+                    } as any;
+                  }
+                  return (
+       
                 <ChartComponent
-                  key={`chart-${element.id}-${element.type}`}
+                  key={`chart-${element.id}-${element.type}-${chartUpdateTrigger}`}
                   ref={chartRef}
-                  data={['pie', 'halfPie', 'hollowPie'].includes(element.type) ? pieChartData : (customChartOptions?.processedChartData || processedChartData)}
+                  data={renderData}
                   options={['pie', 'halfPie', 'hollowPie'].includes(element.type) ? pieOptions : finalOptions}
                   redraw={false}
-                />
+                  {...(element.customizations?.altText ? { 'aria-label': element.customizations.altText } : {})}
+                  style={{ maxHeight: element.customizations?.maxHeight && element.customizations.maxHeight > 0 ? `${element.customizations.maxHeight}px` : undefined }}
+                    />
+                  );
+                })()}
+
+                {/* Small multiples grid */}
+                {element.customizations?.smallMultiples?.enabled && element.customizations?.smallMultiples?.groupBy && Array.isArray(element.chartData?.rawData) && element.chartData.rawData.length > 0 && (
+                  <div className="w-full mt-4 grid grid-cols-2 md:grid-cols-3 gap-4">
+                    {(() => {
+                      const g = element.customizations.smallMultiples.groupBy;
+                      const rows = element.chartData.rawData as any[];
+                      const groups = Array.from(new Set(rows.map(r => r[g])));
+                      const maxY = Math.max(...processedChartData.datasets.flatMap((ds: any) => ds.data).filter((n: any) => typeof n === 'number'));
+                      return groups.map((val) => {
+                        const sub = rows.filter(r => r[g] === val);
+                        // Build simple chart data (reuse base x/y columns if possible)
+                        const xLabel = baseXColumn || 'x';
+                        const yCol = (axisInfo?.yAxis?.[0]?.columnName) || (axisInfo?.yAxis?.[0]?.path?.split('.')?.pop());
+                        const labelsSM = sub.map(r => r[xLabel]).slice(0, 12);
+                        const dataSM = sub.map(r => Number(r[yCol] || 0)).slice(0, 12);
+                        const smData = { labels: labelsSM, datasets: [{ label: String(val), data: dataSM, backgroundColor: '#8B5CF6' }] } as any;
+                        const smOptions = {
+                          ...finalOptions,
+                          scales: { x: { ...finalOptions.scales?.x }, y: { ...finalOptions.scales?.y, suggestedMax: maxY } }
+                        } as any;
+                        const Comp = ChartComponent;
+                        return (
+                          <div key={String(val)} className="p-2 border rounded">
+                            <div className="text-xs font-medium mb-1">{String(val)}</div>
+                            <Comp data={smData} options={smOptions} />
+                          </div>
+                        );
+                      });
+                    })()}
+                  </div>
+                )}
               </>
             )}
           </div>

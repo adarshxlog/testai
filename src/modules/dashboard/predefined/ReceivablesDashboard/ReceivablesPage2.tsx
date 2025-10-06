@@ -12,6 +12,7 @@ import {
   ComposedChart,
   Line,
   LineChart,
+  LabelList,
 } from "recharts"
 import { Card } from "@/components/ui/card"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
@@ -126,7 +127,15 @@ export default function ReceivablesPage2() {
                   tickFormatter={(value) => `${(value * 100).toFixed(0)}%`} 
                   fontSize={9} 
                 />
-                <Bar dataKey="value" fill="#7c3aed" />
+                 <Bar dataKey="value" fill="#7c3aed">
+                  {/* --- ADDITION --- This will add the label above each bar */}
+                  <LabelList
+                    dataKey="percentage"
+                    position="top"
+                    formatter={(value: number) => `${value.toFixed(0)}%`}
+                    fontSize={9}
+                  />
+                </Bar>
               </BarChart>
               </ChartZoomWrapper>
             </ResponsiveContainer>

@@ -19,6 +19,7 @@ import SalesPage2 from "./predefined/SalesDashboard/SalesPage2";
 import SalesPage3 from "./predefined/SalesDashboard/SalesPage3";
 import SalesPage4 from "./predefined/SalesDashboard/SalesPage4";
 import SalesPage5 from "./predefined/SalesDashboard/SalesPage5";
+import SalesPage6 from "./predefined/SalesDashboard/SalesPage6";
 import ProfitLossStatement from "./predefined/ProfitLossDashboard/ProfitLossPage";
 import CashflowPage1 from "./predefined/CashflowDashboard/CashflowPage1";
 import CashflowPage2 from "./predefined/CashflowDashboard/CashfowPage2";

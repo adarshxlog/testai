@@ -1,7 +1,6 @@
-"use client"
 
 import { useState, useEffect } from "react"
-import { Loader2, TrendingUp } from "lucide-react"
+import { Loader2, TrendingUp, ChevronDown } from "lucide-react"
 import { dashboardAPI, CollectionsData } from "@/services/dashboard.api"
 import { ChartZoomWrapper } from "../components/ChartZoomWrapper"
 
@@ -9,16 +8,29 @@ export default function CollectionsPage3() {
   const [dashboardData, setDashboardData] = useState<CollectionsData | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [selectedMonth, setSelectedMonth] = useState("September")
+  const [selectedYear, setSelectedYear] = useState(2025)
+  const [currencyFormat, setCurrencyFormat] = useState("Thousands") // Options: Thousands, Lakhs, Crores
+
+  const months = [
+    "January", "February", "March", "April", "May", "June",
+    "July", "August", "September", "October", "November", "December"
+  ]
+
+  const years = Array.from({ length: 11 }, (_, i) => 2020 + i) // 2020 to 2030
 
   useEffect(() => {
     fetchDashboardData()
-  }, [])
+  }, [selectedMonth, selectedYear])
 
   const fetchDashboardData = async () => {
     try {
       setLoading(true)
       setError(null)
-      const response = await dashboardAPI.getCollectionsDashboard()
+      const response = await dashboardAPI.getCollectionsDashboard({
+        month: selectedMonth,
+        year: selectedYear,
+      })
       setDashboardData(response.data)
     } catch (err: any) {
       setError(err.message || "Failed to load dashboard data")
@@ -90,6 +102,10 @@ export default function CollectionsPage3() {
     return name.length > maxLength ? name.substring(0, maxLength) + "..." : name
   }
 
+  const formatNumber = (num: number) => {
+    return num.toLocaleString("en-IN", { maximumFractionDigits: 2 })
+  }
+
   const renderChart = (data: typeof salespersonData, title: string) => (
     <div className="border border-gray-400 bg-white mb-4">
       <div className="bg-purple-700 text-white text-center py-2">
@@ -99,10 +115,10 @@ export default function CollectionsPage3() {
         {data.length > 0 ? (
           <div className="relative">
             {/* Y-axis labels */}
-            <div className="absolute left-0 top-0 text-xs text-gray-600">{Math.round(maxScale)}</div>
-            <div className="absolute left-0 top-1/4 text-xs text-gray-600">{Math.round(maxScale * 0.75)}</div>
-            <div className="absolute left-0 top-1/2 text-xs text-gray-600">{Math.round(maxScale * 0.5)}</div>
-            <div className="absolute left-0 top-3/4 text-xs text-gray-600">{Math.round(maxScale * 0.25)}</div>
+            <div className="absolute left-0 top-0 text-xs text-gray-600">{formatNumber(Math.round(maxScale))}</div>
+            <div className="absolute left-0 top-1/4 text-xs text-gray-600">{formatNumber(Math.round(maxScale * 0.75))}</div>
+            <div className="absolute left-0 top-1/2 text-xs text-gray-600">{formatNumber(Math.round(maxScale * 0.5))}</div>
+            <div className="absolute left-0 top-3/4 text-xs text-gray-600">{formatNumber(Math.round(maxScale * 0.25))}</div>
             <div className="absolute left-0 bottom-0 text-xs text-gray-600">0</div>
             
             {/* Chart container with horizontal scroll */}
@@ -114,7 +130,7 @@ export default function CollectionsPage3() {
                     <div className="relative w-full flex flex-col justify-end h-full">
                       {/* Value label above bar */}
                       <div className="text-xs font-medium mb-1 text-gray-800 text-center">
-                        {item.value.toFixed(1)}
+                        {formatNumber(item.value)}
                       </div>
                       {/* Bar with calculated height */}
                       <div
@@ -151,16 +167,67 @@ export default function CollectionsPage3() {
   return (
     <div className="min-h-full bg-gray-50">
       <div className="p-4 space-y-4">
+        <div className="bg-purple-600 text-white p-4 rounded-lg flex justify-between items-center">
+          <h1 className="text-3xl font-bold">Collections Velocity</h1>
+          <div className="flex items-end gap-4 text-right">
+            <div>
+              <label className="text-sm block">Currency Format</label>
+              <div className="relative">
+                <select
+                  value={currencyFormat}
+                  onChange={(e) => setCurrencyFormat(e.target.value)}
+                  className="bg-white text-black rounded-md px-3 py-1 text-sm appearance-none pr-8"
+                >
+                  <option value="Thousands">Thousands</option>
+                  <option value="Lakhs">Lakhs</option>
+                  <option value="Crores">Crores</option>
+                </select>
+                <ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500 pointer-events-none" />
+              </div>
+            </div>
+            <div>
+              <label className="text-sm block">Month</label>
+              <div className="relative">
+                <select
+                  value={selectedMonth}
+                  onChange={(e) => setSelectedMonth(e.target.value)}
+                  className="bg-white text-black rounded-md px-3 py-1 text-sm appearance-none pr-8"
+                >
+                  {months.map((m) => (
+                    <option key={m} value={m}>{m}</option>
+                  ))}
+                </select>
+                <ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500 pointer-events-none" />
+              </div>
+            </div>
+            <div>
+              <label className="text-sm block">Year</label>
+              <div className="relative">
+                <select
+                  value={selectedYear}
+                  onChange={(e) => setSelectedYear(Number(e.target.value))}
+                  className="bg-white text-black rounded-md px-3 py-1 text-sm appearance-none pr-8"
+                >
+                  {years.map((y) => (
+                    <option key={y} value={y}>{y}</option>
+                  ))}
+                </select>
+                <ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500 pointer-events-none" />
+              </div>
+            </div>
+          </div>
+        </div>
+
         {/* Top Information Boxes - Reduced padding and font size */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
           <div className="border-2 border-gray-400 bg-white p-4 text-center">
             <div className="text-base font-medium text-gray-800">
-              The Customer with Max Velocity days is {maxCustomer.customerName} with {maxCustomer.maxVelocityDays} days
+              The Customer with Max Velocity days is {maxCustomer.customerName} with {formatNumber(maxCustomer.maxVelocityDays)} days
             </div>
           </div>
           <div className="border-2 border-gray-400 bg-white p-4 text-center">
             <div className="text-base font-medium text-gray-800">
-              The Sales person with Max Velocity days is {maxSalesPerson.salesPersonName} with {maxSalesPerson.maxVelocityDays} days
+              The Sales person with Max Velocity days is {maxSalesPerson.salesPersonName} with {formatNumber(maxSalesPerson.maxVelocityDays)} days
             </div>
           </div>
         </div>
@@ -177,8 +244,8 @@ export default function CollectionsPage3() {
         <div className="bg-white border border-gray-300 p-3 rounded">
           <div className="text-xs text-gray-600">
             Data Summary: 
-            <span className="ml-2">Max Customer Velocity: {maxCustomer.customerName} ({maxCustomer.maxVelocityDays} days)</span>
-            <span className="ml-3">Max Salesperson Velocity: {maxSalesPerson.salesPersonName} ({maxSalesPerson.maxVelocityDays} days)</span>
+            <span className="ml-2">Max Customer Velocity: {maxCustomer.customerName} ({formatNumber(maxCustomer.maxVelocityDays)} days)</span>
+            <span className="ml-3">Max Salesperson Velocity: {maxSalesPerson.salesPersonName} ({formatNumber(maxSalesPerson.maxVelocityDays)} days)</span>
             <span className="ml-3">Salesperson Records: {salespersonData.length}</span>
             <span className="ml-3">Customer Records: {customerData.length}</span>
           </div>

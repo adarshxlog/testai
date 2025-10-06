@@ -861,7 +861,10 @@ const CanvasPivotTable = ({ data, onUpdate, elementId }) => {
                               </tr>
                             </thead>
                             <tbody>
-                              {pivotData.table.slice(0, 100).map((row, idx) => (
+                              {(config?.pivotLimits?.visibleRows && config.pivotLimits.visibleRows > 0
+                                ? pivotData.table.slice(0, config.pivotLimits.visibleRows)
+                                : pivotData.table.slice(0, 100)
+                              ).map((row, idx) => (
                                 <tr
                                   key={idx}
                                   className={
@@ -875,7 +878,9 @@ const CanvasPivotTable = ({ data, onUpdate, elementId }) => {
                                   )}
                                   {config.cols.length > 0 && (
                                     <td className="border border-gray-200 px-3 py-2 text-gray-700 text-sm whitespace-nowrap">
-                                      {row.colKey}
+                                      {config?.pivotLimits?.visibleCols && config.pivotLimits.visibleCols > 0
+                                        ? String(row.colKey).split(',').slice(0, config.pivotLimits.visibleCols).join(',')
+                                        : row.colKey}
                                     </td>
                                   )}
                                   {config.vals.map((val) => (

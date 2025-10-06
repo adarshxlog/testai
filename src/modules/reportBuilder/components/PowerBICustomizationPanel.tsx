@@ -24,6 +24,9 @@ const PowerBICustomizationPanel: React.FC<PowerBICustomizationPanelProps> = ({
     },
     gridlines: { visible: true, style: 'solid', color: '#e0e0e0' },
     logarithmicScale: false,
+    invertRange: false,
+    dynamicAxisRange: { enabled: false, paddingPercent: 10 },
+    maxHeight: 0,
     axisVisibility: { xAxis: true, yAxis: true },
     
     // Color & Theme
@@ -35,12 +38,13 @@ const PowerBICustomizationPanel: React.FC<PowerBICustomizationPanelProps> = ({
     border: { radius: 0, color: '#000000', width: 1, visible: false },
     shadow: { enabled: false, color: '#000000', blur: 4, offset: 2 },
     dataColors: { primary: '#9694FF' },
+    dataColorMap: {},
     tooltip: { backgroundColor: '#000000', transparency: 0.8 },
     
     // Value Display
     dataLabels: { visible: false, fontSize: 12, color: '#000000', position: 'top' },
     fontSizes: { axis: 12, labels: 12, title: 16 },
-    labelDensity: 100,
+    labelDensity: 'medium',
     sorting: { field: 'none', direction: 'asc' },
     valueFormat: { units: 'auto', decimals: 0 },
     
@@ -48,7 +52,11 @@ const PowerBICustomizationPanel: React.FC<PowerBICustomizationPanelProps> = ({
     drillThrough: { enabled: false },
     slicerSync: true,
     tooltipText: '',
-    altText: ''
+    altText: '',
+    responsiveScaling: true,
+    concatLabels: { enabled: false, columns: [], separator: ' - ' },
+    smallMultiples: { enabled: false, groupBy: '' },
+    pivotLimits: { visibleRows: 0, visibleCols: 0 }
   });
 
   useEffect(() => {
@@ -100,6 +108,9 @@ const PowerBICustomizationPanel: React.FC<PowerBICustomizationPanelProps> = ({
         color: '#e0e0e0'
       },
       logarithmicScale: false,
+      invertRange: false,
+      dynamicAxisRange: { enabled: false, paddingPercent: 10 },
+      maxHeight: 0,
       axisVisibility: {
         xAxis: true,
         yAxis: true
@@ -108,6 +119,7 @@ const PowerBICustomizationPanel: React.FC<PowerBICustomizationPanelProps> = ({
       dataColors: {
         primary: '#9694FF'
       },
+      dataColorMap: {},
       legend: {
         visible: true,
         position: 'top',
@@ -154,7 +166,11 @@ const PowerBICustomizationPanel: React.FC<PowerBICustomizationPanelProps> = ({
         blur: 4,
         offset: 2
       },
-      altText: ''
+      altText: '',
+      responsiveScaling: true,
+      concatLabels: { enabled: false, columns: [], separator: ' - ' },
+      smallMultiples: { enabled: false, groupBy: '' },
+      pivotLimits: { visibleRows: 0, visibleCols: 0 }
     };
     
     setCustomizations(defaultCustomizations);
@@ -369,7 +385,7 @@ const PowerBICustomizationPanel: React.FC<PowerBICustomizationPanelProps> = ({
               </div>
             </div>
 
-            {/* Scale */}
+            {/* Scale & Axis Range */}
             <div className="space-y-3">
               <h3 className="text-sm font-semibold text-gray-800">Scale</h3>
               <div className="flex items-center gap-2">
@@ -382,6 +398,164 @@ const PowerBICustomizationPanel: React.FC<PowerBICustomizationPanelProps> = ({
                 />
                 <label htmlFor="logarithmic-scale" className="text-sm text-gray-700">Logarithmic scale</label>
               </div>
+              <div className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  id="invert-range"
+                  checked={customizations.invertRange}
+                  onChange={(e) => updateCustomization('invertRange', e.target.checked)}
+                  className="rounded"
+                />
+                <label htmlFor="invert-range" className="text-sm text-gray-700">Invert range (smallest on top)</label>
+              </div>
+              <div className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  id="dynamic-axis"
+                  checked={customizations.dynamicAxisRange?.enabled}
+                  onChange={(e) => updateCustomization('dynamicAxisRange', { ...customizations.dynamicAxisRange, enabled: e.target.checked })}
+                  className="rounded"
+                />
+                <label htmlFor="dynamic-axis" className="text-sm text-gray-700">Dynamic axis range</label>
+              </div>
+              {customizations.dynamicAxisRange?.enabled && (
+                <div className="flex items-center gap-2">
+                  <label className="text-sm text-gray-700">Padding %</label>
+                  <input
+                    type="number"
+                    min={0}
+                    max={50}
+                    value={customizations.dynamicAxisRange.paddingPercent}
+                    onChange={(e) => updateCustomization('dynamicAxisRange', { ...customizations.dynamicAxisRange, paddingPercent: Number(e.target.value) })}
+                    className="w-20 px-2 py-1 border border-gray-300 rounded text-sm"
+                  />
+                </div>
+              )}
+              <div className="flex items-center gap-2">
+                <label className="text-sm text-gray-700">Max area height (px):</label>
+                <input
+                  type="number"
+                  min={0}
+                  value={customizations.maxHeight || 0}
+                  onChange={(e) => updateCustomization('maxHeight', Number(e.target.value))}
+                  className="w-24 px-2 py-1 border border-gray-300 rounded text-sm"
+                  placeholder="e.g., 300"
+                />
+              </div>
+
+              {/* Concatenate Labels */}
+              <div className="space-y-2">
+                <h4 className="text-sm font-semibold text-gray-800">Concatenate Labels</h4>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    id="concat-labels"
+                    checked={customizations.concatLabels?.enabled}
+                    onChange={(e) => updateCustomization('concatLabels.enabled', e.target.checked)}
+                    className="rounded"
+                  />
+                  <label htmlFor="concat-labels" className="text-sm text-gray-700">Enable</label>
+                </div>
+                {customizations.concatLabels?.enabled && (
+                  <>
+                    <div className="text-xs text-gray-600">Select fields to combine</div>
+                    <div className="flex flex-wrap gap-2">
+                      {(() => {
+                        const x = selectedElement?.axisInfo?.xAxis || [];
+                        const y = selectedElement?.axisInfo?.yAxis || [];
+                        const sample = (selectedElement?.data || selectedElement?.chartData?.rawData || [])[0] || {};
+                        const extra = Object.keys(sample);
+                        const fields = [...x, ...y].map((c: any) => c?.columnName || (typeof c === 'string' ? c : c?.path?.split('.')?.pop())).filter(Boolean);
+                        const uniq = Array.from(new Set([...fields, ...extra]));
+                        return uniq;
+                      })().map((name: any) => {
+                        const checked = (customizations.concatLabels.columns || []).includes(name);
+                        return (
+                          <label key={name} className={`px-2 py-1 border rounded text-xs cursor-pointer ${checked ? 'bg-blue-100 border-blue-300' : 'bg-white border-gray-300'}`}>
+                            <input
+                              type="checkbox"
+                              className="mr-1"
+                              checked={checked}
+                              onChange={(e) => {
+                                const set = new Set(customizations.concatLabels.columns || []);
+                                if (e.target.checked) set.add(name); else set.delete(name);
+                                updateCustomization('concatLabels.columns', Array.from(set));
+                              }}
+                            />
+                            {name}
+                          </label>
+                        );
+                      })}
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <label className="text-sm text-gray-700">Separator</label>
+                      <input
+                        type="text"
+                        value={customizations.concatLabels.separator}
+                        onChange={(e) => updateCustomization('concatLabels.separator', e.target.value)}
+                        className="w-28 px-2 py-1 border border-gray-300 rounded text-sm"
+                      />
+                    </div>
+                  </>
+                )}
+              </div>
+
+              {/* Small Multiples */}
+              <div className="space-y-2">
+                <h4 className="text-sm font-semibold text-gray-800">Small Multiples</h4>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    id="small-multiples"
+                    checked={customizations.smallMultiples?.enabled}
+                    onChange={(e) => updateCustomization('smallMultiples.enabled', e.target.checked)}
+                    className="rounded"
+                  />
+                  <label htmlFor="small-multiples" className="text-sm text-gray-700">Enable</label>
+                </div>
+                {customizations.smallMultiples?.enabled && (
+                  <div className="flex items-center gap-2">
+                    <label className="text-sm text-gray-700">Group by</label>
+                    <select
+                      value={customizations.smallMultiples.groupBy || ''}
+                      onChange={(e) => updateCustomization('smallMultiples.groupBy', e.target.value)}
+                      className="px-2 py-1 border border-gray-300 rounded text-sm"
+                    >
+                      <option value="">Select field</option>
+                      {(() => {
+                        const sample = (selectedElement?.chartData?.rawData || selectedElement?.data || [])[0] || {};
+                        const keys = Object.keys(sample).filter(k => typeof (sample as any)[k] !== 'number');
+                        return keys.map(k => (<option key={k} value={k}>{k}</option>));
+                      })()}
+                    </select>
+                  </div>
+                )}
+              </div>
+
+              {/* Pivot visible rows/cols (pivot only) */}
+              {selectedElement?.type === 'pivotTable' && (
+                <div className="space-y-2">
+                  <h4 className="text-sm font-semibold text-gray-800">Rows & Columns Setup</h4>
+                  <div className="flex items-center gap-3">
+                    <label className="text-sm text-gray-700">Visible rows</label>
+                    <input
+                      type="number"
+                      min={0}
+                      value={customizations.pivotLimits?.visibleRows || 0}
+                      onChange={(e) => updateCustomization('pivotLimits.visibleRows', Number(e.target.value))}
+                      className="w-20 px-2 py-1 border border-gray-300 rounded text-sm"
+                    />
+                    <label className="text-sm text-gray-700">Visible cols</label>
+                    <input
+                      type="number"
+                      min={0}
+                      value={customizations.pivotLimits?.visibleCols || 0}
+                      onChange={(e) => updateCustomization('pivotLimits.visibleCols', Number(e.target.value))}
+                      className="w-20 px-2 py-1 border border-gray-300 rounded text-sm"
+                    />
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         )}
@@ -389,7 +563,7 @@ const PowerBICustomizationPanel: React.FC<PowerBICustomizationPanelProps> = ({
         {activeTab === 'colors' && (
           <div className="space-y-6">
             {/* Background */}
-            <div className="space-y-3">
+              <div className="space-y-3">
               <h3 className="text-sm font-semibold text-gray-800">Background</h3>
               <div className="space-y-3">
                 <ExcelColorPicker
@@ -411,6 +585,26 @@ const PowerBICustomizationPanel: React.FC<PowerBICustomizationPanelProps> = ({
                     />
                     <span className="text-sm text-gray-600 w-12">{Math.round(customizations.transparency * 100)}%</span>
                   </div>
+                    {/* Shadow */}
+                    <div className="flex items-center gap-2 mt-2">
+                      <input type="checkbox" id="shadow-enabled" checked={customizations.shadow?.enabled} onChange={(e) => updateCustomization('shadow.enabled', e.target.checked)} className="rounded"/>
+                      <label htmlFor="shadow-enabled" className="text-sm text-gray-700">Drop shadow</label>
+                    </div>
+                    {customizations.shadow?.enabled && (
+                      <div className="flex items-center gap-2">
+                        <label className="text-sm text-gray-700">Blur</label>
+                        <input type="number" value={customizations.shadow.blur} onChange={(e) => updateCustomization('shadow.blur', Number(e.target.value))} className="w-16 px-2 py-1 border rounded text-sm"/>
+                        <label className="text-sm text-gray-700">Offset</label>
+                        <input type="number" value={customizations.shadow.offset} onChange={(e) => updateCustomization('shadow.offset', Number(e.target.value))} className="w-16 px-2 py-1 border rounded text-sm"/>
+                        <input type="color" value={customizations.shadow.color} onChange={(e) => updateCustomization('shadow.color', e.target.value)} className="w-8 h-6"/>
+                      </div>
+                    )}
+                    {/* Border */}
+                    <div className="flex items-center gap-2 mt-2">
+                      <label className="text-sm text-gray-700">Border width</label>
+                      <input type="number" value={customizations.border.width} onChange={(e) => updateCustomization('border.width', Number(e.target.value))} className="w-16 px-2 py-1 border rounded text-sm"/>
+                      <input type="color" value={customizations.border.color} onChange={(e) => updateCustomization('border.color', e.target.value)} className="w-8 h-6"/>
+                    </div>
                 </div>
               </div>
             </div>
@@ -424,6 +618,47 @@ const PowerBICustomizationPanel: React.FC<PowerBICustomizationPanelProps> = ({
                   onChange={(color) => updateCustomization('dataColors.primary', color)}
                   label="Chart Color"
                 />
+                {/* Mapping */}
+                <div className="space-y-2">
+                  <h4 className="text-xs font-semibold text-gray-700">Category Color Mapping</h4>
+                  <div className="space-y-2">
+                    {Object.entries(customizations.dataColorMap || {}).map(([key, color]) => (
+                      <div key={key as string} className="flex items-center gap-2">
+                        <span className="text-xs w-24 truncate" title={key as string}>{key as string}</span>
+                        <input type="color" value={color as string} onChange={(e) => {
+                          const next: any = { ...(customizations.dataColorMap || {}) };
+                          next[key as string] = e.target.value;
+                          updateCustomization('dataColorMap', next);
+                        }} className="w-8 h-6" />
+                        <button
+                          className="text-xs text-red-600"
+                          onClick={() => {
+                            const next: any = { ...(customizations.dataColorMap || {}) };
+                            delete next[key as string];
+                            updateCustomization('dataColorMap', next);
+                          }}
+                        >Remove</button>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <input id="ccm-key" placeholder="Category (exact label)" className="px-2 py-1 border rounded text-xs flex-1" />
+                    <input id="ccm-color" type="color" className="w-8 h-6" />
+                    <button className="text-xs px-2 py-1 border rounded" onClick={() => {
+                      const keyEl = document.getElementById('ccm-key') as HTMLInputElement;
+                      const colorEl = document.getElementById('ccm-color') as HTMLInputElement;
+                      if (!keyEl?.value) return;
+                      const next: any = { ...(customizations.dataColorMap || {}) };
+                      next[keyEl.value] = colorEl?.value || '#ff9900';
+                      updateCustomization('dataColorMap', next);
+                      // Also push the applied color to existing dataset color immediately (fallback for single-series)
+                      if (!customizations.dataColors?.primary) {
+                        updateCustomization('dataColors.primary', colorEl?.value || '#ff9900');
+                      }
+                      keyEl.value = '';
+                    }}>Add</button>
+                  </div>
+                </div>
               </div>
             </div>
 
@@ -541,7 +776,7 @@ const PowerBICustomizationPanel: React.FC<PowerBICustomizationPanelProps> = ({
         )}
 
         {activeTab === 'interactivity' && (
-          <div className="space-y-6">
+          <div className="space-y-6">        
             {/* Tooltips */}
             <div className="space-y-3">
               <h3 className="text-sm font-semibold text-gray-800">Tooltips</h3>
@@ -569,35 +804,6 @@ const PowerBICustomizationPanel: React.FC<PowerBICustomizationPanelProps> = ({
               </div>
             </div>
 
-            {/* Slicer Sync */}
-            <div className="space-y-3">
-              <h3 className="text-sm font-semibold text-gray-800">Slicer Sync</h3>
-              <div className="flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  id="slicer-sync"
-                  checked={customizations.slicerSync}
-                  onChange={(e) => updateCustomization('slicerSync', e.target.checked)}
-                  className="rounded"
-                />
-                <label htmlFor="slicer-sync" className="text-sm text-gray-700">Sync across dashboards</label>
-              </div>
-            </div>
-
-            {/* Drill-through */}
-            <div className="space-y-3">
-              <h3 className="text-sm font-semibold text-gray-800">Drill-through</h3>
-              <div className="flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  id="drill-through"
-                  checked={customizations.drillThrough.enabled}
-                  onChange={(e) => updateCustomization('drillThrough.enabled', e.target.checked)}
-                  className="rounded"
-                />
-                <label htmlFor="drill-through" className="text-sm text-gray-700">Enable drill-through</label>
-              </div>
-            </div>
           </div>
         )}
       </div>
