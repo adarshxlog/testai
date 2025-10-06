@@ -255,98 +255,273 @@ export default function SalesPage1() {
 
         {/* Top Row */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-          {/* Monthly Sales Trend */}
-          <div className="lg:col-span-6 bg-white rounded-lg border border-gray-200 p-4">
-            <div className="bg-purple-700 text-white text-center py-2 px-4 rounded-t-lg -mx-4 -mt-4 mb-4">
-              <h2 className="font-semibold text-sm">Monthly Sales Trend</h2>
-            </div>
-            <div className="h-48">
-              {monthlyData.length === 0 ? (
-                <div className="flex flex-col items-center justify-center w-full h-full text-gray-400 text-lg font-medium">
-                  <svg width="48" height="48" fill="none" stroke="currentColor" strokeWidth="1.5" className="mb-2">
-                    <circle cx="24" cy="24" r="22" stroke="#cbd5e1" strokeWidth="2"/>
-                    <path d="M24 16v8l5 5" stroke="#cbd5e1" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                    <circle cx="24" cy="32" r="1.5" fill="#cbd5e1"/>
-                  </svg>
-                  No data available
-                </div>
-              ) : (
-                <ResponsiveContainer width="100%" height="100%">
-                  <ChartZoomWrapper>
-                  <BarChart data={monthlyData} margin={{ top: 20, right: 10, left: 10, bottom: 5 }}>
-                    <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fontSize: 10 }} />
-                    <YAxis
-                      axisLine={false}
-                      tickLine={false}
-                      tick={{ fontSize: 10 }}
-                      domain={[0, 'dataMax']}
-                    />
-                    <Bar dataKey="value" fill="#7B2D8E" radius={[2, 2, 0, 0]}>
-                      <LabelList
-                        dataKey="value"
-                        position="top"
-                        style={{ fontSize: "10px", fill: "#374151", fontWeight: "500" }}
+          <div className="w-full lg:col-span-6 flex flex-col gap-4">
+            {/* Monthly Sales Trend */}
+            <div className="lg:col-span-6 bg-white rounded-lg border border-gray-200 p-4">
+              <div className="bg-purple-700 text-white text-center py-2 px-4 rounded-t-lg -mx-4 -mt-4 mb-4">
+                <h2 className="font-semibold text-sm">Monthly Sales Trend</h2>
+              </div>
+              <div className="h-48">
+                {monthlyData.length === 0 ? (
+                  <div className="flex flex-col items-center justify-center w-full h-full text-gray-400 text-lg font-medium">
+                    <svg width="48" height="48" fill="none" stroke="currentColor" strokeWidth="1.5" className="mb-2">
+                      <circle cx="24" cy="24" r="22" stroke="#cbd5e1" strokeWidth="2"/>
+                      <path d="M24 16v8l5 5" stroke="#cbd5e1" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                      <circle cx="24" cy="32" r="1.5" fill="#cbd5e1"/>
+                    </svg>
+                    No data available
+                  </div>
+                ) : (
+                  <ResponsiveContainer width="100%" height="100%">
+                    <ChartZoomWrapper>
+                    <BarChart data={monthlyData} margin={{ top: 20, right: 10, left: 10, bottom: 5 }}>
+                      <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fontSize: 10 }} />
+                      <YAxis
+                        axisLine={false}
+                        tickLine={false}
+                        tick={{ fontSize: 10 }}
+                        domain={[0, 'dataMax']}
                       />
-                    </Bar>
-                  </BarChart>
-                  </ChartZoomWrapper>
-                </ResponsiveContainer>
-              )}
+                      <Bar dataKey="value" fill="#7B2D8E" radius={[2, 2, 0, 0]}>
+                        <LabelList
+                          dataKey="value"
+                          position="top"
+                          style={{ fontSize: "10px", fill: "#374151", fontWeight: "500" }}
+                        />
+                      </Bar>
+                    </BarChart>
+                    </ChartZoomWrapper>
+                  </ResponsiveContainer>
+                )}
+              </div>
             </div>
-          </div>
-
-          {/* Currency Format */}
-          <div className="lg:col-span-3 bg-white rounded-lg border border-gray-200 p-2">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Currency Format</label>
-              <div className="relative">
-                <select 
-                  className="w-full p-1.5 border border-gray-300 rounded-md appearance-none bg-white pr-8 text-sm"
-                  value={currencyFormat}
-                  onChange={(e) => setCurrencyFormat(e.target.value as CurrencyFormat)}
-                >
-                  <option value="none">None</option>
-                  <option value="thousands">Thousands</option>
-                  <option value="lakhs">Lakhs</option>
-                  <option value="crores">Crores</option>
-                </select>
-                <ChevronDown className="absolute right-2 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+            {/* Revenue Comparison */}
+            <div className="lg:col-span-6 bg-white rounded-lg border border-gray-200 p-4">
+              <div className="bg-purple-700 text-white text-center py-2 px-4 rounded-t-lg -mx-4 -mt-4 mb-4">
+                <h2 className="font-semibold text-sm">Revenue Comparison: This Year vs Last Year</h2>
+              </div>
+              <div className="h-48">
+                {revenueComparisonData.length === 0 ? (
+                  <div className="flex flex-col items-center justify-center w-full h-full text-gray-400 text-lg font-medium">
+                    <svg width="48" height="48" fill="none" stroke="currentColor" strokeWidth="1.5" className="mb-2">
+                      <circle cx="24" cy="24" r="22" stroke="#cbd5e1" strokeWidth="2"/>
+                      <path d="M24 16v8l5 5" stroke="#cbd5e1" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                      <circle cx="24" cy="32" r="1.5" fill="#cbd5e1"/>
+                    </svg>
+                    No data available
+                  </div>
+                ) : (
+                  <ResponsiveContainer width="100%" height="100%">
+                    <ChartZoomWrapper>
+                    <AreaChart data={revenueComparisonData} margin={{ top: 20, right: 10, left: 10, bottom: 5 }}>
+                      <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fontSize: 10 }} />
+                      <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 10 }} domain={['dataMin', 'dataMax']} />
+                      <Area
+                        type="linear"
+                        dataKey="previous"
+                        stroke="#D1C4E9"
+                        fill="#E1BEE7"
+                        strokeWidth={2}
+                        dot={{ fill: "#D1C4E9", strokeWidth: 2, r: 4 }}
+                      >
+                        <LabelList
+                          dataKey="previous"
+                          position="top"
+                          style={{ fontSize: "10px", fill: "#7B2D8E", fontWeight: "500" }}
+                        />
+                      </Area>
+                      <Line
+                        type="linear"
+                        dataKey="current"
+                        stroke="#7B2D8E"
+                        strokeWidth={2}
+                        dot={{ fill: "#7B2D8E", strokeWidth: 2, r: 4 }}
+                      >
+                        <LabelList
+                          dataKey="current"
+                          position="top"
+                          style={{ fontSize: "10px", fill: "#581C87", fontWeight: "500" }}
+                        />
+                      </Line>
+                    </AreaChart>
+                    </ChartZoomWrapper>
+                  </ResponsiveContainer>
+                  
+                )}
+              </div>
+              <div className="flex justify-center gap-4 mt-2">
+                <div className="flex items-center gap-1">
+                  <div className="w-3 h-3 rounded-full bg-purple-700"></div>
+                  <span className="text-xs text-gray-600">Current Year</span>
+                </div>
+                <div className="flex items-center gap-1">
+                  <div className="w-3 h-3 rounded-full bg-purple-300"></div>
+                  <span className="text-xs text-gray-600">Previous Year</span>
+                </div>
               </div>
             </div>
           </div>
 
-          {/* Month & Year */}
-          <div className="lg:col-span-3 bg-white rounded-lg border border-gray-200 p-2">
-            <div className="space-y-2">
-              <label className="block text-sm font-medium text-gray-700">Month & Year</label>
-              <div className="flex gap-2">
-                <div className="relative flex-1">
-                  <select 
-                    className="w-full p-1.5 border border-gray-300 rounded-md appearance-none bg-white pr-6 text-xs"
-                    value={selectedMonth}
-                    onChange={(e) => setSelectedMonth(parseInt(e.target.value))}
-                  >
-                    {months.map((month) => (
-                      <option key={month.value} value={month.value}>
-                        {month.value === 0 ? month.label : month.label.substring(0, 3)}
-                      </option>
-                    ))}
-                  </select>
-                  <ChevronDown className="absolute right-1 top-1/2 transform -translate-y-1/2 h-3 w-3 text-gray-400" />
+          <div className="flex flex-col lg:col-span-6 gap-4">
+            <div className="flex gap-2 min-h-32">
+              {/* Currency Format */}
+              <div className="lg:col-span-3 bg-white rounded-lg border border-gray-200 p-6 w-full">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Currency Format</label>
+                  <div className="relative">
+                    <select 
+                      className="w-full p-1.5 border border-gray-300 rounded-md appearance-none bg-white pr-8 text-sm"
+                      value={currencyFormat}
+                      onChange={(e) => setCurrencyFormat(e.target.value as CurrencyFormat)}
+                    >
+                      <option value="none">None</option>
+                      <option value="thousands">Thousands</option>
+                      <option value="lakhs">Lakhs</option>
+                      <option value="crores">Crores</option>
+                    </select>
+                    <ChevronDown className="absolute right-2 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+                  </div>
                 </div>
-                <div className="relative flex-1">
-                  <select 
-                    className="w-full p-1.5 border border-gray-300 rounded-md appearance-none bg-white pr-6 text-xs"
-                    value={selectedYear}
-                    onChange={(e) => setSelectedYear(parseInt(e.target.value))}
-                  >
-                    {years.map((year) => (
-                      <option key={year.value} value={year.value}>
-                        {year.label}
-                      </option>
-                    ))}
-                  </select>
-                  <ChevronDown className="absolute right-1 top-1/2 transform -translate-y-1/2 h-3 w-3 text-gray-400" />
+              </div>
+
+              {/* Month & Year */}
+              <div className="lg:col-span-3 bg-white rounded-lg border border-gray-200 p-6  w-full">
+                <div className="space-y-2">
+                  <label className="block text-sm font-medium text-gray-700">Month & Year</label>
+                  <div className="flex gap-2">
+                    <div className="relative flex-1">
+                      <select 
+                        className="w-full p-1.5 border border-gray-300 rounded-md appearance-none bg-white pr-6 text-xs"
+                        value={selectedMonth}
+                        onChange={(e) => setSelectedMonth(parseInt(e.target.value))}
+                      >
+                        {months.map((month) => (
+                          <option key={month.value} value={month.value}>
+                            {month.value === 0 ? month.label : month.label.substring(0, 3)}
+                          </option>
+                        ))}
+                      </select>
+                      <ChevronDown className="absolute right-1 top-1/2 transform -translate-y-1/2 h-3 w-3 text-gray-400" />
+                    </div>
+                    <div className="relative flex-1">
+                      <select 
+                        className="w-full p-1.5 border border-gray-300 rounded-md appearance-none bg-white pr-6 text-xs"
+                        value={selectedYear}
+                        onChange={(e) => setSelectedYear(parseInt(e.target.value))}
+                      >
+                        {years.map((year) => (
+                          <option key={year.value} value={year.value}>
+                            {year.label}
+                          </option>
+                        ))}
+                      </select>
+                      <ChevronDown className="absolute right-1 top-1/2 transform -translate-y-1/2 h-3 w-3 text-gray-400" />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div className="flex flex-col lg:grid lg:grid-cols-6 gap-2">
+              {/* Sales by Region */}
+              <div className="lg:col-span-3 bg-white rounded-lg border border-gray-200 p-4">
+                <div className="bg-purple-700 text-white text-center py-2 px-4 rounded-t-lg -mx-4 -mt-4 mb-4">
+                  <h2 className="font-semibold text-sm">Sales by Region</h2>
+                </div>
+                <div className="space-y-3">
+                  {regionData.length === 0 ? (
+                    <div className="flex flex-col items-center justify-center w-full h-full text-gray-400 text-sm font-medium py-8">
+                      <svg width="32" height="32" fill="none" stroke="currentColor" strokeWidth="1.5" className="mb-2">
+                        <circle cx="16" cy="16" r="14" stroke="#cbd5e1" strokeWidth="2"/>
+                        <path d="M16 8v8l4 4" stroke="#cbd5e1" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                      </svg>
+                      No data available
+                    </div>
+                  ) : (
+                    <>
+                      {regionData.map((item) => (
+                        <div key={item.region} className="flex items-center gap-2">
+                          <div className="w-6 text-xs font-medium">{item.region}</div>
+                          <div className="flex-1 bg-gray-200 h-4 relative">
+                            <div
+                              className="bg-purple-700 h-4 relative"
+                              style={{ width: `${Math.max(item.percentage, 15)}%` }}
+                            >
+                              {item.value >= 20 ? (
+                                <span className="absolute right-2 top-1/2 transform -translate-y-1/2 text-white text-xs font-medium">
+                                  {item.value}
+                                </span>
+                              ) : null}
+                            </div>
+                            {item.value < 20 && (
+                              <span
+                                className="absolute left-2 top-1/2 transform -translate-y-1/2 text-gray-700 text-xs font-medium"
+                                style={{ left: `${Math.max(item.percentage, 15) + 2}%` }}
+                              >
+                                {item.value}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                      <div className="flex justify-between text-xs text-gray-500 mt-2">
+                        <span>0</span>
+                        <span>25%</span>
+                        <span>50%</span>
+                        <span>75%</span>
+                        <span>100%</span>
+                      </div>
+                    </>
+                  )}
+                </div>
+              </div>
+
+              {/* All Sales Metrics Stacked */}
+              <div className="lg:col-span-3 space-y-2">
+                {/* YTD Sales */}
+                <div className="bg-white rounded-lg border border-gray-200">
+                  <div className="bg-purple-700 text-white text-center py-2 px-4 rounded-t-lg">
+                    <h3 className="font-semibold text-sm">YTD Sales</h3>
+                  </div>
+                  <div className="p-3 text-center">
+                    <div className="text-xl font-bold text-gray-900">{formatCurrency(dashboardData.ytdSales)}</div>
+                  </div>
+                </div>
+
+                {/* MTD Sales */}
+                <div className="bg-white rounded-lg border border-gray-200">
+                  <div className="bg-purple-700 text-white text-center py-2 px-4 rounded-t-lg">
+                    <h3 className="font-semibold text-sm">MTD Sales</h3>
+                  </div>
+                  <div className="p-3 text-center">
+                    <div className="text-lg font-bold text-gray-900">
+                      {dashboardData.mtdSales ? formatCurrency(dashboardData.mtdSales) : "(Blank)"}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Previous Day Sales */}
+                <div className="bg-white rounded-lg border border-gray-200">
+                  <div className="bg-purple-700 text-white text-center py-2 px-4 rounded-t-lg">
+                    <h3 className="font-semibold text-sm">Previous Day Sales</h3>
+                  </div>
+                  <div className="p-3 text-center">
+                    <div className="text-xl font-bold text-gray-900">
+                      {dashboardData.previousDaySales ? 
+                        formatCurrency(dashboardData.previousDaySales.totalSales) : 
+                        "N/A"
+                      }
+                    </div>
+                  </div>
+                </div>
+
+                {/* Current Day Sales */}
+                <div className="bg-white rounded-lg border border-gray-200">
+                  <div className="bg-purple-700 text-white text-center py-2 px-4 rounded-t-lg">
+                    <h3 className="font-semibold text-sm">Current Day Sales</h3>
+                  </div>
+                  <div className="p-3 text-center">
+                    <div className="text-xl font-bold text-gray-900">{formatCurrency(currentDaySales)}</div>
+                  </div>
                 </div>
               </div>
             </div>
@@ -355,174 +530,9 @@ export default function SalesPage1() {
 
         {/* Second Row */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-          {/* Revenue Comparison */}
-          <div className="lg:col-span-6 bg-white rounded-lg border border-gray-200 p-4">
-            <div className="bg-purple-700 text-white text-center py-2 px-4 rounded-t-lg -mx-4 -mt-4 mb-4">
-              <h2 className="font-semibold text-sm">Revenue Comparison: This Year vs Last Year</h2>
-            </div>
-            <div className="h-48">
-              {revenueComparisonData.length === 0 ? (
-                <div className="flex flex-col items-center justify-center w-full h-full text-gray-400 text-lg font-medium">
-                  <svg width="48" height="48" fill="none" stroke="currentColor" strokeWidth="1.5" className="mb-2">
-                    <circle cx="24" cy="24" r="22" stroke="#cbd5e1" strokeWidth="2"/>
-                    <path d="M24 16v8l5 5" stroke="#cbd5e1" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                    <circle cx="24" cy="32" r="1.5" fill="#cbd5e1"/>
-                  </svg>
-                  No data available
-                </div>
-              ) : (
-                <ResponsiveContainer width="100%" height="100%">
-                  <ChartZoomWrapper>
-                  <AreaChart data={revenueComparisonData} margin={{ top: 20, right: 10, left: 10, bottom: 5 }}>
-                    <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fontSize: 10 }} />
-                    <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 10 }} domain={['dataMin', 'dataMax']} />
-                    <Area
-                      type="linear"
-                      dataKey="previous"
-                      stroke="#D1C4E9"
-                      fill="#E1BEE7"
-                      strokeWidth={2}
-                      dot={{ fill: "#D1C4E9", strokeWidth: 2, r: 4 }}
-                    >
-                      <LabelList
-                        dataKey="previous"
-                        position="top"
-                        style={{ fontSize: "10px", fill: "#7B2D8E", fontWeight: "500" }}
-                      />
-                    </Area>
-                    <Line
-                      type="linear"
-                      dataKey="current"
-                      stroke="#7B2D8E"
-                      strokeWidth={2}
-                      dot={{ fill: "#7B2D8E", strokeWidth: 2, r: 4 }}
-                    >
-                      <LabelList
-                        dataKey="current"
-                        position="top"
-                        style={{ fontSize: "10px", fill: "#581C87", fontWeight: "500" }}
-                      />
-                    </Line>
-                  </AreaChart>
-                  </ChartZoomWrapper>
-                </ResponsiveContainer>
-                
-              )}
-            </div>
-            <div className="flex justify-center gap-4 mt-2">
-              <div className="flex items-center gap-1">
-                <div className="w-3 h-3 rounded-full bg-purple-700"></div>
-                <span className="text-xs text-gray-600">Current Year</span>
-              </div>
-              <div className="flex items-center gap-1">
-                <div className="w-3 h-3 rounded-full bg-purple-300"></div>
-                <span className="text-xs text-gray-600">Previous Year</span>
-              </div>
-            </div>
-          </div>
 
-          {/* Sales by Region */}
-          <div className="lg:col-span-3 bg-white rounded-lg border border-gray-200 p-4">
-            <div className="bg-purple-700 text-white text-center py-2 px-4 rounded-t-lg -mx-4 -mt-4 mb-4">
-              <h2 className="font-semibold text-sm">Sales by Region</h2>
-            </div>
-            <div className="space-y-3">
-              {regionData.length === 0 ? (
-                <div className="flex flex-col items-center justify-center w-full h-full text-gray-400 text-sm font-medium py-8">
-                  <svg width="32" height="32" fill="none" stroke="currentColor" strokeWidth="1.5" className="mb-2">
-                    <circle cx="16" cy="16" r="14" stroke="#cbd5e1" strokeWidth="2"/>
-                    <path d="M16 8v8l4 4" stroke="#cbd5e1" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                  </svg>
-                  No data available
-                </div>
-              ) : (
-                <>
-                  {regionData.map((item) => (
-                    <div key={item.region} className="flex items-center gap-2">
-                      <div className="w-6 text-xs font-medium">{item.region}</div>
-                      <div className="flex-1 bg-gray-200 h-4 relative">
-                        <div
-                          className="bg-purple-700 h-4 relative"
-                          style={{ width: `${Math.max(item.percentage, 15)}%` }}
-                        >
-                          {item.value >= 20 ? (
-                            <span className="absolute right-2 top-1/2 transform -translate-y-1/2 text-white text-xs font-medium">
-                              {item.value}
-                            </span>
-                          ) : null}
-                        </div>
-                        {item.value < 20 && (
-                          <span
-                            className="absolute left-2 top-1/2 transform -translate-y-1/2 text-gray-700 text-xs font-medium"
-                            style={{ left: `${Math.max(item.percentage, 15) + 2}%` }}
-                          >
-                            {item.value}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  ))}
-                  <div className="flex justify-between text-xs text-gray-500 mt-2">
-                    <span>0</span>
-                    <span>25%</span>
-                    <span>50%</span>
-                    <span>75%</span>
-                    <span>100%</span>
-                  </div>
-                </>
-              )}
-            </div>
-          </div>
 
-          {/* All Sales Metrics Stacked */}
-          <div className="lg:col-span-3 space-y-2">
-            {/* YTD Sales */}
-            <div className="bg-white rounded-lg border border-gray-200">
-              <div className="bg-purple-700 text-white text-center py-2 px-4 rounded-t-lg">
-                <h3 className="font-semibold text-sm">YTD Sales</h3>
-              </div>
-              <div className="p-3 text-center">
-                <div className="text-xl font-bold text-gray-900">{formatCurrency(dashboardData.ytdSales)}</div>
-              </div>
-            </div>
 
-            {/* MTD Sales */}
-            <div className="bg-white rounded-lg border border-gray-200">
-              <div className="bg-purple-700 text-white text-center py-2 px-4 rounded-t-lg">
-                <h3 className="font-semibold text-sm">MTD Sales</h3>
-              </div>
-              <div className="p-3 text-center">
-                <div className="text-lg font-bold text-gray-900">
-                  {dashboardData.mtdSales ? formatCurrency(dashboardData.mtdSales) : "(Blank)"}
-                </div>
-              </div>
-            </div>
-
-            {/* Previous Day Sales */}
-            <div className="bg-white rounded-lg border border-gray-200">
-              <div className="bg-purple-700 text-white text-center py-2 px-4 rounded-t-lg">
-                <h3 className="font-semibold text-sm">Previous Day Sales</h3>
-              </div>
-              <div className="p-3 text-center">
-                <div className="text-xl font-bold text-gray-900">
-                  {dashboardData.previousDaySales ? 
-                    formatCurrency(dashboardData.previousDaySales.totalSales) : 
-                    "N/A"
-                  }
-                </div>
-              </div>
-            </div>
-
-            {/* Current Day Sales */}
-            <div className="bg-white rounded-lg border border-gray-200">
-              <div className="bg-purple-700 text-white text-center py-2 px-4 rounded-t-lg">
-                <h3 className="font-semibold text-sm">Current Day Sales</h3>
-              </div>
-              <div className="p-3 text-center">
-                <div className="text-xl font-bold text-gray-900">{formatCurrency(currentDaySales)}</div>
-              </div>
-            </div>
-          </div>
         </div>
 
         {/* Bottom Row - Daily Sales Trend */}

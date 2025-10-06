@@ -1,9 +1,12 @@
-import { useState } from "react"
+"use client"
+
+import { useState, useEffect } from "react"
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LabelList } from 'recharts'
 import { Calendar, Loader2, RefreshCw, ZoomIn, ZoomOut, RotateCcw } from "lucide-react"
+import { dashboardAPI, SalesData } from "@/services/dashboard.api"
 
 // Chart Zoom Wrapper Component
-const ChartZoomWrapper = ({ children }) => {
+const ChartZoomWrapper = ({ children }: { children: React.ReactNode }) => {
   const [zoom, setZoom] = useState(100)
   const [isDragging, setIsDragging] = useState(false)
   const [dragStart, setDragStart] = useState({ x: 0, y: 0 })
@@ -22,14 +25,14 @@ const ChartZoomWrapper = ({ children }) => {
     setPosition({ x: 0, y: 0 })
   }
 
-  const handleMouseDown = (e) => {
+  const handleMouseDown = (e: React.MouseEvent) => {
     if (zoom > 100) {
       setIsDragging(true)
       setDragStart({ x: e.clientX - position.x, y: e.clientY - position.y })
     }
   }
 
-  const handleMouseMove = (e) => {
+  const handleMouseMove = (e: React.MouseEvent) => {
     if (isDragging && zoom > 100) {
       setPosition({
         x: e.clientX - dragStart.x,
@@ -107,7 +110,7 @@ interface AverageSales {
 
 type CurrencyFormat = "none" | "thousands" | "lakhs" | "crores"
 
-const CustomXAxisTick = ({ x, y, payload }) => {
+const CustomXAxisTick = ({ x, y, payload }: any) => {
   if (!payload || !payload.value) return null;
   const words = payload.value.split(' ');
   const line1 = words.slice(0, 2).join(' ');
@@ -122,97 +125,35 @@ const CustomXAxisTick = ({ x, y, payload }) => {
   );
 };
 
-const sampleData = {
-  customerGrowth: [
-    {
-      name: "Acrannolife Genomics Pvt Ltd",
-      currentYear: 1062254,
-      previousYear: 737000,
-      percentage: 44
-    },
-    {
-      name: "Mukul Deora",
-      currentYear: 1038400,
-      previousYear: 952000,
-      percentage: 9
-    },
-    {
-      name: "Acalpo Pte Ltd",
-      currentYear: 861786,
-      previousYear: 828000,
-      percentage: 4
-    },
-    {
-      name: "A-1 Fence Products Company Pvt...",
-      currentYear: 702100,
-      previousYear: 545000,
-      percentage: 33
-    },
-    {
-      name: "AGD Biomedicals Pvt. Ltd.",
-      currentYear: 545160,
-      previousYear: 520000,
-      percentage: 5
-    },
-    {
-      name: "Annova Solutions Private Limited",
-      currentYear: 424800,
-      previousYear: 440000,
-      percentage: -4
-    },
-    {
-      name: "ABILITIES INDIA PISTONS & RINGS LTD",
-      currentYear: 283200,
-      previousYear: 270000,
-      percentage: 5
-    },
-    {
-      name: "Ana International Pte Ltd",
-      currentYear: 240000,
-      previousYear: 240000,
-      percentage: 0
-    },
-    {
-      name: "Archimedis Digital Private Limited",
-      currentYear: 177000,
-      previousYear: 177000,
-      percentage: 0
-    },
-    {
-      name: "9IDE SOLUTIONS PRIVATE LIMI...",
-      currentYear: 37674,
-      previousYear: 0,
-      percentage: 100
-    },
-    {
-      name: "Ahlsburg Commercial Office Private...",
-      currentYear: -12250,
-      previousYear: 0,
-      percentage: -100
-    }
-  ],
-  averageSales: [
-    { name: "Veeva Systems Inc.", value: 1700365 },
-    { name: "ProcurityAI", value: 1351172 },
-    { name: "AON INDIA INSURANCE BROKERS PRI...", value: 375278 },
-    { name: "Picnic IP Pty Ltd", value: 268108 },
-    { name: "MARSH INDIA INSURANCE BROKERS PRI...", value: 236000 },
-    { name: "Zoom Insurance Brokers Priva...", value: 197150 },
-    { name: "Coromandel International Limited", value: 118000 },
-    { name: "APAR INDUSTRIES LIMITED", value: 108000 },
-    { name: "J.C. GUPTA & COMPANY INSURANCE S...", value: 92925 },
-    { name: "PIONEER INSURANCE AND REINSU...", value: 25050 },
-    { name: "B I L Surveyors & Loss Adjusters LLC", value: 12302 }
-  ]
-}
-
 export default function SalesPage2() {
-  const [dashboardData] = useState(sampleData)
-  const currentDate = new Date("2025-09-23T12:46:00Z") // Current date: 12:46 PM IST, September 23, 2025
+  const [dashboardData, setDashboardData] = useState<SalesData | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
   const [currencyFormat, setCurrencyFormat] = useState<CurrencyFormat>("thousands")
-  const [selectedMonth, setSelectedMonth] = useState<number>(9) // September
-  const [selectedYear, setSelectedYear] = useState<number>(2025)
-  const [lastUpdated] = useState<Date>(new Date("2025-09-23T12:51:36Z"))
+  const [selectedMonth, setSelectedMonth] = useState<number>(new Date().getMonth() + 1)
+  const [selectedYear, setSelectedYear] = useState<number>(new Date().getFullYear())
+  const [lastUpdated, setLastUpdated] = useState<Date>(new Date())
+
+  const currentDate = new Date()
+
+  useEffect(() => {
+    fetchDashboardData()
+  }, [])
+
+  const fetchDashboardData = async () => {
+    try {
+      setLoading(true)
+      setError(null)
+      const response = await dashboardAPI.getSalesDashboard()
+      setDashboardData(response.data)
+      setLastUpdated(new Date())
+    } catch (err: any) {
+      setError(err.message || 'Failed to load dashboard data')
+      console.error('Error fetching sales dashboard:', err)
+    } finally {
+      setLoading(false)
+    }
+  }
 
   // Currency formatting functions
   const scaleValue = (value: number): number => {
@@ -225,22 +166,6 @@ export default function SalesPage2() {
         return value / 10000000
       default:
         return value
-    }
-  }
-
-  const formatCurrency = (value: number): string => {
-    switch (currencyFormat) {
-      case "thousands":
-        return (value / 1000).toFixed(2) + "K"
-      case "lakhs":
-        return (value / 100000).toFixed(2) + "L"
-      case "crores":
-        return (value / 10000000).toFixed(2) + "Cr"
-      default:
-        return new Intl.NumberFormat('en-IN', {
-          minimumFractionDigits: 2,
-          maximumFractionDigits: 2
-        }).format(Math.abs(value))
     }
   }
 
@@ -275,24 +200,54 @@ export default function SalesPage2() {
 
   const years = Array.from({ length: 11 }, (_, i) => currentDate.getFullYear() - 5 + i)
 
-  // Format customer growth data with currency scaling based on current filters
-  const formattedCustomerGrowth = dashboardData.customerGrowth.map(item => ({
-    name: item.name,
-    currentYear: scaleValue(item.currentYear),
-    previousYear: scaleValue(item.previousYear),
-    percentage: item.percentage
-  }))
-
-  // Format average sales data with currency scaling based on current filters
-  const formattedAverageSales = dashboardData.averageSales.map(item => ({
-    name: item.name,
-    value: scaleValue(item.value)
-  }))
-
   const handleRefresh = () => {
-    // Refresh functionality would go here
-    console.log('Refreshing data for:', { selectedMonth, selectedYear, currencyFormat })
+    fetchDashboardData()
   }
+
+  if (loading) {
+    return (
+      <div className="p-4 bg-gray-100 min-h-screen flex items-center justify-center">
+        <div className="flex items-center space-x-2">
+          <Loader2 className="h-5 w-5 animate-spin" />
+          <span className="text-sm">Loading sales data...</span>
+        </div>
+      </div>
+    )
+  }
+
+  if (error) {
+    return (
+      <div className="p-4 bg-gray-100 min-h-screen flex items-center justify-center">
+        <div className="text-center">
+          <p className="text-red-600 mb-3 text-sm">Error loading dashboard: {error}</p>
+          <button 
+            onClick={fetchDashboardData}
+            className="px-3 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 text-sm"
+          >
+            Retry
+          </button>
+        </div>
+      </div>
+    )
+  }
+
+  if (!dashboardData) {
+    return null
+  }
+
+  // Format customer growth data from backend
+  const formattedCustomerGrowth: CustomerGrowth[] = (dashboardData.customerSalesGrowth || []).map(item => ({
+    name: item.customerName,
+    currentYear: scaleValue(item.currentYearSales),
+    previousYear: scaleValue(item.previousYearSales),
+    percentage: item.percentageGrowth || 0
+  }))
+
+  // Format average sales data from backend
+  const formattedAverageSales: AverageSales[] = (dashboardData.averageSalesByCustomer || []).map(item => ({
+    name: item.customerName,
+    value: scaleValue(item.avgSales)
+  }))
 
   return (
     <div className="p-4 bg-gray-100 min-h-screen">
@@ -381,95 +336,103 @@ export default function SalesPage2() {
           <div className="p-4 h-96">
             <ChartZoomWrapper>
               <div className="h-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart 
-                    data={formattedCustomerGrowth} 
-                    margin={{ top: 40, right: 30, left: 40, bottom: 40 }} 
-                    barCategoryGap="20%"
-                  >
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e0e0e0" />
-                    
-                    <XAxis 
-                      dataKey="name" 
-                      height={80}
-                      interval={0}
-                      tickLine={false}
-                      axisLine={false}
-                      tick={<CustomXAxisTick />}
-                      label={{ value: 'customer_name', position: 'insideBottom', offset: -25, style: { fill: '#666', fontSize: 12 } }}
-                    />
-                    
-                    <YAxis 
-                      tickFormatter={(value) => `${Number(value).toFixed(0)}${getScaleSuffix(currencyFormat)}`}
-                      width={80}
-                      tick={{ fontSize: 12 }}
-                      stroke="#666"
-                      allowDecimals={false}
-                      tickCount={5}
-                      domain={['auto', 'auto']}
-                      label={{ value: 'Amount', angle: -90, position: 'insideLeft', textAnchor: 'middle', style: { fill: '#666', fontSize: 12 } }}
-                    />
-
-                    <Tooltip 
-                      formatter={(value) => `${Number(value).toFixed(2)}${getScaleSuffix(currencyFormat)}`}
-                      cursor={{ fill: 'rgba(233, 213, 255, 0.4)' }}
-                    />
-                    
-                    <Bar 
-                      dataKey="currentYear" 
-                      fill="#6d28d9"
-                      name="Current Year"
-                      radius={[4, 4, 0, 0]}
-                      maxBarSize={40}
+                {formattedCustomerGrowth.length > 0 ? (
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart 
+                      data={formattedCustomerGrowth} 
+                      margin={{ top: 40, right: 30, left: 40, bottom: 40 }} 
+                      barCategoryGap="20%"
                     >
-                      <LabelList
-                        dataKey="currentYear"
-                        position="top"
-                        offset={5}
-                        formatter={(value) => {
-                          if (Number(value) === 0) return '';
-                          return `${Number(value).toFixed(0)}${getScaleSuffix(currencyFormat)}`;
-                        }}
-                        style={{ fontSize: '11px', fill: '#333', fontWeight: 'bold' }}
+                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e0e0e0" />
+                      
+                      <XAxis 
+                        dataKey="name" 
+                        height={80}
+                        interval={0}
+                        tickLine={false}
+                        axisLine={false}
+                        tick={<CustomXAxisTick />}
+                        label={{ value: 'customer_name', position: 'insideBottom', offset: -25, style: { fill: '#666', fontSize: 12 } }}
                       />
-                    </Bar>
-                    
-                    <Bar 
-                      dataKey="previousYear" 
-                      fill="#c4b5fd"
-                      name="Previous Year"
-                      radius={[4, 4, 0, 0]}
-                      maxBarSize={40}
-                    >
-                      <LabelList
-                        dataKey="percentage"
-                        content={(props) => {
-                          const { x, y, width, height, value } = props;
-
-                          if (value === null || isNaN(value) || height < 15) {
-                            return null;
-                          }
-
-                          const isPositive = value >= 0;
-                          const color = isPositive ? '#16a34a' : '#dc2626';
-
-                          const labelX = x + width / 2;
-                          const labelY = y - 12;
-
-                          return (
-                            <g transform={`translate(${labelX}, ${labelY})`}>
-                              <rect x="-18" y="2" width="40" height="20" rx="4" fill="white" stroke={color} strokeWidth="1" />
-                              <text x="0" y="12" textAnchor="middle" dominantBaseline="middle" fontSize="11" fontWeight="bold" fill={color}>
-                                {`${Math.round(value)}%`}
-                                <tspan dx="3">{isPositive ? '▲' : '▼'}</tspan>
-                              </text>
-                            </g>
-                          );
-                        }}
+                      
+                      <YAxis 
+                        tickFormatter={(value) => `${Number(value).toFixed(0)}${getScaleSuffix(currencyFormat)}`}
+                        width={80}
+                        tick={{ fontSize: 12 }}
+                        stroke="#666"
+                        allowDecimals={false}
+                        tickCount={5}
+                        domain={['auto', 'auto']}
+                        label={{ value: 'Amount', angle: -90, position: 'insideLeft', textAnchor: 'middle', style: { fill: '#666', fontSize: 12 } }}
                       />
-                    </Bar>
-                  </BarChart>
-                </ResponsiveContainer>
+
+                      <Tooltip 
+                        formatter={(value) => `${Number(value).toFixed(2)}${getScaleSuffix(currencyFormat)}`}
+                        cursor={{ fill: 'rgba(233, 213, 255, 0.4)' }}
+                      />
+                      
+                      <Bar 
+                        dataKey="currentYear" 
+                        fill="#6d28d9"
+                        name="Current Year"
+                        radius={[4, 4, 0, 0]}
+                        maxBarSize={40}
+                      >
+                        <LabelList
+                          dataKey="currentYear"
+                          position="top"
+                          offset={5}
+                          formatter={(value: number) => {
+                            if (Number(value) === 0) return '';
+                            return `${Number(value).toFixed(0)}${getScaleSuffix(currencyFormat)}`;
+                          }}
+                          style={{ fontSize: '11px', fill: '#333', fontWeight: 'bold' }}
+                        />
+                      </Bar>
+                      
+                      <Bar 
+                        dataKey="previousYear" 
+                        fill="#c4b5fd"
+                        name="Previous Year"
+                        radius={[4, 4, 0, 0]}
+                        maxBarSize={40}
+                      >
+                        <LabelList
+                          dataKey="percentage"
+                          content={(props: any) => {
+                            const { x, y, width, height, value } = props;
+
+                            if (value === null || isNaN(value) || height < 15) {
+                              return null;
+                            }
+
+                            const isPositive = value >= 0;
+                            const color = isPositive ? '#16a34a' : '#dc2626';
+
+                            const labelX = x + width / 2;
+                            const labelY = y - 12;
+
+                            return (
+                              <g transform={`translate(${labelX}, ${labelY})`}>
+                                <rect x="-18" y="2" width="40" height="20" rx="4" fill="white" stroke={color} strokeWidth="1" />
+                                <text x="0" y="12" textAnchor="middle" dominantBaseline="middle" fontSize="11" fontWeight="bold" fill={color}>
+                                  {`${Math.round(value)}%`}
+                                  <tspan dx="3">{isPositive ? '▲' : '▼'}</tspan>
+                                </text>
+                              </g>
+                            );
+                          }}
+                        />
+                      </Bar>
+                    </BarChart>
+                  </ResponsiveContainer>
+                ) : (
+                  <div className="flex items-center justify-center h-full text-gray-500">
+                    <div className="text-center">
+                      <p className="text-sm">No customer sales growth data available</p>
+                    </div>
+                  </div>
+                )}
               </div>
             </ChartZoomWrapper>
             
@@ -496,55 +459,63 @@ export default function SalesPage2() {
           <div className="p-4 h-80">
             <ChartZoomWrapper>
               <div className="h-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart 
-                    data={formattedAverageSales} 
-                    margin={{ top: 20, right: 30, left: 40, bottom: 100 }}
-                    barGap={0}
-                    barCategoryGap={20}
-                  >
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                    <XAxis 
-                      dataKey="name" 
-                      angle={-45} 
-                      textAnchor="end" 
-                      height={100}
-                      interval={0}
-                      tick={{ fontSize: 12 }}
-                      padding={{ left: 10, right: 10 }}
-                      label={{ value: 'customer_name', position: 'insideBottom', offset: -75, style: { fill: '#666', fontSize: 12 } }}
-                    />
-                    <YAxis 
-                      tickFormatter={(value) => `${value.toFixed(2)}${getScaleSuffix(currencyFormat)}`}
-                      width={80}
-                      tick={{ fontSize: 12 }}
-                      allowDecimals={false}
-                      label={{ value: 'Average Sales Amount', angle: -90, position: 'insideLeft', textAnchor: 'middle', style: { fill: '#666', fontSize: 12 }, dy: 55 }}
-                    />
-                    <Tooltip
-                      formatter={(value) => `${Number(value).toFixed(2)}${getScaleSuffix(currencyFormat)}`}
-                      contentStyle={{
-                        backgroundColor: 'white',
-                        border: '1px solid #ccc',
-                        borderRadius: '4px',
-                        padding: '8px'
-                      }}
-                    />
-                    <Bar 
-                      dataKey="value" 
-                      fill="#7c3aed"
-                      radius={[4, 4, 0, 0]}
-                      maxBarSize={50}
+                {formattedAverageSales.length > 0 ? (
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart 
+                      data={formattedAverageSales} 
+                      margin={{ top: 20, right: 30, left: 40, bottom: 100 }}
+                      barGap={0}
+                      barCategoryGap={20}
                     >
-                      <LabelList
-                        dataKey="value"
-                        position="top"
-                        formatter={(value) => `${Number(value).toFixed(2)}${getScaleSuffix(currencyFormat)}`}
-                        style={{ fontSize: '11px', fill: '#666' }}
+                      <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                      <XAxis 
+                        dataKey="name" 
+                        angle={-45} 
+                        textAnchor="end" 
+                        height={100}
+                        interval={0}
+                        tick={{ fontSize: 12 }}
+                        padding={{ left: 10, right: 10 }}
+                        label={{ value: 'customer_name', position: 'insideBottom', offset: -75, style: { fill: '#666', fontSize: 12 } }}
                       />
-                    </Bar>
-                  </BarChart>
-                </ResponsiveContainer>
+                      <YAxis 
+                        tickFormatter={(value) => `${value.toFixed(2)}${getScaleSuffix(currencyFormat)}`}
+                        width={80}
+                        tick={{ fontSize: 12 }}
+                        allowDecimals={false}
+                        label={{ value: 'Average Sales Amount', angle: -90, position: 'insideLeft', textAnchor: 'middle', style: { fill: '#666', fontSize: 12 }, dy: 55 }}
+                      />
+                      <Tooltip
+                        formatter={(value) => `${Number(value).toFixed(2)}${getScaleSuffix(currencyFormat)}`}
+                        contentStyle={{
+                          backgroundColor: 'white',
+                          border: '1px solid #ccc',
+                          borderRadius: '4px',
+                          padding: '8px'
+                        }}
+                      />
+                      <Bar 
+                        dataKey="value" 
+                        fill="#7c3aed"
+                        radius={[4, 4, 0, 0]}
+                        maxBarSize={50}
+                      >
+                        <LabelList
+                          dataKey="value"
+                          position="top"
+                          formatter={(value: number) => `${Number(value).toFixed(2)}${getScaleSuffix(currencyFormat)}`}
+                          style={{ fontSize: '11px', fill: '#666' }}
+                        />
+                      </Bar>
+                    </BarChart>
+                  </ResponsiveContainer>
+                ) : (
+                  <div className="flex items-center justify-center h-full text-gray-500">
+                    <div className="text-center">
+                      <p className="text-sm">No average sales data available</p>
+                    </div>
+                  </div>
+                )}
               </div>
             </ChartZoomWrapper>
           </div>

@@ -1,6 +1,9 @@
-import { useState } from "react"
+// @ts-nocheck
+import { useState, useEffect } from "react"
+import React from "react"
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LabelList } from 'recharts'
 import { Calendar, Loader2, RefreshCw, ZoomIn, ZoomOut, RotateCcw, ArrowUp, ArrowDown, ChevronRight, ChevronDown } from "lucide-react"
+import { dashboardAPI, SalesData } from '@/services/dashboard.api'
 
 // Chart Zoom Wrapper Component
 const ChartZoomWrapper = ({ children }) => {
@@ -132,69 +135,48 @@ const DrillDownTable = ({ data, columns, title, colorTheme, maxHeight, maxItems,
               </tr>
             </thead>
             <tbody>
-              {data.slice(0, maxItems).map((row, index) => (
-                <React.Fragment key={row.id}>
-                  <tr className={getRowColor(index)} onClick={() => toggleRow(row.id)} style={{ cursor: 'pointer' }}>
-                    <td className="px-3 py-2 border border-gray-300 text-center">
-                      {row.children && row.children.length > 0 && (
-                        expandedRows.has(row.id) ? 
-                        <ChevronDown className="w-4 h-4 text-gray-600" /> : 
-                        <ChevronRight className="w-4 h-4 text-gray-600" />
-                      )}
-                    </td>
-                    {columns.map((col, colIndex) => (
-                      <td key={colIndex} className={`px-3 py-2 border border-gray-300 ${col.align === 'right' ? 'text-right' : 'text-left'}`}>
-                        {col.render ? col.render(row[col.key], row) : row[col.key]}
+              {data.length === 0 ? (
+                <tr>
+                  <td colSpan={columns.length + 1} className="p-4 text-center text-gray-500">
+                    {emptyMessage}
+                  </td>
+                </tr>
+              ) : (
+                data.slice(0, maxItems).map((row, index) => (
+                  <React.Fragment key={row.id}>
+                    <tr className={getRowColor(index)} onClick={() => toggleRow(row.id)} style={{ cursor: 'pointer' }}>
+                      <td className="px-3 py-2 border border-gray-300 text-center">
+                        {row.children && row.children.length > 0 && (
+                          expandedRows.has(row.id) ? 
+                          <ChevronDown className="w-4 h-4 text-gray-600" /> : 
+                          <ChevronRight className="w-4 h-4 text-gray-600" />
+                        )}
                       </td>
-                    ))}
-                  </tr>
-                  {expandedRows.has(row.id) && row.children && row.children.map((child, childIndex) => (
-                    <tr key={child.id} className="bg-blue-50">
-                      <td className="px-3 py-2 border border-gray-300"></td>
                       {columns.map((col, colIndex) => (
                         <td key={colIndex} className={`px-3 py-2 border border-gray-300 ${col.align === 'right' ? 'text-right' : 'text-left'}`}>
-                          {col.render ? col.render(child[col.key], child) : child[col.key]}
+                          {col.render ? col.render(row[col.key], row) : row[col.key]}
                         </td>
                       ))}
                     </tr>
-                  ))}
-                </React.Fragment>
-              ))}
+                    {expandedRows.has(row.id) && row.children && row.children.map((child, childIndex) => (
+                      <tr key={child.id} className="bg-blue-50">
+                        <td className="px-3 py-2 border border-gray-300"></td>
+                        {columns.map((col, colIndex) => (
+                          <td key={colIndex} className={`px-3 py-2 border border-gray-300 ${col.align === 'right' ? 'text-right' : 'text-left'}`}>
+                            {col.render ? col.render(child[col.key], child) : child[col.key]}
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                  </React.Fragment>
+                ))
+              )}
             </tbody>
           </table>
         </div>
       </div>
     </div>
   )
-}
-
-interface CustomerRevenue {
-  name: string;
-  apr25: number;
-  mar25: number;
-  feb25: number;
-  jan25: number;
-  dec24: number;
-  nov24: number;
-  total: number;
-  apr25Change?: number;
-  mar25Change?: number;
-  feb25Change?: number;
-  jan25Change?: number;
-  dec24Change?: number;
-  nov24Change?: number;
-}
-
-interface CustomerGrowth {
-  name: string;
-  currentYear: number;
-  previousYear: number;
-  percentage: number;
-}
-
-interface AverageSales {
-  name: string;
-  value: number;
 }
 
 type CurrencyFormat = "none" | "thousands" | "lakhs" | "crores"
@@ -214,148 +196,37 @@ const CustomXAxisTick = ({ x, y, payload }) => {
   );
 };
 
-const sampleData = {
-  currentMonthSales: [
-    { customer: "Covasant Technologies Private Limited", invoice: "9/Apr/2025-26", billDate: "21 April 2025", amount: 18585000 },
-    { customer: "", invoice: "90/Apr/2025-26", billDate: "28 April 2025", amount: 2832000 },
-    { customer: "Veeva Systems Inc.", invoice: "GOS-2526-007", billDate: "30 April 2025", amount: 16914000 },
-    { customer: "Morphis Management Services LLP", invoice: "22/Apr/2025-26", billDate: "25 April 2025", amount: 12980000 },
-    { customer: "", invoice: "100/Apr/2025-26", billDate: "29 April 2025", amount: 2163000 },
-    { customer: "Procurity.AI", invoice: "GOS-2526-006", billDate: "30 April 2025", amount: 13492000 },
-    { customer: "FynDNA Techcorp Private Limited", invoice: "16/Apr/2025-26", billDate: "24 April 2025", amount: 10030000 },
-    { customer: "enParadigm Performance Solutions Pvt Ltd", invoice: "105/Apr/2025-26", billDate: "29 April 2025", amount: 3540000 },
-    { customer: "", invoice: "106/Apr/2025-26", billDate: "29 April 2025", amount: 3540000 },
-    { customer: "", invoice: "6/Apr/2025-26", billDate: "15 April 2025", amount: 3540000 },
-    { customer: "", invoice: "", billDate: "29 April 2025", amount: -3540000 },
-    { customer: "Quantum Consumer Solutions Private Limited", invoice: "38/Apr/2025-26", billDate: "25 April 2025", amount: 6844000 },
-    { customer: "RAPG Developments Pvt. Ltd", invoice: "37/Apr/2025-26", billDate: "25 April 2025", amount: 5900000 },
-    { customer: "Wholsum Foods Pvt Ltd", invoice: "40/Apr/2025-26", billDate: "25 April 2025", amount: 5900000 },
-    { customer: "Nexgen Integrated Systems Private Limited", invoice: "3/Apr/2025-26", billDate: "14 April 2025", amount: 1850000 },
-    { customer: "", invoice: "2/Apr/2025-26", billDate: "14 April 2025", amount: 1770000 }
-  ],
-  comparisonData: [
-    { customer: "Covasant Technologies Private Limited", avgSales: 6990320, currentSales: 21417000, trend: "up" },
-    { customer: "Morphis Management Services LLP", avgSales: 15265000, currentSales: 15143000, trend: "down" },
-    { customer: "FynDNA Techcorp Private Limited", avgSales: 10030000, currentSales: 10030000, trend: "same" },
-    { customer: "enParadigm Performance Solutions Pvt Ltd", avgSales: 3540000, currentSales: 7080000, trend: "up" },
-    { customer: "Quantum Consumer Solutions Private Limited", avgSales: 4689000, currentSales: 6844000, trend: "up" },
-    { customer: "RAPG Developments Pvt. Ltd", avgSales: 5900000, currentSales: 5900000, trend: "same" },
-    { customer: "Wholsum Foods Pvt Ltd", avgSales: 5900000, currentSales: 5900000, trend: "same" },
-    { customer: "Nexgen Integrated Systems Private Limited", avgSales: 1927000, currentSales: 5154000, trend: "up" },
-    { customer: "Apurva Natvar Parikh & Co. Pvt. Ltd.", avgSales: 4798000, currentSales: 4720000, trend: "down" }
-  ],
-  customerGrowth: [
-    {
-      name: "Acrannolife Genomics Pvt Ltd",
-      currentYear: 1062254,
-      previousYear: 737000,
-      percentage: 44
-    },
-    {
-      name: "Mukul Deora",
-      currentYear: 1038400,
-      previousYear: 952000,
-      percentage: 9
-    },
-    {
-      name: "Acalpo Pte Ltd",
-      currentYear: 861786,
-      previousYear: 828000,
-      percentage: 4
-    },
-    {
-      name: "A-1 Fence Products Company Pvt...",
-      currentYear: 702100,
-      previousYear: 545000,
-      percentage: 33
-    },
-    {
-      name: "AGD Biomedicals Pvt. Ltd.",
-      currentYear: 545160,
-      previousYear: 520000,
-      percentage: 5
-    },
-    {
-      name: "Annova Solutions Private Limited",
-      currentYear: 424800,
-      previousYear: 440000,
-      percentage: -4
-    },
-    {
-      name: "ABILITIES INDIA PISTONS & RINGS LTD",
-      currentYear: 283200,
-      previousYear: 270000,
-      percentage: 5
-    },
-    {
-      name: "Ana International Pte Ltd",
-      currentYear: 240000,
-      previousYear: 240000,
-      percentage: 0
-    },
-    {
-      name: "Archimedis Digital Private Limited",
-      currentYear: 177000,
-      previousYear: 177000,
-      percentage: 0
-    },
-    {
-      name: "9IDE SOLUTIONS PRIVATE LIMI...",
-      currentYear: 37674,
-      previousYear: 0,
-      percentage: 100
-    },
-    {
-      name: "Ahlsburg Commercial Office Private...",
-      currentYear: -12250,
-      previousYear: 0,
-      percentage: -100
-    }
-  ],
-  salesPersonData: [
-    { name: "Bharti", sales: 2800000 },
-    { name: "Shivam Devi", sales: 2500000 },
-    { name: "Chintan Shah", sales: 2100000 },
-    { name: "Sachin Singh", sales: 1800000 },
-    { name: "Hitesh Kothari", sales: 1800000 },
-    { name: "Dinesh Jain", sales: 1600000 },
-    { name: "Paresh Panchal", sales: 1400000 },
-    { name: "Sachin Vyas", sales: 1100000 },
-    { name: "Pranay Sheth", sales: 1100000 },
-    { name: "Tanuj", sales: 1100000 },
-    { name: "Gaurav Kumar", sales: 900000 },
-    { name: "Rajesh Talwar", sales: 900000 },
-    { name: "Mukesh Jain", sales: 800000 },
-    { name: "Soumitry Rath", sales: 800000 },
-    { name: "Suman Sen", sales: 800000 },
-    { name: "Mani Agarwal", sales: 700000 },
-    { name: "Ramesh Gupta", sales: 600000 },
-    { name: "Abhijeya Kumar", sales: 600000 },
-    { name: "K. Rangappa", sales: 600000 },
-    { name: "Mahik", sales: 500000 },
-    { name: "Dhruv", sales: 500000 },
-    { name: "Shilpa Nair", sales: 500000 },
-    { name: "Jay Desai", sales: 500000 },
-    { name: "Mukesh", sales: 400000 },
-    { name: "Smith", sales: 300000 },
-    { name: "Rishi", sales: 300000 },
-    { name: "Suma Chatter", sales: 300000 },
-    { name: "Rajesh Malkar", sales: 200000 },
-    { name: "Balakrishna Kau", sales: 200000 },
-    { name: "Jagadish", sales: 200000 },
-    { name: "Milan Patel", sales: 100000 },
-    { name: "Prahlad Patel", sales: 100000 },
-    { name: "Pradeep Sharma", sales: 100000 }
-  ]
-}
-
-export default function SalesPage2() {
-  const [dashboardData] = useState(sampleData)
-  const currentDate = new Date("2025-09-23T12:46:00Z")
+const SalesPage4: React.FC = () => {
+  const [dashboardData, setDashboardData] = useState<SalesData | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
   const [currencyFormat, setCurrencyFormat] = useState<CurrencyFormat>("thousands")
-  const [selectedMonth, setSelectedMonth] = useState<number>(9)
-  const [selectedYear, setSelectedYear] = useState<number>(2025)
-  const [lastUpdated] = useState<Date>(new Date("2025-09-23T12:51:36Z"))
+  const [selectedMonth, setSelectedMonth] = useState<number>(new Date().getMonth() + 1)
+  const [selectedYear, setSelectedYear] = useState<number>(new Date().getFullYear())
+  const [lastUpdated, setLastUpdated] = useState<Date>(new Date())
+
+  useEffect(() => {
+    fetchDashboardData()
+  }, [])
+
+  const fetchDashboardData = async () => {
+    try {
+      setLoading(true)
+      setError(null)
+      const response = await dashboardAPI.getSalesDashboard()
+      setDashboardData(response.data)
+      setLastUpdated(new Date())
+    } catch (err: any) {
+      setError(err.message || 'Failed to load dashboard data')
+      console.error('Error fetching sales dashboard:', err)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const handleRefresh = () => {
+    fetchDashboardData()
+  }
 
   // Currency formatting functions
   const scaleValue = (value: number): number => {
@@ -400,6 +271,20 @@ export default function SalesPage2() {
     }
   }
 
+  const formatDate = (dateString: string): string => {
+    if (!dateString || dateString === '1970-01-01') return 'N/A'
+    try {
+      const date = new Date(dateString)
+      return date.toLocaleDateString('en-IN', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric'
+      })
+    } catch {
+      return dateString
+    }
+  }
+
   // Month and year options
   const months = [
     { value: 1, label: "January" },
@@ -416,31 +301,89 @@ export default function SalesPage2() {
     { value: 12, label: "December" },
   ]
 
+  const currentDate = new Date()
   const years = Array.from({ length: 11 }, (_, i) => currentDate.getFullYear() - 5 + i)
 
-  // Format customer growth data with currency scaling based on current filters
-  const formattedCustomerGrowth = dashboardData.customerGrowth.map(item => ({
-    name: item.name,
-    currentYear: scaleValue(item.currentYear),
-    previousYear: scaleValue(item.previousYear),
-    percentage: item.percentage
-  }))
-
-  // Format salesperson data with currency scaling
-  const formattedSalesPersonData = dashboardData.salesPersonData.map(item => ({
-    name: item.name,
-    sales: scaleValue(item.sales)
-  }))
-
-  const handleRefresh = () => {
-    console.log('Refreshing data for:', { selectedMonth, selectedYear, currencyFormat })
+  const TrendIcon = ({ avgSales, currentSales }) => {
+    if (currentSales > avgSales) return <ArrowUp className="w-4 h-4 text-green-600" />
+    if (currentSales < avgSales) return <ArrowDown className="w-4 h-4 text-red-600" />
+    return null
   }
 
-  const TrendIcon = ({ trend }) => {
-    if (trend === "up") return <ArrowUp className="w-4 h-4 text-green-600" />;
-    if (trend === "down") return <ArrowDown className="w-4 h-4 text-red-600" />;
-    return null;
+  if (loading) {
+    return (
+      <div className="p-4 bg-gray-100 min-h-screen flex items-center justify-center">
+        <div className="flex items-center space-x-2">
+          <Loader2 className="h-5 w-5 animate-spin" />
+          <span className="text-sm">Loading sales data...</span>
+        </div>
+      </div>
+    )
   }
+
+  if (error) {
+    return (
+      <div className="p-4 bg-gray-100 min-h-screen flex items-center justify-center">
+        <div className="text-center">
+          <p className="text-red-600 mb-3 text-sm">Error loading dashboard: {error}</p>
+          <button 
+            onClick={fetchDashboardData}
+            className="px-3 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 text-sm"
+          >
+            Retry
+          </button>
+        </div>
+      </div>
+    )
+  }
+
+  if (!dashboardData) {
+    return null
+  }
+
+  // Process data from backend
+  const currentMonthSales = dashboardData.salesCurrentMonth || []
+  const comparisonData = dashboardData.avgSalesVsCurrentMonth || []
+  const salesPersonData = dashboardData.salespersonSalesCurrentMonth?.map(item => ({
+    name: item.salesPersonName,
+    sales: scaleValue(item.totalSales)
+  })) || []
+
+  // Format current month sales for drill-down table
+  const formattedCurrentMonthSales = currentMonthSales.map((row, index) => ({
+    id: index,
+    customerName: row.customerName || "N/A",
+    invoiceNumber: "",
+    billDate: "",
+    totalAmount: "",
+    children: [{
+      id: `${index}-0`,
+      customerName: "",
+      invoiceNumber: row.invoiceNumber || "N/A",
+      billDate: formatDate(row.billDate),
+      totalAmount: row.totalAmountSum
+    }]
+  }))
+
+  // Format comparison data for drill-down table
+  const formattedComparisonData = comparisonData.map((row, index) => ({
+    id: index,
+    customerName: row.customerName,
+    avgSales: "",
+    currentSales: "",
+    trend: "",
+    children: [{
+      id: `${index}-0`,
+      customerName: "",
+      avgSales: row.avgSalesLast3Months,
+      currentSales: row.currentMonthSales,
+      avgSalesRaw: row.avgSalesLast3Months,
+      currentSalesRaw: row.currentMonthSales
+    }]
+  }))
+
+  // Calculate totals
+  const totalCurrentMonthRevenue = currentMonthSales.reduce((sum, item) => sum + item.totalAmountSum, 0)
 
   return (
     <div className="p-4 bg-gray-100 min-h-screen">
@@ -492,7 +435,7 @@ export default function SalesPage2() {
             </select>
 
             {/* Currency Symbol */}
-            <span className="text-lg font-semibold text-gray-600">$</span>
+            <span className="text-lg font-semibold text-gray-600">₹</span>
 
             {/* Currency Format Selector */}
             <select 
@@ -521,20 +464,7 @@ export default function SalesPage2() {
       <div className="space-y-4">
         {/* Sales for Current Month - Drill Down Table */}
         <DrillDownTable
-          data={dashboardData.currentMonthSales.map((row, index) => ({
-            id: index,
-            customerName: row.customer || "N/A",
-            invoiceNumber: "",
-            billDate: "",
-            totalAmount: "",
-            children: [{
-              id: `${index}-0`,
-              customerName: "",
-              invoiceNumber: row.invoice || "N/A",
-              billDate: row.billDate,
-              totalAmount: row.amount
-            }]
-          }))}
+          data={formattedCurrentMonthSales}
           columns={[
             { 
               key: "customerName", 
@@ -558,7 +488,7 @@ export default function SalesPage2() {
               key: "totalAmount", 
               label: `Sum of Total Amount (${getScaleSuffix(currencyFormat)})`, 
               align: "right",
-              render: (value) => value ? `${value < 0 ? '-' : ''}${formatCurrency(Math.abs(value))}` : ""
+              render: (value) => value ? `${value < 0 ? '-' : ''}₹${formatCurrency(Math.abs(value))}` : ""
             }
           ]}
           title="Sales for Current Month"
@@ -571,20 +501,7 @@ export default function SalesPage2() {
 
         {/* Avg Sales vs Current Month Sales - Drill Down Table */}
         <DrillDownTable
-          data={dashboardData.comparisonData.map((row, index) => ({
-            id: index,
-            customerName: row.customer,
-            avgSales: "",
-            currentSales: "",
-            trend: "",
-            children: [{
-              id: `${index}-0`,
-              customerName: "",
-              avgSales: row.avgSales,
-              currentSales: row.currentSales,
-              trend: row.trend
-            }]
-          }))}
+          data={formattedComparisonData}
           columns={[
             { 
               key: "customerName", 
@@ -596,7 +513,7 @@ export default function SalesPage2() {
               key: "avgSales", 
               label: `Avg Sales - Last 3 Months (${getScaleSuffix(currencyFormat)})`, 
               align: "right",
-              render: (value) => value ? formatCurrency(value) : ""
+              render: (value) => value ? `₹${formatCurrency(value)}` : ""
             },
             { 
               key: "currentSales", 
@@ -604,8 +521,8 @@ export default function SalesPage2() {
               align: "right",
               render: (value, row) => value ? (
                 <div className="flex items-center justify-end">
-                  <span className="font-mono mr-1">{formatCurrency(value)}</span>
-                  <TrendIcon trend={row.trend} />
+                  <span className="font-mono mr-1">₹{formatCurrency(value)}</span>
+                  <TrendIcon avgSales={row.avgSalesRaw} currentSales={row.currentSalesRaw} />
                 </div>
               ) : ""
             }
@@ -618,102 +535,6 @@ export default function SalesPage2() {
           formatNumber={(num) => formatCurrency(num)}
         />
 
-        {/* Customer Sales Growth Chart */}
-        <div className="bg-white rounded-lg shadow-sm border">
-          <div style={{ backgroundColor: '#7E22CF' }} className="py-3 rounded-t-lg">
-            <h3 className="text-white text-center text-base font-medium underline">
-              Customer Sales Growth: Current vs Previous Year
-            </h3>
-          </div>
-          <div className="p-4 h-96">
-            <ChartZoomWrapper>
-              <div className="h-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart 
-                    data={formattedCustomerGrowth} 
-                    margin={{ top: 40, right: 30, left: 40, bottom: 40 }} 
-                    barCategoryGap="20%"
-                  >
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e0e0e0" />
-                    
-                    <XAxis 
-                      dataKey="name" 
-                      height={80}
-                      interval={0}
-                      tickLine={false}
-                      axisLine={false}
-                      tick={<CustomXAxisTick />}
-                      label={{ value: 'customer_name', position: 'insideBottom', offset: -25, style: { fill: '#666', fontSize: 12 } }}
-                    />
-                    
-                    <YAxis 
-                      tickFormatter={(value) => `${Number(value).toFixed(0)}${getScaleSuffix(currencyFormat)}`}
-                      width={80}
-                      tick={{ fontSize: 12 }}
-                      stroke="#666"
-                      allowDecimals={false}
-                      tickCount={5}
-                      domain={['auto', 'auto']}
-                      label={{ value: 'Amount', angle: -90, position: 'insideLeft', textAnchor: 'middle', style: { fill: '#666', fontSize: 12 } }}
-                    />
-
-                    <Tooltip 
-                      formatter={(value) => `${Number(value).toFixed(2)}${getScaleSuffix(currencyFormat)}`}
-                      cursor={{ fill: 'rgba(233, 213, 255, 0.4)' }}
-                    />
-                    
-                    <Bar 
-                      dataKey="previousYear" 
-                      fill="#c4b5fd"
-                      name="Previous Year"
-                      radius={[4, 4, 0, 0]}
-                      maxBarSize={40}
-                    >
-                      <LabelList
-                        dataKey="percentage"
-                        content={(props) => {
-                          const { x, y, width, height, value } = props;
-
-                          if (value === null || isNaN(value) || height < 15) {
-                            return null;
-                          }
-
-                          const isPositive = value >= 0;
-                          const color = isPositive ? '#16a34a' : '#dc2626';
-
-                          const labelX = x + width / 2;
-                          const labelY = y - 12;
-
-                          return (
-                            <g transform={`translate(${labelX}, ${labelY})`}>
-                              <rect x="-18" y="2" width="40" height="20" rx="4" fill="white" stroke={color} strokeWidth="1" />
-                              <text x="0" y="12" textAnchor="middle" dominantBaseline="middle" fontSize="11" fontWeight="bold" fill={color}>
-                                {`${Math.round(value)}%`}
-                                <tspan dx="3">{isPositive ? '▲' : '▼'}</tspan>
-                              </text>
-                            </g>
-                          );
-                        }}
-                      />
-                    </Bar>
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
-            </ChartZoomWrapper>
-            
-            <div className="flex justify-center mt-6 space-x-8 border-t pt-4">
-              <div className="flex items-center">
-                <div className="w-4 h-4 bg-[#6d28d9] rounded mr-2"></div>
-                <span className="text-sm font-medium text-gray-700">Current Year</span>
-              </div>
-              <div className="flex items-center">
-                <div className="w-4 h-4 bg-[#c4b5fd] rounded mr-2"></div>
-                <span className="text-sm font-medium text-gray-700">Previous Year</span>
-              </div>
-            </div>
-          </div>
-        </div>
-
         {/* Salesperson Sales for Current Month */}
         <div className="bg-white rounded-lg shadow-sm border">
           <div style={{ backgroundColor: '#7E22CF' }} className="py-3 rounded-t-lg">
@@ -724,81 +545,87 @@ export default function SalesPage2() {
           <div className="p-4 h-96">
             <ChartZoomWrapper>
               <div className="h-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart 
-                    data={formattedSalesPersonData} 
-                    margin={{ top: 20, right: 30, left: 20, bottom: 100 }}
-                    barGap={4}
-                    barCategoryGap={8}
-                  >
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                    <XAxis 
-                      dataKey="name" 
-                      angle={-45}
-                      textAnchor="end"
-                      height={120}
-                      interval={0}
-                      fontSize={10}
-                      stroke="#666"
-                      padding={{ left: 10, right: 10 }}
-                      label={{ value: 'Salesperson Name', position: 'insideBottom', offset: -75, style: { fill: '#666', fontSize: 12 } }}
-                    />
-                    <YAxis 
-                      tickFormatter={(value) => `${Number(value).toFixed(0)}${getScaleSuffix(currencyFormat)}`}
-                      width={80}
-                      fontSize={12}
-                      stroke="#666"
-                      allowDecimals={false}
-                      label={{ value: 'Sales Amount', angle: -90, position: 'insideLeft', textAnchor: 'middle', style: { fill: '#666', fontSize: 12 }, dy: 55 }}
-                    />
-                    <Tooltip
-                      formatter={(value) => `${Number(value).toFixed(2)}${getScaleSuffix(currencyFormat)}`}
-                      contentStyle={{
-                        backgroundColor: 'white',
-                        border: '1px solid #ccc',
-                        borderRadius: '4px',
-                        padding: '8px'
-                      }}
-                    />
-                    <Bar 
-                      dataKey="sales" 
-                      fill="#7c3aed"
-                      radius={[2, 2, 0, 0]}
-                      maxBarSize={20}
+                {salesPersonData.length === 0 ? (
+                  <div className="flex items-center justify-center h-full text-gray-500">
+                    No salesperson data available for current month
+                  </div>
+                ) : (
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart 
+                      data={salesPersonData} 
+                      margin={{ top: 20, right: 30, left: 20, bottom: 100 }}
+                      barGap={4}
+                      barCategoryGap={8}
                     >
-                      <LabelList
-                        dataKey="sales"
-                        position="top"
-                        formatter={(value) => `${Number(value).toFixed(1)}${getScaleSuffix(currencyFormat)}`}
-                        content={({ x, y, width, height, value }) => {
-                          if (
-                            value === undefined ||
-                            isNaN(Number(x)) ||
-                            isNaN(Number(y)) ||
-                            isNaN(Number(width)) ||
-                            isNaN(Number(height)) ||
-                            Number(height) < 10
-                          ) return null;
-                          return (
-                            <g>
-                              <text
-                                x={Number(x) + Number(width) / 2}
-                                y={Number(y) - 10}
-                                fill="#666"
-                                textAnchor="middle"
-                                fontSize={10}
-                                fontWeight="bold"
-                                dominantBaseline="auto"
-                              >
-                                {`${Number(value).toFixed(1)}${getScaleSuffix(currencyFormat)}`}
-                              </text>
-                            </g>
-                          );
+                      <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                      <XAxis 
+                        dataKey="name" 
+                        angle={-45}
+                        textAnchor="end"
+                        height={120}
+                        interval={0}
+                        fontSize={10}
+                        stroke="#666"
+                        padding={{ left: 10, right: 10 }}
+                        label={{ value: 'Salesperson Name', position: 'insideBottom', offset: -75, style: { fill: '#666', fontSize: 12 } }}
+                      />
+                      <YAxis 
+                        tickFormatter={(value) => `${Number(value).toFixed(0)}${getScaleSuffix(currencyFormat)}`}
+                        width={80}
+                        fontSize={12}
+                        stroke="#666"
+                        allowDecimals={false}
+                        label={{ value: 'Sales Amount', angle: -90, position: 'insideLeft', textAnchor: 'middle', style: { fill: '#666', fontSize: 12 }, dy: 55 }}
+                      />
+                      <Tooltip
+                        formatter={(value) => `₹${Number(value).toFixed(2)}${getScaleSuffix(currencyFormat)}`}
+                        contentStyle={{
+                          backgroundColor: 'white',
+                          border: '1px solid #ccc',
+                          borderRadius: '4px',
+                          padding: '8px'
                         }}
                       />
-                    </Bar>
-                  </BarChart>
-                </ResponsiveContainer>
+                      <Bar 
+                        dataKey="sales" 
+                        fill="#7c3aed"
+                        radius={[2, 2, 0, 0]}
+                        maxBarSize={20}
+                      >
+                        <LabelList
+                          dataKey="sales"
+                          position="top"
+                          formatter={(value) => `${Number(value).toFixed(1)}${getScaleSuffix(currencyFormat)}`}
+                          content={({ x, y, width, height, value }) => {
+                            if (
+                              value === undefined ||
+                              isNaN(Number(x)) ||
+                              isNaN(Number(y)) ||
+                              isNaN(Number(width)) ||
+                              isNaN(Number(height)) ||
+                              Number(height) < 10
+                            ) return null;
+                            return (
+                              <g>
+                                <text
+                                  x={Number(x) + Number(width) / 2}
+                                  y={Number(y) - 10}
+                                  fill="#666"
+                                  textAnchor="middle"
+                                  fontSize={10}
+                                  fontWeight="bold"
+                                  dominantBaseline="auto"
+                                >
+                                  {`${Number(value).toFixed(1)}${getScaleSuffix(currencyFormat)}`}
+                                </text>
+                              </g>
+                            );
+                          }}
+                        />
+                      </Bar>
+                    </BarChart>
+                  </ResponsiveContainer>
+                )}
               </div>
             </ChartZoomWrapper>
           </div>
@@ -807,19 +634,23 @@ export default function SalesPage2() {
         {/* Data Summary */}
         <div className="bg-white border border-gray-300 p-3 rounded-lg">
           <div className="text-xs text-gray-600">
-            Data Summary: 
-            <span className="ml-2">Current Month Sales: {dashboardData.currentMonthSales.length} records</span>
-            <span className="ml-4">Customer Comparisons: {dashboardData.comparisonData.length} customers</span>
-            <span className="ml-4">Sales Team: {dashboardData.salesPersonData.length} members</span>
+            <span className="font-medium text-gray-800">Data Summary:</span>
+            <span className="ml-2">Current Month Sales: {currentMonthSales.length} records</span>
+            <span className="ml-4">Customer Comparisons: {comparisonData.length} customers</span>
+            <span className="ml-4">Sales Team: {salesPersonData.length} members</span>
             <span className="ml-4">
-              Total Current Month Revenue: {formatCurrency(dashboardData.currentMonthSales.reduce((sum, item) => sum + item.amount, 0))}
+              Total Current Month Revenue: ₹{formatCurrency(totalCurrentMonthRevenue)}
             </span>
-            <span className="ml-4">
-              Top Performer: {dashboardData.salesPersonData.length > 0 ? dashboardData.salesPersonData[0].name : 'N/A'} ({dashboardData.salesPersonData.length > 0 ? formatCurrency(dashboardData.salesPersonData[0].sales) : 'N/A'})
-            </span>
+            {salesPersonData.length > 0 && (
+              <span className="ml-4">
+                Top Performer: {salesPersonData[0].name} (₹{formatCurrency(salesPersonData[0].sales * (currencyFormat === "thousands" ? 1000 : currencyFormat === "lakhs" ? 100000 : currencyFormat === "crores" ? 10000000 : 1))})
+              </span>
+            )}
           </div>
         </div>
       </div>
     </div>
   )
 }
+
+export default SalesPage4
