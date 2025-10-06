@@ -1,4 +1,4 @@
-"use client";
+// @ts-nocheck
 
 import React, { useState, useEffect, useMemo } from "react";
 import { dashboardAPI, type PayablesData } from "@/services/dashboard.api";

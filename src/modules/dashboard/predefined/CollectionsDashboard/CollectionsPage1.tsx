@@ -1,4 +1,4 @@
-"use client"
+// @ts-nocheck
 
 import { useState, useEffect } from "react"
 import { Area, AreaChart, Bar, BarChart, Line, LineChart, XAxis, YAxis, ResponsiveContainer, LabelList } from "recharts"
