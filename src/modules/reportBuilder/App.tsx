@@ -71,7 +71,13 @@ function App() {
   const handleElementAdd = (element) => {
     // Check if pivot table is being added
     if (element.type === 'pivotTable') {
+      // Enter pivot mode and create a virtual selected element so Customize works
       setShowPivotTable(true);
+      setSelectedElement({
+        id: 'pivot-table-main',
+        type: 'pivotTable',
+        customizations: { pivotLimits: { visibleRows: 0, visibleCols: 0 } },
+      });
       return;
     }
 
@@ -232,6 +238,8 @@ function App() {
   const handleBackToCanvas = () => {
     setShowPivotTable(false);
     setPivotTableData(null);
+    // Clear pivot virtual selection when leaving pivot view
+    setSelectedElement(null);
   };
 
   return (
@@ -251,6 +259,7 @@ function App() {
                   data={pivotTableData} 
                   onUpdate={() => {}}
                   elementId="pivot-table-main"
+                  customizations={selectedElement?.customizations}
                 />
               </div>
             ) : (

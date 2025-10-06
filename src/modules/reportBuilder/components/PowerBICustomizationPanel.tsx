@@ -9,59 +9,71 @@ interface PowerBICustomizationPanelProps {
   onClose: () => void;
 }
 
+// Default customizations for safe initialization
+const DEFAULT_CUSTOMIZATIONS = {
+  title: { text: 'Chart Title', visible: true, fontSize: 16, color: '#000000' },
+  axisTitles: {
+    xAxis: { text: '', visible: true, fontSize: 12, color: '#000000' },
+    yAxis: { text: '', visible: true, fontSize: 12, color: '#000000' }
+  },
+  gridlines: { visible: true, style: 'solid', color: '#e0e0e0' },
+  logarithmicScale: false,
+  invertRange: false,
+  dynamicAxisRange: { enabled: false, paddingPercent: 10 },
+  maxHeight: 0,
+  axisVisibility: { xAxis: true, yAxis: true },
+  backgroundColor: '#ffffff',
+  titleColor: '#000000',
+  axisColor: '#000000',
+  legend: { visible: true, position: 'top', color: '#000000' },
+  transparency: 1,
+  border: { radius: 0, color: '#000000', width: 1, visible: false },
+  shadow: { enabled: false, color: '#000000', blur: 4, offset: 2 },
+  dataColors: { primary: '#9694FF' },
+  dataColorMap: {},
+  tooltip: { backgroundColor: '#000000', transparency: 0.8 },
+  dataLabels: { visible: false, fontSize: 12, color: '#000000', position: 'top' },
+  fontSizes: { axis: 12, labels: 12, title: 16 },
+  labelDensity: 'medium',
+  sorting: { field: 'none', direction: 'asc' },
+  valueFormat: { units: 'auto', decimals: 0 },
+  drillThrough: { enabled: false },
+  slicerSync: true,
+  tooltipText: '',
+  altText: '',
+  responsiveScaling: true,
+  concatLabels: { enabled: false, columns: [], separator: ' - ' },
+  smallMultiples: { enabled: false, groupBy: '' },
+  pivotLimits: { visibleRows: 0, visibleCols: 0 }
+};
+
+function deepMerge(target: any, source: any): any {
+  if (!source) return { ...target };
+  const out = { ...target } as any;
+  Object.keys(source).forEach((k) => {
+    const sv = (source as any)[k];
+    if (sv && typeof sv === 'object' && !Array.isArray(sv)) {
+      out[k] = deepMerge(out[k] || {}, sv);
+    } else {
+      out[k] = sv;
+    }
+  });
+  return out;
+}
+
 const PowerBICustomizationPanel: React.FC<PowerBICustomizationPanelProps> = ({
   selectedElement,
   onCustomizationChange,
   onClose
 }) => {
   const [activeTab, setActiveTab] = useState('axis');
-  const [customizations, setCustomizations] = useState({
-    // Axis & Layout
-    title: { text: 'Chart Title', visible: true, fontSize: 16, color: '#000000' },
-    axisTitles: {
-      xAxis: { text: '', visible: true, fontSize: 12, color: '#000000' },
-      yAxis: { text: '', visible: true, fontSize: 12, color: '#000000' }
-    },
-    gridlines: { visible: true, style: 'solid', color: '#e0e0e0' },
-    logarithmicScale: false,
-    invertRange: false,
-    dynamicAxisRange: { enabled: false, paddingPercent: 10 },
-    maxHeight: 0,
-    axisVisibility: { xAxis: true, yAxis: true },
-    
-    // Color & Theme
-    backgroundColor: '#ffffff',
-    titleColor: '#000000',
-    axisColor: '#000000',
-    legend: { visible: true, position: 'top', color: '#000000' },
-    transparency: 1,
-    border: { radius: 0, color: '#000000', width: 1, visible: false },
-    shadow: { enabled: false, color: '#000000', blur: 4, offset: 2 },
-    dataColors: { primary: '#9694FF' },
-    dataColorMap: {},
-    tooltip: { backgroundColor: '#000000', transparency: 0.8 },
-    
-    // Value Display
-    dataLabels: { visible: false, fontSize: 12, color: '#000000', position: 'top' },
-    fontSizes: { axis: 12, labels: 12, title: 16 },
-    labelDensity: 'medium',
-    sorting: { field: 'none', direction: 'asc' },
-    valueFormat: { units: 'auto', decimals: 0 },
-    
-    // Interactivity
-    drillThrough: { enabled: false },
-    slicerSync: true,
-    tooltipText: '',
-    altText: '',
-    responsiveScaling: true,
-    concatLabels: { enabled: false, columns: [], separator: ' - ' },
-    smallMultiples: { enabled: false, groupBy: '' },
-    pivotLimits: { visibleRows: 0, visibleCols: 0 }
-  });
+  const [customizations, setCustomizations] = useState(DEFAULT_CUSTOMIZATIONS);
 
   useEffect(() => {
     if (selectedElement?.customizations) {
-      setCustomizations(selectedElement.customizations);
+      setCustomizations(deepMerge(DEFAULT_CUSTOMIZATIONS, selectedElement.customizations));
+    } else {
+      setCustomizations(DEFAULT_CUSTOMIZATIONS);
     }
   }, [selectedElement]);
 
@@ -81,100 +93,8 @@ const PowerBICustomizationPanel: React.FC<PowerBICustomizationPanelProps> = ({
   };
 
   const resetCustomizations = () => {
-    const defaultCustomizations = {
-      title: {
-        text: 'Chart Title',
-        visible: true,
-        fontSize: 16,
-        color: '#000000'
-      },
-      axisTitles: {
-        xAxis: {
-          text: '',
-          visible: true,
-          fontSize: 12,
-          color: '#000000'
-        },
-        yAxis: {
-          text: '',
-          visible: true,
-          fontSize: 12,
-          color: '#000000'
-        }
-      },
-      gridlines: {
-        visible: true,
-        style: 'solid',
-        color: '#e0e0e0'
-      },
-      logarithmicScale: false,
-      invertRange: false,
-      dynamicAxisRange: { enabled: false, paddingPercent: 10 },
-      maxHeight: 0,
-      axisVisibility: {
-        xAxis: true,
-        yAxis: true
-      },
-      backgroundColor: '#ffffff',
-      dataColors: {
-        primary: '#9694FF'
-      },
-      dataColorMap: {},
-      legend: {
-        visible: true,
-        position: 'top',
-        color: '#000000'
-      },
-      transparency: 1,
-      dataLabels: {
-        visible: false,
-        fontSize: 12,
-        color: '#000000',
-        position: 'top'
-      },
-      fontSizes: {
-        axis: 12,
-        labels: 12,
-        title: 16
-      },
-      valueFormat: {
-        units: 'auto',
-        decimals: 0
-      },
-      tooltip: {
-        backgroundColor: '#000000',
-        transparency: 0.8
-      },
-      tooltipText: '',
-      drillThrough: {
-        enabled: false
-      },
-      slicerSync: true,
-      sorting: {
-        field: 'none',
-        direction: 'asc'
-      },
-      border: {
-        radius: 0,
-        color: '#000000',
-        width: 1,
-        visible: false
-      },
-      shadow: {
-        enabled: false,
-        color: '#000000',
-        blur: 4,
-        offset: 2
-      },
-      altText: '',
-      responsiveScaling: true,
-      concatLabels: { enabled: false, columns: [], separator: ' - ' },
-      smallMultiples: { enabled: false, groupBy: '' },
-      pivotLimits: { visibleRows: 0, visibleCols: 0 }
-    };
-    
-    setCustomizations(defaultCustomizations);
-    onCustomizationChange(defaultCustomizations);
+    setCustomizations(DEFAULT_CUSTOMIZATIONS);
+    onCustomizationChange(DEFAULT_CUSTOMIZATIONS);
   };
 
   const tabs = [

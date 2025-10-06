@@ -21,7 +21,7 @@ const ItemTypes = {
   FIELD: "field",
 };
 
-const CanvasPivotTable = ({ data, onUpdate, elementId }) => {
+const CanvasPivotTable = ({ data, onUpdate, elementId, customizations }) => {
   // Field analysis for automatic detection
   const analyzeFields = useMemo(() => {
     if (!data || !Array.isArray(data) || data.length === 0) {
@@ -81,6 +81,7 @@ const CanvasPivotTable = ({ data, onUpdate, elementId }) => {
         unusedFields: [],
         showChart: true,
         filters: {},
+        pivotLimits: { visibleRows: 0, visibleCols: 0 },
       };
     }
 
@@ -101,12 +102,26 @@ const CanvasPivotTable = ({ data, onUpdate, elementId }) => {
       ),
       showChart: true,
       filters: {},
+      pivotLimits: { visibleRows: 0, visibleCols: 0 },
     };
   }, [data, analyzeFields]);
 
   const [config, setConfig] = useState(getInitialConfig);
   const [draggedItem, setDraggedItem] = useState(null);
   const [dragOverTarget, setDragOverTarget] = useState(null);
+
+  // Sync pivot visible row/col limits from external customizations
+  useEffect(() => {
+    if (customizations && customizations.pivotLimits) {
+      setConfig((prev) => ({
+        ...prev,
+        pivotLimits: {
+          visibleRows: Number(customizations.pivotLimits.visibleRows) || 0,
+          visibleCols: Number(customizations.pivotLimits.visibleCols) || 0,
+        },
+      }));
+    }
+  }, [customizations?.pivotLimits?.visibleRows, customizations?.pivotLimits?.visibleCols]);
 
   // Update config when data changes
   useEffect(() => {
@@ -267,8 +282,20 @@ const CanvasPivotTable = ({ data, onUpdate, elementId }) => {
     const chartData = [];
     let summary = {};
 
-    Object.entries(grouped).forEach(([key, values]) => {
-      const [rowKey, colKey] = key.split("|");
+    // Compute unique row/col keys and apply visible row/col limits
+    const groupKeys = Object.keys(grouped);
+    const uniqueRowKeys = Array.from(new Set(groupKeys.map(k => k.split('|')[0])));
+    const uniqueColKeys = Array.from(new Set(groupKeys.map(k => k.split('|')[1])));
+    const maxRows = Number(config?.pivotLimits?.visibleRows) || 0;
+    const maxCols = Number(config?.pivotLimits?.visibleCols) || 0;
+    const rowsToUse = maxRows > 0 ? uniqueRowKeys.slice(0, maxRows) : uniqueRowKeys;
+    const colsToUse = maxCols > 0 ? uniqueColKeys.slice(0, maxCols) : uniqueColKeys;
+
+    rowsToUse.forEach((rowKey) => {
+      colsToUse.forEach((colKey) => {
+        const key = `${rowKey}|${colKey}`;
+        const values = grouped[key] || [];
+        if (!values.length) return;
       const aggregatedValues = {};
 
       config.vals.forEach((val) => {
@@ -284,23 +311,24 @@ const CanvasPivotTable = ({ data, onUpdate, elementId }) => {
         summary[val].max = Math.max(summary[val].max, aggValue);
       });
 
-      pivotTable.push({
-        rowKey: rowKey || "Total",
-        colKey: colKey || "Total",
-        ...aggregatedValues,
-        recordCount: values.length,
-      });
+        pivotTable.push({
+          rowKey: rowKey || "Total",
+          colKey: colKey || "Total",
+          ...aggregatedValues,
+          recordCount: values.length,
+        });
 
       // Prepare chart data
-      const chartLabel =
+        const chartLabel =
         config.rows.length && config.cols.length
           ? `${rowKey} - ${colKey}`
           : rowKey || colKey || "Total";
 
-      chartData.push({
-        name: chartLabel,
-        ...aggregatedValues,
-        value: config.vals.length > 0 ? aggregatedValues[config.vals[0]] : 0,
+        chartData.push({
+          name: chartLabel,
+          ...aggregatedValues,
+          value: config.vals.length > 0 ? aggregatedValues[config.vals[0]] : 0,
+        });
       });
     });
 
