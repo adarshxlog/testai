@@ -31,7 +31,6 @@ import ReceivablesPage2 from './predefined/ReceivablesDashboard/ReceivablesPage2
 import  ReceivablesPage3  from './predefined/ReceivablesDashboard/ReceivablesPage3'
 import  ReceivablesPage4  from './predefined/ReceivablesDashboard/ReceivablesPage4'
 import  ReceivablesPage5  from './predefined/ReceivablesDashboard/ReceivablesPage5'
-import SalesPage6 from "./predefined/SalesDashboard/SalesPage6";
 
 const DEFAULT_CARD: Omit<DashboardCard, "id" | "type"> = {
   title: "New Card",
