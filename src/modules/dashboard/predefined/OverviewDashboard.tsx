@@ -25,6 +25,7 @@ import {
 } from "@/components/ui/select";
 
 import { dashboardAPI, OverviewDashboardData } from "@/services/dashboard.api";
+import { LastUpdatedDisplay } from "@/components/dashboard/LastUpdatedDisplay";
 
 export default function OverviewDashboard() {
   const [dashboardData, setDashboardData] =
@@ -243,6 +244,16 @@ export default function OverviewDashboard() {
               </Button>
             </div>
           </div>
+        </div>
+
+        {/* Add Last Updated Display */}
+        <div className="mt-4 pt-3 border-t border-gray-200">
+          <LastUpdatedDisplay
+            dashboardType="overview"
+            showRefresh={true}
+            onRefresh={fetchDashboardData}
+            className="text-gray-600"
+          />
         </div>
       </div>
 

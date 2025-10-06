@@ -154,6 +154,17 @@ export interface SalesData {
     billDate: string;
     totalAmount: number;
   }>;
+  // Add new data for Sales Page 2
+  customerSalesGrowth: Array<{
+    customerName: string;
+    currentYearSales: number;
+    previousYearSales: number;
+    percentageGrowth: number | null;
+  }>;
+  averageSalesByCustomer: Array<{
+    customerName: string;
+    avgSales: number;
+  }>;
   // Add new data for Sales Page 3
   topCustomers: Array<{
     customerName: string;
@@ -200,6 +211,17 @@ export interface SalesData {
     salesPersonName: string;
     cnCount: number;
     cnTotalAmount: number;
+  }>;
+  // Add new data for Sales Page 6 - Customer Revenue Comparison
+  customerRevenueComparison: Array<{
+    customerName: string;
+    currentMonth: number;
+    prevMonth1: number;
+    prevMonth2: number;
+    prevMonth3: number;
+    prevMonth4: number;
+    prevMonth5: number;
+    total: number;
   }>;
 }
 
@@ -472,6 +494,45 @@ export const dashboardAPI = {
       return response.data;
     } catch (error) {
       console.error('Error fetching profit loss dashboard data:', error);
+      throw error;
+    }
+  },
+
+  getDashboardLastUpdated: async (dashboardType: string): Promise<{ 
+    data: { 
+      dashboard: string; 
+      lastUpdatedTime: string; 
+      timestamp: string; 
+    }; 
+    message: string 
+  }> => {
+    try {
+      const response = await apiClient.get(`/dashboards/last-updated?dashboard=${dashboardType}`);
+      return response.data;
+    } catch (error) {
+      console.error('Error fetching dashboard last updated time:', error);
+      throw error;
+    }
+  },
+
+  getDashboardDetailedUpdateInfo: async (dashboardType: string): Promise<{ 
+    data: {
+      dashboardType: string;
+      overallLatestUpdate: string;
+      tableDetails: Array<{
+        tableName: string;
+        lastUpdated: string | null;
+        recordCount: number;
+      }>;
+      checkedAt: string;
+    }; 
+    message: string 
+  }> => {
+    try {
+      const response = await apiClient.get(`/dashboards/detailed-update-info?dashboard=${dashboardType}`);
+      return response.data;
+    } catch (error) {
+      console.error('Error fetching detailed dashboard update info:', error);
       throw error;
     }
   },
