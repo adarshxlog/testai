@@ -109,6 +109,8 @@ const CanvasPivotTable = ({ data, onUpdate, elementId, customizations }) => {
   const [config, setConfig] = useState(getInitialConfig);
   const [draggedItem, setDraggedItem] = useState(null);
   const [dragOverTarget, setDragOverTarget] = useState(null);
+  const [pivotPeriod, setPivotPeriod] = useState('None');
+  const [pivotDateRange, setPivotDateRange] = useState({ start: null, end: null });
 
   // Sync pivot visible row/col limits from external customizations
   useEffect(() => {
@@ -319,16 +321,18 @@ const CanvasPivotTable = ({ data, onUpdate, elementId, customizations }) => {
         });
 
       // Prepare chart data
-        const chartLabel =
+      const chartLabel =
         config.rows.length && config.cols.length
           ? `${rowKey} - ${colKey}`
           : rowKey || colKey || "Total";
 
-        chartData.push({
-          name: chartLabel,
-          ...aggregatedValues,
-          value: config.vals.length > 0 ? aggregatedValues[config.vals[0]] : 0,
-        });
+      chartData.push({
+        name: chartLabel,
+        rowKey,
+        colKey,
+        ...aggregatedValues,
+        value: config.vals.length > 0 ? aggregatedValues[config.vals[0]] : 0,
+      });
       });
     });
 
@@ -505,7 +509,56 @@ const CanvasPivotTable = ({ data, onUpdate, elementId, customizations }) => {
 
   // Render chart function
   const renderChart = () => {
-    const chartData = pivotData.chartData.slice(0, 20);
+    // Build a date-like sequence for bucketing when a row or column is a date
+    let baseData = pivotData.chartData.slice(0, 500);
+    if (pivotPeriod !== 'None') {
+      const parse = (s) => {
+        const d = new Date(s);
+        return isNaN(d.getTime()) ? null : d;
+      };
+      // Try to infer a date from rowKey or colKey
+      baseData = baseData.map(r => {
+        const d = parse(r.rowKey) || parse(r.colKey);
+        return { ...r, __date: d };
+      }).filter(r => r.__date);
+
+      const keyFor = (d) => {
+        if (pivotPeriod === 'Weekly') {
+          const dt = new Date(d);
+          const day = dt.getDay();
+          const diff = dt.getDate() - day + (day === 0 ? -6 : 1);
+          dt.setDate(diff);
+          return `Week of ${dt.toISOString().slice(0,10)}`;
+        }
+        if (pivotPeriod === 'Monthly') {
+          const yr = d.getFullYear();
+          const mo = String(d.getMonth()+1).padStart(2,'0');
+          return `${yr}-${mo}`;
+        }
+        // Daily
+        return d.toISOString().slice(0,10);
+      };
+
+      const grouped = {};
+      baseData.forEach(row => {
+        const key = keyFor(row.__date);
+        if (!grouped[key]) grouped[key] = [];
+        grouped[key].push(row);
+      });
+
+      const labels = Object.keys(grouped);
+      const first = pivotData.chartData[0] || {};
+      const valueKeys = Object.keys(first).filter(k => k !== 'name' && k !== 'value' && k !== 'rowKey' && k !== 'colKey');
+      const agg = (arr, key) => arr.reduce((sum, r) => sum + (Number(r[key]) || 0), 0);
+      baseData = labels.map(label => {
+        const rows = grouped[label];
+        const obj = { name: label };
+        valueKeys.forEach(k => obj[k] = agg(rows, k));
+        return obj;
+      });
+    }
+
+    const chartData = baseData;
     const colors = [
       "#63b3ed",
       "#68d391",
@@ -943,11 +996,13 @@ const CanvasPivotTable = ({ data, onUpdate, elementId, customizations }) => {
                   {/* Chart */}
                   {config.showChart && (
                     <div
-                      className="bg-white rounded-lg shadow-md p-6 overflow-hidden border border-gray-200 relative transition-shadow xl:col-span-12 h-[350px]"
+                      className="bg-white rounded-lg shadow-md p-6 overflow-visible border border-gray-200 relative transition-shadow xl:col-span-12 h-[350px]"
                       style={{
-                        boxShadow: "0 2px 4px rgba(0,0,0,0.08)",
+                        // Also apply at this wrapper level so it isn't clipped by inner nodes
+                        filter: customizations?.shadow?.enabled
+                          ? `drop-shadow(0 ${customizations.shadow.offset || 4}px ${customizations.shadow.blur || 16}px ${customizations.shadow.color || 'rgba(0,0,0,0.25)'})`
+                          : 'none',
                         borderRadius: "8px",
-                        overflow: "hidden",
                       }}
                     >
                       {/* Header Section */}
@@ -955,6 +1010,17 @@ const CanvasPivotTable = ({ data, onUpdate, elementId, customizations }) => {
                         <h3 className="text-lg font-semibold text-gray-800">
                           Chart Visualization
                         </h3>
+                        <div className="flex items-center gap-2">
+                          <select
+                            value={pivotPeriod}
+                            onChange={(e) => setPivotPeriod(e.target.value)}
+                            className="appearance-none bg-white border border-gray-200 rounded-md py-1 pl-3 pr-8 text-sm"
+                          >
+                            <option value="None">Daily</option>
+                            <option value="Weekly">Weekly</option>
+                            <option value="Monthly">Monthly</option>
+                          </select>
+                        </div>
                       </div>
 
                       {/* Chart Container */}

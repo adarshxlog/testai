@@ -108,7 +108,8 @@ function Canvas({ elements, setElements, canvasSize, pageId, isActive, onElement
                 backgroundColor: 'white',
                 boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
                 borderRadius: '4px',
-                overflow: 'hidden'
+                // Allow chart shadows to render outside card when enabled; otherwise keep original clipping
+                overflow: (element?.customizations && element.customizations.shadow?.enabled) ? 'visible' : 'hidden'
               }}
               onMouseEnter={() => setHoveredElement(element.id)}
               onMouseLeave={() => setHoveredElement(null)}

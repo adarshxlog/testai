@@ -2340,7 +2340,15 @@ const pieOptions = {
 };
 
 return (
-   <div className="relative w-full h-full overflow-visible">
+   <div 
+     className="relative w-full h-full overflow-visible"
+     style={{
+       // Apply wrapper-level drop shadow to guarantee visibility even if inner card blends
+       filter: element.customizations?.shadow?.enabled 
+         ? `drop-shadow(0 ${element.customizations.shadow.offset || 2}px ${element.customizations.shadow.blur || 6}px ${element.customizations.shadow.color || 'rgba(0,0,0,0.25)'})` 
+         : 'none'
+     }}
+   >
     {/* Main chart container */}
     <div className="w-full h-full relative overflow-visible">
       <div 
@@ -2351,7 +2359,10 @@ return (
           opacity: element.customizations?.transparency !== undefined ? element.customizations.transparency : 1,
           borderRadius: element.customizations?.border?.radius ? `${element.customizations.border.radius}px` : '0',
           border: element.customizations?.border?.color ? `${element.customizations.border.width || 1}px solid ${element.customizations.border.color}` : 'none',
-          boxShadow: element.customizations?.shadow?.enabled ? `0 ${element.customizations.shadow.offset || 2}px ${element.customizations.shadow.blur || 6}px ${element.customizations.shadow.color || 'rgba(0,0,0,0.25)'}` : 'none'
+          boxShadow: element.customizations?.shadow?.enabled ? `0 ${element.customizations.shadow.offset || 2}px ${element.customizations.shadow.blur || 6}px ${element.customizations.shadow.color || 'rgba(0,0,0,0.25)'}` : 'none',
+          filter: element.customizations?.shadow?.enabled 
+            ? `drop-shadow(0 ${element.customizations.shadow.offset || 2}px ${element.customizations.shadow.blur || 6}px ${element.customizations.shadow.color || 'rgba(0,0,0,0.25)'})` 
+            : 'none'
         }}
         data-background-color={element.customizations?.backgroundColor || 'transparent'}
       >
