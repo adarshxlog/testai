@@ -7,7 +7,7 @@ import { Chart as ChartJS, CategoryScale, LinearScale, LogarithmicScale, PointEl
 // @ts-ignore
 import ChartDataLabels from 'chartjs-plugin-datalabels';
 import { ChevronDown, ArrowLeft, Download } from 'lucide-react';
-import ChartDropZone from './hartDropZone';
+import ChartDropZone from './ChartDropZone';
 import QuickChartDropZone from './QuickChartDropZone';
 import { TableElement } from './TableElement';
 import DateRangeCalendar from './DateRangeCalendar';
