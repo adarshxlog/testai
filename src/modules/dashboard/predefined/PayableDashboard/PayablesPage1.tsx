@@ -1,9 +1,10 @@
 // @ts-nocheck
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, useMemo } from "react"
 import { PieChart, Pie, Cell, ResponsiveContainer, Sector, Tooltip } from "recharts"
 import { Loader2, TrendingUp, Users, FileText, AlertTriangle, RefreshCcw, Calendar, DollarSign } from "lucide-react"
 import { dashboardAPI, type PayablesData } from "@/services/dashboard.api"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 // Mock API service (replace with your actual service)
 // const dashboardAPI = {
 //   getPayablesDashboard: async (year?: number, month?: number) => {
@@ -102,10 +103,13 @@ export default function PayablesPage() {
   const [activeIndex, setActiveIndex] = useState<number | null>(null)
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null)
   
+  
   // Filter states
   const [selectedYear, setSelectedYear] = useState<number>(new Date().getFullYear())
   const [selectedMonth, setSelectedMonth] = useState<number>(new Date().getMonth() + 1)
   const [currencyFormat, setCurrencyFormat] = useState<'thousands' | 'lakhs' | 'crores'>('thousands')
+  const [topVendorCount, setTopVendorCount] = useState(10);
+  const [topInvoiceCount, setTopInvoiceCount] = useState(10);
 
   // Generate year options (current year and 4 years back)
   const yearOptions = Array.from({ length: 5 }, (_, i) => new Date().getFullYear() - i)
@@ -144,8 +148,29 @@ export default function PayablesPage() {
       setLoading(false)
     }
   }
-
   
+  const generateDropdownOptions = (totalItems: number) => {
+    if (totalItems <= 5) return [totalItems > 0 ? totalItems : 5];
+    const options = [5, 10];
+    for (let i = 15; i < totalItems; i += 5) options.push(i);
+    if (totalItems > 10 && options[options.length - 1] !== totalItems) options.push(totalItems);
+    return Array.from(new Set(options)).filter(opt => opt <= totalItems).sort((a, b) => a - b);
+  };
+  
+  // It creates the lists that will be displayed on screen.
+  const topVendorsData = useMemo(() => {
+    if (!dashboardData) return [];
+    // If you have real data use it, otherwise use a fallback for safety
+    const sourceData = dashboardData.topVendors || [];
+    return sourceData.slice(0, topVendorCount);
+  }, [dashboardData, topVendorCount]); // Re-runs when data or count changes
+
+  const topInvoicesData = useMemo(() => {
+    if (!dashboardData) return [];
+    const sourceData = dashboardData.topInvoices || [];
+    return sourceData.slice(0, topInvoiceCount);
+  }, [dashboardData, topInvoiceCount]);
+
   // Currency formatting - thousands, lakhs, and crores
 const formatNumber = (num: number) => {
   switch (currencyFormat) {
@@ -447,79 +472,80 @@ const formatNumber = (num: number) => {
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          {/* Top 10 Vendors */}
+          {/* Top Vendors Card with Dropdown */}
           <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
-            <div className="bg-gradient-to-r from-purple-600 to-purple-700 text-white p-4">
-              <h2 className="font-semibold text-lg">Top 10 Vendors by Outstanding Amount</h2>
-              <p className="text-purple-100 text-sm mt-1">Highest outstanding balances</p>
+            <div className="bg-gradient-to-r from-purple-600 to-purple-700 text-white p-3 flex justify-between items-center">
+              <h2 className="font-semibold text-lg">Top {topVendorCount} Vendors by Outstanding</h2>
+              <div className="flex items-center gap-2">
+                <label className="text-xs">Show:</label>
+                <Select value={topVendorCount.toString()} onValueChange={(val) => setTopVendorCount(parseInt(val))}>
+                    <SelectTrigger className="h-7 w-20 text-xs bg-purple-700 border-purple-600"/>
+                    <SelectContent>
+                        {generateDropdownOptions(dashboardData.topVendors.length).map(opt => (
+                            <SelectItem key={opt} value={opt.toString()}>{opt}</SelectItem>
+                        ))}
+                    </SelectContent>
+                </Select>
+              </div>
             </div>
-            <div className="p-4">
-              <div className="h-64 overflow-y-auto scrollbar-thin scrollbar-thumb-slate-300 scrollbar-track-slate-100">
-                <div className="space-y-3 pr-2">
-                  {dashboardData.topVendors.map((vendor, index) => (
+            <div className="p-4 h-72 overflow-y-auto">
+              <div className="space-y-3 pr-2">
+                  {topVendorsData.map((vendor, index) => (
                     <div key={index} className="flex items-center group hover:bg-slate-50 p-2 rounded-lg transition-colors">
-                      <div className="text-xs font-medium w-24 truncate text-slate-700 mr-3" title={vendor.name}>
+                      <div className="text-xs font-medium w-32 truncate text-slate-700 mr-3 text-right" title={vendor.name}>
                         {vendor.name}
                       </div>
                       <div className="flex-1 relative">
                         <div className="bg-slate-100 h-5 rounded-full overflow-hidden">
-                          <div
-                            className="bg-gradient-to-r from-purple-500 to-purple-600 h-full rounded-full transition-all duration-300"
-                            style={{ width: `${(vendor.amount / maxVendorAmount) * 100}%`, minWidth: "8px" }}
-                          />
+                          <div className="bg-gradient-to-r from-purple-500 to-purple-600 h-full rounded-full" style={{ width: `${(vendor.amount / maxVendorAmount) * 100}%` }}/>
                         </div>
                       </div>
-                      <div className="text-xs font-semibold text-slate-800 ml-3 w-16 text-right">
+                      <div className="text-xs font-semibold text-slate-800 ml-3 w-20 text-right">
                         {formatNumber(vendor.amount)}
                       </div>
                     </div>
                   ))}
-                </div>
-              </div>
-              <div className="flex justify-between text-xs text-slate-500 mt-3 px-28">
-                {vendorScaleLabels.map((label, index) => (
-                  <span key={index}>{formatNumber(label)}</span>
-                ))}
               </div>
             </div>
           </div>
 
-          {/* Top 10 Invoices */}
+          {/* Top Invoices Card with Dropdown */}
           <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
-            <div className="bg-gradient-to-r from-purple-600 to-purple-700 text-white p-4">
-              <h2 className="font-semibold text-lg">Top 10 Invoices by Outstanding Amount</h2>
-              <p className="text-purple-100 text-sm mt-1">Largest outstanding invoices</p>
+             <div className="bg-gradient-to-r from-purple-600 to-purple-700 text-white p-3 flex justify-between items-center">
+              <h2 className="font-semibold text-lg">Top {topInvoiceCount} Invoices by Outstanding</h2>
+              <div className="flex items-center gap-2">
+                <label className="text-xs">Show:</label>
+                <Select value={topInvoiceCount.toString()} onValueChange={(val) => setTopInvoiceCount(parseInt(val))}>
+                    <SelectTrigger className="h-7 w-20 text-xs bg-purple-700 border-purple-600"/>
+                    <SelectContent>
+                        {generateDropdownOptions(dashboardData.topInvoices.length).map(opt => (
+                            <SelectItem key={opt} value={opt.toString()}>{opt}</SelectItem>
+                        ))}
+                    </SelectContent>
+                </Select>
+              </div>
             </div>
-            <div className="p-4">
-              <div className="h-64 overflow-y-auto scrollbar-thin scrollbar-thumb-slate-300 scrollbar-track-slate-100">
-                <div className="space-y-3 pr-2">
-                  {dashboardData.topInvoices.map((invoice, index) => (
+             <div className="p-4 h-72 overflow-y-auto">
+              <div className="space-y-3 pr-2">
+                  {topInvoicesData.map((invoice, index) => (
                     <div key={index} className="flex items-center group hover:bg-slate-50 p-2 rounded-lg transition-colors">
-                      <div className="text-xs font-medium w-24 truncate text-slate-700 mr-3" title={invoice.name}>
+                      <div className="text-xs font-medium w-32 truncate text-slate-700 mr-3 text-right" title={invoice.name}>
                         {invoice.name}
                       </div>
                       <div className="flex-1 relative">
                         <div className="bg-slate-100 h-5 rounded-full overflow-hidden">
-                          <div
-                            className="bg-gradient-to-r from-purple-500 to-purple-600 h-full rounded-full transition-all duration-300"
-                            style={{ width: `${(invoice.amount / maxInvoiceAmount) * 100}%`, minWidth: "8px" }}
-                          />
+                          <div className="bg-gradient-to-r from-purple-500 to-purple-600 h-full rounded-full" style={{ width: `${(invoice.amount / maxInvoiceAmount) * 100}%` }} />
                         </div>
                       </div>
-                      <div className="text-xs font-semibold text-slate-800 ml-3 w-16 text-right">
+                      <div className="text-xs font-semibold text-slate-800 ml-3 w-20 text-right">
                         {formatNumber(invoice.amount)}
                       </div>
                     </div>
                   ))}
-                </div>
-              </div>
-              <div className="flex justify-between text-xs text-slate-500 mt-3 px-28">
-                {invoiceScaleLabels.map((label, index) => (
-                  <span key={index}>{formatNumber(label)}</span>
-                ))}
               </div>
             </div>
           </div>
+          
         </div>
       </div>
     </div>
