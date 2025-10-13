@@ -21,6 +21,9 @@ export default function UploadPage() {
   const [username2, setUsername2] = useState('');
   const [password2, setPassword2] = useState('');
   const [version2, setVersion2] = useState(TALLY_VERSIONS[0]);
+  const [company, setCompany] = useState('');
+  const [company2, setCompany2] = useState('');
+  const [client_id, setClientId] = useState('');
 
   const [uploading, setUploading] = useState(false);
   const [uploadId, setUploadId] = useState<string | null>(null);
@@ -29,10 +32,13 @@ export default function UploadPage() {
   const [closingStockMonthly, setClosingStockMonthly] = useState<boolean | null>(null);
 
   // Zoho state
-  const [zoho, setZoho] = useState({ clientId: '', clientSecret: '', orgId: '', redirectUrl: '', refreshToken: '' });
+  const [zoho, setZoho] = useState({ clientId: '', clientSecret: '', orgId: '', refreshToken: '' });
   const [zohoConnected, setZohoConnected] = useState(false);
   const [showRefreshChoice, setShowRefreshChoice] = useState<null | 'automatic' | 'manual'>(null);
   const [autoInterval, setAutoInterval] = useState<'daily' | 'weekly' | 'monthly'>('daily');
+  const [showScheduleModal, setShowScheduleModal] = useState(false);
+  const [scheduleDate, setScheduleDate] = useState('');
+  const [scheduleTime, setScheduleTime] = useState('');
 
   // Manual refresh limit (2/day)
   const manualRefreshInfo = useMemo(() => {
@@ -82,11 +88,14 @@ export default function UploadPage() {
         username,
         password,
         version,
+        company,
+        client_id
       };
       if (duration === '2year' && !sameTally) {
         payload.username2 = username2;
         payload.password2 = password2;
         payload.version2 = version2;
+        payload.company2 = company2;
       }
       const res = await uploadTally(payload);
       setUploadId(res.uploadId);
@@ -132,12 +141,31 @@ export default function UploadPage() {
   };
 
   const scheduleAutomatic = async () => {
+    if (!scheduleTime || (autoInterval !== 'daily' && !scheduleDate)) {
+      setShowScheduleModal(true);
+      return;
+    }
+    
     try {
-      await zohoSchedule({ mode: 'automatic', interval: autoInterval });
+      await zohoSchedule({ 
+        mode: 'automatic', 
+        interval: autoInterval,
+        scheduledDate: autoInterval === 'daily' ? null : scheduleDate,
+        scheduledTime: scheduleTime
+      });
       toast.success('Automatic refresh scheduled');
+      setShowScheduleModal(false);
     } catch {
       toast.error('Failed to schedule');
     }
+  };
+
+  const confirmSchedule = async () => {
+    if (!scheduleTime || (autoInterval !== 'daily' && !scheduleDate)) {
+      toast.error(autoInterval === 'daily' ? 'Please select time' : 'Please select both date and time');
+      return;
+    }
+    await scheduleAutomatic();
   };
 
   const manualRefresh = async () => {
@@ -168,6 +196,9 @@ export default function UploadPage() {
 
       {provider === 'tally' && (
         <div className="space-y-6">
+          <div className="mb-4">
+            <input placeholder="Client ID" className="p-2 border rounded w-full" value={client_id} onChange={(e)=>setClientId(e.target.value)} />
+          </div>
           <div className="space-x-6">
             <label className="mr-2 font-medium">Duration:</label>
             <label className="mr-4"><input type="radio" checked={duration==='1year'} onChange={() => setDuration('1year')} /> 1 Year</label>
@@ -192,9 +223,10 @@ export default function UploadPage() {
                 {files[0]?.name || 'Click or drag .zip file here'}
               </label>
             </div>
-            <div className="grid grid-cols-3 gap-3 mt-3">
+            <div className="grid grid-cols-2 gap-3 mt-3">
               <input placeholder="Username" className="p-2 border rounded" value={username} onChange={(e)=>setUsername(e.target.value)} />
               <input placeholder="Password" type="password" className="p-2 border rounded" value={password} onChange={(e)=>setPassword(e.target.value)} />
+              <input placeholder="Company" className="p-2 border rounded" value={company} onChange={(e)=>setCompany(e.target.value)} />
               <select className="p-2 border rounded" value={version} onChange={(e)=>setVersion(e.target.value)}>
                 {TALLY_VERSIONS.map(v=> <option key={v} value={v}>{v}</option>)}
               </select>
@@ -211,9 +243,10 @@ export default function UploadPage() {
                   {file2?.name || 'Click or drag .zip file here'}
                 </label>
               </div>
-              <div className="grid grid-cols-3 gap-3 mt-3">
+              <div className="grid grid-cols-2 gap-3 mt-3">
                 <input placeholder="Username" className="p-2 border rounded" value={username2} onChange={(e)=>setUsername2(e.target.value)} />
                 <input placeholder="Password" type="password" className="p-2 border rounded" value={password2} onChange={(e)=>setPassword2(e.target.value)} />
+                <input placeholder="Company" className="p-2 border rounded" value={company2} onChange={(e)=>setCompany2(e.target.value)} />
                 <select className="p-2 border rounded" value={version2} onChange={(e)=>setVersion2(e.target.value)}>
                   {TALLY_VERSIONS.map(v=> <option key={v} value={v}>{v}</option>)}
                 </select>
@@ -259,7 +292,7 @@ export default function UploadPage() {
             <input className="p-2 border rounded" placeholder="Client id" value={zoho.clientId} onChange={(e)=>setZoho({...zoho, clientId: e.target.value})} />
             <input className="p-2 border rounded" placeholder="Client secret" value={zoho.clientSecret} onChange={(e)=>setZoho({...zoho, clientSecret: e.target.value})} />
             <input className="p-2 border rounded" placeholder="Org id" value={zoho.orgId} onChange={(e)=>setZoho({...zoho, orgId: e.target.value})} />
-            <input className="p-2 border rounded" placeholder="Redirect url" value={zoho.redirectUrl} onChange={(e)=>setZoho({...zoho, redirectUrl: e.target.value})} />
+            {/* <input className="p-2 border rounded" placeholder="Redirect url" value={zoho.redirectUrl} onChange={(e)=>setZoho({...zoho, redirectUrl: e.target.value})} /> */}
             <input className="p-2 border rounded" placeholder="Refresh token" value={zoho.refreshToken} onChange={(e)=>setZoho({...zoho, refreshToken: e.target.value})} />
           </div>
           <div className="flex gap-3">
@@ -286,7 +319,7 @@ export default function UploadPage() {
                     </select>
                   </div>
                   <div className="flex gap-3">
-                    <button onClick={scheduleAutomatic} className="px-4 py-2 bg-blue-600 text-white rounded">Schedule</button>
+                    <button onClick={() => setShowScheduleModal(true)} className="px-4 py-2 bg-blue-600 text-white rounded">Schedule</button>
                     <button onClick={manualRefresh} className="px-4 py-2 border rounded">Manual refresh now (max 2/day)</button>
                   </div>
                 </div>
@@ -299,6 +332,68 @@ export default function UploadPage() {
               )}
             </div>
           )}
+        </div>
+      )}
+
+      {/* Schedule Modal */}
+      {showScheduleModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-lg p-6 w-full max-w-md">
+            <h3 className="text-lg font-semibold mb-4">Schedule Automatic Refresh</h3>
+            
+            <div className="space-y-4">
+              {autoInterval !== 'daily' && (
+                <div>
+                  <label className="block text-sm font-medium mb-2">Select Date:</label>
+                  <input 
+                    type="date" 
+                    value={scheduleDate}
+                    onChange={(e) => setScheduleDate(e.target.value)}
+                    min={new Date().toISOString().split('T')[0]}
+                    className="w-full p-2 border rounded focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  />
+                </div>
+              )}
+              
+              <div>
+                <label className="block text-sm font-medium mb-2">Select Time:</label>
+                <input 
+                  type="time" 
+                  value={scheduleTime}
+                  onChange={(e) => setScheduleTime(e.target.value)}
+                  className="w-full p-2 border rounded focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                />
+              </div>
+              
+              <div>
+                <label className="block text-sm font-medium mb-2">Repeat Interval:</label>
+                <select 
+                  className="w-full p-2 border rounded focus:ring-2 focus:ring-blue-500 focus:border-blue-500" 
+                  value={autoInterval} 
+                  onChange={(e) => setAutoInterval(e.target.value as any)}
+                >
+                  <option value="daily">Daily</option>
+                  <option value="weekly">Weekly</option>
+                  <option value="monthly">Monthly</option>
+                </select>
+              </div>
+            </div>
+            
+            <div className="flex gap-3 mt-6">
+              <button 
+                onClick={() => setShowScheduleModal(false)}
+                className="px-4 py-2 border rounded hover:bg-gray-50"
+              >
+                Cancel
+              </button>
+              <button 
+                onClick={confirmSchedule}
+                className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700"
+              >
+                Confirm Schedule
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>

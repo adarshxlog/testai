@@ -14,6 +14,7 @@ api.interceptors.request.use((config) => {
 });
 
 export async function uploadTally(form: {
+  client_id?: string;
   files: File[];
   duration: '1year' | '2year';
   sameTally?: boolean;
@@ -23,6 +24,8 @@ export async function uploadTally(form: {
   username2?: string;
   password2?: string;
   version2?: string;
+  company?: string;
+  company2?: string;
 }) {
   const fd = new FormData();
   form.files.forEach((f) => fd.append('files', f));
@@ -34,6 +37,9 @@ export async function uploadTally(form: {
   if (form.username2) fd.append('username2', form.username2);
   if (form.password2) fd.append('password2', form.password2);
   if (form.version2) fd.append('version2', form.version2);
+  if (form.client_id) fd.append('client_id', form.client_id);
+  if (form.company) fd.append('company', form.company);
+  if (form.company2) fd.append('company2', form.company2);
   const { data } = await api.post('/integrations/tally/upload', fd, {
     headers: { 'Content-Type': 'multipart/form-data' },
   });
@@ -49,7 +55,6 @@ export async function zohoConnect(credentials: {
   clientId: string;
   clientSecret: string;
   orgId: string;
-  redirectUrl: string;
   refreshToken: string;
 }) {
   const { data } = await api.post('/integrations/zoho/connect', credentials);
@@ -61,7 +66,7 @@ export async function zohoExtract(payload: { credentialsId?: string } = {}) {
   return data;
 }
 
-export async function zohoSchedule(payload: { mode: 'automatic' | 'manual'; interval?: 'daily' | 'weekly' | 'monthly' }) {
+export async function zohoSchedule(payload: { mode: 'automatic' | 'manual'; interval?: 'daily' | 'weekly' | 'monthly'; scheduledDate?: string | null; scheduledTime?: string }) {
   const { data } = await api.post('/integrations/zoho/schedule', payload);
   return data;
 }
