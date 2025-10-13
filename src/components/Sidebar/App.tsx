@@ -34,7 +34,7 @@ const Sidebar = () => {
     deleteChat: deleteChatFromContext,
     updateChatTitle
   } = useContext(ChatContext);
-  const { hasFeatureAccess } = useFeatureAccess();
+  const { hasFeatureAccess, userFeatures, loading: featuresLoading, refreshFeatures } = useFeatureAccess();
   const [collapsed, setCollapsed] = useState(false);
   const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
   const [selectedDataSource, setSelectedDataSource] = useState('Zoho Data');
@@ -59,7 +59,7 @@ const Sidebar = () => {
     passwordUpdatedAt: ''
   });
   const [editedProfile, setEditedProfile] = useState<UpdateProfileData>({});
-  const [loading, setLoading] = useState(false);
+  const [profileLoading, setProfileLoading] = useState(false);
   const [showEmailModal, setShowEmailModal] = useState(false);
   const [emailForm, setEmailForm] = useState({
     email: '',
@@ -93,6 +93,34 @@ const Sidebar = () => {
 
     loadUserProfile();
   }, []);
+
+  // Refresh features when user authentication changes or component mounts
+  useEffect(() => {
+    const userId = localStorage.getItem('guid');
+    const token = localStorage.getItem('token');
+    
+    // If user is authenticated and features haven't been loaded yet
+    if (userId && token && userFeatures.length === 0 && !featuresLoading) {
+      refreshFeatures();
+    }
+  }, [refreshFeatures, featuresLoading, userFeatures.length]);
+
+  // Listen for storage changes (when user logs in from another tab)
+  useEffect(() => {
+    const handleStorageChange = (e: StorageEvent) => {
+      if (e.key === 'guid' || e.key === 'token') {
+        const userId = localStorage.getItem('guid');
+        const token = localStorage.getItem('token');
+        
+        if (userId && token) {
+          refreshFeatures();
+        }
+      }
+    };
+
+    window.addEventListener('storage', handleStorageChange);
+    return () => window.removeEventListener('storage', handleStorageChange);
+  }, [refreshFeatures]);
 
   const handleNewChat = async () => {
     try {
@@ -291,7 +319,7 @@ const Sidebar = () => {
     }
 
     // Save profile
-    setLoading(true);
+    setProfileLoading(true);
     try {
       const response = await userProfileAPI.updateUserProfile(editedProfile);
       setUserProfile(response.data);
@@ -300,7 +328,7 @@ const Sidebar = () => {
     } catch (error: any) {
       toast.error(error.response?.data?.message || 'Failed to update profile');
     } finally {
-      setLoading(false);
+      setProfileLoading(false);
     }
   };
 
@@ -310,7 +338,7 @@ const Sidebar = () => {
       return;
     }
 
-    setLoading(true);
+    setProfileLoading(true);
     try {
       const response = await userProfileAPI.updateUserEmail(emailForm);
       
@@ -324,7 +352,7 @@ const Sidebar = () => {
     } catch (error: any) {
       toast.error(error.response?.data?.message || 'Failed to update email');
     } finally {
-      setLoading(false);
+      setProfileLoading(false);
     }
   };
 
@@ -334,7 +362,7 @@ const Sidebar = () => {
       return;
     }
 
-    setLoading(true);
+    setProfileLoading(true);
     try {
       await userProfileAPI.deleteUserAccount(deletePassword);
       
@@ -345,7 +373,7 @@ const Sidebar = () => {
     } catch (error: any) {
       toast.error(error.response?.data?.message || 'Failed to delete account');
     } finally {
-      setLoading(false);
+      setProfileLoading(false);
       setShowDeleteConfirm(false);
       setDeletePassword('');
     }
@@ -412,6 +440,9 @@ const Sidebar = () => {
     };
   }, [openMenuId]);
 
+  const userRole = localStorage.getItem('role');
+  const isAdminOrSuperAdmin = userRole === 'ADMIN' || userRole === 'SUPERADMIN';
+  
   const navigationItems = [
     { 
       path: '/dashboard', 
@@ -431,7 +462,7 @@ const Sidebar = () => {
       label: 'Report Builder',
       requiresAccess: true 
     },
-  ].filter(item => !item.requiresAccess || hasFeatureAccess(item.path));
+  ].filter(item => !item.requiresAccess || isAdminOrSuperAdmin || hasFeatureAccess(item.path));
 
   const handleProfileChange = (field: keyof UpdateProfileData, value: string) => {
     setEditedProfile(prev => ({
@@ -691,10 +722,10 @@ const Sidebar = () => {
 
                   <button
                     onClick={handleEditProfile}
-                    disabled={loading}
+                    disabled={profileLoading}
                     className="mt-6 px-6 py-2 bg-white/20 hover:bg-white/30 rounded-lg text-white text-sm font-medium transition-colors flex items-center disabled:opacity-50"
                   >
-                    {loading ? (
+                    {profileLoading ? (
                       'Saving...'
                     ) : !isEditing ? (
                       <>
@@ -930,10 +961,10 @@ const Sidebar = () => {
               </button>
               <button
                 onClick={handleEmailUpdate}
-                disabled={loading}
+                disabled={profileLoading}
                 className="px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white rounded-lg transition-colors"
               >
-                {loading ? 'Updating...' : 'Update Email'}
+                {profileLoading ? 'Updating...' : 'Update Email'}
               </button>
             </div>
           </div>
@@ -972,10 +1003,10 @@ const Sidebar = () => {
               </button>
               <button
                 onClick={handleDeleteAccount}
-                disabled={loading}
+                disabled={profileLoading}
                 className="px-4 py-2 bg-red-600 hover:bg-red-700 disabled:bg-red-400 text-white rounded-lg transition-colors"
               >
-                {loading ? 'Deleting...' : 'Delete Account'}
+                {profileLoading ? 'Deleting...' : 'Delete Account'}
               </button>
             </div>
           </div>
