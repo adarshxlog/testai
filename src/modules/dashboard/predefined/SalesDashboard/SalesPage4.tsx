@@ -2,9 +2,9 @@
 import { useState, useEffect } from "react"
 import React from "react"
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LabelList } from 'recharts'
-import { Calendar, Loader2, RefreshCw, ZoomIn, ZoomOut, RotateCcw, ArrowUp, ArrowDown, ChevronRight, ChevronDown } from "lucide-react"
+import { Loader2, ZoomIn, ZoomOut, RotateCcw, ArrowUp, ArrowDown, ChevronRight, ChevronDown } from "lucide-react"
 import { dashboardAPI, SalesData } from '@/services/dashboard.api'
-
+import DashboardFilters, { formatCurrency, formatDisplayValue, formatLargeNumber } from "../components/DashboardFilters";
 // Chart Zoom Wrapper Component
 const ChartZoomWrapper = ({ children }) => {
   const [zoom, setZoom] = useState(100)
@@ -179,7 +179,7 @@ const DrillDownTable = ({ data, columns, title, colorTheme, maxHeight, maxItems,
   )
 }
 
-type CurrencyFormat = "none" | "thousands" | "lakhs" | "crores"
+
 
 const CustomXAxisTick = ({ x, y, payload }) => {
   if (!payload || !payload.value) return null;
@@ -200,20 +200,25 @@ const SalesPage4: React.FC = () => {
   const [dashboardData, setDashboardData] = useState<SalesData | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  const [currencyFormat, setCurrencyFormat] = useState<CurrencyFormat>("thousands")
-  const [selectedMonth, setSelectedMonth] = useState<number>(new Date().getMonth() + 1)
-  const [selectedYear, setSelectedYear] = useState<number>(new Date().getFullYear())
+  const [currencyFormat, setCurrencyFormat] = useState<"none" | "thousands" | "lakhs" | "crores">("thousands")
+  const [selectedMonth, setSelectedMonth] = useState<number>(0) // 0 means "All"
+  const [selectedYear, setSelectedYear] = useState<number>(0) // 0 means "All"
   const [lastUpdated, setLastUpdated] = useState<Date>(new Date())
 
   useEffect(() => {
     fetchDashboardData()
-  }, [])
+  }, [selectedMonth, selectedYear])
 
   const fetchDashboardData = async () => {
     try {
       setLoading(true)
       setError(null)
-      const response = await dashboardAPI.getSalesDashboard()
+      
+      // If "All" is selected, don't pass month/year parameters
+      const month = selectedMonth === 0 ? undefined : selectedMonth
+      const year = selectedYear === 0 ? undefined : selectedYear
+      
+      const response = await dashboardAPI.getSalesDashboard(month, year)
       setDashboardData(response.data)
       setLastUpdated(new Date())
     } catch (err: any) {
@@ -228,48 +233,7 @@ const SalesPage4: React.FC = () => {
     fetchDashboardData()
   }
 
-  // Currency formatting functions
-  const scaleValue = (value: number): number => {
-    switch (currencyFormat) {
-      case "thousands":
-        return value / 1000
-      case "lakhs":
-        return value / 100000
-      case "crores":
-        return value / 10000000
-      default:
-        return value
-    }
-  }
 
-  const formatCurrency = (value: number): string => {
-    switch (currencyFormat) {
-      case "thousands":
-        return (Math.abs(value) / 1000).toFixed(2) + "K"
-      case "lakhs":
-        return (Math.abs(value) / 100000).toFixed(2) + "L"
-      case "crores":
-        return (Math.abs(value) / 10000000).toFixed(2) + "Cr"
-      default:
-        return new Intl.NumberFormat('en-IN', {
-          minimumFractionDigits: 2,
-          maximumFractionDigits: 2
-        }).format(Math.abs(value))
-    }
-  }
-
-  const getScaleSuffix = (format: CurrencyFormat): string => {
-    switch (format) {
-      case "thousands":
-        return "K"
-      case "lakhs":
-        return "L"
-      case "crores":
-        return "Cr"
-      default:
-        return ""
-    }
-  }
 
   const formatDate = (dateString: string): string => {
     if (!dateString || dateString === '1970-01-01') return 'N/A'
@@ -285,24 +249,7 @@ const SalesPage4: React.FC = () => {
     }
   }
 
-  // Month and year options
-  const months = [
-    { value: 1, label: "January" },
-    { value: 2, label: "February" },
-    { value: 3, label: "March" },
-    { value: 4, label: "April" },
-    { value: 5, label: "May" },
-    { value: 6, label: "June" },
-    { value: 7, label: "July" },
-    { value: 8, label: "August" },
-    { value: 9, label: "September" },
-    { value: 10, label: "October" },
-    { value: 11, label: "November" },
-    { value: 12, label: "December" },
-  ]
 
-  const currentDate = new Date()
-  const years = Array.from({ length: 11 }, (_, i) => currentDate.getFullYear() - 5 + i)
 
   const TrendIcon = ({ avgSales, currentSales }) => {
     if (currentSales > avgSales) return <ArrowUp className="w-4 h-4 text-green-600" />
@@ -339,6 +286,33 @@ const SalesPage4: React.FC = () => {
 
   if (!dashboardData) {
     return null
+  }
+
+  // Currency formatting functions
+  const scaleValue = (value: number): number => {
+    switch (currencyFormat) {
+      case "thousands":
+        return value / 1000
+      case "lakhs":
+        return value / 100000
+      case "crores":
+        return value / 10000000
+      default:
+        return value
+    }
+  }
+
+  const getScaleSuffix = (): string => {
+    switch (currencyFormat) {
+      case "thousands":
+        return "K"
+      case "lakhs":
+        return "L"
+      case "crores":
+        return "Cr"
+      default:
+        return ""
+    }
   }
 
   // Process data from backend
@@ -388,78 +362,18 @@ const SalesPage4: React.FC = () => {
   return (
     <div className="p-4 bg-gray-100 min-h-screen">
       {/* Header with Filters */}
-      <div className="bg-white rounded-lg shadow-sm border mb-4 p-4">
-        <div className="flex items-center justify-between">
-          {/* Left side - Last updated */}
-          <div className="flex items-center text-sm text-gray-600">
-            <span>Last updated: {lastUpdated.toLocaleDateString('en-US', { 
-              month: 'numeric', 
-              day: 'numeric', 
-              year: 'numeric',
-              hour: 'numeric',
-              minute: '2-digit',
-              second: '2-digit',
-              hour12: true
-            })}</span>
-          </div>
-
-          {/* Right side - Filters */}
-          <div className="flex items-center gap-4">
-            {/* Calendar icon */}
-            <Calendar className="w-5 h-5 text-gray-500" />
-
-            {/* Year Selector */}
-            <select 
-              value={selectedYear} 
-              onChange={(e) => setSelectedYear(parseInt(e.target.value))}
-              className="px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white min-w-[80px]"
-            >
-              {years.map((year) => (
-                <option key={year} value={year}>
-                  {year}
-                </option>
-              ))}
-            </select>
-
-            {/* Month Selector */}
-            <select 
-              value={selectedMonth} 
-              onChange={(e) => setSelectedMonth(parseInt(e.target.value))}
-              className="px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white min-w-[120px]"
-            >
-              {months.map((month) => (
-                <option key={month.value} value={month.value}>
-                  {month.label}
-                </option>
-              ))}
-            </select>
-
-            {/* Currency Symbol */}
-            <span className="text-lg font-semibold text-gray-600">₹</span>
-
-            {/* Currency Format Selector */}
-            <select 
-              value={currencyFormat} 
-              onChange={(e) => setCurrencyFormat(e.target.value as CurrencyFormat)}
-              className="px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white min-w-[120px]"
-            >
-              <option value="none">None</option>
-              <option value="thousands">Thousands</option>
-              <option value="lakhs">Lakhs</option>
-              <option value="crores">Crores</option>
-            </select>
-
-            {/* Refresh Button */}
-            <button
-              onClick={handleRefresh}
-              className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors text-sm font-medium"
-            >
-              <RefreshCw className="w-4 h-4" />
-              Refresh
-            </button>
-          </div>
-        </div>
-      </div>
+      <DashboardFilters
+        selectedMonth={selectedMonth === 0 ? new Date().getMonth() + 1 : selectedMonth}
+        selectedYear={selectedYear === 0 ? new Date().getFullYear() : selectedYear}
+        currencyFormat={currencyFormat}
+        lastUpdated={lastUpdated}
+        loading={loading}
+        onMonthChange={setSelectedMonth}
+        onYearChange={setSelectedYear}
+        onCurrencyFormatChange={setCurrencyFormat}
+        onRefresh={handleRefresh}
+        dashboardType="sales"
+      />
 
       <div className="space-y-4">
         {/* Sales for Current Month - Drill Down Table */}
@@ -486,9 +400,9 @@ const SalesPage4: React.FC = () => {
             },
             { 
               key: "totalAmount", 
-              label: `Sum of Total Amount (${getScaleSuffix(currencyFormat)})`, 
+              label: `Sum of Total Amount (${getScaleSuffix()})`, 
               align: "right",
-              render: (value) => value ? `${value < 0 ? '-' : ''}₹${formatCurrency(Math.abs(value))}` : ""
+              render: (value) => value ? `${value < 0 ? '-' : ''}₹${formatCurrency(Math.abs(value), currencyFormat)}` : ""
             }
           ]}
           title="Sales for Current Month"
@@ -496,7 +410,7 @@ const SalesPage4: React.FC = () => {
           maxHeight="500px"
           maxItems={16}
           emptyMessage="No sales data available"
-          formatNumber={(num) => formatCurrency(num)}
+          formatNumber={(num) => formatCurrency(num, currencyFormat)}
         />
 
         {/* Avg Sales vs Current Month Sales - Drill Down Table */}
@@ -511,17 +425,17 @@ const SalesPage4: React.FC = () => {
             },
             { 
               key: "avgSales", 
-              label: `Avg Sales - Last 3 Months (${getScaleSuffix(currencyFormat)})`, 
+              label: `Avg Sales - Last 3 Months (${getScaleSuffix()})`, 
               align: "right",
-              render: (value) => value ? `₹${formatCurrency(value)}` : ""
+              render: (value) => value ? `₹${formatCurrency(value, currencyFormat)}` : ""
             },
             { 
               key: "currentSales", 
-              label: `Current Month Sales (${getScaleSuffix(currencyFormat)})`, 
+              label: `Current Month Sales (${getScaleSuffix()})`, 
               align: "right",
               render: (value, row) => value ? (
                 <div className="flex items-center justify-end">
-                  <span className="font-mono mr-1">₹{formatCurrency(value)}</span>
+                  <span className="font-mono mr-1">₹{formatCurrency(value, currencyFormat)}</span>
                   <TrendIcon avgSales={row.avgSalesRaw} currentSales={row.currentSalesRaw} />
                 </div>
               ) : ""
@@ -532,7 +446,7 @@ const SalesPage4: React.FC = () => {
           maxHeight="500px"
           maxItems={9}
           emptyMessage="No comparison data available"
-          formatNumber={(num) => formatCurrency(num)}
+          formatNumber={(num) => formatCurrency(num, currencyFormat)}
         />
 
         {/* Salesperson Sales for Current Month */}
@@ -570,7 +484,7 @@ const SalesPage4: React.FC = () => {
                         label={{ value: 'Salesperson Name', position: 'insideBottom', offset: -75, style: { fill: '#666', fontSize: 12 } }}
                       />
                       <YAxis 
-                        tickFormatter={(value) => `${Number(value).toFixed(0)}${getScaleSuffix(currencyFormat)}`}
+                        tickFormatter={(value) => `${Number(value).toFixed(0)}${getScaleSuffix()}`}
                         width={80}
                         fontSize={12}
                         stroke="#666"
@@ -578,7 +492,7 @@ const SalesPage4: React.FC = () => {
                         label={{ value: 'Sales Amount', angle: -90, position: 'insideLeft', textAnchor: 'middle', style: { fill: '#666', fontSize: 12 }, dy: 55 }}
                       />
                       <Tooltip
-                        formatter={(value) => `₹${Number(value).toFixed(2)}${getScaleSuffix(currencyFormat)}`}
+                        formatter={(value) => `₹${Number(value).toFixed(2)}${getScaleSuffix()}`}
                         contentStyle={{
                           backgroundColor: 'white',
                           border: '1px solid #ccc',
@@ -595,7 +509,7 @@ const SalesPage4: React.FC = () => {
                         <LabelList
                           dataKey="sales"
                           position="top"
-                          formatter={(value) => `${Number(value).toFixed(1)}${getScaleSuffix(currencyFormat)}`}
+                          formatter={(value) => `${Number(value).toFixed(1)}${getScaleSuffix()}`}
                           content={({ x, y, width, height, value }) => {
                             if (
                               value === undefined ||
@@ -616,7 +530,7 @@ const SalesPage4: React.FC = () => {
                                   fontWeight="bold"
                                   dominantBaseline="auto"
                                 >
-                                  {`${Number(value).toFixed(1)}${getScaleSuffix(currencyFormat)}`}
+                                  {`${Number(value).toFixed(1)}${getScaleSuffix()}`}
                                 </text>
                               </g>
                             );
@@ -639,11 +553,11 @@ const SalesPage4: React.FC = () => {
             <span className="ml-4">Customer Comparisons: {comparisonData.length} customers</span>
             <span className="ml-4">Sales Team: {salesPersonData.length} members</span>
             <span className="ml-4">
-              Total Current Month Revenue: ₹{formatCurrency(totalCurrentMonthRevenue)}
+              Total Current Month Revenue: ₹{formatCurrency(totalCurrentMonthRevenue, currencyFormat)}
             </span>
             {salesPersonData.length > 0 && (
               <span className="ml-4">
-                Top Performer: {salesPersonData[0].name} (₹{formatCurrency(salesPersonData[0].sales * (currencyFormat === "thousands" ? 1000 : currencyFormat === "lakhs" ? 100000 : currencyFormat === "crores" ? 10000000 : 1))})
+                Top Performer: {salesPersonData[0].name} (₹{formatCurrency(salesPersonData[0].sales * (currencyFormat === "thousands" ? 1000 : currencyFormat === "lakhs" ? 100000 : currencyFormat === "crores" ? 10000000 : 1), currencyFormat)})
               </span>
             )}
           </div>

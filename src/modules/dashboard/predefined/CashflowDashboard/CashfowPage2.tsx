@@ -8,6 +8,7 @@ import { dashboardAPI, CashflowData } from "@/services/dashboard.api"
 import { Loader2 } from "lucide-react"
 import { Chart } from "react-chartjs-2"
 import { ChartZoomWrapper } from "../components/ChartZoomWrapper"
+import DashboardFilters, { type CurrencyFormat } from "../components/DashboardFilters"
 
 const CustomLabel = (props: any) => {
   const { x, y, width, height, value } = props
@@ -73,6 +74,9 @@ export default function CashflowPage2() {
   const [dashboardData, setDashboardData] = useState<CashflowData | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [currencyFormat, setCurrencyFormat] = useState<CurrencyFormat>("lakhs")
+  const [selectedMonth, setSelectedMonth] = useState(new Date().getMonth() + 1)
+  const [selectedYear, setSelectedYear] = useState(new Date().getFullYear())
   const [selectedReceiptsYear, setSelectedReceiptsYear] = useState<number>(new Date().getFullYear())
   const [selectedPaymentsYear, setSelectedPaymentsYear] = useState<number>(new Date().getFullYear())
 
@@ -220,6 +224,18 @@ export default function CashflowPage2() {
 
   return (
     <div className="p-6 space-y-6 bg-gray-50 min-h-screen">
+      {/* Dashboard Filters */}
+      <DashboardFilters
+        selectedYear={selectedYear}
+        selectedMonth={selectedMonth}
+        currencyFormat={currencyFormat}
+        onYearChange={setSelectedYear}
+        onMonthChange={setSelectedMonth}
+        onCurrencyFormatChange={setCurrencyFormat}
+        onRefresh={fetchDashboardData}
+        loading={loading}
+        dashboardType="cashflow"
+      />
       {/* Top Row - Receipts and Payments */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* MoM Receipts Chart */}

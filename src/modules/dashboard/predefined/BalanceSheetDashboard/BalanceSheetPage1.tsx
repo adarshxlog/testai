@@ -4,6 +4,8 @@ import { useState, useEffect } from "react"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { ChevronRight, ChevronDown, Loader2 } from "lucide-react"
 import { dashboardAPI } from "@/services/dashboard.api"
+import DashboardFilters, { type CurrencyFormat } from "../components/DashboardFilters"
+import { useLastUpdated } from "@/hooks/useLastUpdated"
 
 // Types
 interface FinancialData {
@@ -40,7 +42,8 @@ export default function BalanceSheetPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set())
-  const [selectedFormat, setSelectedFormat] = useState<string>("Thousands")
+  const [currencyFormat, setCurrencyFormat] = useState<CurrencyFormat>("lakhs")
+  const { lastUpdatedKey, updateLastUpdated } = useLastUpdated()
 
   // Date selection state
   const currentDate = new Date()
@@ -75,6 +78,7 @@ export default function BalanceSheetPage() {
       setError(null)
       const response = await dashboardAPI.getBalanceSheetDashboard(selectedMonth, selectedYear)
       setDashboardData(response.data)
+      updateLastUpdated()
       
       // Auto-expand all groups initially
       const allGroups = new Set([
@@ -121,11 +125,12 @@ export default function BalanceSheetPage() {
 
   const formatAmount = (amount: number): string => {
     const factors: { [key: string]: number } = {
-      Thousands: 1000,
-      Lakhs: 100000,
-      Crore: 10000000,
+      thousands: 1000,
+      lakhs: 100000,
+      crores: 10000000,
+      none: 1
     }
-    const factor = factors[selectedFormat] || 1
+    const factor = factors[currencyFormat] || 1
     const adjusted = amount / factor
     return adjusted.toLocaleString("en-IN", { 
       minimumFractionDigits: 2, 
@@ -400,60 +405,21 @@ export default function BalanceSheetPage() {
   return (
     <div className="p-6 bg-gray-50 min-h-screen">
       <div className="max-w-7xl mx-auto">
-        {/* Header with Month/Year Selection */}
-        <div className="mb-6 bg-white rounded-lg shadow-lg overflow-hidden">
-          <div className="bg-purple-600 text-white p-4">
-            <div className="flex justify-between items-center">
-              <h1 className="text-2xl font-bold">Balance Sheet</h1>
-              <div className="flex items-center gap-4">
-                <div className="flex flex-col">
-                  <label className="text-xs text-purple-100 mb-1">Currency Format</label>
-                  <Select value={selectedFormat} onValueChange={setSelectedFormat}>
-                    <SelectTrigger className="w-32 bg-white text-gray-900">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="Thousands">Thousands</SelectItem>
-                      <SelectItem value="Lakhs">Lakhs</SelectItem>
-                      <SelectItem value="Crore">Crore</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div className="flex flex-col">
-                  <label className="text-xs text-purple-100 mb-1">Month</label>
-                  <Select value={selectedMonth.toString()} onValueChange={(value) => setSelectedMonth(parseInt(value))}>
-                    <SelectTrigger className="w-32 bg-white text-gray-900">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {months.map((month) => (
-                        <SelectItem key={month.value} value={month.value.toString()}>
-                          {month.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div className="flex flex-col">
-                  <label className="text-xs text-purple-100 mb-1">Year</label>
-                  <Select value={selectedYear.toString()} onValueChange={(value) => setSelectedYear(parseInt(value))}>
-                    <SelectTrigger className="w-24 bg-white text-gray-900">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {years.map((year) => (
-                        <SelectItem key={year} value={year.toString()}>
-                          {year}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
-            </div>
-          </div>
+        {/* Header */}
+        <div className="mb-6">
+          <h1 className="text-3xl font-bold text-gray-900 mb-4">Balance Sheet</h1>
+          <DashboardFilters
+            selectedYear={selectedYear}
+            selectedMonth={selectedMonth}
+            currencyFormat={currencyFormat}
+            onYearChange={setSelectedYear}
+            onMonthChange={setSelectedMonth}
+            onCurrencyFormatChange={setCurrencyFormat}
+            onRefresh={fetchDashboardData}
+            loading={loading}
+            dashboardType="balance-sheet"
+            lastUpdatedKey={lastUpdatedKey}
+          />
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">

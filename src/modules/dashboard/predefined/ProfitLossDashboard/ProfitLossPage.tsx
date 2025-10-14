@@ -5,6 +5,7 @@ import { useState, useEffect } from "react"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Loader2, ChevronRight, ChevronDown } from "lucide-react"
 import { dashboardAPI } from "@/services/dashboard.api"
+import DashboardFilters, { type CurrencyFormat } from "../components/DashboardFilters"
 
 // Types
 interface FinancialData {
@@ -34,12 +35,9 @@ export default function ProfitLossPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set())
-  const [selectedFormat, setSelectedFormat] = useState<string>("Lakhs")
-
-  // Date selection state
-  const currentDate = new Date()
-  const [selectedMonth, setSelectedMonth] = useState<number>(currentDate.getMonth() + 1) // 1-12
-  const [selectedYear, setSelectedYear] = useState<number>(currentDate.getFullYear())
+  const [selectedFormat, setSelectedFormat] = useState<CurrencyFormat>("lakhs")
+  const [selectedMonth, setSelectedMonth] = useState(new Date().getMonth() + 1)
+  const [selectedYear, setSelectedYear] = useState(new Date().getFullYear())
 
   const monthAbbrs = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
 
@@ -77,24 +75,7 @@ export default function ProfitLossPage() {
     }
   }
 
-  // Generate month options
-  const months = [
-    { value: 1, label: "January" },
-    { value: 2, label: "February" },
-    { value: 3, label: "March" },
-    { value: 4, label: "April" },
-    { value: 5, label: "May" },
-    { value: 6, label: "June" },
-    { value: 7, label: "July" },
-    { value: 8, label: "August" },
-    { value: 9, label: "September" },
-    { value: 10, label: "October" },
-    { value: 11, label: "November" },
-    { value: 12, label: "December" },
-  ]
 
-  // Generate year options (current year ± 5 years)
-  const years = Array.from({ length: 11 }, (_, i) => currentDate.getFullYear() - 5 + i)
 
   const toggleGroup = (groupId: string) => {
     const newExpanded = new Set(expandedGroups)
@@ -108,9 +89,10 @@ export default function ProfitLossPage() {
 
   const formatAmount = (amount: number): string => {
     const factors: { [key: string]: number } = {
-      Thousands: 1000,
-      Lakhs: 100000,
-      Crore: 10000000,
+      thousands: 1000,
+      lakhs: 100000,
+      crores: 10000000,
+      none: 1
     }
     const factor = factors[selectedFormat] || 1
     const adjusted = amount / factor
@@ -385,64 +367,28 @@ export default function ProfitLossPage() {
   }
 
   const financialData = processFinancialData()
-  const selectedMonthName = months.find((m) => m.value === selectedMonth)?.label || "Unknown"
+
 
   return (
     <div className="p-6 bg-gray-50 min-h-screen">
       <div className="max-w-7xl mx-auto">
-        {/* Header with Month/Year Selection */}
-        <div className="mb-6 bg-white rounded-lg shadow-lg overflow-hidden">
+        {/* Dashboard Filters */}
+        <DashboardFilters
+          selectedYear={selectedYear}
+          selectedMonth={selectedMonth}
+          currencyFormat={selectedFormat}
+          onYearChange={setSelectedYear}
+          onMonthChange={setSelectedMonth}
+          onCurrencyFormatChange={setSelectedFormat}
+          onRefresh={fetchDashboardData}
+          loading={loading}
+          dashboardType="profit-loss"
+        />
+        
+        {/* Header */}
+        <div className="mb-6 bg-white rounded-lg shadow-lg overflow-hidden mt-4">
           <div className="bg-purple-600 text-white p-4">
-            <div className="flex justify-between items-center">
-              <h1 className="text-2xl font-bold">Profit & Loss Statement</h1>
-              <div className="flex items-center gap-4">
-                <div className="flex flex-col">
-                  <label className="text-xs text-purple-100 mb-1">Month</label>
-                  <Select value={selectedMonth.toString()} onValueChange={(value) => setSelectedMonth(parseInt(value))}>
-                    <SelectTrigger className="w-32 bg-white text-gray-900">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {months.map((month) => (
-                        <SelectItem key={month.value} value={month.value.toString()}>
-                          {month.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div className="flex flex-col">
-                  <label className="text-xs text-purple-100 mb-1">Year</label>
-                  <Select value={selectedYear.toString()} onValueChange={(value) => setSelectedYear(parseInt(value))}>
-                    <SelectTrigger className="w-24 bg-white text-gray-900">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {years.map((year) => (
-                        <SelectItem key={year} value={year.toString()}>
-                          {year}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div className="flex flex-col">
-                  <label className="text-xs text-purple-100 mb-1">Currency Format</label>
-                  <Select value={selectedFormat} onValueChange={setSelectedFormat}>
-                    <SelectTrigger className="w-32 bg-white text-gray-900">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="Thousands">Thousands</SelectItem>
-                      <SelectItem value="Lakhs">Lakhs</SelectItem>
-                      <SelectItem value="Crore">Crore</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
-            </div>
+            <h1 className="text-2xl font-bold text-center">Profit & Loss Statement</h1>
           </div>
         </div>
 
@@ -471,7 +417,7 @@ export default function ProfitLossPage() {
               )
             ) : (
               <div className="p-8 text-center text-gray-500">
-                No financial data available for {selectedMonthName} {selectedYear}
+                No financial data available
               </div>
             )}
           </div>

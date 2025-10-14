@@ -4,7 +4,7 @@
 import { useState, useEffect } from "react"
 import { TrendingUp, TrendingDown, Loader2 } from "lucide-react"
 import { dashboardAPI, SalesData } from "@/services/dashboard.api"
-import LastUpdatedDisplay from "@/components/dashboard/LastUpdatedDisplay";
+import DashboardFilters, { formatCurrency } from '../components/DashboardFilters';
 
 // Interface for Revenue Comparison data
 interface CustomerRevenueComparison {
@@ -19,13 +19,7 @@ interface CustomerRevenueComparison {
   trend: "up" | "down" | "neutral" | "mixed";
 }
 
-const formatCurrency = (value: number | null) => {
-  if (value === null || value === 0) return ""
-  return new Intl.NumberFormat("en-IN", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(Math.abs(value))
-}
+
 
 const getTrendIcon = (trend: string) => {
   if (trend === "up") return <TrendingUp className="w-3 h-3 text-green-600" />
@@ -62,23 +56,37 @@ export default function SalesPage6() {
   const [dashboardData, setDashboardData] = useState<SalesData | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [currencyFormat, setCurrencyFormat] = useState<"none" | "thousands" | "lakhs" | "crores">("thousands")
+  const [selectedMonth, setSelectedMonth] = useState<number>(0) // 0 means "All"
+  const [selectedYear, setSelectedYear] = useState<number>(0) // 0 means "All"
+  const [lastUpdated, setLastUpdated] = useState<Date>(new Date())
 
   useEffect(() => {
     fetchDashboardData()
-  }, [])
+  }, [selectedMonth, selectedYear])
 
   const fetchDashboardData = async () => {
     try {
       setLoading(true)
       setError(null)
-      const response = await dashboardAPI.getSalesDashboard()
+      
+      // If "All" is selected, don't pass month/year parameters
+      const month = selectedMonth === 0 ? undefined : selectedMonth
+      const year = selectedYear === 0 ? undefined : selectedYear
+      
+      const response = await dashboardAPI.getSalesDashboard(month, year)
       setDashboardData(response.data)
+      setLastUpdated(new Date())
     } catch (err: any) {
       setError(err.message || 'Failed to load dashboard data')
       console.error('Error fetching sales dashboard:', err)
     } finally {
       setLoading(false)
     }
+  }
+
+  const handleRefresh = () => {
+    fetchDashboardData()
   }
 
   if (loading) {
@@ -153,18 +161,25 @@ export default function SalesPage6() {
   return (
     <div className="p-4 bg-gray-50 h-[85vh] overflow-auto">
       <div className="max-w-7xl mx-auto">
+        <DashboardFilters
+          selectedMonth={selectedMonth === 0 ? new Date().getMonth() + 1 : selectedMonth}
+          selectedYear={selectedYear === 0 ? new Date().getFullYear() : selectedYear}
+          currencyFormat={currencyFormat}
+          lastUpdated={lastUpdated}
+          loading={loading}
+          onMonthChange={setSelectedMonth}
+          onYearChange={setSelectedYear}
+          onCurrencyFormatChange={setCurrencyFormat}
+          onRefresh={handleRefresh}
+          dashboardType="sales"
+        />
+        
         {/* Customer Revenue Comparison Table */}
         <div className="w-full overflow-hidden bg-white rounded-lg shadow-sm border border-gray-200">
-          <div className="bg-purple-700 text-white p-4 flex items-center justify-between">
-            <h2 className="text-lg font-semibold text-center ">
+          <div className="bg-purple-700 text-white p-4">
+            <h2 className="text-lg font-semibold text-center">
               Customer Revenue Comparison : Current Month vs Previous Month
             </h2>
-            <LastUpdatedDisplay
-              dashboardType="overview"
-              showRefresh={true}
-              onRefresh={fetchDashboardData}
-              className="text-white"
-            />
           </div>
           <div
             style={{
@@ -235,7 +250,7 @@ export default function SalesPage6() {
                       <td className="p-3 border-r text-center">
                         {row.currentMonth && row.currentMonth !== 0 && (
                           <div className="flex items-center justify-center gap-1">
-                            <span className="currency-text">{formatCurrency(row.currentMonth)}</span>
+                            <span className="currency-text">{formatCurrency(row.currentMonth, currencyFormat)}</span>
                             {getTrendIcon(calculateTrend(row.currentMonth, row.prevMonth1))}
                           </div>
                         )}
@@ -243,7 +258,7 @@ export default function SalesPage6() {
                       <td className="p-3 border-r text-center">
                         {row.prevMonth1 && row.prevMonth1 !== 0 && (
                           <div className="flex items-center justify-center gap-1">
-                            <span className="currency-text">{formatCurrency(row.prevMonth1)}</span>
+                            <span className="currency-text">{formatCurrency(row.prevMonth1, currencyFormat)}</span>
                             {getTrendIcon(calculateTrend(row.prevMonth1, row.prevMonth2))}
                           </div>
                         )}
@@ -251,7 +266,7 @@ export default function SalesPage6() {
                       <td className="p-3 border-r text-center">
                         {row.prevMonth2 && row.prevMonth2 !== 0 && (
                           <div className="flex items-center justify-center gap-1">
-                            <span className="currency-text">{formatCurrency(row.prevMonth2)}</span>
+                            <span className="currency-text">{formatCurrency(row.prevMonth2, currencyFormat)}</span>
                             {getTrendIcon(calculateTrend(row.prevMonth2, row.prevMonth3))}
                           </div>
                         )}
@@ -262,7 +277,7 @@ export default function SalesPage6() {
                             <span
                               className={row.prevMonth3 < 0 ? "negative-text" : "currency-text"}
                             >
-                              {formatCurrency(row.prevMonth3)}
+                              {formatCurrency(row.prevMonth3, currencyFormat)}
                             </span>
                             {getTrendIcon(calculateTrend(row.prevMonth3, row.prevMonth4))}
                           </div>
@@ -271,7 +286,7 @@ export default function SalesPage6() {
                       <td className="p-3 border-r text-center">
                         {row.prevMonth4 && row.prevMonth4 !== 0 && (
                           <div className="flex items-center justify-center gap-1">
-                            <span className="currency-text">{formatCurrency(row.prevMonth4)}</span>
+                            <span className="currency-text">{formatCurrency(row.prevMonth4, currencyFormat)}</span>
                             {getTrendIcon(calculateTrend(row.prevMonth4, row.prevMonth5))}
                           </div>
                         )}
@@ -279,7 +294,7 @@ export default function SalesPage6() {
                       <td className="p-3 border-r text-center">
                         {row.prevMonth5 && row.prevMonth5 !== 0 && (
                           <div className="flex items-center justify-center gap-1">
-                            <span className="currency-text">{formatCurrency(row.prevMonth5)}</span>
+                            <span className="currency-text">{formatCurrency(row.prevMonth5, currencyFormat)}</span>
                             {getTrendIcon(row.trend)}
                           </div>
                         )}
@@ -288,7 +303,7 @@ export default function SalesPage6() {
                         <span
                           className={row.total < 0 ? "negative-text" : "currency-text"}
                         >
-                          {formatCurrency(row.total)}
+                          {formatCurrency(row.total, currencyFormat)}
                         </span>
                       </td>
                     </tr>

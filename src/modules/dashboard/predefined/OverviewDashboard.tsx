@@ -25,7 +25,7 @@ import {
 } from "@/components/ui/select";
 
 import { dashboardAPI, OverviewDashboardData } from "@/services/dashboard.api";
-import { LastUpdatedDisplay } from "@/components/dashboard/LastUpdatedDisplay";
+import { LastUpdatedDisplay } from "@/components/dashboards/LastUpdatedDisplay";
 
 export default function OverviewDashboard() {
   const [dashboardData, setDashboardData] =

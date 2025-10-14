@@ -5,23 +5,16 @@ import { useState, useEffect } from "react";
 import { Card } from "@/components/ui/card";
 import { Loader2 } from "lucide-react";
 import { dashboardAPI, type StocksData } from "@/services/dashboard.api";
-
-type CurrencyFormat = "none" | "thousands" | "lakhs" | "crores";
+import DashboardFilters, { type CurrencyFormat } from "../components/DashboardFilters";
 
 export default function StockPage1() {
   const [dashboardData, setDashboardData] = useState<StocksData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Filter states
-  const currentDate = new Date("2025-09-23T15:52:00Z"); // 03:52 PM IST, September 23, 2025
-  const [currencyFormat, setCurrencyFormat] = useState<CurrencyFormat>("none");
-  const [selectedMonth, setSelectedMonth] = useState<number>(
-    currentDate.getMonth() + 1
-  ); // September (9)
-  const [selectedYear, setSelectedYear] = useState<number>(
-    currentDate.getFullYear()
-  ); // 2025
+  const [currencyFormat, setCurrencyFormat] = useState<CurrencyFormat>("lakhs");
+  const [selectedMonth, setSelectedMonth] = useState(new Date().getMonth() + 1);
+  const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
 
   useEffect(() => {
     fetchDashboardData();
@@ -97,9 +90,7 @@ export default function StockPage1() {
     { value: 12, label: "December" },
   ];
 
-  const years = Array.from({ length: 11 }, (_, i) =>
-    currentDate.getFullYear() - 5 + i
-  );
+
 
   if (loading) {
     return (
@@ -158,21 +149,8 @@ export default function StockPage1() {
     },
   ];
 
-  // Flexible filtering based on a date field (adjust 'closingDate' if different)
-  const filterByDate = (items: any[], dateField: string = "closingDate") => {
-    return items.filter((item) => {
-      const itemDate = item[dateField]
-        ? new Date(item[dateField])
-        : currentDate; // Fallback to current date if field is missing
-      return (
-        itemDate.getMonth() + 1 === selectedMonth &&
-        itemDate.getFullYear() === selectedYear
-      );
-    }).slice(0, 10);
-  };
-
-  const filteredTopItemsByClosingQty = filterByDate(topItemsByClosingQty);
-  const filteredTopItemsByClosingValue = filterByDate(topItemsByClosingValue);
+  const filteredTopItemsByClosingQty = topItemsByClosingQty.slice(0, 10);
+  const filteredTopItemsByClosingValue = topItemsByClosingValue.slice(0, 10);
 
   // Calculate max values for chart scaling based on filtered data
   const maxQtyValue = Math.max(
@@ -186,124 +164,24 @@ export default function StockPage1() {
 
   return (
     <div className="p-4 bg-gray-50 min-h-screen">
-      {/* Filters Section */}
-      <div className="flex items-center bg-white rounded-lg shadow-sm p-4 mb-6 border border-gray-200">
-        {/* Last updated - Left side */}
-        <div className="flex items-center gap-2 text-gray-600 flex-1">
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            className="h-4 w-4"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2}
-              d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 002 2z"
-            />
-          </svg>
-          <span className="text-sm font-medium">
-            Last updated: {currentDate.toLocaleDateString("en-US", {
-              year: "numeric",
-              month: "2-digit",
-              day: "2-digit",
-              hour: "2-digit",
-              minute: "2-digit",
-            })}
-          </span>
-        </div>
-
-        {/* Right side - Dropdowns and Refresh Button */}
-        <div className="flex items-center gap-3">
-          {/* Calendar Icon */}
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            className="h-5 w-5 text-gray-500"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2}
-              d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 002 2z"
-            />
-          </svg>
-
-          {/* Year */}
-          <select
-            value={selectedYear}
-            onChange={(e) => setSelectedYear(parseInt(e.target.value))}
-            className="border border-gray-300 rounded-md px-3 py-2 text-sm font-medium bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 min-w-[80px]"
-          >
-            {years.map((year) => (
-              <option key={year} value={year}>
-                {year}
-              </option>
-            ))}
-          </select>
-
-          {/* Month */}
-          <select
-            value={selectedMonth}
-            onChange={(e) => setSelectedMonth(parseInt(e.target.value))}
-            className="border border-gray-300 rounded-md px-3 py-2 text-sm font-medium bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 min-w-[120px]"
-          >
-            {months.map((month) => (
-              <option key={month.value} value={month.value}>
-                {month.label}
-              </option>
-            ))}
-          </select>
-
-          {/* Currency Symbol */}
-          <span className="text-gray-500 text-lg font-medium">$</span>
-
-          {/* Currency */}
-          <select
-            value={currencyFormat}
-            onChange={(e) => setCurrencyFormat(e.target.value as CurrencyFormat)}
-            className="border border-gray-300 rounded-md px-3 py-2 text-sm font-medium bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 min-w-[120px]"
-          >
-            <option value="none">None</option>
-            <option value="thousands">Thousands</option>
-            <option value="lakhs">Lakhs</option>
-            <option value="crores">Crores</option>
-          </select>
-
-          {/* Refresh Button */}
-          <button
-            onClick={fetchDashboardData}
-            className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md font-medium transition-colors duration-200 shadow-sm"
-          >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              className="h-4 w-4"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M4 4v6h6M20 20v-6h-6M5 19A9 9 0 0119 5M5 5a9 9 0 0114 14"
-              />
-            </svg>
-            Refresh
-          </button>
-        </div>
-      </div>
+      {/* Dashboard Filters */}
+      <DashboardFilters
+        selectedYear={selectedYear}
+        selectedMonth={selectedMonth}
+        currencyFormat={currencyFormat}
+        onYearChange={setSelectedYear}
+        onMonthChange={setSelectedMonth}
+        onCurrencyFormatChange={setCurrencyFormat}
+        onRefresh={fetchDashboardData}
+        loading={loading}
+        dashboardType="stock"
+      />
 
       <div className="max-w-7xl mx-auto space-y-4">
         {/* Summary Cards */}
         <Card className="p-4 rounded-2xl border-2 border-blue-300">
           <h2 className="text-lg font-semibold text-blue-600 text-center mb-4 italic">
-            Stocks Summary ({months.find((m) => m.value === selectedMonth)?.label}{" "}
-            {selectedYear})
+            Stocks Summary
           </h2>
           <div className="grid grid-cols-4 gap-3">
             {summaryData.map((item, index) => (
@@ -334,10 +212,6 @@ export default function StockPage1() {
               <h3 className="font-bold text-base underline">
                 TOP 10 ITEMS - BY Closing QTY
               </h3>
-              <div className="text-xs mt-1">
-                {months.find((m) => m.value === selectedMonth)?.label}{" "}
-                {selectedYear}
-              </div>
             </div>
             <div className="p-4 bg-gray-100">
               <div className="space-y-2">
@@ -396,10 +270,6 @@ export default function StockPage1() {
               <h3 className="font-bold text-base underline">
                 TOP 10 ITEMS - BY Closing Value
               </h3>
-              <div className="text-xs mt-1">
-                {months.find((m) => m.value === selectedMonth)?.label}{" "}
-                {selectedYear}
-              </div>
             </div>
             <div className="p-4 bg-gray-100">
               <div className="space-y-2">
@@ -457,11 +327,7 @@ export default function StockPage1() {
         {/* Data Summary */}
         <div className="mt-3 bg-white border border-gray-300 p-3 rounded">
           <div className="text-xs text-gray-600">
-            <strong>
-              Data Summary for{" "}
-              {months.find((m) => m.value === selectedMonth)?.label}{" "}
-              {selectedYear}:
-            </strong>
+            <strong>Data Summary:</strong>
             <span className="ml-2">
               Net Opening: {formatValue(stocksSummary.netOpeningQty, "qty")} units (
               {formatValue(stocksSummary.netOpeningValue, "value")})

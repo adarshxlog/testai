@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react"
 import { ChevronDown, ChevronRight, RefreshCw, Calendar } from "lucide-react"
 import { Loader2 } from "lucide-react"
+import DashboardFilters, { type CurrencyFormat } from "../components/DashboardFilters"
 
 // Mock API interface for demonstration
 const dashboardAPI = {
@@ -65,10 +66,9 @@ export default function CashflowPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set())
-  const [selectedYear, setSelectedYear] = useState("2025")
-  const [selectedMonth, setSelectedMonth] = useState("September")
-  const [selectedCurrency, setSelectedCurrency] = useState("Thousands")
-  const [refreshing, setRefreshing] = useState(false)
+  const [currencyFormat, setCurrencyFormat] = useState<CurrencyFormat>("lakhs")
+  const [selectedMonth, setSelectedMonth] = useState(new Date().getMonth() + 1)
+  const [selectedYear, setSelectedYear] = useState(new Date().getFullYear())
 
   const currentDateTime = new Date().toLocaleString('en-US', {
     month: 'numeric',
@@ -104,11 +104,7 @@ export default function CashflowPage() {
     }
   }
 
-  const handleRefresh = async () => {
-    setRefreshing(true)
-    await fetchDashboardData()
-    setRefreshing(false)
-  }
+
 
   const toggleGroup = (groupId: string) => {
     const newExpanded = new Set(expandedGroups)
@@ -241,84 +237,21 @@ export default function CashflowPage() {
 
   return (
     <div className="bg-gray-50 min-h-screen">
-      {/* Header Section */}
-      <div className="bg-white border-b border-gray-200 px-6 py-4">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center space-x-2 text-gray-600">
-            <Calendar className="h-4 w-4" />
-            <span className="text-sm">Last updated: {currentDateTime}</span>
-          </div>
-          
-          <div className="flex items-center space-x-4">
-            {/* Year Selector */}
-            <div className="relative">
-              <select 
-                value={selectedYear}
-                onChange={(e) => setSelectedYear(e.target.value)}
-                className="appearance-none bg-white border border-gray-300 rounded px-3 py-2 pr-8 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-              >
-                <option value="2023">2023</option>
-                <option value="2024">2024</option>
-                <option value="2025">2025</option>
-                <option value="2026">2026</option>
-              </select>
-              <ChevronDown className="absolute right-2 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400 pointer-events-none" />
-            </div>
-
-            {/* Month Selector */}
-            <div className="relative">
-              <select 
-                value={selectedMonth}
-                onChange={(e) => setSelectedMonth(e.target.value)}
-                className="appearance-none bg-white border border-gray-300 rounded px-3 py-2 pr-8 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-              >
-                <option value="January">January</option>
-                <option value="February">February</option>
-                <option value="March">March</option>
-                <option value="April">April</option>
-                <option value="May">May</option>
-                <option value="June">June</option>
-                <option value="July">July</option>
-                <option value="August">August</option>
-                <option value="September">September</option>
-                <option value="October">October</option>
-                <option value="November">November</option>
-                <option value="December">December</option>
-              </select>
-              <ChevronDown className="absolute right-2 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400 pointer-events-none" />
-            </div>
-
-            {/* Currency Selector */}
-            <div className="flex items-center">
-              <span className="text-sm text-gray-600 mr-2">$</span>
-              <div className="relative">
-                <select 
-                  value={selectedCurrency}
-                  onChange={(e) => setSelectedCurrency(e.target.value)}
-                  className="appearance-none bg-white border border-gray-300 rounded px-3 py-2 pr-8 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                >
-                  
-                  <option value="Thousands">Thousands</option>
-                  <option value="Lakhs">Lakhs</option>
-                  <option value="Millions">Crores</option>
-                </select>
-                <ChevronDown className="absolute right-2 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400 pointer-events-none" />
-              </div>
-            </div>
-
-            {/* Refresh Button */}
-            <button
-              onClick={handleRefresh}
-              disabled={refreshing}
-              className="flex items-center space-x-2 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white px-4 py-2 rounded text-sm transition-colors"
-            >
-              <RefreshCw className={`h-4 w-4 ${refreshing ? 'animate-spin' : ''}`} />
-              <span>Refresh</span>
-            </button>
-          </div>
-        </div>
+      {/* Dashboard Filters */}
+      <div className="p-4">
+        <DashboardFilters
+          selectedYear={selectedYear}
+          selectedMonth={selectedMonth}
+          currencyFormat={currencyFormat}
+          onYearChange={setSelectedYear}
+          onMonthChange={setSelectedMonth}
+          onCurrencyFormatChange={setCurrencyFormat}
+          onRefresh={fetchDashboardData}
+          loading={loading}
+          dashboardType="cashflow"
+        />
       </div>
-
+      
       {/* Main Content */}
       <div className="p-6">
         {/* Cashflow Summary Cards */}

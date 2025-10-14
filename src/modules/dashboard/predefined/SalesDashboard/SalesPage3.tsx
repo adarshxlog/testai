@@ -8,22 +8,30 @@ import CustomerPieChart from "@/components/dashboards/PieCharts"
 import { dashboardAPI, SalesData } from "@/services/dashboard.api"
 import { Loader2 } from "lucide-react"
 import { ChartZoomWrapper } from "../components/ChartZoomWrapper"
-import LastUpdatedDisplay from "@/components/dashboard/LastUpdatedDisplay"
+import DashboardFilters, { CurrencyFormat } from "../components/DashboardFilters"
 
 export default function SalesPage3() {
   const [dashboardData, setDashboardData] = useState<SalesData | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [selectedYear, setSelectedYear] = useState<number>(0) // 0 means "All"
+  const [selectedMonth, setSelectedMonth] = useState<number>(0) // 0 means "All"
+  const [currencyFormat, setCurrencyFormat] = useState<CurrencyFormat>("thousands")
 
   useEffect(() => {
     fetchDashboardData()
-  }, [])
+  }, [selectedMonth, selectedYear])
 
   const fetchDashboardData = async () => {
     try {
       setLoading(true)
       setError(null)
-      const response = await dashboardAPI.getSalesDashboard()
+      
+      // If "All" is selected, don't pass month/year parameters
+      const month = selectedMonth === 0 ? undefined : selectedMonth
+      const year = selectedYear === 0 ? undefined : selectedYear
+      
+      const response = await dashboardAPI.getSalesDashboard(month, year)
       setDashboardData(response.data)
     } catch (err: any) {
       setError(err.message || 'Failed to load dashboard data')
@@ -157,6 +165,18 @@ export default function SalesPage3() {
   return (
     <div className="min-h-screen bg-gray-50 p-2">
       <div className="max-w-8xl mx-auto space-y-2">
+        {/* Dashboard Filters */}
+        <DashboardFilters
+          selectedYear={selectedYear === 0 ? new Date().getFullYear() : selectedYear}
+          selectedMonth={selectedMonth === 0 ? new Date().getMonth() + 1 : selectedMonth}
+          currencyFormat={currencyFormat}
+          onYearChange={setSelectedYear}
+          onMonthChange={setSelectedMonth}
+          onCurrencyFormatChange={setCurrencyFormat}
+          onRefresh={fetchDashboardData}
+          loading={loading}
+          dashboardType="sales"
+        />
         {/* Top Row - Two Cards */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-2">
           {/* Top 5 Customers Card */}
@@ -172,14 +192,7 @@ export default function SalesPage3() {
           {/* Bottom 5 Customers Card */}
           <Card className="bg-white border border-gray-200 overflow-x-hidden">
             <CardHeader className="bg-purple-700 text-white py-3">
-              <CardTitle className="text-center text-lg font-medium flex items-center justify-between">Bottom 5 Customers (Sales)
-                <LastUpdatedDisplay
-                  dashboardType="overview"
-                  showRefresh={true}
-                  onRefresh={fetchDashboardData}
-                  className="text-white"
-                />
-              </CardTitle>
+              <CardTitle className="text-center text-lg font-medium">Bottom 5 Customers (Sales)</CardTitle>
             </CardHeader>
             <CardContent className="p-0">
               <ChartZoomWrapper>

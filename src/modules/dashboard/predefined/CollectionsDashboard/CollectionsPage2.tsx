@@ -2,23 +2,19 @@
 
 import { useState, useEffect } from "react"
 import { dashboardAPI, type CollectionsData } from "@/services/dashboard.api"
-import { Loader2, TrendingUp, ChevronDown } from "lucide-react"
+import { Loader2, TrendingUp } from "lucide-react"
 import { ChartZoomWrapper } from "../components/ChartZoomWrapper"
+import DashboardFilters, { CurrencyFormat, formatCurrency } from "../components/DashboardFilters"
 
 export default function CollectionsPage() {
   const [dashboardData, setDashboardData] = useState<CollectionsData | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  const [selectedMonth, setSelectedMonth] = useState("September")
+  const [selectedMonth, setSelectedMonth] = useState(9)
   const [selectedYear, setSelectedYear] = useState(2025)
-  const [currencyFormat, setCurrencyFormat] = useState("Thousands") // Options: Thousands, Lakhs, Crores
+  const [currencyFormat, setCurrencyFormat] = useState<CurrencyFormat>("thousands")
 
-  const months = [
-    "January", "February", "March", "April", "May", "June",
-    "July", "August", "September", "October", "November", "December"
-  ]
 
-  const years = Array.from({ length: 11 }, (_, i) => 2020 + i) // 2020 to 2030
 
   useEffect(() => {
     fetchDashboardData()
@@ -41,31 +37,10 @@ export default function CollectionsPage() {
     }
   }
 
-  const getScaleFactor = () => {
-    switch (currencyFormat) {
-      case "Thousands": return 1000
-      case "Lakhs": return 100000
-      case "Crores": return 10000000
-      default: return 1000
-    }
-  }
-
-  const getUnitSuffix = () => {
-    switch (currencyFormat) {
-      case "Thousands": return "K"
-      case "Lakhs": return "L"
-      case "Crores": return "Cr"
-      default: return "K"
-    }
-  }
-
   const formatNumber = (num: number, isPercent: boolean = false) => {
-    const scaleFactor = getScaleFactor()
-    const unit = getUnitSuffix()
-    const scaled = num / scaleFactor
-    const formatted = scaled.toLocaleString("en-IN", { maximumFractionDigits: 2 })
-    return isPercent ? `${formatted}%` : `${formatted}${unit ? ` ${unit}` : ""}`
+    return isPercent ? `${num.toFixed(2)}%` : formatCurrency(num, currencyFormat)
   }
+
 
   if (loading) {
     return (
@@ -120,9 +95,8 @@ export default function CollectionsPage() {
 
   const detailedSummary = dashboardData.detailedSummary || []
 
-  const scaleFactor = getScaleFactor()
   const maxScaleTrend = Math.max(...(trendData.map((item) => item.value)), 100) // Percentages not scaled
-  const maxScaleCustomer = Math.max(...(customerData.map((item) => item.value / scaleFactor)), 100)
+  const maxScaleCustomer = Math.max(...(customerData.map((item) => item.value)), 100)
 
   const ChartComponent = ({ data, title, color, isPercent, maxScale }: { data: any[]; title: string; color: string; isPercent: boolean; maxScale: number }) => (
     <div className="bg-white rounded-xl shadow-lg overflow-hidden">
@@ -140,7 +114,7 @@ export default function CollectionsPage() {
               <span className="leading-none text-right pr-1">{formatNumber(maxScale * 0.75, isPercent)}</span>
               <span className="leading-none text-right pr-1">{formatNumber(maxScale * 0.5, isPercent)}</span>
               <span className="leading-none text-right pr-1">{formatNumber(maxScale * 0.25, isPercent)}</span>
-              <span className="leading-none text-right pr-1">0{isPercent ? "%" : getUnitSuffix()}</span>
+              <span className="leading-none text-right pr-1">0{isPercent ? "%" : ""}</span>
             </div>
 
             <div className="absolute -left-8 top-20 -rotate-90 text-xs font-medium text-slate-700 whitespace-nowrap origin-center">
@@ -151,7 +125,7 @@ export default function CollectionsPage() {
               <div className="relative h-40 border-l-2 border-b-2 border-slate-200">
                 <div className="absolute bottom-0 left-1 right-0 h-full flex items-end justify-between gap-1">
                   {data.map((item, index) => {
-                    const scaledValue = isPercent ? item.value : item.value / scaleFactor
+                    const scaledValue = isPercent ? item.value : item.value
                     return (
                       <div key={index} className="flex flex-col items-center flex-1 group h-full relative">
                         <div className="relative w-full flex flex-col items-center h-full justify-end">
@@ -209,56 +183,17 @@ export default function CollectionsPage() {
   return (
     <div className="min-h-full bg-gradient-to-br from-slate-50 to-blue-50 p-2">
       <div className="max-w-7xl mx-auto space-y-3">
-        <div className="bg-purple-600 text-white p-4 rounded-lg flex justify-between items-center">
-          <h1 className="text-3xl font-bold">Collections</h1>
-          <div className="flex items-end gap-4 text-right">
-            <div>
-              <label className="text-sm block">Currency Format</label>
-              <div className="relative">
-                <select
-                  value={currencyFormat}
-                  onChange={(e) => setCurrencyFormat(e.target.value)}
-                  className="bg-white text-black rounded-md px-3 py-1 text-sm appearance-none pr-8"
-                >
-                  <option value="Thousands">Thousands</option>
-                  <option value="Lakhs">Lakhs</option>
-                  <option value="Crores">Crores</option>
-                </select>
-                <ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500 pointer-events-none" />
-              </div>
-            </div>
-            <div>
-              <label className="text-sm block">Month</label>
-              <div className="relative">
-                <select
-                  value={selectedMonth}
-                  onChange={(e) => setSelectedMonth(e.target.value)}
-                  className="bg-white text-black rounded-md px-3 py-1 text-sm appearance-none pr-8"
-                >
-                  {months.map((m) => (
-                    <option key={m} value={m}>{m}</option>
-                  ))}
-                </select>
-                <ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500 pointer-events-none" />
-              </div>
-            </div>
-            <div>
-              <label className="text-sm block">Year</label>
-              <div className="relative">
-                <select
-                  value={selectedYear}
-                  onChange={(e) => setSelectedYear(Number(e.target.value))}
-                  className="bg-white text-black rounded-md px-3 py-1 text-sm appearance-none pr-8"
-                >
-                  {years.map((y) => (
-                    <option key={y} value={y}>{y}</option>
-                  ))}
-                </select>
-                <ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500 pointer-events-none" />
-              </div>
-            </div>
-          </div>
-        </div>
+        <DashboardFilters
+          selectedYear={selectedYear}
+          selectedMonth={selectedMonth}
+          currencyFormat={currencyFormat}
+          onYearChange={setSelectedYear}
+          onMonthChange={setSelectedMonth}
+          onCurrencyFormatChange={setCurrencyFormat}
+          onRefresh={fetchDashboardData}
+          loading={loading}
+          dashboardType="collections"
+        />
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-2">
           <ChartZoomWrapper>
