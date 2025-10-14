@@ -3,9 +3,11 @@ import { Bar } from 'react-chartjs-2';
 import { Chart as ChartJS, CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend } from 'chart.js';
 import { dashboardAPI, SalesData } from '@/services/dashboard.api';
 import { Loader2 } from 'lucide-react';
+
+import DashboardFilters, { formatCurrency } from '../components/DashboardFilters';
 import { ChartZoomWrapper } from '../../../../components/dashboard/ChartZoomWrapper';
 import { ZoomControls } from '../../../../components/dashboard/ZoomControls';
-import { LastUpdatedDisplay } from '@/components/dashboard/LastUpdatedDisplay';
+
 
 // Register Chart.js components
 ChartJS.register(CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend);
@@ -54,6 +56,10 @@ const CreditNotesPage: React.FC = () => {
   const [dashboardData, setDashboardData] = useState<SalesData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [currencyFormat, setCurrencyFormat] = useState<"none" | "thousands" | "lakhs" | "crores">("thousands");
+  const [selectedMonth, setSelectedMonth] = useState<number>(0); // 0 means "All"
+  const [selectedYear, setSelectedYear] = useState<number>(0); // 0 means "All"
+  const [lastUpdated, setLastUpdated] = useState<Date>(new Date());
   const [customerChartZoom, setCustomerChartZoom] = useState(1);
   const [salespersonChartZoom, setSalespersonChartZoom] = useState(1);
 
@@ -74,8 +80,14 @@ const CreditNotesPage: React.FC = () => {
     try {
       setLoading(true);
       setError(null);
-      const response = await dashboardAPI.getSalesDashboard();
+      
+      // If "All" is selected, don't pass month/year parameters
+      const month = selectedMonth === 0 ? undefined : selectedMonth;
+      const year = selectedYear === 0 ? undefined : selectedYear;
+      
+      const response = await dashboardAPI.getSalesDashboard(month, year);
       setDashboardData(response.data);
+      setLastUpdated(new Date());
     } catch (err: any) {
       setError(err.message || 'Failed to load dashboard data');
       console.error('Error fetching sales dashboard:', err);
@@ -99,12 +111,8 @@ const CreditNotesPage: React.FC = () => {
     }
   };
 
-  // Format amount for table
-  const formatAmount = (amount: number) => {
-    return amount.toLocaleString('en-IN', {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    });
+  const handleRefresh = () => {
+    fetchDashboardData();
   };
 
   // Prepare table data from backend
@@ -250,16 +258,23 @@ const CreditNotesPage: React.FC = () => {
 
   return (
     <div className="p-5 bg-gray-100 min-h-screen overflow-y-auto">
+      <DashboardFilters
+        selectedMonth={selectedMonth === 0 ? new Date().getMonth() + 1 : selectedMonth}
+        selectedYear={selectedYear === 0 ? new Date().getFullYear() : selectedYear}
+        currencyFormat={currencyFormat}
+        
+        loading={loading}
+        onMonthChange={setSelectedMonth}
+        onYearChange={setSelectedYear}
+        onCurrencyFormatChange={setCurrencyFormat}
+        onRefresh={handleRefresh}
+        dashboardType="sales"
+      />
+      
       {/* Main Table Section */}
       <div className="bg-white rounded-lg shadow-md overflow-hidden mb-5">
-        <div className="bg-purple-800 text-white p-3 text-center font-semibold text-lg flex items-center justify-between">
+        <div className="bg-purple-800 text-white p-3 text-center font-semibold text-lg">
           Credit Notes for Current Month
-          {/* <LastUpdatedDisplay
-            dashboardType="sales"
-            showRefresh={true}
-            onRefresh={fetchDashboardData}
-            className="text-white"
-          /> */}
         </div>
         <div className="overflow-x-auto">
           <table className="w-full border-collapse">
@@ -289,7 +304,7 @@ const CreditNotesPage: React.FC = () => {
                     <td className="p-3 border-r border-gray-200">{row.cnAgainstInvoice}</td>
                     <td className="p-3 border-r border-gray-200">{formatDate(row.billDate)}</td>
                     <td className="p-3 text-right font-mono">
-                      {row.sumTotalAmount < 0 ? '-' : ''}₹{formatAmount(Math.abs(row.sumTotalAmount))}
+                      {row.sumTotalAmount < 0 ? '-' : ''}₹{formatCurrency(Math.abs(row.sumTotalAmount), currencyFormat)}
                     </td>
                   </tr>
                 ))
@@ -358,7 +373,7 @@ const CreditNotesPage: React.FC = () => {
           <span className="ml-4">Customers with CNs: {customerSummaryData.length}</span>
           <span className="ml-4">Sales Persons with CNs: {salespersonSummaryData.length}</span>
           <span className="ml-4">
-            Total CN Amount: ₹{formatAmount(Math.abs(tableData.reduce((sum, item) => sum + item.sumTotalAmount, 0)))}
+            Total CN Amount: ₹{formatCurrency(Math.abs(tableData.reduce((sum, item) => sum + item.sumTotalAmount, 0)), currencyFormat)}
           </span>
         </div>
       </div>

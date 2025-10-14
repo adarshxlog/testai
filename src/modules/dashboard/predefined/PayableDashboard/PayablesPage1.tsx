@@ -2,8 +2,11 @@
 
 import { useState, useEffect, useMemo } from "react"
 import { PieChart, Pie, Cell, ResponsiveContainer, Sector, Tooltip } from "recharts"
-import { Loader2, TrendingUp, Users, FileText, AlertTriangle, RefreshCcw, Calendar, DollarSign } from "lucide-react"
+import { Loader2, TrendingUp, Users, FileText, AlertTriangle } from "lucide-react"
 import { dashboardAPI, type PayablesData } from "@/services/dashboard.api"
+import DashboardFilters, { CurrencyFormat, formatCurrency, formatDisplayValue, formatLargeNumber } from "../components/DashboardFilters"
+
+
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 // Mock API service (replace with your actual service)
 // const dashboardAPI = {
@@ -107,7 +110,8 @@ export default function PayablesPage() {
   // Filter states
   const [selectedYear, setSelectedYear] = useState<number>(new Date().getFullYear())
   const [selectedMonth, setSelectedMonth] = useState<number>(new Date().getMonth() + 1)
-  const [currencyFormat, setCurrencyFormat] = useState<'thousands' | 'lakhs' | 'crores'>('thousands')
+  const [currencyFormat, setCurrencyFormat] = useState<CurrencyFormat>('thousands')
+
   const [topVendorCount, setTopVendorCount] = useState(10);
   const [topInvoiceCount, setTopInvoiceCount] = useState(10);
 
@@ -130,6 +134,19 @@ export default function PayablesPage() {
     { value: 12, label: 'December' }
   ]
 
+  // Process backend data for vendors and invoices (must be before conditional returns)
+  const topVendorsData = useMemo(() => {
+    if (!dashboardData) return []
+    const sourceData = dashboardData.topVendors || []
+    return sourceData.slice(0, topVendorCount)
+  }, [dashboardData, topVendorCount])
+
+  const topInvoicesData = useMemo(() => {
+    if (!dashboardData) return []
+    const sourceData = dashboardData.topInvoices || []
+    return sourceData.slice(0, topInvoiceCount)
+  }, [dashboardData, topInvoiceCount])
+
   useEffect(() => {
     fetchDashboardData()
   }, [selectedYear, selectedMonth])
@@ -148,68 +165,23 @@ export default function PayablesPage() {
       setLoading(false)
     }
   }
-  
-  const generateDropdownOptions = (totalItems: number) => {
-    if (totalItems <= 5) return [totalItems > 0 ? totalItems : 5];
-    const options = [5, 10];
-    for (let i = 15; i < totalItems; i += 5) options.push(i);
-    if (totalItems > 10 && options[options.length - 1] !== totalItems) options.push(totalItems);
-    return Array.from(new Set(options)).filter(opt => opt <= totalItems).sort((a, b) => a - b);
-  };
-  
-  // It creates the lists that will be displayed on screen.
-  const topVendorsData = useMemo(() => {
-    if (!dashboardData) return [];
-    // If you have real data use it, otherwise use a fallback for safety
-    const sourceData = dashboardData.topVendors || [];
-    return sourceData.slice(0, topVendorCount);
-  }, [dashboardData, topVendorCount]); // Re-runs when data or count changes
 
-  const topInvoicesData = useMemo(() => {
-    if (!dashboardData) return [];
-    const sourceData = dashboardData.topInvoices || [];
-    return sourceData.slice(0, topInvoiceCount);
-  }, [dashboardData, topInvoiceCount]);
-
-  // Currency formatting - thousands, lakhs, and crores
-const formatNumber = (num: number) => {
-  switch (currencyFormat) {
-    case 'thousands':
-      if (num >= 1000) {
-        return (num / 1000).toFixed(1) + "K"
-      }
-      return num.toString()
-      
-    case 'lakhs':
-      if (num >= 100000) {
-        return (num / 100000).toFixed(1) + "L"
-      } else if (num >= 1000) {
-        return (num / 1000).toFixed(1) + "K"
-      }
-      return num.toString()
-      
-    case 'crores':
-      if (num >= 10000000) {
-        return (num / 10000000).toFixed(1) + "Cr"
-      } else if (num >= 100000) {
-        return (num / 100000).toFixed(1) + "L"
-      } else if (num >= 1000) {
-        return (num / 1000).toFixed(1) + "K"
-      }
-      return num.toString()
-      
-    default:
-      return num.toString()
-  }
-}
-
-  const formatLargeNumber = (num: number) => {
-    return new Intl.NumberFormat('en-IN').format(num)
-  }
+  const formatNumber = (num: number) => formatCurrency(num, currencyFormat)
 
   const createScaleLabels = (maxValue: number) => {
     const step = Math.ceil(maxValue / 4)
     return [0, step, step * 2, step * 3, maxValue]
+  }
+
+  const generateDropdownOptions = (totalItems: number) => {
+    if (totalItems <= 5) return [totalItems > 0 ? totalItems : 5]
+    const options = [5, 10]
+    for (let i = 15; i < totalItems; i += 5) options.push(i)
+    if (totalItems > 10 && options[options.length - 1] !== totalItems)
+      options.push(totalItems)
+    return Array.from(new Set(options))
+      .filter((opt) => opt <= totalItems)
+      .sort((a, b) => a - b)
   }
 
   // Custom tooltip for pie chart
@@ -219,7 +191,7 @@ const formatNumber = (num: number) => {
       return (
         <div className="bg-white p-2 rounded-lg shadow-lg border border-slate-200">
           <p className="font-semibold text-slate-800 text-sm">{data.name}</p>
-          <p className="text-blue-600 text-xs">Amount: {formatNumber(data.value)}</p>
+          <p className="text-blue-600 text-xs">Amount: {formatCurrency(data.value, currencyFormat)}</p>
           <p className="text-slate-600 text-xs">Percentage: {data.percentage.toFixed(1)}%</p>
         </div>
       )
@@ -274,8 +246,10 @@ const formatNumber = (num: number) => {
     { name: "> 90 Days", value: dashboardData.agingBucket.moreThan90Days, percentage: (dashboardData.agingBucket.moreThan90Days / totalPayables) * 100, color: "#dc2626" },
   ]
 
-  const maxVendorAmount = Math.max(...dashboardData.topVendors.map((v) => v.amount))
-  const maxInvoiceAmount = Math.max(...dashboardData.topInvoices.map((i) => i.amount))
+  
+
+  const maxVendorAmount = Math.max(...(dashboardData.topVendors || []).map((v) => v.amount))
+  const maxInvoiceAmount = Math.max(...(dashboardData.topInvoices || []).map((i) => i.amount))
   const vendorScaleLabels = createScaleLabels(maxVendorAmount)
   const invoiceScaleLabels = createScaleLabels(maxInvoiceAmount)
 
@@ -283,68 +257,23 @@ const formatNumber = (num: number) => {
     <div className="bg-gradient-to-br from-slate-50 to-slate-100 p-4 h-[85vh] overflow-auto">
       <div className="max-w-7xl mx-auto">
         
-        {/* Header with Filters */}
-        <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-4 mb-4">
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <h1 className="text-2xl font-bold text-slate-800">Payables Dashboard</h1>
-            
-            <div className="flex flex-wrap items-center gap-3">
-              {/* Year Filter */}
-              <div className="flex items-center space-x-2">
-                <Calendar className="w-4 h-4 text-slate-600" />
-                <select
-                  value={selectedYear}
-                  onChange={(e) => setSelectedYear(Number(e.target.value))}
-                  className="px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                >
-                  {yearOptions.map(year => (
-                    <option key={year} value={year}>{year}</option>
-                  ))}
-                </select>
-              </div>
-
-              {/* Month Filter */}
-              <select
-                value={selectedMonth}
-                onChange={(e) => setSelectedMonth(Number(e.target.value))}
-                className="px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-              >
-                {monthOptions.map(month => (
-                  <option key={month.value} value={month.value}>{month.label}</option>
-                ))}
-              </select>
-
-              {/* Currency Format Filter */}
-              <div className="flex items-center space-x-2">
-                <DollarSign className="w-4 h-4 text-slate-600" />
-                <select
-                  value={currencyFormat}
-                  onChange={(e) => setCurrencyFormat(e.target.value as 'thousands' | 'lakhs' | 'crores')}
-                  className="px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                >
-                  <option value="thousands">Thousands</option>
-                  <option value="lakhs">Lakhs</option>
-                  <option value="crores">Crores</option>
-                </select>
-              </div>
-
-              {/* Refresh Button */}
-              <button
-                onClick={fetchDashboardData}
-                className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium inline-flex items-center space-x-2"
-              >
-                <RefreshCcw className="h-4 w-4" />
-                <span>Refresh</span>
-              </button>
-            </div>
+        {/* Dashboard Filters */}
+        <DashboardFilters
+          selectedYear={selectedYear}
+          selectedMonth={selectedMonth}
+          currencyFormat={currencyFormat}
+          onYearChange={setSelectedYear}
+          onMonthChange={setSelectedMonth}
+          onCurrencyFormatChange={setCurrencyFormat}
+          onRefresh={fetchDashboardData}
+          loading={loading}
+        />
+        
+        {lastUpdated && (
+          <div className="text-right text-xs text-slate-500 mb-4">
+            Last updated: {lastUpdated.toLocaleString()}
           </div>
-{/*           
-          {lastUpdated && (
-            <p className="text-xs text-slate-500 mt-2">
-              Last updated: {lastUpdated.toLocaleString()}
-            </p>
-          )} */}
-        </div>
+        )}
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 mb-4">
 
@@ -408,7 +337,7 @@ const formatNumber = (num: number) => {
                 <TrendingUp className="w-5 h-5 text-blue-600 mr-2" />
                 <div className="text-sm font-medium text-slate-600">Net Payables</div>
               </div>
-              <div className="text-2xl font-bold text-slate-800">{formatNumber(dashboardData.metrics.netPayables)}</div>
+              <div className="text-2xl font-bold text-slate-800">{formatCurrency(dashboardData.metrics.netPayables, currencyFormat)}</div>
               <div className="text-xs text-slate-500 mt-1">{formatLargeNumber(dashboardData.metrics.netPayables)}</div>
             </div>
             
@@ -442,28 +371,28 @@ const formatNumber = (num: number) => {
               <div className="bg-gradient-to-br from-green-50 to-green-100 border border-green-200 rounded-lg p-3 text-center hover:shadow-sm transition-shadow">
                 <div className="text-green-700 font-medium text-sm mb-1">0 - 30 Days</div>
                 <div className="text-lg font-bold text-green-800">
-                  {formatNumber(dashboardData.agingBucket.days0To30)}
+                  {formatCurrency(dashboardData.agingBucket.days0To30, currencyFormat)}
                 </div>
                 <div className="text-xs text-green-600 mt-1">Current</div>
               </div>
               <div className="bg-gradient-to-br from-yellow-50 to-yellow-100 border border-yellow-200 rounded-lg p-3 text-center hover:shadow-sm transition-shadow">
                 <div className="text-yellow-700 font-medium text-sm mb-1">30 - 60 Days</div>
                 <div className="text-lg font-bold text-yellow-800">
-                  {formatNumber(dashboardData.agingBucket.days30To60)}
+                  {formatCurrency(dashboardData.agingBucket.days30To60, currencyFormat)}
                 </div>
                 <div className="text-xs text-yellow-600 mt-1">Due soon</div>
               </div>
               <div className="bg-gradient-to-br from-orange-50 to-orange-100 border border-orange-200 rounded-lg p-3 text-center hover:shadow-sm transition-shadow">
                 <div className="text-orange-700 font-medium text-sm mb-1">60 - 90 Days</div>
                 <div className="text-lg font-bold text-orange-800">
-                  {formatNumber(dashboardData.agingBucket.days60To90)}
+                  {formatCurrency(dashboardData.agingBucket.days60To90, currencyFormat)}
                 </div>
                 <div className="text-xs text-orange-600 mt-1">Overdue</div>
               </div>
               <div className="bg-gradient-to-br from-red-50 to-red-100 border border-red-200 rounded-lg p-3 text-center hover:shadow-sm transition-shadow">
                 <div className="text-red-700 font-medium text-sm mb-1">&gt; 90 Days</div>
                 <div className="text-lg font-bold text-red-800">
-                  {formatNumber(dashboardData.agingBucket.moreThan90Days)}
+                  {formatCurrency(dashboardData.agingBucket.moreThan90Days, currencyFormat)}
                 </div>
                 <div className="text-xs text-red-600 mt-1">Critical</div>
               </div>
@@ -500,11 +429,18 @@ const formatNumber = (num: number) => {
                           <div className="bg-gradient-to-r from-purple-500 to-purple-600 h-full rounded-full" style={{ width: `${(vendor.amount / maxVendorAmount) * 100}%` }}/>
                         </div>
                       </div>
-                      <div className="text-xs font-semibold text-slate-800 ml-3 w-20 text-right">
-                        {formatNumber(vendor.amount)}
+                      <div className="text-xs font-semibold text-slate-800 ml-3 w-16 text-right">
+                        {formatCurrency(vendor.amount, currencyFormat)}
                       </div>
                     </div>
                   ))}
+                </div>
+              </div>
+              <div className="flex justify-between text-xs text-slate-500 mt-3 px-28">
+                {vendorScaleLabels.map((label, index) => (
+                  <span key={index}>{formatCurrency(label, currencyFormat)}</span>
+                ))}
+               
               </div>
             </div>
           </div>
@@ -538,16 +474,22 @@ const formatNumber = (num: number) => {
                         </div>
                       </div>
                       <div className="text-xs font-semibold text-slate-800 ml-3 w-20 text-right">
-                        {formatNumber(invoice.amount)}
+                        {formatCurrency(invoice.amount, currencyFormat)}
                       </div>
                     </div>
                   ))}
+                </div>
+              </div>
+              <div className="flex justify-between text-xs text-slate-500 mt-3 px-28">
+                {invoiceScaleLabels.map((label, index) => (
+                  <span key={index}>{formatCurrency(label, currencyFormat)}</span>
+                ))}
               </div>
             </div>
           </div>
           
         </div>
-      </div>
-    </div>
+      
+
   )
 }

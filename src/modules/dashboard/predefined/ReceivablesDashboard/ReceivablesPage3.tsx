@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { dashboardAPI, type ReceivablesData } from "@/services/dashboard.api";
 import DrillDownTable from "@/components/common/DrillDownTable";
+import DashboardFilters, { type CurrencyFormat } from "../components/DashboardFilters";
 import { ChartZoomWrapper } from "../../../../components/dashboard/ChartZoomWrapper";
 import { ZoomControls } from "../../../../components/dashboard/ZoomControls";
 
@@ -30,7 +31,7 @@ export default function ReceivablesPage3() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const currentDate = new Date("2025-09-23T15:38:00Z"); // 03:38 PM IST, September 23, 2025
-  const [currencyFormat, setCurrencyFormat] = useState<CurrencyFormat>("none");
+  const [currencyFormat, setCurrencyFormat] = useState<CurrencyFormat>("lakhs");
   const [selectedMonth, setSelectedMonth] = useState<number>(
     currentDate.getMonth() + 1
   ); // September (9)
@@ -203,75 +204,23 @@ export default function ReceivablesPage3() {
 
   return (
     <div className="space-y-4 p-3 h-[80vh] overflow-auto">
-      {/* Filters and Last Updated */}
-      <div className="mb-8">
-        <div className="flex items-center justify-between bg-white rounded-xl shadow border px-6 py-4">
-          <span className="text-gray-500 text-sm">
-            Last updated: {formatLastUpdated(currentDate)}
-          </span>
-          <div className="flex items-center gap-3">
-            <span className="flex items-center text-gray-500 font-medium px-1">
-              <CalendarDays className="w-5 h-5 mr-1" />
-            </span>
-            <select
-              value={selectedYear}
-              onChange={(e) => setSelectedYear(parseInt(e.target.value))}
-              className="h-9 rounded-lg border border-gray-200 bg-white px-3 py-1 text-base font-medium focus:ring-1 focus:ring-blue-300"
-            >
-              {Array.from({ length: 11 }, (_, i) =>
-                currentDate.getFullYear() - 5 + i
-              ).map((year) => (
-                <option key={year} value={year}>
-                  {year}
-                </option>
-              ))}
-            </select>
-            <select
-              value={selectedMonth}
-              onChange={(e) => setSelectedMonth(parseInt(e.target.value))}
-              className="h-9 rounded-lg border border-gray-200 bg-white px-3 py-1 text-base font-medium focus:ring-1 focus:ring-blue-300"
-            >
-              {[
-                { value: 1, label: "January" },
-                { value: 2, label: "February" },
-                { value: 3, label: "March" },
-                { value: 4, label: "April" },
-                { value: 5, label: "May" },
-                { value: 6, label: "June" },
-                { value: 7, label: "July" },
-                { value: 8, label: "August" },
-                { value: 9, label: "September" },
-                { value: 10, label: "October" },
-                { value: 11, label: "November" },
-                { value: 12, label: "December" },
-              ].map((month) => (
-                <option key={month.value} value={month.value}>
-                  {month.label}
-                </option>
-              ))}
-            </select>
-            <span className="flex items-center text-gray-500 font-medium px-1">
-              <DollarSign className="w-5 h-5 mr-1" />
-            </span>
-            <select
-              value={currencyFormat}
-              onChange={(e) => setCurrencyFormat(e.target.value as CurrencyFormat)}
-              className="h-9 rounded-lg border border-gray-200 bg-white px-3 py-1 text-base font-medium focus:ring-1 focus:ring-blue-300"
-            >
-              <option value="thousands">Thousands</option>
-              <option value="lakhs">Lakhs</option>
-              <option value="crores">Crores</option>
-              <option value="none">None</option>
-            </select>
-            <button
-              onClick={fetchDashboardData}
-              className="flex items-center bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg px-5 py-2 ml-2 transition-all text-base"
-            >
-              <RefreshCcw className="mr-2 w-5 h-5" /> Refresh
-            </button>
-          </div>
-        </div>
-      </div>
+      {/* Dashboard Filters */}
+      <DashboardFilters
+        selectedYear={selectedYear}
+        selectedMonth={selectedMonth}
+        currencyFormat={currencyFormat}
+        onYearChange={setSelectedYear}
+        onMonthChange={setSelectedMonth}
+        onCurrencyFormatChange={setCurrencyFormat}
+        onRefresh={fetchDashboardData}
+        loading={loading}
+        dashboardType="receivables"
+      />
+      
+      {/* Last Updated Info */}
+      {/* <div className="text-center text-sm text-gray-500 bg-gray-50 py-2 rounded">
+        Last updated: {formatLastUpdated(currentDate)}
+      </div> */}
 
       {/* Summary Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
@@ -459,16 +408,13 @@ export default function ReceivablesPage3() {
         <div className="text-xs text-gray-600">
           <span className="font-medium text-gray-800">Data Summary:</span>
           <span className="ml-2">
-            Long Due Amount: ₹
-            {formatCurrency(dashboardData.longDueMetrics.longDueOS)}
+            Long Due Amount: ₹{formatCurrency(dashboardData.longDueMetrics.longDueOS)}
           </span>
           <span className="ml-4">
-            Customers:{" "}
-            {dashboardData.longDueMetrics.noOfCustomers.toLocaleString()}
+            Customers: {dashboardData.longDueMetrics.noOfCustomers.toLocaleString()}
           </span>
           <span className="ml-4">
-            Invoices:{" "}
-            {dashboardData.longDueMetrics.noOfInvoices.toLocaleString()}
+            Invoices: {dashboardData.longDueMetrics.noOfInvoices.toLocaleString()}
           </span>
           <span className="ml-4">
             Customer Records: {chartData.length}

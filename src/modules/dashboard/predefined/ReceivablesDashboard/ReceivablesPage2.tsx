@@ -21,6 +21,8 @@ import { dashboardAPI, type ReceivablesData } from "@/services/dashboard.api"
 import { ChartZoomWrapper } from "../../../../components/dashboard/ChartZoomWrapper"
 import { ZoomControls } from "../../../../components/dashboard/ZoomControls"
 
+import DashboardFilters, { type CurrencyFormat } from "../components/DashboardFilters"
+
 export default function ReceivablesPage2() {
   const [dashboardData, setDashboardData] = useState<ReceivablesData | null>(null)
   const [loading, setLoading] = useState(true)
@@ -30,6 +32,9 @@ export default function ReceivablesPage2() {
   const zoomInSalesperson = () => setSalespersonZoom(prev => prev + 0.2);
   const zoomOutSalesperson = () => setSalespersonZoom(prev => Math.max(prev - 0.2, 0.5));
   const resetZoomSalesperson = () => setSalespersonZoom(1);
+  const [currencyFormat, setCurrencyFormat] = useState<CurrencyFormat>("lakhs")
+  const [selectedMonth, setSelectedMonth] = useState(new Date().getMonth() + 1)
+  const [selectedYear, setSelectedYear] = useState(new Date().getFullYear())
 
   useEffect(() => {
     fetchDashboardData()
@@ -109,6 +114,18 @@ export default function ReceivablesPage2() {
 
   return (
     <div className="space-y-5 p-3">
+      {/* Dashboard Filters */}
+      <DashboardFilters
+        selectedYear={selectedYear}
+        selectedMonth={selectedMonth}
+        currencyFormat={currencyFormat}
+        onYearChange={setSelectedYear}
+        onMonthChange={setSelectedMonth}
+        onCurrencyFormatChange={setCurrencyFormat}
+        onRefresh={fetchDashboardData}
+        loading={loading}
+        dashboardType="receivables"
+      />
       {/* Receivables by Salesperson Chart */}
       <Card className="p-3">
         <div className="bg-purple-700 text-white p-2 rounded-t-lg -m-3 mb-3 flex items-center justify-between px-3">

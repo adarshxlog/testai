@@ -6,14 +6,15 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { dashboardAPI, type ReceivablesData } from "@/services/dashboard.api"
 import { Loader2 } from "lucide-react"
-
-type CurrencyFormat = "none" | "thousands" | "lakhs" | "crores"
+import DashboardFilters, { type CurrencyFormat } from "../components/DashboardFilters"
 
 export default function ReceivablesPage1() {
     const [dashboardData, setDashboardData] = useState<ReceivablesData | null>(null)
     const [loading, setLoading] = useState(true)
     const [error, setError] = useState<string | null>(null)
     const [currencyFormat, setCurrencyFormat] = useState<CurrencyFormat>("lakhs")
+    const [selectedMonth, setSelectedMonth] = useState(new Date().getMonth() + 1)
+    const [selectedYear, setSelectedYear] = useState(new Date().getFullYear())
 
     const [topCustomerCount, setTopCustomerCount] = useState(10);
     const [topInvoiceCount, setTopInvoiceCount] = useState(10);
@@ -116,6 +117,18 @@ export default function ReceivablesPage1() {
     
     return (
         <div className="space-y-4 h-[calc(100vh-5rem)] !overflow-auto p-4">
+            {/* Dashboard Filters */}
+            <DashboardFilters
+                selectedYear={selectedYear}
+                selectedMonth={selectedMonth}
+                currencyFormat={currencyFormat}
+                onYearChange={setSelectedYear}
+                onMonthChange={setSelectedMonth}
+                onCurrencyFormatChange={setCurrencyFormat}
+                onRefresh={fetchDashboardData}
+                loading={loading}
+                dashboardType="receivables"
+            />
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
                 {/* Aging Bucket Table (Now uses dynamic formatter) */}
                 <Card className="p-3">
@@ -130,20 +143,8 @@ export default function ReceivablesPage1() {
                     </Table>
                 </Card>
 
-                {/* Currency Format and Summary */}
+                {/* Summary */}
                 <Card className="p-3 space-y-3">
-                    <div>
-                        <label className="text-xs font-medium text-gray-700 mb-1 block">Currency Format</label>
-                        <Select value={currencyFormat} onValueChange={(value: CurrencyFormat) => setCurrencyFormat(value)}>
-                            <SelectTrigger className="h-8 text-sm"><SelectValue /></SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="lakhs">Lakhs</SelectItem>
-                                <SelectItem value="crores">Crores</SelectItem>
-                                <SelectItem value="thousands">Thousands</SelectItem>
-                                <SelectItem value="none">None</SelectItem>
-                            </SelectContent>
-                        </Select>
-                    </div>
                     <div className="space-y-2">
                         <div className="border rounded-lg p-2 text-center">
                             <div className="text-xs font-medium text-blue-600">Net Receivables</div>

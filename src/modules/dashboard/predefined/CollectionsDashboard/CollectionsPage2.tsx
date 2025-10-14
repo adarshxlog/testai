@@ -193,6 +193,11 @@ export default function CollectionsPage() {
         {data.length > 0 ? (
           <div className="relative">
             <div className="absolute left-0 top-0 w-10 h-40 flex flex-col justify-between text-xs text-slate-600 font-medium">
+              <span className="leading-none text-right pr-1">{formatNumber(maxScale, isPercent)}</span>
+              <span className="leading-none text-right pr-1">{formatNumber(maxScale * 0.75, isPercent)}</span>
+              <span className="leading-none text-right pr-1">{formatNumber(maxScale * 0.5, isPercent)}</span>
+              <span className="leading-none text-right pr-1">{formatNumber(maxScale * 0.25, isPercent)}</span>
+              <span className="leading-none text-right pr-1">0{isPercent ? "%" : ""}</span>
               <span className="leading-none text-right pr-1">
                 {formatNumber(maxScale, isPercent)}
               </span>

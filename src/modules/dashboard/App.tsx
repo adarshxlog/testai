@@ -53,24 +53,6 @@ const PREDEFINED_DASHBOARDS: Dashboard[] = [
     totalPages: 1
   },
   {
-    id: "payables",
-    name: "Payables",
-    cards: [],
-    type: "predefined",
-    predefinedType: "payables",
-    currentPage: 1,
-    totalPages: 3
-  },
-  {
-    id:"collections",
-    name: "Collections",
-    cards: [],
-    type: "predefined",
-    predefinedType: "collections",
-    currentPage: 1,
-    totalPages: 3
-  },
-  {
     id: "sales",
     name: "Sales",
     cards: [],
@@ -78,33 +60,6 @@ const PREDEFINED_DASHBOARDS: Dashboard[] = [
     predefinedType: "sales",
     currentPage: 1,
     totalPages: 6
-  },
-  {
-    id: "profitLoss",
-    name: "Profit & Loss",
-    cards: [],
-    type: "predefined",
-    predefinedType: "profitLoss",
-    currentPage: 1,
-    totalPages: 1
-  },
-  {
-    id: "cashflow",
-    name: "Cashflow",
-    cards: [],
-    type: "predefined",
-    predefinedType: "cashflow",
-    currentPage: 1,
-    totalPages: 2
-  },
-  {
-    id: "stock",
-    name: "Stock",
-    cards: [],
-    type: "predefined",
-    predefinedType: "stock",
-    currentPage: 1,
-    totalPages: 2
   },
   {
     id:"receivables",
@@ -116,6 +71,43 @@ const PREDEFINED_DASHBOARDS: Dashboard[] = [
     totalPages:5
   },
   {
+    id: "payables",
+    name: "Payables",
+    cards: [],
+    type: "predefined",
+    predefinedType: "payables",
+    currentPage: 1,
+    totalPages: 3
+  },
+  {
+    id: "stock",
+    name: "Stock",
+    cards: [],
+    type: "predefined",
+    predefinedType: "stock",
+    currentPage: 1,
+    totalPages: 2
+  },
+  {
+    id:"collections",
+    name: "Collections",
+    cards: [],
+    type: "predefined",
+    predefinedType: "collections",
+    currentPage: 1,
+    totalPages: 3
+  },
+
+  {
+    id: "profitLoss",
+    name: "Profit & Loss",
+    cards: [],
+    type: "predefined",
+    predefinedType: "profitLoss",
+    currentPage: 1,
+    totalPages: 1
+  },
+  {
     id:"balanceSheet",
     name:"Balance Sheet",
     cards:[],
@@ -123,7 +115,19 @@ const PREDEFINED_DASHBOARDS: Dashboard[] = [
     predefinedType:"balanceSheet",
     currentPage:1,
     totalPages:1
+  },
+  {
+    id: "cashflow",
+    name: "Cashflow",
+    cards: [],
+    type: "predefined",
+    predefinedType: "cashflow",
+    currentPage: 1,
+    totalPages: 2
   }
+ 
+ 
+ 
 ]
 
 export function Dashboard() {

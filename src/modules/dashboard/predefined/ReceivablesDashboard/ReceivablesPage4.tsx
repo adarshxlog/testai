@@ -21,6 +21,7 @@ import {
   Minus,
 } from "lucide-react";
 import DrillDownTable from "@/components/common/DrillDownTable";
+import DashboardFilters, { type CurrencyFormat } from "../components/DashboardFilters";
 
 export default function ReceivablesPage4() {
   const [dashboardData, setDashboardData] = useState<ReceivablesData | null>(
@@ -30,6 +31,9 @@ export default function ReceivablesPage4() {
   const [error, setError] = useState<string | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize] = useState(12); // Fixed page size
+  const [currencyFormat, setCurrencyFormat] = useState<CurrencyFormat>("lakhs")
+  const [selectedMonth, setSelectedMonth] = useState(new Date().getMonth() + 1)
+  const [selectedYear, setSelectedYear] = useState(new Date().getFullYear())
 
   useEffect(() => {
     fetchDashboardData();
@@ -135,6 +139,20 @@ export default function ReceivablesPage4() {
   return (
     <div className="min-h-screen bg-gray-50 p-4">
       <div className="max-w-full mx-auto">
+        {/* Dashboard Filters */}
+        <div className="mb-4">
+          <DashboardFilters
+            selectedYear={selectedYear}
+            selectedMonth={selectedMonth}
+            currencyFormat={currencyFormat}
+            onYearChange={setSelectedYear}
+            onMonthChange={setSelectedMonth}
+            onCurrencyFormatChange={setCurrencyFormat}
+            onRefresh={fetchDashboardData}
+            loading={loading}
+            dashboardType="receivables"
+          />
+        </div>
         <DrillDownTable
           data={dashboardData.detailedReceivables.reduce((acc, row, index) => {
             const existingCustomer = acc.find(customer => customer.customerName === row.customerName);
@@ -471,21 +489,7 @@ export default function ReceivablesPage4() {
           </div>
         </div>
 
-        {/* Summary Footer (simplified without pagination) */}
-        {/* <div className="mt-4 bg-white border border-gray-300 p-4 rounded-lg">
-          <div className="text-sm text-gray-600">
-            <span className="font-medium text-gray-800">
-              Showing {((pagination.currentPage - 1) * pagination.pageSize) + 1} - {Math.min(pagination.currentPage * pagination.pageSize, pagination.totalRecords)} of {pagination.totalRecords} records
-            </span>
-            <span className="ml-4">
-              Total Outstanding: ₹{formatCurrency(
-                dashboardData.detailedReceivables.reduce((sum, row) => 
-                  sum + row.over90Days + row.under90Days + row.days0To30 + row.days30To60 + row.days60Plus, 0
-                )
-              )}
-            </span>
-          </div>
-        </div> */}
+
       </div>
     </div>
   );

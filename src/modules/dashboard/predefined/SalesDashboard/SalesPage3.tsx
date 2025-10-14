@@ -9,7 +9,8 @@ import { dashboardAPI, SalesData } from "@/services/dashboard.api"
 import { Loader2 } from "lucide-react"
 import { ChartZoomWrapper } from "../../../../components/dashboard/ChartZoomWrapper"
 import { ZoomControls } from "../../../../components/dashboard/ZoomControls"
-import LastUpdatedDisplay from "@/components/dashboard/LastUpdatedDisplay"
+
+import DashboardFilters, { CurrencyFormat } from "../components/DashboardFilters"
 
 export default function SalesPage3() {
   const [dashboardData, setDashboardData] = useState<SalesData | null>(null)
@@ -17,16 +18,24 @@ export default function SalesPage3() {
   const [error, setError] = useState<string | null>(null)
   const [pieChartZoom, setPieChartZoom] = useState(1);
   const [lineChartZoom, setLineChartZoom] = useState(1);
+  const [selectedYear, setSelectedYear] = useState<number>(0) // 0 means "All"
+  const [selectedMonth, setSelectedMonth] = useState<number>(0) // 0 means "All"
+  const [currencyFormat, setCurrencyFormat] = useState<CurrencyFormat>("thousands")
 
   useEffect(() => {
     fetchDashboardData()
-  }, [])
+  }, [selectedMonth, selectedYear])
 
   const fetchDashboardData = async () => {
     try {
       setLoading(true)
       setError(null)
-      const response = await dashboardAPI.getSalesDashboard()
+      
+      // If "All" is selected, don't pass month/year parameters
+      const month = selectedMonth === 0 ? undefined : selectedMonth
+      const year = selectedYear === 0 ? undefined : selectedYear
+      
+      const response = await dashboardAPI.getSalesDashboard(month, year)
       setDashboardData(response.data)
     } catch (err: any) {
       setError(err.message || 'Failed to load dashboard data')
@@ -170,6 +179,18 @@ export default function SalesPage3() {
   return (
     <div className="min-h-screen bg-gray-50 p-2">
       <div className="max-w-8xl mx-auto space-y-2">
+        {/* Dashboard Filters */}
+        <DashboardFilters
+          selectedYear={selectedYear === 0 ? new Date().getFullYear() : selectedYear}
+          selectedMonth={selectedMonth === 0 ? new Date().getMonth() + 1 : selectedMonth}
+          currencyFormat={currencyFormat}
+          onYearChange={setSelectedYear}
+          onMonthChange={setSelectedMonth}
+          onCurrencyFormatChange={setCurrencyFormat}
+          onRefresh={fetchDashboardData}
+          loading={loading}
+          dashboardType="sales"
+        />
         {/* Top Row - Two Cards */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-2">
           {/* Top 5 Customers Card */}

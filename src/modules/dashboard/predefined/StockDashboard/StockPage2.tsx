@@ -11,11 +11,15 @@ import {
 } from "lucide-react";
 import { dashboardAPI, type StocksData } from "@/services/dashboard.api";
 import DrillDownTable from "@/components/common/DrillDownTable";
+import DashboardFilters, { type CurrencyFormat } from "../components/DashboardFilters";
 
 export default function StockPage2() {
   const [dashboardData, setDashboardData] = useState<StocksData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [currencyFormat, setCurrencyFormat] = useState<CurrencyFormat>("lakhs");
+  const [selectedMonth, setSelectedMonth] = useState(new Date().getMonth() + 1);
+  const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
 
   useEffect(() => {
     fetchDashboardData();
@@ -99,6 +103,21 @@ export default function StockPage2() {
 
   return (
     <div className="h-[80vh] p-4">
+      {/* Dashboard Filters */}
+      <div className="mb-4">
+        <DashboardFilters
+          selectedYear={selectedYear}
+          selectedMonth={selectedMonth}
+          currencyFormat={currencyFormat}
+          onYearChange={setSelectedYear}
+          onMonthChange={setSelectedMonth}
+          onCurrencyFormatChange={setCurrencyFormat}
+          onRefresh={fetchDashboardData}
+          loading={loading}
+            dashboardType="stock"
+        />
+      </div>
+      
       <div className="h-full">
         <DrillDownTable
           data={inventoryData.map((item, index) => ({

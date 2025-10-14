@@ -1,10 +1,11 @@
 //@ts-nocheck
 import { useState, useEffect } from "react"
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LabelList } from 'recharts'
-import { Calendar, Loader2, RefreshCw, ZoomIn, ZoomOut, RotateCcw } from "lucide-react"
+import { Loader2, ZoomIn, ZoomOut, RotateCcw } from "lucide-react"
 import { dashboardAPI, SalesData } from "@/services/dashboard.api"
 import { ChartZoomWrapper } from "../../../../components/dashboard/ChartZoomWrapper"
 import { ZoomControls } from "../../../../components/dashboard/ZoomControls"
+import DashboardFilters, { CurrencyFormat } from "../components/DashboardFilters"
 
 
 
@@ -21,7 +22,7 @@ interface AverageSales {
   value: number;
 }
 
-type CurrencyFormat = "none" | "thousands" | "lakhs" | "crores"
+
 
 const CustomXAxisTick = ({ x, y, payload }: any) => {
   if (!payload || !payload.value) return null;
@@ -54,7 +55,9 @@ export default function SalesPage2() {
 
   useEffect(() => {
     fetchDashboardData()
-  }, [])
+  }, [selectedMonth, selectedYear])
+
+
 
    // Functions for Chart 1: Customer Growth
   const zoomInCustomerGrowth = () => setCustomerGrowthZoom(prev => prev + 0.2);
@@ -70,9 +73,14 @@ export default function SalesPage2() {
     try {
       setLoading(true)
       setError(null)
-      const response = await dashboardAPI.getSalesDashboard()
+      
+      // If "All" is selected, don't pass month/year parameters
+      const month = selectedMonth === 0 ? undefined : selectedMonth
+      const year = selectedYear === 0 ? undefined : selectedYear
+      
+      const response = await dashboardAPI.getSalesDashboard(month, year)
       setDashboardData(response.data)
-      setLastUpdated(new Date())
+
     } catch (err: any) {
       setError(err.message || 'Failed to load dashboard data')
       console.error('Error fetching sales dashboard:', err)
@@ -108,27 +116,7 @@ export default function SalesPage2() {
     }
   }
 
-  // Month and year options
-  const months = [
-    { value: 1, label: "January" },
-    { value: 2, label: "February" },
-    { value: 3, label: "March" },
-    { value: 4, label: "April" },
-    { value: 5, label: "May" },
-    { value: 6, label: "June" },
-    { value: 7, label: "July" },
-    { value: 8, label: "August" },
-    { value: 9, label: "September" },
-    { value: 10, label: "October" },
-    { value: 11, label: "November" },
-    { value: 12, label: "December" },
-  ]
 
-  const years = Array.from({ length: 11 }, (_, i) => currentDate.getFullYear() - 5 + i)
-
-  const handleRefresh = () => {
-    fetchDashboardData()
-  }
 
   if (loading) {
     return (
@@ -179,80 +167,29 @@ export default function SalesPage2() {
 
   return (
     <div className="p-4 bg-gray-100 min-h-screen">
-
+      {/* Dashboard Filters */}
+      <DashboardFilters
+        selectedYear={selectedYear === 0 ? new Date().getFullYear() : selectedYear}
+        selectedMonth={selectedMonth === 0 ? new Date().getMonth() + 1 : selectedMonth}
+        currencyFormat={currencyFormat}
+        onYearChange={setSelectedYear}
+        onMonthChange={setSelectedMonth}
+        onCurrencyFormatChange={setCurrencyFormat}
+        onRefresh={fetchDashboardData}
+        loading={loading}
+        dashboardType="sales"
+      />
 
       <div className="space-y-4">
         {/* Customer Sales Growth Chart */}
         <div className="bg-white rounded-lg shadow-sm border">
-          <div style={{ backgroundColor: '#7E22CF' }} className="py-4 px-4 rounded-t-lg flex justify-between items-center">
-            <div className="flex gap-4 text-center items-center">
-              <h3 className="text-white text-base font-medium">
-                Customer Sales Growth: Current vs Previous Year
-              </h3>
-              <ZoomControls
-                onZoomIn={zoomInCustomerGrowth}
-                onZoomOut={zoomOutCustomerGrowth}
-                onReset={resetZoomCustomerGrowth}
-              />
-            </div>
-            {/* Right side - Filters */}
-            <div className="flex items-center gap-4">
-              {/* Calendar icon */}
-              <Calendar className="w-5 h-5 text-gray-500" />
-
-              {/* Year Selector */}
-              <select 
-                value={selectedYear} 
-                onChange={(e) => setSelectedYear(parseInt(e.target.value))}
-                className="px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white min-w-[80px]"
-              >
-                {years.map((year) => (
-                  <option key={year} value={year}>
-                    {year}
-                  </option>
-                ))}
-              </select>
-
-              {/* Month Selector */}
-              <select 
-                value={selectedMonth} 
-                onChange={(e) => setSelectedMonth(parseInt(e.target.value))}
-                className="px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white min-w-[120px]"
-              >
-                {months.map((month) => (
-                  <option key={month.value} value={month.value}>
-                    {month.label}
-                  </option>
-                ))}
-              </select>
-
-              {/* Currency Symbol */}
-              <span className="text-lg font-semibold text-white">₹</span>
-
-              {/* Currency Format Selector */}
-              <select 
-                value={currencyFormat} 
-                onChange={(e) => setCurrencyFormat(e.target.value as CurrencyFormat)}
-                className="px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white min-w-[120px]"
-              >
-                <option value="none">None</option>
-                <option value="thousands">Thousands</option>
-                <option value="lakhs">Lakhs</option>
-                <option value="crores">Crores</option>
-              </select>
-
-              {/* Refresh Button */}
-              <button
-                onClick={handleRefresh}
-                className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors text-sm font-medium"
-              >
-                <RefreshCw className="w-4 h-4" />
-                Refresh
-              </button>
-            </div>
+          <div style={{ backgroundColor: '#7E22CF' }} className="py-3 rounded-t-lg">
+            <h3 className="text-white text-center text-base font-medium underline">
+              Customer Sales Growth: Current vs Previous Year
+            </h3>
           </div>
-          <div className=" h-96">
-            <ChartZoomWrapper zoom={customerGrowthZoom}>  
+          <div className="p-4 h-96">
+            <ChartZoomWrapper>
               <div className="h-full">
                 {formattedCustomerGrowth.length > 0 ? (
                   <ResponsiveContainer width="100%" height="100%">

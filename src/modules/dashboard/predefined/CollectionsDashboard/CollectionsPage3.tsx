@@ -1,19 +1,21 @@
 // @ts-nocheck
 
 import { useState, useEffect } from "react"
-import { Loader2, TrendingUp, ChevronDown } from "lucide-react"
+import { Loader2, TrendingUp } from "lucide-react"
 import { dashboardAPI, CollectionsData } from "@/services/dashboard.api"
 import { ChartZoomWrapper } from "../../../../components/dashboard/ChartZoomWrapper"
 import { ZoomControls } from "../../../../components/dashboard/ZoomControls"
 
 
+import DashboardFilters, { CurrencyFormat, formatLargeNumber } from "../components/DashboardFilters"
+
 export default function CollectionsPage3() {
   const [dashboardData, setDashboardData] = useState<CollectionsData | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  const [selectedMonth, setSelectedMonth] = useState("September")
+  const [selectedMonth, setSelectedMonth] = useState(9)
   const [selectedYear, setSelectedYear] = useState(2025)
-  const [currencyFormat, setCurrencyFormat] = useState("Thousands") // Options: Thousands, Lakhs, Crores
+
   const [salespersonZoom, setSalespersonZoom] = useState(1);
   const [customerZoom, setCustomerZoom] = useState(1);
   
@@ -32,6 +34,7 @@ export default function CollectionsPage3() {
   ]
 
   const years = Array.from({ length: 11 }, (_, i) => 2020 + i) // 2020 to 2030
+  const [currencyFormat, setCurrencyFormat] = useState<CurrencyFormat>("thousands")
 
   useEffect(() => {
     fetchDashboardData()
@@ -117,7 +120,7 @@ export default function CollectionsPage3() {
   }
 
   const formatNumber = (num: number) => {
-    return num.toLocaleString("en-IN", { maximumFractionDigits: 2 })
+    return formatLargeNumber(num)
   }
 
   const renderChart = (data: typeof salespersonData, title: string) => (
@@ -181,56 +184,17 @@ export default function CollectionsPage3() {
   return (
     <div className="min-h-full bg-gray-50 ">
       <div className="p-4 space-y-4">
-        <div className="bg-purple-600 text-white p-4 rounded-lg flex justify-between items-center">
-          <h1 className="text-3xl font-bold">Collections Velocity</h1>
-          <div className="flex items-end gap-4 text-right">
-            <div>
-              <label className="text-sm block">Currency Format</label>
-              <div className="relative">
-                <select
-                  value={currencyFormat}
-                  onChange={(e) => setCurrencyFormat(e.target.value)}
-                  className="bg-white text-black rounded-md px-3 py-1 text-sm appearance-none pr-8"
-                >
-                  <option value="Thousands">Thousands</option>
-                  <option value="Lakhs">Lakhs</option>
-                  <option value="Crores">Crores</option>
-                </select>
-                <ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500 pointer-events-none" />
-              </div>
-            </div>
-            <div>
-              <label className="text-sm block">Month</label>
-              <div className="relative">
-                <select
-                  value={selectedMonth}
-                  onChange={(e) => setSelectedMonth(e.target.value)}
-                  className="bg-white text-black rounded-md px-3 py-1 text-sm appearance-none pr-8"
-                >
-                  {months.map((m) => (
-                    <option key={m} value={m}>{m}</option>
-                  ))}
-                </select>
-                <ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500 pointer-events-none" />
-              </div>
-            </div>
-            <div>
-              <label className="text-sm block">Year</label>
-              <div className="relative">
-                <select
-                  value={selectedYear}
-                  onChange={(e) => setSelectedYear(Number(e.target.value))}
-                  className="bg-white text-black rounded-md px-3 py-1 text-sm appearance-none pr-8"
-                >
-                  {years.map((y) => (
-                    <option key={y} value={y}>{y}</option>
-                  ))}
-                </select>
-                <ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500 pointer-events-none" />
-              </div>
-            </div>
-          </div>
-        </div>
+        <DashboardFilters
+          selectedYear={selectedYear}
+          selectedMonth={selectedMonth}
+          currencyFormat={currencyFormat}
+          onYearChange={setSelectedYear}
+          onMonthChange={setSelectedMonth}
+          onCurrencyFormatChange={setCurrencyFormat}
+          onRefresh={fetchDashboardData}
+          loading={loading}
+          dashboardType="collections"
+        />
 
         {/* Top Information Boxes - Reduced padding and font size */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4 ">
