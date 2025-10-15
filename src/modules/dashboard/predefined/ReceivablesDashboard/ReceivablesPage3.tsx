@@ -3,7 +3,14 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer,LabelList } from "recharts";
+import {
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  ResponsiveContainer,
+  LabelList,
+} from "recharts";
 import { Card } from "@/components/ui/card";
 
 import {
@@ -33,10 +40,10 @@ export default function ReceivablesPage3() {
   const currentDate = new Date("2025-09-23T15:38:00Z"); // 03:38 PM IST, September 23, 2025
   const [currencyFormat, setCurrencyFormat] = useState<CurrencyFormat>("lakhs");
   const [selectedMonth, setSelectedMonth] = useState<number>(
-    currentDate.getMonth() + 1
+    new Date().getMonth() + 1
   ); // September (9)
   const [selectedYear, setSelectedYear] = useState<number>(
-    currentDate.getFullYear()
+   '2025'
   ); // 2025
 
   // Format the last updated date
@@ -67,7 +74,11 @@ export default function ReceivablesPage3() {
     try {
       setLoading(true);
       setError(null);
-      const response = await dashboardAPI.getReceivablesDashboard();
+
+      // If "All" is selected, don't pass month/year parameters
+      const month = selectedMonth === 0 ? undefined : selectedMonth;
+      const year = selectedYear === 0 ? undefined : selectedYear;
+      const response = await dashboardAPI.getReceivablesDashboard(month,year);
       setDashboardData(response.data);
     } catch (err: any) {
       setError(err.message || "Failed to load dashboard data");
@@ -100,7 +111,9 @@ export default function ReceivablesPage3() {
       case "lakhs":
         return scaledValue.toFixed(2) + (Math.abs(value) >= 100000 ? "L" : "");
       case "crores":
-        return scaledValue.toFixed(2) + (Math.abs(value) >= 10000000 ? "Cr" : "");
+        return (
+          scaledValue.toFixed(2) + (Math.abs(value) >= 10000000 ? "Cr" : "")
+        );
       default:
         return value.toLocaleString(undefined, {
           minimumFractionDigits: 2,
@@ -194,7 +207,8 @@ export default function ReceivablesPage3() {
       percentOS:
         customer.totalAmount > 0
           ? (
-              (scaleValue(customer.totalOS) / scaleValue(customer.totalAmount)) *
+              (scaleValue(customer.totalOS) /
+                scaleValue(customer.totalAmount)) *
               100
             ).toFixed(2) + "%"
           : "0.00%",
@@ -216,7 +230,7 @@ export default function ReceivablesPage3() {
         loading={loading}
         dashboardType="receivables"
       />
-      
+
       {/* Last Updated Info */}
       {/* <div className="text-center text-sm text-gray-500 bg-gray-50 py-2 rounded">
         Last updated: {formatLastUpdated(currentDate)}
@@ -307,21 +321,27 @@ export default function ReceivablesPage3() {
                   tickFormatter={(value) =>
                     currencyFormat === "none"
                       ? value.toLocaleString()
-                      : `${value}${currencyFormat === "thousands" ? "K" : currencyFormat === "lakhs" ? "L" : "Cr"}`
+                      : `${value}${
+                          currencyFormat === "thousands"
+                            ? "K"
+                            : currencyFormat === "lakhs"
+                            ? "L"
+                            : "Cr"
+                        }`
                   }
                   fontSize={9}
                 />
-               <Bar
-                dataKey="value"
-                fill="#a855f7"
-                radius={[3, 3, 0, 0]}
-                >
-                <LabelList 
-                dataKey="value" 
-                position="top" 
-                fontSize={9} 
-                formatter={(value: number) => formatCurrency(value * (currencyFormat === 'none' ? 1 : 1000))} 
-                />
+                <Bar dataKey="value" fill="#a855f7" radius={[3, 3, 0, 0]}>
+                  <LabelList
+                    dataKey="value"
+                    position="top"
+                    fontSize={9}
+                    formatter={(value: number) =>
+                      formatCurrency(
+                        value * (currencyFormat === "none" ? 1 : 1000)
+                      )
+                    }
+                  />
                 </Bar>
               </BarChart>
             </ResponsiveContainer>
@@ -366,13 +386,26 @@ export default function ReceivablesPage3() {
             align: "left",
             icon: Building2,
             render: (value) => (
-              <span className="font-medium text-gray-900 truncate" title={value}>
+              <span
+                className="font-medium text-gray-900 truncate"
+                title={value}
+              >
                 {value.length > 25 ? value.substring(0, 25) + "..." : value}
               </span>
             ),
           },
-          { key: "salesPerson", label: "Sales Person Name", align: "left", icon: UserCheck },
-          { key: "invoiceNumber", label: "Invoice Number", align: "left", icon: FileText },
+          {
+            key: "salesPerson",
+            label: "Sales Person Name",
+            align: "left",
+            icon: UserCheck,
+          },
+          {
+            key: "invoiceNumber",
+            label: "Invoice Number",
+            align: "left",
+            icon: FileText,
+          },
           {
             key: "totalAmount",
             label: "Total Amount",
@@ -408,17 +441,18 @@ export default function ReceivablesPage3() {
         <div className="text-xs text-gray-600">
           <span className="font-medium text-gray-800">Data Summary:</span>
           <span className="ml-2">
-            Long Due Amount: ₹{formatCurrency(dashboardData.longDueMetrics.longDueOS)}
+            Long Due Amount: ₹
+            {formatCurrency(dashboardData.longDueMetrics.longDueOS)}
           </span>
           <span className="ml-4">
-            Customers: {dashboardData.longDueMetrics.noOfCustomers.toLocaleString()}
+            Customers:{" "}
+            {dashboardData.longDueMetrics.noOfCustomers.toLocaleString()}
           </span>
           <span className="ml-4">
-            Invoices: {dashboardData.longDueMetrics.noOfInvoices.toLocaleString()}
+            Invoices:{" "}
+            {dashboardData.longDueMetrics.noOfInvoices.toLocaleString()}
           </span>
-          <span className="ml-4">
-            Customer Records: {chartData.length}
-          </span>
+          <span className="ml-4">Customer Records: {chartData.length}</span>
         </div>
       </div>
     </div>

@@ -1,24 +1,14 @@
 // @ts-nocheck
 "use client";
 
-import { useState, useEffect } from "react";
-import { ChartContainer, ChartTooltip } from "@/components/ui/chart";
-import {
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  ResponsiveContainer,
-  Cell,
-  LabelList,
-  CartesianGrid,
-} from "recharts";
-import { dashboardAPI, CashflowData } from "@/services/dashboard.api";
-import { Loader2 } from "lucide-react";
-import { Chart } from "react-chartjs-2";
-import { ChartZoomWrapper } from "../../../../components/dashboard/ChartZoomWrapper";
-import { ZoomControls } from "../../../../components/dashboard/ZoomControls";
-import DashboardFilters, { type CurrencyFormat } from "../components/DashboardFilters"
+import { useState, useEffect } from "react"
+import { ChartContainer, ChartTooltip } from "@/components/ui/chart"
+import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Cell, LabelList, CartesianGrid } from "recharts"
+import { dashboardAPI, CashflowData } from "@/services/dashboard.api"
+import { Loader2 } from "lucide-react"
+import { Chart } from "react-chartjs-2"
+import { ChartZoomWrapper } from "../components/ChartZoomWrapper"
+import DashboardFilters, { type CurrencyFormat, formatCurrency } from "../components/DashboardFilters"
 
 const CustomLabel = (props: any) => {
   const { x, y, width, height, value } = props;
@@ -129,8 +119,12 @@ export default function CashflowPage2() {
   const [waterfallZoom, setWaterfallZoom] = useState(1);
 
   useEffect(() => {
-    fetchDashboardData();
-  }, []);
+    fetchDashboardData()
+  }, [selectedMonth,selectedYear])
+
+  useEffect(() => {
+    // Trigger re-render when currency format changes
+  }, [currencyFormat])
 
   useEffect(() => {
     if (dashboardData) {
@@ -152,10 +146,12 @@ export default function CashflowPage2() {
 
   const fetchDashboardData = async () => {
     try {
-      setLoading(true);
-      setError(null);
-      const response = await dashboardAPI.getCashflowDashboard();
-      setDashboardData(response.data);
+      setLoading(true)
+      setError(null)
+      const month = selectedMonth === 0 ? undefined : selectedMonth
+      const year = selectedYear === 0 ? undefined : selectedYear
+      const response = await dashboardAPI.getCashflowDashboard(month,year)
+      setDashboardData(response.data)
     } catch (err: any) {
       setError(err.message || "Failed to load dashboard data");
       console.error("Error fetching cashflow dashboard:", err);
@@ -210,8 +206,79 @@ export default function CashflowPage2() {
   if (!dashboardData) {
     return null;
   }
-  
-   const receiptsConfig = {
+
+  // Process receipts data for MoM chart
+  const processReceiptsData = () => {
+    const monthlyData: { [month: string]: any } = {}
+    
+    dashboardData.monthlyReceiptsByGroup
+      .filter(item => Number(item.month.split('-')[0]) === selectedReceiptsYear)
+      .forEach(item => {
+        const monthKey = item.month
+        if (!monthlyData[monthKey]) {
+          monthlyData[monthKey] = { month: monthKey }
+        }
+        const scaledValue = currencyFormat === 'thousands' ? item.totalReceipts / 1000 : 
+                           currencyFormat === 'crores' ? item.totalReceipts / 10000000 : 
+                           item.totalReceipts / 100000
+        monthlyData[monthKey][item.ledgerSecondaryGroup] = scaledValue
+      })
+    
+    return Object.values(monthlyData).sort((a: any, b: any) => a.month.localeCompare(b.month))
+  }
+
+  // Process payments data for MoM chart
+  const processPaymentsData = () => {
+    const monthlyData: { [month: string]: any } = {}
+    
+    dashboardData.monthlyPaymentsByGroup
+      .filter(item => Number(item.month.split('-')[0]) === selectedPaymentsYear)
+      .forEach(item => {
+        const monthKey = item.month
+        if (!monthlyData[monthKey]) {
+          monthlyData[monthKey] = { month: monthKey }
+        }
+        const scaledValue = currencyFormat === 'thousands' ? -Math.abs(item.totalPayments) / 1000 : 
+                           currencyFormat === 'crores' ? -Math.abs(item.totalPayments) / 10000000 : 
+                           -Math.abs(item.totalPayments) / 100000
+        monthlyData[monthKey][item.ledgerSecondaryGroup] = scaledValue
+      })
+    
+    return Object.values(monthlyData).sort((a: any, b: any) => a.month.localeCompare(b.month))
+  }
+
+  // Process waterfall chart data
+  const processWaterfallData = () => {
+    return dashboardData.waterfallChartData
+      .filter(item => item.ledgerSecondaryGroup !== 'Total' && item.ledgerSecondaryGroup !== 'Unknown')
+      .map(item => ({
+        name: item.ledgerSecondaryGroup.length > 15 
+          ? item.ledgerSecondaryGroup.substring(0, 15) + '...' 
+          : item.ledgerSecondaryGroup,
+        value: currencyFormat === 'thousands' ? item.totalValue / 1000 : 
+               currencyFormat === 'crores' ? item.totalValue / 10000000 : 
+               item.totalValue / 100000,
+        type: item.totalValue >= 0 ? 'increase' : 'decrease',
+        color: item.totalValue >= 0 ? '#22c55e' : '#ef4444'
+      }))
+      .concat([{
+        name: 'Total',
+        value: (() => {
+          const totalValue = dashboardData.waterfallChartData.find(item => item.ledgerSecondaryGroup === 'Total')?.totalValue || 0
+          return currencyFormat === 'thousands' ? totalValue / 1000 : 
+                 currencyFormat === 'crores' ? totalValue / 10000000 : 
+                 totalValue / 100000
+        })(),
+        type: 'total',
+        color: '#3b82f6'
+      }])
+  }
+
+  const receiptsData = processReceiptsData()
+  const paymentsData = processPaymentsData()
+  const waterfallData = processWaterfallData()
+
+  const receiptsConfig = {
     "Current Assets": { label: "Current Assets", color: "#f97316" },
     "Current Liabilities": { label: "Current Liabilities", color: "#7c3aed" },
     "Branch / Divisions": { label: "Branch / Divisions", color: "#3b82f6" },

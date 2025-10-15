@@ -13,21 +13,27 @@ export default function ReceivablesPage1() {
     const [loading, setLoading] = useState(true)
     const [error, setError] = useState<string | null>(null)
     const [currencyFormat, setCurrencyFormat] = useState<CurrencyFormat>("lakhs")
-    const [selectedMonth, setSelectedMonth] = useState(new Date().getMonth() + 1)
-    const [selectedYear, setSelectedYear] = useState(new Date().getFullYear())
+    // Date selection state - Default to "All" (0 means all)
+    const [selectedMonth, setSelectedMonth] = useState<number>(new Date().getMonth() + 1) // 0 means "All"
+    const [selectedYear, setSelectedYear] = useState<number>('2025') // 0 means "All"
 
     const [topCustomerCount, setTopCustomerCount] = useState(10);
     const [topInvoiceCount, setTopInvoiceCount] = useState(10);
 
     useEffect(() => {
         fetchDashboardData()
-    }, [])
+    }, [selectedMonth, selectedYear])
 
     const fetchDashboardData = async () => {
         try {
             setLoading(true);
             setError(null);
-            const response = await dashboardAPI.getReceivablesDashboard();
+            
+            // If "All" is selected, don't pass month/year parameters
+            const month = selectedMonth === 0 ? undefined : selectedMonth
+            const year = selectedYear === 0 ? undefined : selectedYear
+            
+            const response = await dashboardAPI.getReceivablesDashboard(month, year);
             setDashboardData(response.data);
         } catch (err: any) {
             setError(err.message || 'Failed to load dashboard data');
@@ -119,8 +125,8 @@ export default function ReceivablesPage1() {
         <div className="space-y-4 h-[calc(100vh-5rem)] !overflow-auto p-4">
             {/* Dashboard Filters */}
             <DashboardFilters
-                selectedYear={selectedYear}
-                selectedMonth={selectedMonth}
+                selectedYear={selectedYear === 0 ? new Date().getFullYear() : selectedYear}
+                selectedMonth={selectedMonth === 0 ? new Date().getMonth() + 1 : selectedMonth}
                 currencyFormat={currencyFormat}
                 onYearChange={setSelectedYear}
                 onMonthChange={setSelectedMonth}
@@ -133,14 +139,18 @@ export default function ReceivablesPage1() {
                 {/* Aging Bucket Table (Now uses dynamic formatter) */}
                 <Card className="p-3">
                     <div className="bg-purple-700 text-white p-2 rounded-t-lg -m-3 mb-3"><h3 className="text-base font-semibold text-center">Receivables Aging Bucket</h3></div>
-                    <Table className="text-sm">
-                        <TableHeader><TableRow><TableHead>Bucket</TableHead><TableHead>Amount</TableHead><TableHead>%_Outstanding</TableHead></TableRow></TableHeader>
-                        <TableBody>
-                            {dashboardData.agingBucket?.map((row, index) => (
-                                <TableRow key={index}><TableCell>{row.bucket}</TableCell><TableCell>{formatDynamicValue(row.amount)}</TableCell><TableCell>{(row.percentOutstanding || 0).toFixed(2)}%</TableCell></TableRow>
-                            ))}
-                        </TableBody>
-                    </Table>
+                    {!dashboardData.agingBucket || dashboardData.agingBucket.length === 0 ? (
+                        <div className="flex items-center justify-center h-32 text-gray-500 text-sm">No data available</div>
+                    ) : (
+                        <Table className="text-sm">
+                            <TableHeader><TableRow><TableHead>Bucket</TableHead><TableHead>Amount</TableHead><TableHead>%_Outstanding</TableHead></TableRow></TableHeader>
+                            <TableBody>
+                                {dashboardData.agingBucket.map((row, index) => (
+                                    <TableRow key={index}><TableCell>{row.bucket}</TableCell><TableCell>{formatDynamicValue(row.amount)}</TableCell><TableCell>{(row.percentOutstanding || 0).toFixed(2)}%</TableCell></TableRow>
+                                ))}
+                            </TableBody>
+                        </Table>
+                    )}
                 </Card>
 
                 {/* Summary */}
@@ -221,23 +231,27 @@ export default function ReceivablesPage1() {
                         </div>
                     </div>
                     <div className="p-4 bg-gray-100 flex-1 overflow-y-auto">
-                        <div className="space-y-2">
-                            {topCustomersDisplayData.map((item, index) => (
-                                <div key={index} className="flex items-center gap-2">
-                                    <div className="w-40 text-xs font-medium text-right" title={item.name}>
-                                        {item.name.length > 25 ? item.name.substring(0, 25) + '...' : item.name}
-                                    </div>
-                                    <div className="flex-1 relative">
-                                        <div className="bg-gray-300 h-5 rounded">
-                                            <div className="bg-purple-600 h-5 rounded" style={{ width: `${(Math.abs(item.value) / maxTopCustomerValue) * 100}%` }}/>
+                        {topCustomersDisplayData.length === 0 ? (
+                            <div className="flex items-center justify-center h-full text-gray-500 text-sm">No data available</div>
+                        ) : (
+                            <div className="space-y-2">
+                                {topCustomersDisplayData.map((item, index) => (
+                                    <div key={index} className="flex items-center gap-2">
+                                        <div className="w-40 text-xs font-medium text-right" title={item.name}>
+                                            {item.name.length > 25 ? item.name.substring(0, 25) + '...' : item.name}
+                                        </div>
+                                        <div className="flex-1 relative">
+                                            <div className="bg-gray-300 h-5 rounded">
+                                                <div className="bg-purple-600 h-5 rounded" style={{ width: `${(Math.abs(item.value) / maxTopCustomerValue) * 100}%` }}/>
+                                            </div>
+                                        </div>
+                                        <div className="w-20 text-xs font-bold text-right" title={`₹${item.value.toLocaleString()}`}>
+                                            {formatDynamicValue(item.value)}
                                         </div>
                                     </div>
-                                    <div className="w-20 text-xs font-bold text-right" title={`₹${item.value.toLocaleString()}`}>
-                                        {formatDynamicValue(item.value)}
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
+                                ))}
+                            </div>
+                        )}
                     </div>
                 </Card>
 
@@ -260,24 +274,28 @@ export default function ReceivablesPage1() {
                         </div>
                     </div>
                      <div className="p-4 bg-gray-100 flex-1 overflow-y-auto">
-                        <div className="space-y-2">
-                            {topInvoicesDisplayData.map((item, index) => (
-                                <div key={index} className="flex items-center gap-2">
-                                    <div className="w-40 text-xs font-medium text-right" title={`${item.name} (${item.customer})`}>
-                                        <p className="font-bold truncate">{item.name}</p>
-                                        <p className="text-gray-500 truncate">{item.customer}</p>
-                                    </div>
-                                    <div className="flex-1 relative">
-                                        <div className="bg-gray-300 h-5 rounded">
-                                            <div className="bg-purple-600 h-5 rounded" style={{ width: `${(Math.abs(item.value) / maxTopInvoiceValue) * 100}%` }}/>
+                        {topInvoicesDisplayData.length === 0 ? (
+                            <div className="flex items-center justify-center h-full text-gray-500 text-sm">No data available</div>
+                        ) : (
+                            <div className="space-y-2">
+                                {topInvoicesDisplayData.map((item, index) => (
+                                    <div key={index} className="flex items-center gap-2">
+                                        <div className="w-40 text-xs font-medium text-right" title={`${item.name} (${item.customer})`}>
+                                            <p className="font-bold truncate">{item.name}</p>
+                                            <p className="text-gray-500 truncate">{item.customer}</p>
+                                        </div>
+                                        <div className="flex-1 relative">
+                                            <div className="bg-gray-300 h-5 rounded">
+                                                <div className="bg-purple-600 h-5 rounded" style={{ width: `${(Math.abs(item.value) / maxTopInvoiceValue) * 100}%` }}/>
+                                            </div>
+                                        </div>
+                                        <div className="w-20 text-xs font-bold text-right" title={`₹${item.value.toLocaleString()}`}>
+                                            {formatDynamicValue(item.value)}
                                         </div>
                                     </div>
-                                    <div className="w-20 text-xs font-bold text-right" title={`₹${item.value.toLocaleString()}`}>
-                                        {formatDynamicValue(item.value)}
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
+                                ))}
+                            </div>
+                        )}
                     </div>
                 </Card>
             </div>

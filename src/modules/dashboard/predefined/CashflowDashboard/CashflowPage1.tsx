@@ -4,62 +4,7 @@ import { useState, useEffect } from "react"
 import { ChevronDown, ChevronRight, RefreshCw, Calendar } from "lucide-react"
 import { Loader2 } from "lucide-react"
 import DashboardFilters, { type CurrencyFormat } from "../components/DashboardFilters"
-
-// Mock API interface for demonstration
-const dashboardAPI = {
-  getCashflowDashboard: async () => ({
-    data: {
-      totalOpeningBalance: 150000,
-      totalReceipt: 75000,
-      totalPayment: -45000,
-      totalClosingBalance: 180000,
-      cashflowStatement: [
-        {
-          ledgerName: "Sales Revenue",
-          ledgerSecondaryGroup: "Revenue",
-          april2025Lakhs: 25.5,
-          may2025Lakhs: 30.2,
-          totalLakhs: 55.7
-        },
-        {
-          ledgerName: "Service Revenue",
-          ledgerSecondaryGroup: "Revenue",
-          april2025Lakhs: 15.3,
-          may2025Lakhs: 18.7,
-          totalLakhs: 34.0
-        },
-        {
-          ledgerName: "Office Rent",
-          ledgerSecondaryGroup: "Expenses",
-          april2025Lakhs: -8.5,
-          may2025Lakhs: -8.5,
-          totalLakhs: -17.0
-        },
-        {
-          ledgerName: "Salaries",
-          ledgerSecondaryGroup: "Expenses",
-          april2025Lakhs: -22.0,
-          may2025Lakhs: -23.5,
-          totalLakhs: -45.5
-        }
-      ]
-    }
-  })
-}
-
-interface CashflowData {
-  totalOpeningBalance: number
-  totalReceipt: number
-  totalPayment: number
-  totalClosingBalance: number
-  cashflowStatement: Array<{
-    ledgerName: string
-    ledgerSecondaryGroup: string
-    april2025Lakhs: number
-    may2025Lakhs: number
-    totalLakhs: number
-  }>
-}
+import { dashboardAPI, type CashflowData } from "@/services/dashboard.api"
 
 export default function CashflowPage() {
   const [dashboardData, setDashboardData] = useState<CashflowData | null>(null)
@@ -82,13 +27,15 @@ export default function CashflowPage() {
 
   useEffect(() => {
     fetchDashboardData()
-  }, [])
+  }, [selectedMonth,selectedYear])
 
   const fetchDashboardData = async () => {
     try {
       setLoading(true)
       setError(null)
-      const response = await dashboardAPI.getCashflowDashboard()
+      const month = selectedMonth === 0 ? undefined : selectedMonth
+      const year = selectedYear === 0 ? undefined : selectedYear
+      const response = await dashboardAPI.getCashflowDashboard(month,year)
       setDashboardData(response.data)
       
       // Auto-expand all groups initially

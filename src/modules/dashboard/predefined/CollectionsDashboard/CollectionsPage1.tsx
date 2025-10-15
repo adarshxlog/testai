@@ -69,7 +69,11 @@ export default function CollectionsPage1() {
       setLoading(true)
       setError(null)
       // Note: You may need to update your API to accept year and month parameters
-      const response = await dashboardAPI.getCollectionsDashboard()
+      
+      const month = selectedMonth === 0 ? undefined : selectedMonth
+      const year = selectedYear === 0 ? undefined : selectedYear
+      const response = await dashboardAPI.getCollectionsDashboard(month, year)
+
       setDashboardData(response.data)
       updateLastUpdated()
     } catch (err: any) {

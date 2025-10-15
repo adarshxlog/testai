@@ -71,7 +71,7 @@ const FunnelChart = ({ data: propData }) => {
                           className="font-semibold text-sm px-2"
                           style={{ color: "#FFFFFF" }} // Explicit white text color for contrast
                         >
-                          {item.value.toLocaleString("en-US", {
+                          {item.formattedValue || item.value.toLocaleString("en-US", {
                             minimumFractionDigits: 2,
                             maximumFractionDigits: 2,
                           })}

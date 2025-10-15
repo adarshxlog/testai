@@ -417,24 +417,32 @@ export default function PayablesPage() {
                 </Select>
               </div>
             </div>
-            <div className="p-4 h-72 overflow-y-auto">
-              <div className="space-y-3 pr-2">
-                  {topVendorsData.map((vendor, index) => (
-                    <div key={index} className="flex items-center group hover:bg-slate-50 p-2 rounded-lg transition-colors">
-                      <div className="text-xs font-medium w-32 truncate text-slate-700 mr-3 text-right" title={vendor.name}>
-                        {vendor.name}
-                      </div>
-                      <div className="flex-1 relative">
-                        <div className="bg-slate-100 h-5 rounded-full overflow-hidden">
-                          <div className="bg-gradient-to-r from-purple-500 to-purple-600 h-full rounded-full" style={{ width: `${(vendor.amount / maxVendorAmount) * 100}%` }}/>
+            <div className="p-4">
+              <div className="h-64 overflow-y-auto scrollbar-thin scrollbar-thumb-slate-300 scrollbar-track-slate-100">
+                {!dashboardData.topVendors || dashboardData.topVendors.length === 0 ? (
+                  <div className="flex items-center justify-center h-full text-gray-500 text-sm">No data available</div>
+                ) : (
+                  <div className="space-y-3 pr-2">
+                    {dashboardData.topVendors.map((vendor, index) => (
+                      <div key={index} className="flex items-center group hover:bg-slate-50 p-2 rounded-lg transition-colors">
+                        <div className="text-xs font-medium w-24 truncate text-slate-700 mr-3" title={vendor.name}>
+                          {vendor.name}
+                        </div>
+                        <div className="flex-1 relative">
+                          <div className="bg-slate-100 h-5 rounded-full overflow-hidden">
+                            <div
+                              className="bg-gradient-to-r from-purple-500 to-purple-600 h-full rounded-full transition-all duration-300"
+                              style={{ width: `${(vendor.amount / maxVendorAmount) * 100}%`, minWidth: "8px" }}
+                            />
+                          </div>
+                        </div>
+                        <div className="text-xs font-semibold text-slate-800 ml-3 w-16 text-right">
+                          {formatCurrency(vendor.amount, currencyFormat)}
                         </div>
                       </div>
-                      <div className="text-xs font-semibold text-slate-800 ml-3 w-16 text-right">
-                        {formatCurrency(vendor.amount, currencyFormat)}
-                      </div>
-                    </div>
-                  ))}
-                </div>
+                    ))}
+                  </div>
+                )}
               </div>
               <div className="flex justify-between text-xs text-slate-500 mt-3 px-28">
                 {vendorScaleLabels.map((label, index) => (
@@ -461,24 +469,32 @@ export default function PayablesPage() {
                 </Select>
               </div>
             </div>
-             <div className="p-4 h-72 overflow-y-auto">
-              <div className="space-y-3 pr-2">
-                  {topInvoicesData.map((invoice, index) => (
-                    <div key={index} className="flex items-center group hover:bg-slate-50 p-2 rounded-lg transition-colors">
-                      <div className="text-xs font-medium w-32 truncate text-slate-700 mr-3 text-right" title={invoice.name}>
-                        {invoice.name}
-                      </div>
-                      <div className="flex-1 relative">
-                        <div className="bg-slate-100 h-5 rounded-full overflow-hidden">
-                          <div className="bg-gradient-to-r from-purple-500 to-purple-600 h-full rounded-full" style={{ width: `${(invoice.amount / maxInvoiceAmount) * 100}%` }} />
+            <div className="p-4">
+              <div className="h-64 overflow-y-auto scrollbar-thin scrollbar-thumb-slate-300 scrollbar-track-slate-100">
+                {!dashboardData.topInvoices || dashboardData.topInvoices.length === 0 ? (
+                  <div className="flex items-center justify-center h-full text-gray-500 text-sm">No data available</div>
+                ) : (
+                  <div className="space-y-3 pr-2">
+                    {dashboardData.topInvoices.map((invoice, index) => (
+                      <div key={index} className="flex items-center group hover:bg-slate-50 p-2 rounded-lg transition-colors">
+                        <div className="text-xs font-medium w-24 truncate text-slate-700 mr-3" title={invoice.name}>
+                          {invoice.name}
+                        </div>
+                        <div className="flex-1 relative">
+                          <div className="bg-slate-100 h-5 rounded-full overflow-hidden">
+                            <div
+                              className="bg-gradient-to-r from-purple-500 to-purple-600 h-full rounded-full transition-all duration-300"
+                              style={{ width: `${(invoice.amount / maxInvoiceAmount) * 100}%`, minWidth: "8px" }}
+                            />
+                          </div>
+                        </div>
+                        <div className="text-xs font-semibold text-slate-800 ml-3 w-16 text-right">
+                          {formatCurrency(invoice.amount, currencyFormat)}
                         </div>
                       </div>
-                      <div className="text-xs font-semibold text-slate-800 ml-3 w-20 text-right">
-                        {formatCurrency(invoice.amount, currencyFormat)}
-                      </div>
-                    </div>
-                  ))}
-                </div>
+                    ))}
+                  </div>
+                )}
               </div>
               <div className="flex justify-between text-xs text-slate-500 mt-3 px-28">
                 {invoiceScaleLabels.map((label, index) => (

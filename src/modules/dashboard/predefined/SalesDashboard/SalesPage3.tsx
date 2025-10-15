@@ -26,6 +26,11 @@ export default function SalesPage3() {
     fetchDashboardData()
   }, [selectedMonth, selectedYear])
 
+  // Force re-render when currency format changes
+  useEffect(() => {
+    // This will trigger a re-render with updated formatted values
+  }, [currencyFormat])
+
   const fetchDashboardData = async () => {
     try {
       setLoading(true)
@@ -90,14 +95,15 @@ export default function SalesPage3() {
   const topCustomersData = dashboardData.topCustomers.length > 0 
     ? dashboardData.topCustomers.map(customer => ({
         label: customer.customerName.length > 25 ? customer.customerName.substring(0, 25) + '...' : customer.customerName,
-        value: customer.totalSales
+        value: customer.totalSales,
+        formattedValue: formatCurrency(customer.totalSales, currencyFormat)
       }))
     : [
-        { label: "Morphis Management Servi...", value: 7981943.62 },
-        { label: "Procurity.AI", value: 6868200.64 },
-        { label: "FynDNA Techcorp Private Li...", value: 6018000.0 },
-        { label: "Veeva Systems Inc.", value: 4676828.57 },
-        { label: "MARSH INDIA INSURANCE ...", value: 3782197.0 },
+        { label: "Morphis Management Servi...", value: 7981943.62, formattedValue: formatCurrency(7981943.62, currencyFormat) },
+        { label: "Procurity.AI", value: 6868200.64, formattedValue: formatCurrency(6868200.64, currencyFormat) },
+        { label: "FynDNA Techcorp Private Li...", value: 6018000.0, formattedValue: formatCurrency(6018000.0, currencyFormat) },
+        { label: "Veeva Systems Inc.", value: 4676828.57, formattedValue: formatCurrency(4676828.57, currencyFormat) },
+        { label: "MARSH INDIA INSURANCE ...", value: 3782197.0, formattedValue: formatCurrency(3782197.0, currencyFormat) },
       ]
 
   // Process bottom customers data for PieChart
@@ -110,16 +116,17 @@ export default function SalesPage3() {
         return {
           name: customer.customerName.length > 30 ? customer.customerName.substring(0, 30) + '...' : customer.customerName,
           value: Math.abs(customer.totalSales), // Use absolute value for pie chart
+          formattedValue: formatCurrency(Math.abs(customer.totalSales), currencyFormat),
           percentage: percentage,
           color: colors[index % colors.length]
         }
       })
     : [
-        { name: "Valued Epidemics Pvt Ltd", value: 24583, percentage: 56.3, color: "#E91E63" },
-        { name: "Control Beverages Pvt Ltd", value: 2778, percentage: 6.64, color: "#1565C0" },
-        { name: "ASA Corporate Catalyst", value: 5900, percentage: 13.52, color: "#FF7043" },
-        { name: "PRIVATE FARMS PRIVATE", value: 845, percentage: 1.93, color: "#7B1FA2" },
-        { name: "NUGAS", value: 9500, percentage: 21.68, color: "#8E24AA" },
+        { name: "Valued Epidemics Pvt Ltd", value: 24583, formattedValue: formatCurrency(24583, currencyFormat), percentage: 56.3, color: "#E91E63" },
+        { name: "Control Beverages Pvt Ltd", value: 2778, formattedValue: formatCurrency(2778, currencyFormat), percentage: 6.64, color: "#1565C0" },
+        { name: "ASA Corporate Catalyst", value: 5900, formattedValue: formatCurrency(5900, currencyFormat), percentage: 13.52, color: "#FF7043" },
+        { name: "PRIVATE FARMS PRIVATE", value: 845, formattedValue: formatCurrency(845, currencyFormat), percentage: 1.93, color: "#7B1FA2" },
+        { name: "NUGAS", value: 9500, formattedValue: formatCurrency(9500, currencyFormat), percentage: 21.68, color: "#8E24AA" },
       ]
 
   // Process sales types data for LineChart with word wrapping
@@ -139,15 +146,16 @@ export default function SalesPage3() {
           name: salesType.salesType, // Keep original for data key
           displayName: displayName,
           value: salesType.salesTypeCount,
+          formattedValue: formatCurrency(salesType.salesTypeCount, currencyFormat),
           fullName: salesType.salesType
         }
       })
     : [
-        { name: "TNGST B2B Sales", value: 5615666, fullName: "TNGST B2B Sales" },
-        { name: "Sales IGST", value: 5650558, fullName: "Sales IGST" },
-        { name: "SALES ACCO", value: 200080924, fullName: "SALES ACCOUNT" },
-        { name: "Sales Account", value: 112679414, fullName: "Sales Account" },
-        { name: "Sales @ 18%", value: 3044928, fullName: "Sales @ 18%" },
+        { name: "TNGST B2B Sales", value: 5615666, formattedValue: formatCurrency(5615666, currencyFormat), fullName: "TNGST B2B Sales" },
+        { name: "Sales IGST", value: 5650558, formattedValue: formatCurrency(5650558, currencyFormat), fullName: "Sales IGST" },
+        { name: "SALES ACCO", value: 200080924, formattedValue: formatCurrency(200080924, currencyFormat), fullName: "SALES ACCOUNT" },
+        { name: "Sales Account", value: 112679414, formattedValue: formatCurrency(112679414, currencyFormat), fullName: "Sales Account" },
+        { name: "Sales @ 18%", value: 3044928, formattedValue: formatCurrency(3044928, currencyFormat), fullName: "Sales @ 18%" },
       ]
 
   // Custom tick component for wrapped text
@@ -269,7 +277,10 @@ export default function SalesPage3() {
                   fontSize={10}
                 />
                 <Tooltip 
-                  formatter={(value) => [value.toLocaleString(), "Sales Count"]}
+                  formatter={(value, name, props) => {
+                    const formattedValue = props.payload?.formattedValue || value.toLocaleString()
+                    return [formattedValue, "Sales Count"]
+                  }}
                   labelFormatter={(label) => {
                     const item = salesTypeData.find(d => d.name === label)
                     return `Sales Type: ${item ? item.fullName : label}`
