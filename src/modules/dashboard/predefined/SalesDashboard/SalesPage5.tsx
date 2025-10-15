@@ -262,7 +262,7 @@ const CreditNotesPage: React.FC = () => {
         selectedMonth={selectedMonth === 0 ? new Date().getMonth() + 1 : selectedMonth}
         selectedYear={selectedYear === 0 ? new Date().getFullYear() : selectedYear}
         currencyFormat={currencyFormat}
-        
+        lastUpdatedKey={lastUpdated.getTime()}
         loading={loading}
         onMonthChange={setSelectedMonth}
         onYearChange={setSelectedYear}

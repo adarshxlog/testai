@@ -15,7 +15,7 @@ export default function ReceivablesPage1() {
     const [currencyFormat, setCurrencyFormat] = useState<CurrencyFormat>("lakhs")
     // Date selection state - Default to "All" (0 means all)
     const [selectedMonth, setSelectedMonth] = useState<number>(new Date().getMonth() + 1) // 0 means "All"
-    const [selectedYear, setSelectedYear] = useState<number>('2025') // 0 means "All"
+    const [selectedYear, setSelectedYear] = useState<number>(2025) // 0 means "All"
 
     const [topCustomerCount, setTopCustomerCount] = useState(10);
     const [topInvoiceCount, setTopInvoiceCount] = useState(10);
