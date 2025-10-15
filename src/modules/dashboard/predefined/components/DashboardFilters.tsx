@@ -99,7 +99,7 @@ export default function DashboardFilters({
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
         {/* Currency Format */}
         <Card className="bg-white border border-gray-200 rounded-lg">
-          <CardHeader className="bg-purple-700 text-white py-2 rounded-t-lg">
+          <CardHeader className=" text-black py-2 rounded-t-lg">
             <CardTitle className="text-sm font-medium text-center">Currency Format</CardTitle>
           </CardHeader>
           <CardContent className="p-3">
@@ -119,7 +119,7 @@ export default function DashboardFilters({
 
         {/* Year Selector */}
         <Card className="bg-white border border-gray-200 rounded-lg">
-          <CardHeader className="bg-purple-700 text-white py-2 rounded-t-lg">
+          <CardHeader className="text-black py-2 rounded-t-lg">
             <CardTitle className="text-sm font-medium text-center">Year</CardTitle>
           </CardHeader>
           <CardContent className="p-3">
@@ -141,7 +141,7 @@ export default function DashboardFilters({
 
         {/* Month Selector */}
         <Card className="bg-white border border-gray-200 rounded-lg">
-          <CardHeader className="bg-purple-700 text-white py-2 rounded-t-lg">
+          <CardHeader className=" text-black py-2 rounded-t-lg">
             <CardTitle className="text-sm font-medium text-center">Month</CardTitle>
           </CardHeader>
           <CardContent className="p-3">
@@ -162,14 +162,14 @@ export default function DashboardFilters({
 
         {/* Refresh Button */}
         <Card className="bg-white border border-gray-200 rounded-lg">
-          <CardHeader className="bg-purple-700 text-white py-2 rounded-t-lg">
+          <CardHeader className="text-black py-2 rounded-t-lg">
             <CardTitle className="text-sm font-medium text-center">Actions</CardTitle>
           </CardHeader>
           <CardContent className="p-3">
             <Button 
               onClick={onRefresh} 
               disabled={loading}
-              className="w-full h-9 bg-purple-700 hover:bg-purple-800 text-white"
+              className="w-full h-9  hover:bg-gray-200  bg-white text-black"
             >
               <RefreshCw className={`w-4 h-4 mr-2 ${loading ? 'animate-spin' : ''}`} />
               Refresh
