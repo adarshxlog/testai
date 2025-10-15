@@ -21,7 +21,9 @@ import {
   Minus,
 } from "lucide-react";
 import DrillDownTable from "@/components/common/DrillDownTable";
-import DashboardFilters, { type CurrencyFormat } from "../components/DashboardFilters";
+import DashboardFilters, {
+  type CurrencyFormat,
+} from "../components/DashboardFilters";
 
 export default function ReceivablesPage4() {
   const [dashboardData, setDashboardData] = useState<ReceivablesData | null>(
@@ -31,21 +33,25 @@ export default function ReceivablesPage4() {
   const [error, setError] = useState<string | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize] = useState(12); // Fixed page size
-  const [currencyFormat, setCurrencyFormat] = useState<CurrencyFormat>("lakhs")
-  const [selectedMonth, setSelectedMonth] = useState(new Date().getMonth() + 1)
-  const [selectedYear, setSelectedYear] = useState(new Date().getFullYear())
+  const [currencyFormat, setCurrencyFormat] = useState<CurrencyFormat>("lakhs");
+  const [selectedMonth, setSelectedMonth] = useState<number>(new Date().getMonth() + 1);
+  const [selectedYear, setSelectedYear] = useState<number>("2025");
 
   useEffect(() => {
     fetchDashboardData();
-  }, [currentPage]);
+  }, [currentPage, selectedMonth, selectedYear]);
 
   const fetchDashboardData = async () => {
     try {
       setLoading(true);
       setError(null);
+      const month = selectedMonth === 0 ? undefined : selectedMonth;
+      const year = selectedYear === 0 ? undefined : selectedYear;
       const response = await dashboardAPI.getReceivablesDashboard(
         currentPage,
-        pageSize
+        pageSize,
+        month,
+        year
       );
       setDashboardData(response.data);
     } catch (err: any) {
@@ -155,8 +161,10 @@ export default function ReceivablesPage4() {
         </div>
         <DrillDownTable
           data={dashboardData.detailedReceivables.reduce((acc, row, index) => {
-            const existingCustomer = acc.find(customer => customer.customerName === row.customerName);
-            
+            const existingCustomer = acc.find(
+              (customer) => customer.customerName === row.customerName
+            );
+
             if (existingCustomer) {
               // Add current row to children
               existingCustomer.children.push({
@@ -173,7 +181,7 @@ export default function ReceivablesPage4() {
                 days30To60: row.days30To60,
                 days60Plus: row.days60Plus,
               });
-              
+
               // Update totals
               existingCustomer.invoiceAmount += row.invoiceAmount;
               existingCustomer.over90Days += row.over90Days;
@@ -181,10 +189,12 @@ export default function ReceivablesPage4() {
               existingCustomer.days0To30 += row.days0To30;
               existingCustomer.days30To60 += row.days30To60;
               existingCustomer.days60Plus += row.days60Plus;
-              
+
               // Update invoice count display
               const count = existingCustomer.children.length;
-              existingCustomer.invoiceNumber = `${count} ${count === 1 ? 'invoice' : 'invoices'}`;
+              existingCustomer.invoiceNumber = `${count} ${
+                count === 1 ? "invoice" : "invoices"
+              }`;
             } else {
               // Create new customer group
               acc.push({
@@ -200,26 +210,27 @@ export default function ReceivablesPage4() {
                 days0To30: row.days0To30,
                 days30To60: row.days30To60,
                 days60Plus: row.days60Plus,
-                children: [{
-                  id: `${acc.length}-0`,
-                  customerName: "",
-                  invoiceNumber: row.invoiceNumber,
-                  billDate: row.billDate,
-                  age: row.age,
-                  salesPersonName: row.salesPersonName,
-                  invoiceAmount: row.invoiceAmount,
-                  over90Days: row.over90Days,
-                  under90Days: row.under90Days,
-                  days0To30: row.days0To30,
-                  days30To60: row.days30To60,
-                  days60Plus: row.days60Plus,
-                }]
+                children: [
+                  {
+                    id: `${acc.length}-0`,
+                    customerName: "",
+                    invoiceNumber: row.invoiceNumber,
+                    billDate: row.billDate,
+                    age: row.age,
+                    salesPersonName: row.salesPersonName,
+                    invoiceAmount: row.invoiceAmount,
+                    over90Days: row.over90Days,
+                    under90Days: row.under90Days,
+                    days0To30: row.days0To30,
+                    days30To60: row.days30To60,
+                    days60Plus: row.days60Plus,
+                  },
+                ],
               });
             }
-            
+
             return acc;
-          }, [])
-        }
+          }, [])}
           columns={[
             {
               key: "customerName",
@@ -392,19 +403,23 @@ export default function ReceivablesPage4() {
           title="DETAILED RECEIVABLES TABLE"
           icon={FileText}
           colorTheme="purple"
-          maxChildItems={10} 
+          maxChildItems={10}
           maxHeight="calc(80vh - 12rem)"
           maxItems={50}
           emptyMessage="No receivables records found"
           emptyIcon={Receipt}
-         
         />
 
         {/* Pagination Footer */}
         <div className="bg-gradient-to-r from-gray-50 to-gray-100 p-3 rounded-b-2xl border-t border-gray-200">
           <div className="flex items-center justify-between">
             <span className="text-xs text-gray-700 font-semibold">
-              Showing {(pagination.currentPage - 1) * pagination.pageSize + 1} - {Math.min(pagination.currentPage * pagination.pageSize, pagination.totalRecords)} of {pagination.totalRecords} records
+              Showing {(pagination.currentPage - 1) * pagination.pageSize + 1} -{" "}
+              {Math.min(
+                pagination.currentPage * pagination.pageSize,
+                pagination.totalRecords
+              )}{" "}
+              of {pagination.totalRecords} records
             </span>
 
             <div className="flex items-center space-x-2">
@@ -488,8 +503,6 @@ export default function ReceivablesPage4() {
             </div>
           </div>
         </div>
-
-
       </div>
     </div>
   );

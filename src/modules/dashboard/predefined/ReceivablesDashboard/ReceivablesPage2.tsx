@@ -19,25 +19,31 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Loader2, TrendingDown, Users, FileText } from "lucide-react"
 import { dashboardAPI, type ReceivablesData } from "@/services/dashboard.api"
 import { ChartZoomWrapper } from "../components/ChartZoomWrapper"
-import DashboardFilters, { type CurrencyFormat } from "../components/DashboardFilters"
+import DashboardFilters, { type CurrencyFormat, formatCurrency } from "../components/DashboardFilters"
 
 export default function ReceivablesPage2() {
   const [dashboardData, setDashboardData] = useState<ReceivablesData | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [currencyFormat, setCurrencyFormat] = useState<CurrencyFormat>("lakhs")
-  const [selectedMonth, setSelectedMonth] = useState(new Date().getMonth() + 1)
-  const [selectedYear, setSelectedYear] = useState(new Date().getFullYear())
+  const [selectedMonth, setSelectedMonth] = useState<number>(new Date().getMonth() + 1)
+  const [selectedYear, setSelectedYear] = useState<number>('2025')
 
   useEffect(() => {
     fetchDashboardData()
-  }, [])
+  }, [selectedMonth, selectedYear])
+
+  useEffect(() => {
+    // Trigger re-render when currency format changes
+  }, [currencyFormat])
 
   const fetchDashboardData = async () => {
     try {
       setLoading(true)
       setError(null)
-      const response = await dashboardAPI.getReceivablesDashboard()
+      const month = selectedMonth === 0 ? undefined : selectedMonth
+      const year = selectedYear === 0 ? undefined : selectedYear
+      const response = await dashboardAPI.getReceivablesDashboard(month, year)
       setDashboardData(response.data)
     } catch (err: any) {
       setError(err.message || 'Failed to load dashboard data')
@@ -190,10 +196,10 @@ export default function ReceivablesPage2() {
                         {item.customerName.length > 25 ? item.customerName.substring(0, 25) + '...' : item.customerName}
                       </TableCell>
                       <TableCell className="py-1 text-xs text-right font-mono">
-                        {item.invAmount < 0 ? '-' : ''}₹{formatAmount(Math.abs(item.invAmount))}
+                        {item.invAmount < 0 ? '-' : ''}₹{formatCurrency(Math.abs(item.invAmount), currencyFormat)}
                       </TableCell>
                       <TableCell className="py-1 text-xs text-right font-mono">
-                        {item.balanceAmount < 0 ? '-' : ''}₹{formatAmount(Math.abs(item.balanceAmount))}
+                        {item.balanceAmount < 0 ? '-' : ''}₹{formatCurrency(Math.abs(item.balanceAmount), currencyFormat)}
                       </TableCell>
                       <TableCell className="py-1 text-xs text-right font-semibold text-purple-600">
                         {item.percentOS.toFixed(1)}%
@@ -236,10 +242,10 @@ export default function ReceivablesPage2() {
                         {item.salesPersonName.length > 20 ? item.salesPersonName.substring(0, 20) + '...' : item.salesPersonName}
                       </TableCell>
                       <TableCell className="py-1 text-xs text-right font-mono">
-                        {item.invAmount < 0 ? '-' : ''}₹{formatAmount(Math.abs(item.invAmount))}
+                        {item.invAmount < 0 ? '-' : ''}₹{formatCurrency(Math.abs(item.invAmount), currencyFormat)}
                       </TableCell>
                       <TableCell className="py-1 text-xs text-right font-mono">
-                        {item.balanceAmount < 0 ? '-' : ''}₹{formatAmount(Math.abs(item.balanceAmount))}
+                        {item.balanceAmount < 0 ? '-' : ''}₹{formatCurrency(Math.abs(item.balanceAmount), currencyFormat)}
                       </TableCell>
                       <TableCell className="py-1 text-xs text-right font-semibold text-purple-600">
                         {item.percentOS.toFixed(1)}%

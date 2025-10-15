@@ -24,7 +24,9 @@ export default function StockPage1() {
     try {
       setLoading(true);
       setError(null);
-      const response = await dashboardAPI.getStocksDashboard();
+      const month = selectedMonth === 0 ? undefined : selectedMonth
+      const year = selectedYear === 0 ? undefined : selectedYear
+      const response = await dashboardAPI.getStocksDashboard(selectedMonth,selectedYear);
       setDashboardData(response.data);
     } catch (err: any) {
       setError(err.message || "Failed to load dashboard data");

@@ -37,7 +37,7 @@ export const LastUpdatedDisplay: React.FC<LastUpdatedDisplayProps> = ({
     <div className={`flex items-center gap-2 text-xs ${className}`}>
       <Clock className="w-3 h-3" />
       <span>
-        Last refreshed: {lastRefreshed ? formatLastUpdated(lastRefreshed) : 'Unknown'}
+        Last updated: {lastRefreshed ? formatLastUpdated(lastRefreshed) : 'Unknown'}
       </span>
     </div>
   );

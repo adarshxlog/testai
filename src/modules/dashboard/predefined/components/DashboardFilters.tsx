@@ -86,7 +86,7 @@ export default function DashboardFilters({
   ]
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 mb-2">
       {dashboardType && (
         <div className="flex justify-end">
           <LastUpdatedDisplay 
@@ -97,85 +97,85 @@ export default function DashboardFilters({
         </div>
       )}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-      {/* Currency Format */}
-      <Card className="bg-white border-2 border-purple-300 max-h-22">
-        <CardHeader className="pb-2">
-          <CardTitle className="text-sm font-medium text-purple-700">Currency Format</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <Select value={currencyFormat} onValueChange={onCurrencyFormatChange}>
-            <SelectTrigger className="w-full">
-              <SelectValue placeholder="None" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="none">None</SelectItem>
-              <SelectItem value="thousands">Thousands</SelectItem>
-              <SelectItem value="lakhs">Lakhs</SelectItem>
-              <SelectItem value="crores">Crores</SelectItem>
-            </SelectContent>
-          </Select>
-        </CardContent>
-      </Card>
+        {/* Currency Format */}
+        <Card className="bg-white border border-gray-200 rounded-lg">
+          <CardHeader className="bg-purple-700 text-white py-2 rounded-t-lg">
+            <CardTitle className="text-sm font-medium text-center">Currency Format</CardTitle>
+          </CardHeader>
+          <CardContent className="p-3">
+            <Select value={currencyFormat} onValueChange={onCurrencyFormatChange}>
+              <SelectTrigger className="w-full h-9">
+                <SelectValue placeholder="None" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="none">None</SelectItem>
+                <SelectItem value="thousands">Thousands</SelectItem>
+                <SelectItem value="lakhs">Lakhs</SelectItem>
+                <SelectItem value="crores">Crores</SelectItem>
+              </SelectContent>
+            </Select>
+          </CardContent>
+        </Card>
 
-      {/* Year Selector */}
-      <Card className="bg-white border-2 border-purple-300 max-h-22">
-        <CardHeader className="pb-2">
-          <CardTitle className="text-sm font-medium text-purple-700">Year</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="flex items-center space-x-2">
-            <Calendar className="w-4 h-4 text-slate-600" />
-            <Select value={selectedYear.toString()} onValueChange={(value) => onYearChange(Number(value))}>
-              <SelectTrigger className="w-full">
+        {/* Year Selector */}
+        <Card className="bg-white border border-gray-200 rounded-lg">
+          <CardHeader className="bg-purple-700 text-white py-2 rounded-t-lg">
+            <CardTitle className="text-sm font-medium text-center">Year</CardTitle>
+          </CardHeader>
+          <CardContent className="p-3">
+            <div className="flex items-center space-x-2">
+              <Calendar className="w-4 h-4 text-gray-600" />
+              <Select value={selectedYear.toString()} onValueChange={(value) => onYearChange(Number(value))}>
+                <SelectTrigger className="w-full h-9">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {yearOptions.map(year => (
+                    <SelectItem key={year} value={year.toString()}>{year}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Month Selector */}
+        <Card className="bg-white border border-gray-200 rounded-lg">
+          <CardHeader className="bg-purple-700 text-white py-2 rounded-t-lg">
+            <CardTitle className="text-sm font-medium text-center">Month</CardTitle>
+          </CardHeader>
+          <CardContent className="p-3">
+            <Select value={selectedMonth.toString()} onValueChange={(value) => onMonthChange(Number(value))}>
+              <SelectTrigger className="w-full h-9">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {yearOptions.map(year => (
-                  <SelectItem key={year} value={year.toString()}>{year}</SelectItem>
+                {monthOptions.map(month => (
+                  <SelectItem key={month.value} value={month.value.toString()}>
+                    {month.label}
+                  </SelectItem>
                 ))}
               </SelectContent>
             </Select>
-          </div>
-        </CardContent>
-      </Card>
+          </CardContent>
+        </Card>
 
-      {/* Month Selector */}
-      <Card className="bg-white border-2 border-purple-300 max-h-22">
-        <CardHeader className="pb-2">
-          <CardTitle className="text-sm font-medium text-purple-700">Month</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <Select value={selectedMonth.toString()} onValueChange={(value) => onMonthChange(Number(value))}>
-            <SelectTrigger className="w-full">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {monthOptions.map(month => (
-                <SelectItem key={month.value} value={month.value.toString()}>
-                  {month.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </CardContent>
-      </Card>
-
-      {/* Refresh Button */}
-      <Card className="bg-white border-2 border-purple-300 max-h-22">
-        <CardHeader className="pb-2">
-          <CardTitle className="text-sm font-medium text-purple-700">Actions</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <Button 
-            onClick={onRefresh} 
-            disabled={loading}
-            className="w-full bg-purple-700 hover:bg-purple-800"
-          >
-            <RefreshCw className={`w-4 h-4 mr-2 ${loading ? 'animate-spin' : ''}`} />
-            Refresh
-          </Button>
-        </CardContent>
-      </Card>
+        {/* Refresh Button */}
+        <Card className="bg-white border border-gray-200 rounded-lg">
+          <CardHeader className="bg-purple-700 text-white py-2 rounded-t-lg">
+            <CardTitle className="text-sm font-medium text-center">Actions</CardTitle>
+          </CardHeader>
+          <CardContent className="p-3">
+            <Button 
+              onClick={onRefresh} 
+              disabled={loading}
+              className="w-full h-9 bg-purple-700 hover:bg-purple-800 text-white"
+            >
+              <RefreshCw className={`w-4 h-4 mr-2 ${loading ? 'animate-spin' : ''}`} />
+              Refresh
+            </Button>
+          </CardContent>
+        </Card>
       </div>
     </div>
   )

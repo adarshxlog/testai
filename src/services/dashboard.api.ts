@@ -1,6 +1,7 @@
 //@ts-nocheck
 
 import apiClient from '@/modules/auth/services/apiClient';
+import { URLSearchParams } from 'url';
 
 export interface OverviewDashboardData {
   last_updated_time: string;
@@ -389,11 +390,11 @@ export interface ProfitLossData {
 export const dashboardAPI = {
   getOverviewDashboard: async (month?: number, year?: number): Promise<{ data: OverviewDashboardData; message: string }> => {
     try {
-      const params = new URLSearchParams();
-      if (month) params.append('month', month.toString());
-      if (year) params.append('year', year.toString());
+      const params: string[] = [];
+      if (month) params.push(`month=${month}`);
+      if (year) params.push(`year=${year}`);
       
-      const url = `/dashboards/overview${params.toString() ? `?${params.toString()}` : ''}`;
+      const url = `/dashboards/overview${params.length ? `?${params.join('&')}` : ''}`;
       const response = await apiClient.get(url);
 
       return response.data;
@@ -403,9 +404,14 @@ export const dashboardAPI = {
     }
   },
 
-  getPayablesDashboard: async (): Promise<{ data: PayablesData; message: string }> => {
+  getPayablesDashboard: async (month?: number, year?: number): Promise<{ data: PayablesData; message: string }> => {
     try {
-      const response = await apiClient.get('/dashboards/payables');
+      const params: string[] = [];
+      if (month) params.push(`month=${month}`);
+      if (year) params.push(`year=${year}`);
+      
+      const url = `/dashboards/payables${params.length ? `?${params.join('&')}` : ''}`;
+      const response = await apiClient.get(url);
       return response.data;
     } catch (error) {
       console.error('Error fetching payables dashboard data:', error);
@@ -413,9 +419,13 @@ export const dashboardAPI = {
     }
   },
 
-  getCollectionsDashboard: async (): Promise<{ data: CollectionsData; message: string }> => {
+  getCollectionsDashboard: async (month?: number, year?: number): Promise<{ data: CollectionsData; message: string }> => {
     try {
-      const response = await apiClient.get('/dashboards/collections');
+      const params: string[] = [];
+      if (month) params.push(`month=${month}`);
+      if (year) params.push(`year=${year}`);
+      const url = `/dashboards/collections${params.length ? `?${params.join('&')}` : ''}`;
+      const response = await apiClient.get(url);
       return response.data;
     } catch (error) {
       console.error('Error fetching collections dashboard data:', error);
@@ -425,22 +435,27 @@ export const dashboardAPI = {
 
   getSalesDashboard: async (month?: number, year?: number): Promise<{ data: SalesData; message: string }> => {
     try {
-      const params = new URLSearchParams();
-      if (month) params.append('month', month.toString());
-      if (year) params.append('year', year.toString());
+      const params: string[] = [];
+      if (month) params.push(`month=${month}`);
+      if (year) params.push(`year=${year}`);
       
-      const url = `/dashboards/sales${params.toString() ? `?${params.toString()}` : ''}`;
+      const url = `/dashboards/sales${params.length ? `?${params.join('&')}` : ''}`;
       const response = await apiClient.get(url);
       return response.data;
     } catch (error) {
       console.error('Error fetching sales dashboard data:', error);
       throw error;
+
     }
   },
 
-  getCashflowDashboard: async (): Promise<{ data: CashflowData; message: string }> => {
+  getCashflowDashboard: async (month?: number, year?: number): Promise<{ data: CashflowData; message: string }> => {
     try {
-      const response = await apiClient.get('/dashboards/cashflow');
+      const params: string[] = [];
+      if (month) params.push(`month=${month}`);
+      if (year) params.push(`year=${year}`);
+      const url = `/dashboards/cashflow${params.length ? `?${params.join('&')}` : ''}`;
+      const response = await apiClient.get(url);
       return response.data;
     } catch (error) {
       console.error('Error fetching cashflow dashboard data:', error);
@@ -448,9 +463,13 @@ export const dashboardAPI = {
     }
   },
 
-  getBalanceSheetDashboard: async (): Promise<{ data: BalanceSheetData; message: string }> => {
+  getBalanceSheetDashboard: async (month?: number, year?: number): Promise<{ data: BalanceSheetData; message: string }> => {
     try {
-      const response = await apiClient.get('/dashboards/balance-sheet');
+      const params: string[] = [];
+      if (month) params.push(`month=${month}`);
+      if (year) params.push(`year=${year}`);
+      const url = `/dashboards/balance-sheet${params.length ? `?${params.join('&')}` : ''}`;
+      const response = await apiClient.get(url);
       return response.data;
     } catch (error) {
       console.error('Error fetching balance sheet dashboard data:', error);
@@ -458,9 +477,13 @@ export const dashboardAPI = {
     }
   },
 
-  getStocksDashboard: async (): Promise<{ data: StocksData; message: string }> => {
+  getStocksDashboard: async (month?: number, year?: number): Promise<{ data: StocksData; message: string }> => {
     try {
-      const response = await apiClient.get('/dashboards/stocks');
+      const params: string[] = [];
+      if (month) params.push(`month=${month}`);
+      if (year) params.push(`year=${year}`);
+      const url = `/dashboards/stocks${params.length ? `?${params.join('&')}` : ''}`;
+      const response = await apiClient.get(url);
       return response.data;
     } catch (error) {
       console.error('Error fetching stocks dashboard data:', error);
@@ -468,13 +491,15 @@ export const dashboardAPI = {
     }
   },
 
-  getReceivablesDashboard: async (page?: number, pageSize?: number): Promise<{ data: ReceivablesData; message: string }> => {
+  getReceivablesDashboard: async (month?: number, year?: number, page?: number, pageSize?: number): Promise<{ data: ReceivablesData; message: string }> => {
     try {
-      const params = new URLSearchParams();
-      if (page) params.append('page', page.toString());
-      if (pageSize) params.append('pageSize', pageSize.toString());
+      const params: string[] = [];
+      if (month) params.push(`month=${month}`);
+      if (year) params.push(`year=${year}`);
+      if (page) params.push(`page=${page}`);
+      if (pageSize) params.push(`pageSize=${pageSize}`);
       
-      const url = `/dashboards/receivables${params.toString() ? `?${params.toString()}` : ''}`;
+      const url = `/dashboards/receivables${params.length ? `?${params.join('&')}` : ''}`;
       const response = await apiClient.get(url);
       return response.data;
     } catch (error) {
@@ -485,11 +510,11 @@ export const dashboardAPI = {
 
   getProfitLossDashboard: async (month?: number, year?: number): Promise<{ data: ProfitLossData[]; message: string }> => {
     try {
-      const params = new URLSearchParams();
-      if (month) params.append('month', month.toString());
-      if (year) params.append('year', year.toString());
+      const params: string[] = [];
+      if (month) params.push(`month=${month}`);
+      if (year) params.push(`year=${year}`);
       
-      const url = `/dashboards/profit-loss${params.toString() ? `?${params.toString()}` : ''}`;
+      const url = `/dashboards/profit-loss${params.length ? `?${params.join('&')}` : ''}`;
       const response = await apiClient.get(url);
       return response.data;
     } catch (error) {

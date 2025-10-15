@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import { dashboardAPI, type StocksData } from "@/services/dashboard.api";
 import DrillDownTable from "@/components/common/DrillDownTable";
-import DashboardFilters, { type CurrencyFormat } from "../components/DashboardFilters";
+import DashboardFilters, { type CurrencyFormat, formatCurrency } from "../components/DashboardFilters";
 
 export default function StockPage2() {
   const [dashboardData, setDashboardData] = useState<StocksData | null>(null);
@@ -23,13 +23,19 @@ export default function StockPage2() {
 
   useEffect(() => {
     fetchDashboardData();
-  }, []);
+  }, [selectedMonth,selectedYear]);
+
+  useEffect(() => {
+    // Trigger re-render when currency format changes
+  }, [currencyFormat]);
 
   const fetchDashboardData = async () => {
     try {
       setLoading(true);
       setError(null);
-      const response = await dashboardAPI.getStocksDashboard();
+      const month = selectedMonth === 0 ? undefined : selectedMonth
+      const year = selectedYear === 0 ? undefined : selectedYear
+      const response = await dashboardAPI.getStocksDashboard(month,year);
       setDashboardData(response.data);
     } catch (err: any) {
       setError(err.message || "Failed to load dashboard data");
@@ -160,7 +166,7 @@ export default function StockPage2() {
               key: "openingBalance",
               label: "Opening Balance",
               align: "left",
-              render: (value) => <span>₹{formatNumber(value)}</span>,
+              render: (value) => <span>₹{formatCurrency(value, currencyFormat)}</span>,
             },
             {
               key: "closingQty",
@@ -173,7 +179,7 @@ export default function StockPage2() {
               label: "Closing Balance",
               align: "center",
               className: "font-bold text-gray-900",
-              render: (value) => <span>₹{formatNumber(value)}</span>,
+              render: (value) => <span>₹{formatCurrency(value, currencyFormat)}</span>,
             },
           ]}
           title="Detailed Inventory - Item Wise Breakdown"

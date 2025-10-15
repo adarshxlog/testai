@@ -23,13 +23,15 @@ export default function SalesPage3() {
  
   useEffect(() => {
     fetchDashboardData()
-  }, [])
+  }, [selectedMonth,selectedYear])
  
   const fetchDashboardData = async () => {
     try {
       setLoading(true)
       setError(null)
-      const response = await dashboardAPI.getSalesDashboard()
+      const month = selectedMonth === 0 ? undefined : selectedMonth
+      const year = selectedYear === 0 ? undefined : selectedYear
+      const response = await dashboardAPI.getSalesDashboard(month,year)
       setDashboardData(response.data)
     } catch (err: any) {
       setError(err.message || 'Failed to load dashboard data')

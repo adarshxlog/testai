@@ -8,7 +8,7 @@ import { dashboardAPI, CashflowData } from "@/services/dashboard.api"
 import { Loader2 } from "lucide-react"
 import { Chart } from "react-chartjs-2"
 import { ChartZoomWrapper } from "../components/ChartZoomWrapper"
-import DashboardFilters, { type CurrencyFormat } from "../components/DashboardFilters"
+import DashboardFilters, { type CurrencyFormat, formatCurrency } from "../components/DashboardFilters"
 
 const CustomLabel = (props: any) => {
   const { x, y, width, height, value } = props
@@ -82,7 +82,11 @@ export default function CashflowPage2() {
 
   useEffect(() => {
     fetchDashboardData()
-  }, [])
+  }, [selectedMonth,selectedYear])
+
+  useEffect(() => {
+    // Trigger re-render when currency format changes
+  }, [currencyFormat])
 
   useEffect(() => {
     if (dashboardData) {
@@ -102,7 +106,9 @@ export default function CashflowPage2() {
     try {
       setLoading(true)
       setError(null)
-      const response = await dashboardAPI.getCashflowDashboard()
+      const month = selectedMonth === 0 ? undefined : selectedMonth
+      const year = selectedYear === 0 ? undefined : selectedYear
+      const response = await dashboardAPI.getCashflowDashboard(month,year)
       setDashboardData(response.data)
     } catch (err: any) {
       setError(err.message || 'Failed to load dashboard data')
@@ -154,7 +160,10 @@ export default function CashflowPage2() {
         if (!monthlyData[monthKey]) {
           monthlyData[monthKey] = { month: monthKey }
         }
-        monthlyData[monthKey][item.ledgerSecondaryGroup] = item.totalReceipts / 100000
+        const scaledValue = currencyFormat === 'thousands' ? item.totalReceipts / 1000 : 
+                           currencyFormat === 'crores' ? item.totalReceipts / 10000000 : 
+                           item.totalReceipts / 100000
+        monthlyData[monthKey][item.ledgerSecondaryGroup] = scaledValue
       })
     
     return Object.values(monthlyData).sort((a: any, b: any) => a.month.localeCompare(b.month))
@@ -171,7 +180,10 @@ export default function CashflowPage2() {
         if (!monthlyData[monthKey]) {
           monthlyData[monthKey] = { month: monthKey }
         }
-        monthlyData[monthKey][item.ledgerSecondaryGroup] = -Math.abs(item.totalPayments) / 100000
+        const scaledValue = currencyFormat === 'thousands' ? -Math.abs(item.totalPayments) / 1000 : 
+                           currencyFormat === 'crores' ? -Math.abs(item.totalPayments) / 10000000 : 
+                           -Math.abs(item.totalPayments) / 100000
+        monthlyData[monthKey][item.ledgerSecondaryGroup] = scaledValue
       })
     
     return Object.values(monthlyData).sort((a: any, b: any) => a.month.localeCompare(b.month))
@@ -185,13 +197,20 @@ export default function CashflowPage2() {
         name: item.ledgerSecondaryGroup.length > 15 
           ? item.ledgerSecondaryGroup.substring(0, 15) + '...' 
           : item.ledgerSecondaryGroup,
-        value: item.totalValue / 100000,
+        value: currencyFormat === 'thousands' ? item.totalValue / 1000 : 
+               currencyFormat === 'crores' ? item.totalValue / 10000000 : 
+               item.totalValue / 100000,
         type: item.totalValue >= 0 ? 'increase' : 'decrease',
         color: item.totalValue >= 0 ? '#22c55e' : '#ef4444'
       }))
       .concat([{
         name: 'Total',
-        value: dashboardData.waterfallChartData.find(item => item.ledgerSecondaryGroup === 'Total')?.totalValue / 100000 || 0,
+        value: (() => {
+          const totalValue = dashboardData.waterfallChartData.find(item => item.ledgerSecondaryGroup === 'Total')?.totalValue || 0
+          return currencyFormat === 'thousands' ? totalValue / 1000 : 
+                 currencyFormat === 'crores' ? totalValue / 10000000 : 
+                 totalValue / 100000
+        })(),
         type: 'total',
         color: '#3b82f6'
       }])
