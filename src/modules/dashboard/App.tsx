@@ -370,7 +370,7 @@ export function Dashboard() {
   }
 
   const gotoAdminPage = () => {
-    if (userRole === 'ADMIN'|| userRole === 'SUPER_ADMIN') {
+    if (userRole === 'ADMIN') {
       navigate('/dashboard/admin', { state: { fromDashboard: true } });
     } else {
       alert('You are not authorized to access this page');
@@ -509,7 +509,7 @@ export function Dashboard() {
             <p className="text-sm text-muted-foreground">{currentDate.toLocaleString()}</p>
           </div>
           <div className="flex items-center space-x-4">
-            {(userRole === 'ADMIN' || userRole === 'SUPER_ADMIN') && (
+            {userRole === 'ADMIN' && (
               <Button variant="outline" size="sm" onClick={gotoAdminPage} className="text-sm">
                 <User className="mr-2 h-4 w-4" />
                 Admin Dashboard
