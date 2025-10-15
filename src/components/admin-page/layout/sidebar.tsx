@@ -11,13 +11,14 @@ export default function Sidebar() {
   }, []);
 
   const navItems = [
-    { name: "User Management", href: "/admin/users", icon: Users, roles: ["admin", "superadmin"] },
-    { name: "Role Management", href: "/admin/roles", icon: Shield, roles: ["admin", "superadmin"] },
-    { name: "Policy Management", href: "/admin/policies", icon: Settings, roles: ["admin", "superadmin"] },
-    { name: "Sub-Admin Management", href: "/admin/sub-admins", icon: User, roles: ["superadmin"] }, // Only superadmin
-    { name: "Feature Management", href: "/admin/features", icon: FileText, roles: ["admin", "superadmin"] },
-    { name: "Module Registry", href: "/admin/modules", icon: Database, roles: ["admin", "superadmin"] },
-    { name: "Custom Expressions", href: "/admin/expressions", icon: Code, roles: ["admin", "superadmin"] },
+    { name: "User Management", href: "/admin/users", icon: Users, roles: ["ADMIN", "SUPER_ADMIN"] },
+    { name: "Role Management", href: "/admin/roles", icon: Shield, roles: ["ADMIN", "SUPER_ADMIN"] },
+    { name: "Policy Management", href: "/admin/policies", icon: Settings, roles: ["ADMIN", "SUPER_ADMIN"] },
+    { name: "Sub-Admin Management", href: "/admin/sub-admins", icon: User, roles: ["SUPER_ADMIN"] }, // Only SUPER_ADMIN
+    { name: "Feature Management", href: "/admin/features", icon: FileText, roles: ["ADMIN", "SUPER_ADMIN"] },
+    { name: "Module Registry", href: "/admin/modules", icon: Database, roles: ["ADMIN", "SUPER_ADMIN"] },
+    { name: "Custom Expressions", href: "/admin/expressions", icon: Code, roles: ["ADMIN", "SUPER_ADMIN"] },
+
   ];
 
   const filteredNavItems = navItems.filter(item => 
