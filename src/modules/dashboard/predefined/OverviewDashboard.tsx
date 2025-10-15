@@ -250,8 +250,6 @@ export default function OverviewDashboard() {
         <div className="mt-4 pt-3 border-t border-gray-200">
           <LastUpdatedDisplay
             dashboardType="overview"
-            showRefresh={true}
-            onRefresh={fetchDashboardData}
             className="text-gray-600"
           />
         </div>
