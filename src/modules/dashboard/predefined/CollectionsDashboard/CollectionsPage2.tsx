@@ -24,10 +24,7 @@ export default function CollectionsPage() {
     try {
       setLoading(true)
       setError(null)
-      const response = await dashboardAPI.getCollectionsDashboard({
-        month: selectedMonth,
-        year: selectedYear,
-      })
+      const response = await dashboardAPI.getCollectionsDashboard(selectedMonth, selectedYear)
       setDashboardData(response.data)
     } catch (err: any) {
       setError(err.message || "Failed to load dashboard data")

@@ -65,9 +65,10 @@ export default function SalesPage3() {
       .map(customer => ({
         label: customer.customerName.length > 25 ? customer.customerName.substring(0, 25) + '...' : customer.customerName,
         value: customer.totalSales,
+        formattedValue: formatCurrency(customer.totalSales, currencyFormat),
         fullLabel: customer.customerName,
       }));
-  }, [dashboardData, topCustomerCount]);
+  }, [dashboardData, topCustomerCount, currencyFormat]);
  
   const bottomCustomersData = useMemo(() => {
     const sourceData = (dashboardData?.bottomCustomers?.length || 0) > 0 ? dashboardData.bottomCustomers : [
@@ -79,9 +80,10 @@ export default function SalesPage3() {
       .map(customer => ({
         label: customer.customerName.length > 25 ? customer.customerName.substring(0, 25) + '...' : customer.customerName,
         value: Math.abs(customer.totalSales),
+        formattedValue: formatCurrency(Math.abs(customer.totalSales), currencyFormat),
         fullLabel: customer.customerName,
       }));
-  }, [dashboardData, bottomCustomerCount]);
+  }, [dashboardData, bottomCustomerCount, currencyFormat]);
  
   const salesTypeData = useMemo(() => {
     const sourceData = (dashboardData?.topSalesTypes?.length || 0) > 0 ? dashboardData.topSalesTypes : [

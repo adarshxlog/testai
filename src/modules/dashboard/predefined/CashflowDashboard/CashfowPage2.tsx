@@ -19,7 +19,7 @@ const CustomLabel = (props: any) => {
 
   return (
     <text x={x + width / 2} y={labelY} fill="#374151" textAnchor="middle" fontSize="12" fontWeight="500">
-      {Math.abs(value).toFixed(2)}
+      {formatCurrency(Math.abs(value), 'lakhs')}
     </text>
   )
 }
@@ -37,7 +37,7 @@ const StackedBarLabel = (props: any) => {
 
   return (
     <text x={x + width / 2} y={labelY} fill="white" textAnchor="middle" fontSize="10" fontWeight="500">
-      {Math.abs(value).toFixed(2)}
+      {formatCurrency(Math.abs(value), 'lakhs')}
     </text>
   )
 }
@@ -65,7 +65,7 @@ const PaymentLabel = (props: any) => {
       fontSize="9"
       fontWeight="600"
     >
-      {Math.abs(value).toFixed(1)}L
+      {formatCurrency(Math.abs(value), 'lakhs')}
     </text>
   )
 }
@@ -160,9 +160,7 @@ export default function CashflowPage2() {
         if (!monthlyData[monthKey]) {
           monthlyData[monthKey] = { month: monthKey }
         }
-        const scaledValue = currencyFormat === 'thousands' ? item.totalReceipts / 1000 : 
-                           currencyFormat === 'crores' ? item.totalReceipts / 10000000 : 
-                           item.totalReceipts / 100000
+        const scaledValue = item.totalReceipts
         monthlyData[monthKey][item.ledgerSecondaryGroup] = scaledValue
       })
     
@@ -180,9 +178,7 @@ export default function CashflowPage2() {
         if (!monthlyData[monthKey]) {
           monthlyData[monthKey] = { month: monthKey }
         }
-        const scaledValue = currencyFormat === 'thousands' ? -Math.abs(item.totalPayments) / 1000 : 
-                           currencyFormat === 'crores' ? -Math.abs(item.totalPayments) / 10000000 : 
-                           -Math.abs(item.totalPayments) / 100000
+        const scaledValue = -Math.abs(item.totalPayments)
         monthlyData[monthKey][item.ledgerSecondaryGroup] = scaledValue
       })
     
@@ -197,9 +193,7 @@ export default function CashflowPage2() {
         name: item.ledgerSecondaryGroup.length > 15 
           ? item.ledgerSecondaryGroup.substring(0, 15) + '...' 
           : item.ledgerSecondaryGroup,
-        value: currencyFormat === 'thousands' ? item.totalValue / 1000 : 
-               currencyFormat === 'crores' ? item.totalValue / 10000000 : 
-               item.totalValue / 100000,
+        value: item.totalValue,
         type: item.totalValue >= 0 ? 'increase' : 'decrease',
         color: item.totalValue >= 0 ? '#22c55e' : '#ef4444'
       }))
@@ -207,9 +201,7 @@ export default function CashflowPage2() {
         name: 'Total',
         value: (() => {
           const totalValue = dashboardData.waterfallChartData.find(item => item.ledgerSecondaryGroup === 'Total')?.totalValue || 0
-          return currencyFormat === 'thousands' ? totalValue / 1000 : 
-                 currencyFormat === 'crores' ? totalValue / 10000000 : 
-                 totalValue / 100000
+          return totalValue
         })(),
         type: 'total',
         color: '#3b82f6'
@@ -319,7 +311,7 @@ export default function CashflowPage2() {
                       axisLine={false}
                       tickLine={false}
                       tick={{ fontSize: 11 }}
-                      tickFormatter={(value) => `${Number(value).toFixed(1)}L`}
+                      tickFormatter={(value) => formatCurrency(Number(value), currencyFormat)}
                       width={60}
                       label={{ 
                         value: "Amount (Lakhs)", 
@@ -337,7 +329,7 @@ export default function CashflowPage2() {
                               <p className="font-medium">{label}</p>
                               {payload.map((entry, index) => (
                                 <p key={index} style={{ color: entry.color }}>
-                                  {entry.dataKey}: {Number(entry.value || 0).toFixed(2)}L
+                                  {entry.dataKey}: {formatCurrency(Number(entry.value || 0), currencyFormat)}
                                 </p>
                               ))}
                             </div>
@@ -366,7 +358,7 @@ export default function CashflowPage2() {
                                 fontSize={9}
                                 fontWeight="500"
                               >
-                                {Number(value).toFixed(1)}L
+                                {formatCurrency(Number(value), currencyFormat)}
                               </text>
                             );
                           }}
@@ -455,7 +447,7 @@ export default function CashflowPage2() {
                       axisLine={false}
                       tickLine={false}
                       tick={{ fontSize: 11 }}
-                      tickFormatter={(value) => `${Math.abs(value).toFixed(2)}L`}
+                      tickFormatter={(value) => formatCurrency(Math.abs(value), currencyFormat)}
                       width={60}
                       label={{ 
                         value: "Amount (Lakhs)", 
@@ -473,7 +465,7 @@ export default function CashflowPage2() {
                               <p className="font-medium">{label}</p>
                               {payload.map((entry, index) => (
                                 <p key={index} style={{ color: entry.color }}>
-                                  {entry.dataKey}: {Math.abs(entry.value || 0).toFixed(2)}L
+                                  {entry.dataKey}: {formatCurrency(Math.abs(entry.value || 0), currencyFormat)}
                                 </p>
                               ))}
                             </div>
@@ -552,7 +544,7 @@ export default function CashflowPage2() {
                       axisLine={false}
                       tickLine={false}
                       tick={{ fontSize: 12 }}
-                      tickFormatter={(value) => `${value}L`}
+                      tickFormatter={(value) => formatCurrency(value, currencyFormat)}
                       allowDecimals={false}
                     />
                     <ChartTooltip
@@ -562,7 +554,7 @@ export default function CashflowPage2() {
                           return (
                             <div className="bg-white p-3 border rounded shadow">
                               <p className="font-medium">{data.name}</p>
-                              <p>Value: {data.value.toFixed(3)} Lakhs</p>
+                              <p>Value: {formatCurrency(data.value, currencyFormat)}</p>
                               <p>Type: {data.type}</p>
                             </div>
                           )

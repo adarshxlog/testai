@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react"
 import { ChevronDown, ChevronRight, RefreshCw, Calendar } from "lucide-react"
 import { Loader2 } from "lucide-react"
-import DashboardFilters, { type CurrencyFormat } from "../components/DashboardFilters"
+import DashboardFilters, { type CurrencyFormat, formatCurrency } from "../components/DashboardFilters"
 import { dashboardAPI, type CashflowData } from "@/services/dashboard.api"
 
 export default function CashflowPage() {
@@ -65,16 +65,11 @@ export default function CashflowPage() {
 
   const formatAmount = (amount: number | null): string => {
     if (amount === null || amount === 0) return ""
-    return amount.toFixed(2)
+    return formatCurrency(amount, currencyFormat)
   }
 
   const formatLargeAmount = (amount: number): string => {
-    if (amount >= 100000) {
-      return (amount / 100000).toFixed(2) + " L"
-    } else if (amount >= 1000) {
-      return (amount / 1000).toFixed(2) + " K"
-    }
-    return amount.toFixed(2)
+    return formatCurrency(amount, currencyFormat)
   }
 
   if (loading) {

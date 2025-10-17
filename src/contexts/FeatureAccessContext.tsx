@@ -54,7 +54,7 @@ export const FeatureAccessProvider: React.FC<{ children: React.ReactNode }> = ({
   const hasFeatureAccess = (route: string): boolean => {
     // Admin always has access
     const userRole = localStorage.getItem('role');
-    if (userRole === 'ADMIN') {
+    if (userRole === 'ADMIN' || userRole==='SUPER_ADMIN') {
       return true;
     }
 

@@ -5,7 +5,7 @@ import { useState, useEffect } from "react";
 import { Card } from "@/components/ui/card";
 import { Loader2 } from "lucide-react";
 import { dashboardAPI, type StocksData } from "@/services/dashboard.api";
-import DashboardFilters, { type CurrencyFormat } from "../components/DashboardFilters";
+import DashboardFilters, { formatCurrency ,type CurrencyFormat} from "../components/DashboardFilters";
 
 export default function StockPage1() {
   const [dashboardData, setDashboardData] = useState<StocksData | null>(null);
@@ -24,8 +24,7 @@ export default function StockPage1() {
     try {
       setLoading(true);
       setError(null);
-      const month = selectedMonth === 0 ? undefined : selectedMonth
-      const year = selectedYear === 0 ? undefined : selectedYear
+      
       const response = await dashboardAPI.getStocksDashboard(selectedMonth,selectedYear);
       setDashboardData(response.data);
     } catch (err: any) {
@@ -33,28 +32,6 @@ export default function StockPage1() {
       console.error("Error fetching stocks dashboard:", err);
     } finally {
       setLoading(false);
-    }
-  };
-
-  // Currency formatting functions
-  const formatCurrency = (value: number): string => {
-    const absValue = Math.abs(value);
-    switch (currencyFormat) {
-      case "thousands":
-        return (absValue / 1000).toFixed(1) + "K";
-      case "lakhs":
-        return (absValue / 100000).toFixed(1) + "L";
-      case "crores":
-        return (absValue / 10000000).toFixed(1) + "Cr";
-      default:
-        if (absValue >= 1000000000) {
-          return (absValue / 1000000000).toFixed(1) + "B";
-        } else if (absValue >= 1000000) {
-          return (absValue / 1000000).toFixed(0) + "M";
-        } else if (absValue >= 1000) {
-          return (absValue / 1000).toFixed(0) + "K";
-        }
-        return Math.round(absValue).toString();
     }
   };
 
@@ -68,29 +45,11 @@ export default function StockPage1() {
       }
       return Math.round(absValue).toString();
     } else {
-      return formatCurrency(value);
+      return formatCurrency(value, currencyFormat);
     }
   };
 
-  const formatDisplayValue = (value: number): string => {
-    return formatCurrency(value);
-  };
 
-  // Month and year options
-  const months = [
-    { value: 1, label: "January" },
-    { value: 2, label: "February" },
-    { value: 3, label: "March" },
-    { value: 4, label: "April" },
-    { value: 5, label: "May" },
-    { value: 6, label: "June" },
-    { value: 7, label: "July" },
-    { value: 8, label: "August" },
-    { value: 9, label: "September" },
-    { value: 10, label: "October" },
-    { value: 11, label: "November" },
-    { value: 12, label: "December" },
-  ];
 
 
 
@@ -244,7 +203,7 @@ export default function StockPage1() {
                         className="w-14 text-xs font-bold text-right"
                         title={`${item.closingQty.toLocaleString()} units`}
                       >
-                        {formatValue(item.closingQty, "qty")}
+                        {formatCurrency(item.closingQty, currencyFormat)}
                       </div>
                     </div>
                   ))
@@ -257,10 +216,10 @@ export default function StockPage1() {
               {filteredTopItemsByClosingQty.length > 0 && (
                 <div className="flex justify-between text-xs text-gray-600 mt-3 px-28">
                   <span>0</span>
-                  <span>{formatValue(maxQtyValue * 0.25, "qty")}</span>
-                  <span>{formatValue(maxQtyValue * 0.5, "qty")}</span>
-                  <span>{formatValue(maxQtyValue * 0.75, "qty")}</span>
-                  <span>{formatValue(maxQtyValue, "qty")}</span>
+                  <span>{formatCurrency(maxQtyValue * 0.25, currencyFormat)}</span>
+                  <span>{formatCurrency(maxQtyValue * 0.5, currencyFormat)}</span>
+                  <span>{formatCurrency(maxQtyValue * 0.75, currencyFormat)}</span>
+                  <span>{formatCurrency(maxQtyValue, currencyFormat)}</span>
                 </div>
               )}
             </div>
@@ -303,7 +262,7 @@ export default function StockPage1() {
                         className="w-16 text-xs font-bold text-right"
                         title={`₹${item.closingValue.toLocaleString()}`}
                       >
-                        {formatDisplayValue(item.closingValue)}
+                        {formatCurrency(item.closingValue, currencyFormat)}
                       </div>
                     </div>
                   ))
@@ -316,10 +275,10 @@ export default function StockPage1() {
               {filteredTopItemsByClosingValue.length > 0 && (
                 <div className="flex justify-between text-xs text-gray-600 mt-3 px-28">
                   <span>0</span>
-                  <span>{formatDisplayValue(maxValueValue * 0.25)}</span>
-                  <span>{formatDisplayValue(maxValueValue * 0.5)}</span>
-                  <span>{formatDisplayValue(maxValueValue * 0.75)}</span>
-                  <span>{formatDisplayValue(maxValueValue)}</span>
+                  <span>{formatCurrency(maxValueValue * 0.25, currencyFormat)}</span>
+                  <span>{formatCurrency(maxValueValue * 0.5, currencyFormat)}</span>
+                  <span>{formatCurrency(maxValueValue * 0.75, currencyFormat)}</span>
+                  <span>{formatCurrency(maxValueValue, currencyFormat)}</span>
                 </div>
               )}
             </div>

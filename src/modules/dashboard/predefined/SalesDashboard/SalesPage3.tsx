@@ -17,6 +17,8 @@ export default function SalesPage3() {
   const [selectedYear, setSelectedYear] = useState<number>(0) // 0 means "All"
   const [selectedMonth, setSelectedMonth] = useState<number>(0) // 0 means "All"
   const [currencyFormat, setCurrencyFormat] = useState<CurrencyFormat>("thousands")
+  const [topCustomerCount, setTopCustomerCount] = useState(5);
+  const [bottomCustomerCount, setBottomCustomerCount] = useState(5);
 
   useEffect(() => {
     fetchDashboardData()
