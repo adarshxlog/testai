@@ -9,6 +9,7 @@ import { dashboardAPI, CollectionsData } from "@/services/dashboard.api"
 import { Calendar, Loader2 } from "lucide-react"
 import { Chart } from "react-chartjs-2"
 import { ChartZoomWrapper } from "../components/ChartZoomWrapper"
+import { ZoomControls } from "../components/ZoomControls";
 
 type CurrencyFormat = "none" | "thousands" | "lakhs" | "crores"
 
@@ -30,9 +31,28 @@ export default function CollectionsPage1() {
   const [selectedYear, setSelectedYear] = useState<number>(2025)
   const [selectedMonth, setSelectedMonth] = useState<number>(9)
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null)
+  const [monthlyTrendZoom, setMonthlyTrendZoom] = useState(1);
+  const [salesVsCollectionZoom, setSalesVsCollectionZoom] = useState(1);
+  const [dailyTrendZoom, setDailyTrendZoom] = useState(1);
+
+
 
   // Generate year options (current year and 4 years back)
   const yearOptions = Array.from({ length: 5 }, (_, i) => new Date().getFullYear() - i)
+
+  const zoomInMonthlyTrend = () => setMonthlyTrendZoom((z) => Math.min(z + 0.2, 3));
+  const zoomOutMonthlyTrend = () => setMonthlyTrendZoom((z) => Math.max(z - 0.2, 0.5));
+  const resetZoomMonthlyTrend = () => setMonthlyTrendZoom(1);
+
+  
+  const zoomInSalesVsCollection = () => setSalesVsCollectionZoom((z) => Math.min(z + 0.2, 3));
+  const zoomOutSalesVsCollection = () => setSalesVsCollectionZoom((z) => Math.max(z - 0.2, 0.5));
+  const resetZoomSalesVsCollection = () => setSalesVsCollectionZoom(1);
+
+  
+  const zoomInDailyTrend = () => setDailyTrendZoom((z) => Math.min(z + 0.2, 3));
+  const zoomOutDailyTrend = () => setDailyTrendZoom((z) => Math.max(z - 0.2, 0.5));
+  const resetZoomDailyTrend = () => setDailyTrendZoom(1);
   
   // Month options
   const monthOptions = [
@@ -126,7 +146,7 @@ export default function CollectionsPage1() {
           <span>Loading collections data...</span>
         </div>
       </div>
-    )
+    );
   }
 
   if (error) {
@@ -142,11 +162,16 @@ export default function CollectionsPage1() {
           </button>
         </div>
       </div>
-    )
+    );
   }
 
+  
   if (!dashboardData) {
-    return null
+    return (
+      <div className="p-6 bg-gray-50 min-h-screen flex items-center justify-center">
+        <p>No data available.</p>
+      </div>
+    );
   }
 
   // Chart data remains as raw numbers. Formatting is handled by the chart components.
@@ -195,6 +220,8 @@ export default function CollectionsPage1() {
         { date: "5/20/2025", value: 5000000 },
         { date: "5/21/2025", value: 6000000 },
       ];
+  
+  
 
   return (
     <div className="p-6 bg-gray-50 min-h-full">
@@ -326,8 +353,9 @@ export default function CollectionsPage1() {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
           {/* Monthly Collection Trend */}
           <Card className="min-h-[20rem] lg:min-h-[24rem]">
-            <CardHeader className="bg-purple-700 text-white py-2">
-              <CardTitle className="text-center text-sm lg:text-base">Monthly Collection Trend</CardTitle>
+            <CardHeader className="bg-purple-700 text-white py-2 flex flex-row items-center justify-between z-10 relative">
+              <CardTitle className="text-sm lg-text-base">Monthly Collection Trend</CardTitle>
+              <ZoomControls onZoomIn={zoomInMonthlyTrend} onZoomOut={zoomOutMonthlyTrend} onReset={resetZoomMonthlyTrend} />
             </CardHeader>
             <CardContent className="p-4 lg:p-6 relative">
               <ChartContainer
@@ -339,16 +367,17 @@ export default function CollectionsPage1() {
                 }}
                 className="h-[12rem] lg:h-[14rem] w-full mt-4"
               >
+                <ChartZoomWrapper zoom={monthlyTrendZoom}>
                 <ResponsiveContainer width="100%" height="100%">
-                  <ChartZoomWrapper className="right-4">
-                  <AreaChart data={monthlyCollectionData} className="p-1">
+                  
+                  <AreaChart data={monthlyCollectionData} >
                     <defs>
                       <linearGradient id="colorValue" x1="0" y1="0" x2="0" y2="1">
                         <stop offset="5%" stopColor="#8b5cf6" stopOpacity={0.8}/>
                         <stop offset="95%" stopColor="#8b5cf6" stopOpacity={0.1}/>
                       </linearGradient>
                     </defs>
-                    <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fontSize: 12 }} />
+                    <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fontSize: 12 }} padding={{ left: 20, right: 30 }} />
                     <YAxis
                       axisLine={false}
                       tickLine={false}
@@ -369,6 +398,7 @@ export default function CollectionsPage1() {
                       fillOpacity={1}
                       fill="url(#colorValue)"
                       dot={{ fill: "#8b5cf6", strokeWidth: 1, r: 3 }}
+                      
                     >
                       <LabelList
                         dataKey="value"
@@ -378,16 +408,18 @@ export default function CollectionsPage1() {
                       />
                     </Area>
                   </AreaChart>
-                  </ChartZoomWrapper>
+                  
                 </ResponsiveContainer>
+                </ChartZoomWrapper>
               </ChartContainer>
             </CardContent>
           </Card>
 
           {/* Monthly Sales vs Collection */}
           <Card className="min-h-[20rem] lg:min-h-[24rem]">
-            <CardHeader className="bg-purple-700 text-white py-2">
+            <CardHeader className="bg-purple-700 text-white py-2 flex flex-row items-center justify-between z-10 relative">
               <CardTitle className="text-center text-sm lg:text-base">Monthly Sales vs Collection</CardTitle>
+              <ZoomControls onZoomIn={zoomInSalesVsCollection} onZoomOut={zoomOutSalesVsCollection} onReset={resetZoomSalesVsCollection} />
             </CardHeader>
             <CardContent className="p-4 lg:p-6 relative">
               <div className="absolute top-8 lg:top-4 lg:right-28 flex flex-row gap-1 z-20 bg-white/90 rounded px-2 py-1">
@@ -413,9 +445,10 @@ export default function CollectionsPage1() {
                 }}
                 className="h-[12rem] lg:h-[14rem] w-full relative mt-4"
               >
+                <ChartZoomWrapper zoom={salesVsCollectionZoom}>
                 <ResponsiveContainer width="100%" height="100%">
-                  <ChartZoomWrapper>
-                  <BarChart data={monthlySalesVsCollectionData} className="p-1">
+                   
+                  <BarChart data={monthlySalesVsCollectionData} barGap={8} className="p-1">
                     <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fontSize: 12 }} />
                     <YAxis
                       axisLine={false}
@@ -446,8 +479,9 @@ export default function CollectionsPage1() {
                       />
                     </Bar>
                   </BarChart>
-                  </ChartZoomWrapper>
+                  
                 </ResponsiveContainer>
+                </ChartZoomWrapper>
                 
               </ChartContainer>
             </CardContent>
@@ -456,8 +490,9 @@ export default function CollectionsPage1() {
 
         {/* Daily Collection Trend */}
         <Card>
-          <CardHeader className="bg-purple-700 text-white  max-h-6">
+          <CardHeader className="bg-purple-700 text-white py-2 flex flex-row items-center justify-between z-10 relative">
             <CardTitle className="text-center">Daily Collection Trend</CardTitle>
+            <ZoomControls onZoomIn={zoomInDailyTrend} onZoomOut={zoomOutDailyTrend} onReset={resetZoomDailyTrend} />
           </CardHeader>
           <CardContent className="p-6">
             <ChartContainer
@@ -469,14 +504,16 @@ export default function CollectionsPage1() {
               }}
               className="h-[13rem] w-[100%]"
             >
+             <ChartZoomWrapper zoom={dailyTrendZoom}>
               <ResponsiveContainer width="100%" height="100%">
-                <ChartZoomWrapper>
+                
                 <LineChart data={dailyCollectionData}>
-                  <XAxis dataKey="date" axisLine={false} tickLine={false} tick={{ fontSize: 12 }} />
+                  <XAxis dataKey="date" axisLine={false} tickLine={false} tick={{ fontSize: 12 }} padding={{ left: 20, right: 30 }} />
                   <YAxis
                     axisLine={false}
                     tickLine={false}
                     tick={{ fontSize: 12 }}
+                    padding={{ top: 20}}
                     // The Y-Axis is formatted using the state-aware function
                     tickFormatter={(value) => formatCurrency(value)}
                   />
@@ -498,11 +535,13 @@ export default function CollectionsPage1() {
                       position="top"
                       formatter={(value) => formatCurrency(value)}
                       style={{ fontSize: 10, fill: '#333' }}
+                      dy={-8}
                     />
                   </Line>
                 </LineChart>
-                </ChartZoomWrapper>
-              </ResponsiveContainer>
+                
+               </ResponsiveContainer>
+              </ChartZoomWrapper>
             </ChartContainer>
           </CardContent>
         </Card>

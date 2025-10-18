@@ -3,10 +3,12 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, LineChart, Line, Area, AreaChart, LabelList } from "recharts"
+import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, LineChart, Line, Area, AreaChart, LabelList,ComposedChart  } from "recharts"
 import { ChevronDown, Loader2 } from "lucide-react"
 import { dashboardAPI, SalesData } from "@/services/dashboard.api"
 import { ChartZoomWrapper } from "../components/ChartZoomWrapper"
+import { ZoomControls } from "../components/ZoomControls"
+
 
 type CurrencyFormat = "none" | "thousands" | "lakhs" | "crores"
 
@@ -21,9 +23,30 @@ export default function SalesPage1() {
   const [selectedMonth, setSelectedMonth] = useState<number>(0) // 0 means "All"
   const [selectedYear, setSelectedYear] = useState<number>(0) // 0 means "All"
 
+  const [monthlySalesZoom, setMonthlySalesZoom] = useState(1);
+  const [revenueComparisonZoom, setRevenueComparisonZoom] = useState(1);
+  const [dailySalesZoom, setDailySalesZoom] = useState(1);
+
+
+
   useEffect(() => {
     fetchDashboardData()
   }, [selectedMonth, selectedYear])
+  
+  const zoomInMonthlySales = () => setMonthlySalesZoom((z) => Math.min(z + 0.2, 3));
+  const zoomOutMonthlySales = () => setMonthlySalesZoom((z) => Math.max(z - 0.2, 0.5));
+  const resetZoomMonthlySales = () => setMonthlySalesZoom(1);
+
+
+  const zoomInRevenueComparison = () => setRevenueComparisonZoom((z) => Math.min(z + 0.2, 3));
+  const zoomOutRevenueComparison = () => setRevenueComparisonZoom((z) => Math.max(z - 0.2, 0.5));
+  const resetZoomRevenueComparison = () => setRevenueComparisonZoom(1);
+  
+  
+  const zoomInDailySales = () => setDailySalesZoom((z) => Math.min(z + 0.2, 3));
+  const zoomOutDailySales = () => setDailySalesZoom((z) => Math.max(z - 0.2, 0.5));
+  const resetZoomDailySales = () => setDailySalesZoom(1);
+
 
   const fetchDashboardData = async () => {
     try {
@@ -145,39 +168,57 @@ export default function SalesPage1() {
     })
   }
 
-  // Process revenue comparison data
-  const processRevenueComparison = () => {
-    const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-    const groupedData: { [key: string]: { month: string, current: number, previous: number } } = {}
 
-    dashboardData.revenueComparison.forEach(item => {
-      const monthKey = `${monthNames[item.month - 1]}-${item.year.toString().substring(2)}`
-      if (!groupedData[monthKey]) {
-        groupedData[monthKey] = { month: monthKey, current: 0, previous: 0 }
-      }
-      
-      // Determine current and previous year based on the data
-      const years = [...new Set(dashboardData.revenueComparison.map(r => r.year))].sort()
-      const currentYear = Math.max(...years)
-      const previousYear = currentYear - 1
-      
-      if (item.year === currentYear) {
-        groupedData[monthKey].current = formatNumber(item.revenue / 1000000) // Convert to millions and format
-      } else if (item.year === previousYear) {
-        groupedData[monthKey].previous = formatNumber(item.revenue / 1000000) // Convert to millions and format
-      }
-    })
+const processRevenueComparison = () => {
+  const rawData = dashboardData.revenueComparison;
 
-    return Object.values(groupedData)
-      .filter(item => item.current > 0 || item.previous > 0)
-      .sort((a, b) => {
-        const [aMonth, aYear] = a.month.split('-')
-        const [bMonth, bYear] = b.month.split('-')
-        const aDate = new Date(parseInt('20' + aYear), monthNames.indexOf(aMonth))
-        const bDate = new Date(parseInt('20' + bYear), monthNames.indexOf(bMonth))
-        return aDate.getTime() - bDate.getTime()
-      })
+  // 1. If there's no data, return an empty array.
+  if (!rawData || rawData.length === 0) {
+    return [];
   }
+
+  // 2. Define our helpers.
+  const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const groupedData = new Map();
+
+  // 3. Determine which year is "current" and which is "previous" from the data itself.
+  const yearsInData = [...new Set(rawData.map(item => item.year))];
+  const currentYear = Math.max(...yearsInData);
+  const previousYear = Math.min(...yearsInData);
+
+  // 4. Loop through the raw data and build our grouped structure.
+  rawData.forEach(item => {
+    const monthIndex = item.month;
+
+    // If we haven't seen this month before, create a new object for it.
+    if (!groupedData.has(monthIndex)) {
+      groupedData.set(monthIndex, {
+        month: monthNames[monthIndex - 1],
+        current: 0,
+        previous: 0
+      });
+    }
+
+    // Get the object for the current month.
+    const monthEntry = groupedData.get(monthIndex);
+
+    // Assign the revenue to the correct key based on its year.
+    if (item.year === currentYear) {
+      monthEntry.current = formatNumber(item.revenue);
+    } else if (item.year === previousYear) {
+      monthEntry.previous = formatNumber(item.revenue);
+    }
+  });
+
+  // 5. Convert the map to a sorted array.
+  const finalData = Array.from(groupedData.keys())
+    .sort((a, b) => a - b)
+    .map(monthIndex => groupedData.get(monthIndex));
+
+ 
+
+  return finalData;
+};
 
   // Process region data
   const processRegionData = () => {
@@ -258,8 +299,9 @@ export default function SalesPage1() {
           <div className="w-full lg:col-span-6 flex flex-col gap-4">
             {/* Monthly Sales Trend */}
             <div className="lg:col-span-6 bg-white rounded-lg border border-gray-200 p-4">
-              <div className="bg-purple-700 text-white text-center py-2 px-4 rounded-t-lg -mx-4 -mt-4 mb-4">
+              <div className="bg-purple-700 text-white text-center py-2 px-4 rounded-t-lg -mx-4 -mt-4 mb-4 flex justify-between items-center">
                 <h2 className="font-semibold text-sm">Monthly Sales Trend</h2>
+                <ZoomControls onZoomIn={zoomInMonthlySales} onZoomOut={zoomOutMonthlySales} onReset={resetZoomMonthlySales} />
               </div>
               <div className="h-48">
                 {monthlyData.length === 0 ? (
@@ -272,8 +314,9 @@ export default function SalesPage1() {
                     No data available
                   </div>
                 ) : (
-                  <ResponsiveContainer width="100%" height="100%">
-                    <ChartZoomWrapper>
+                   <ChartZoomWrapper zoom={monthlySalesZoom}>
+                     <ResponsiveContainer width="100%" height="100%">
+                    
                     <BarChart data={monthlyData} margin={{ top: 20, right: 10, left: 10, bottom: 5 }}>
                       <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fontSize: 10 }} />
                       <YAxis
@@ -290,15 +333,17 @@ export default function SalesPage1() {
                         />
                       </Bar>
                     </BarChart>
-                    </ChartZoomWrapper>
+                    
                   </ResponsiveContainer>
+                </ChartZoomWrapper>
                 )}
               </div>
             </div>
             {/* Revenue Comparison */}
             <div className="lg:col-span-6 bg-white rounded-lg border border-gray-200 p-4">
-              <div className="bg-purple-700 text-white text-center py-2 px-4 rounded-t-lg -mx-4 -mt-4 mb-4">
+              <div className="bg-purple-700 text-white text-center py-2 px-4 rounded-t-lg -mx-4 -mt-4 mb-4 flex justify-between items-center">
                 <h2 className="font-semibold text-sm">Revenue Comparison: This Year vs Last Year</h2>
+                <ZoomControls onZoomIn={zoomInRevenueComparison} onZoomOut={zoomOutRevenueComparison} onReset={resetZoomRevenueComparison} />
               </div>
               <div className="h-48">
                 {revenueComparisonData.length === 0 ? (
@@ -311,9 +356,11 @@ export default function SalesPage1() {
                     No data available
                   </div>
                 ) : (
+
+                  <ChartZoomWrapper zoom={revenueComparisonZoom}>
                   <ResponsiveContainer width="100%" height="100%">
-                    <ChartZoomWrapper>
-                    <AreaChart data={revenueComparisonData} margin={{ top: 20, right: 10, left: 10, bottom: 5 }}>
+                   
+                    <ComposedChart data={revenueComparisonData} margin={{ top: 20, right: 10, left: 10, bottom: 5 }}>
                       <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fontSize: 10 }} />
                       <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 10 }} domain={['dataMin', 'dataMax']} />
                       <Area
@@ -324,11 +371,11 @@ export default function SalesPage1() {
                         strokeWidth={2}
                         dot={{ fill: "#D1C4E9", strokeWidth: 2, r: 4 }}
                       >
-                        <LabelList
-                          dataKey="previous"
-                          position="top"
-                          style={{ fontSize: "10px", fill: "#7B2D8E", fontWeight: "500" }}
-                        />
+                      <LabelList
+                        dataKey="previous"
+                        position="top"
+                        style={{ fontSize: "10px", fill: "#7B2D8E", fontWeight: "500" }}
+                      />
                       </Area>
                       <Line
                         type="linear"
@@ -343,9 +390,10 @@ export default function SalesPage1() {
                           style={{ fontSize: "10px", fill: "#581C87", fontWeight: "500" }}
                         />
                       </Line>
-                    </AreaChart>
-                    </ChartZoomWrapper>
-                  </ResponsiveContainer>
+                    </ComposedChart>
+                    
+                    </ResponsiveContainer>
+                  </ChartZoomWrapper>
                   
                 )}
               </div>
@@ -422,58 +470,79 @@ export default function SalesPage1() {
               </div>
             </div>
             <div className="flex flex-col lg:grid lg:grid-cols-6 gap-2">
-              {/* Sales by Region */}
-              <div className="lg:col-span-3 bg-white rounded-lg border border-gray-200 p-4">
-                <div className="bg-purple-700 text-white text-center py-2 px-4 rounded-t-lg -mx-4 -mt-4 mb-4">
-                  <h2 className="font-semibold text-sm">Sales by Region</h2>
-                </div>
-                <div className="space-y-3">
-                  {regionData.length === 0 ? (
-                    <div className="flex flex-col items-center justify-center w-full h-full text-gray-400 text-sm font-medium py-8">
-                      <svg width="32" height="32" fill="none" stroke="currentColor" strokeWidth="1.5" className="mb-2">
-                        <circle cx="16" cy="16" r="14" stroke="#cbd5e1" strokeWidth="2"/>
-                        <path d="M16 8v8l4 4" stroke="#cbd5e1" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                      </svg>
-                      No data available
-                    </div>
-                  ) : (
-                    <>
-                      {regionData.map((item) => (
-                        <div key={item.region} className="flex items-center gap-2">
-                          <div className="w-6 text-xs font-medium">{item.region}</div>
-                          <div className="flex-1 bg-gray-200 h-4 relative">
-                            <div
-                              className="bg-purple-700 h-4 relative"
-                              style={{ width: `${Math.max(item.percentage, 15)}%` }}
-                            >
-                              {item.value >= 20 ? (
-                                <span className="absolute right-2 top-1/2 transform -translate-y-1/2 text-white text-xs font-medium">
-                                  {item.value}
-                                </span>
-                              ) : null}
-                            </div>
-                            {item.value < 20 && (
-                              <span
-                                className="absolute left-2 top-1/2 transform -translate-y-1/2 text-gray-700 text-xs font-medium"
-                                style={{ left: `${Math.max(item.percentage, 15) + 2}%` }}
-                              >
-                                {item.value}
-                              </span>
-                            )}
-                          </div>
-                        </div>
-                      ))}
-                      <div className="flex justify-between text-xs text-gray-500 mt-2">
-                        <span>0</span>
-                        <span>25%</span>
-                        <span>50%</span>
-                        <span>75%</span>
-                        <span>100%</span>
-                      </div>
-                    </>
-                  )}
-                </div>
+            {/* Sales by Region */}
+            <div className="lg:col-span-3 bg-white rounded-lg border border-gray-200 p-4">
+              <div className="bg-purple-700 text-white text-center py-2 px-4 rounded-t-lg -mx-4 -mt-4 mb-4">
+                 <h2 className="font-semibold text-sm">Sales by Region</h2>
               </div>
+              <div className="space-y-4">
+                 {regionData.length === 0 ? (
+                 <div className="flex flex-col items-center justify-center w-full h-full text-gray-400 text-sm font-medium py-8">
+                   <svg width="32" height="32" fill="none" stroke="currentColor" strokeWidth="1.5" className="mb-2">
+                     <circle cx="16" cy="16" r="14" stroke="#cbd5e1" strokeWidth="2" />
+                     <path d="M16 8v8l4 4" stroke="#cbd5e1" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                   </svg>
+                    No data available
+                 </div>
+               ) : (
+               (() => {
+        
+                 const maxValue = Math.max(...regionData.map(item => item.value), 0);
+                 const magnitude = Math.pow(10, Math.floor(Math.log10(maxValue || 1)));
+                 const scaleMax = maxValue > 0 ? Math.ceil(maxValue / magnitude) * magnitude : 10; // Adjusted for robustness
+                 const axisLabels = [0, scaleMax * 0.25, scaleMax * 0.5, scaleMax * 0.75, scaleMax];
+       
+
+                return (
+                 <>
+                 {regionData.map((item) => {
+                 const barWidthPercentage = scaleMax > 0 ? (item.value / scaleMax) * 100 : 0;
+              
+              
+                 const isBarLong = barWidthPercentage > 85;
+
+                 return (
+                  <div key={item.region} className="flex items-center gap-2">
+                    <div className="w-8 text-xs font-medium text-gray-800">{item.region}</div>
+                      <div className="flex-1 relative h-8">
+                         {/* The gray background bar representing 100% of the scale */}
+                      <div className="absolute top-2 left-0 w-full h-4 bg-gray-200 rounded-sm"></div>
+
+                      {/* The purple data bar */}
+                      <div
+                        className="absolute top-2 left-0 h-4 bg-purple-700 rounded-sm"
+                        style={{ width: `${barWidthPercentage}%` }}
+                      ></div>
+
+                   
+                      <span
+                        className={`
+                          absolute top-2 h-4 flex items-center text-xs font-medium whitespace-nowrap
+                          ${isBarLong ? 'text-white right-2' : 'text-gray-700 ml-2'}
+                        `}
+                        style={isBarLong ? {} : { left: `${barWidthPercentage}%` }}
+                       >
+                        {item.value.toFixed(2)}
+                      </span>
+                   </div>
+                 </div>
+                );
+              })}
+            
+              <div className="flex text-xs text-gray-500 mt-2">
+                <div className="w-8"></div> {/* Spacer to align with region labels */}
+                  <div className="flex-1 flex justify-between">
+                    {axisLabels.map((label, index) => (
+                    <span key={index}>{Math.round(label)}</span>
+                    ))}
+                 </div>
+              </div>
+             </>
+             );
+            })()
+            )}
+           </div>
+         </div>
 
               {/* All Sales Metrics Stacked */}
               <div className="lg:col-span-3 space-y-2">
@@ -537,8 +606,9 @@ export default function SalesPage1() {
 
         {/* Bottom Row - Daily Sales Trend */}
         <div className="bg-white rounded-lg border border-gray-200 p-4">
-          <div className="bg-purple-700 text-white text-center py-2 px-4 rounded-t-lg -mx-4 -mt-4 mb-4">
+           <div className="bg-purple-700 text-white text-center py-2 px-4 rounded-t-lg -mx-4 -mt-4 mb-4 flex justify-between items-center">
             <h2 className="font-semibold text-sm">Daily Sales Trend</h2>
+            <ZoomControls onZoomIn={zoomInDailySales} onZoomOut={zoomOutDailySales} onReset={resetZoomDailySales} />
           </div>
           <div className="h-64">
             {dailyData.length === 0 ? (
@@ -551,8 +621,9 @@ export default function SalesPage1() {
                 No data available
               </div>
             ) : (
-              <ResponsiveContainer width="100%" height="100%">
-                <ChartZoomWrapper>
+               <ChartZoomWrapper zoom={dailySalesZoom}>
+                <ResponsiveContainer width="100%" height="100%">
+                
                 <LineChart data={dailyData} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
                   <XAxis 
                     dataKey="date" 
@@ -585,8 +656,9 @@ export default function SalesPage1() {
                     />
                   </Line>
                 </LineChart>
-                </ChartZoomWrapper>
+                
               </ResponsiveContainer>
+            </ChartZoomWrapper>
             )}
           </div>
           {dailyData.length > 0 && (
