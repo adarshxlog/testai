@@ -4,6 +4,8 @@ import { useState, useEffect } from "react"
 import { Loader2, TrendingUp, ChevronDown } from "lucide-react"
 import { dashboardAPI, CollectionsData } from "@/services/dashboard.api"
 import { ChartZoomWrapper } from "../components/ChartZoomWrapper"
+import { ZoomControls } from "../components/ZoomControls"
+
 
 export default function CollectionsPage3() {
   const [dashboardData, setDashboardData] = useState<CollectionsData | null>(null)
@@ -12,6 +14,17 @@ export default function CollectionsPage3() {
   const [selectedMonth, setSelectedMonth] = useState("September")
   const [selectedYear, setSelectedYear] = useState(2025)
   const [currencyFormat, setCurrencyFormat] = useState("Thousands") // Options: Thousands, Lakhs, Crores
+  const [salespersonZoom, setSalespersonZoom] = useState(1);
+  const [customerZoom, setCustomerZoom] = useState(1);
+  
+  const zoomInSalesperson = () => setSalespersonZoom(prev => prev + 0.2);
+  const zoomOutSalesperson = () => setSalespersonZoom(prev => Math.max(prev - 0.2, 0.5));
+  const resetZoomSalesperson = () => setSalespersonZoom(1);
+
+  // Functions for Chart 2: Customer Velocity
+  const zoomInCustomer = () => setCustomerZoom(prev => prev + 0.2);
+  const zoomOutCustomer = () => setCustomerZoom(prev => Math.max(prev - 0.2, 0.5));
+  const resetZoomCustomer = () => setCustomerZoom(1);
 
   const months = [
     "January", "February", "March", "April", "May", "June",
@@ -233,13 +246,95 @@ export default function CollectionsPage3() {
           </div>
         </div>
 
-        {/* Charts - Reduced margins and spacing */}
-        <ChartZoomWrapper>
-        {renderChart(salespersonData, "Velocity Days by Salesperson")}
-        </ChartZoomWrapper>
-        <ChartZoomWrapper>
-        {renderChart(customerData, "Velocity Days by Customer")}
-        </ChartZoomWrapper>
+        {/* Velocity Days by Salesperson Chart */}
+        <div className="border border-gray-400 bg-white">
+          <div className="bg-purple-700 text-white py-2 flex justify-between items-center px-4">
+            <h2 className="text-lg font-semibold underline">Velocity Days by Salesperson</h2>
+            <ZoomControls
+              onZoomIn={zoomInSalesperson}
+              onZoomOut={zoomOutSalesperson}
+              onReset={resetZoomSalesperson}
+            />
+          </div>
+          <div className="p-4 h-72">
+            <ChartZoomWrapper zoom={salespersonZoom}>
+              {salespersonData.length > 0 ? (
+                <div className="relative h-full">
+                  <div className="absolute left-0 top-0 text-xs text-gray-600">{formatNumber(Math.round(maxScale))}</div>
+                  <div className="absolute left-0 top-1/4 text-xs text-gray-600">{formatNumber(Math.round(maxScale * 0.75))}</div>
+                  <div className="absolute left-0 top-1/2 text-xs text-gray-600">{formatNumber(Math.round(maxScale * 0.5))}</div>
+                  <div className="absolute left-0 top-3/4 text-xs text-gray-600">{formatNumber(Math.round(maxScale * 0.25))}</div>
+                  <div className="absolute left-0 bottom-12 text-xs text-gray-600">0</div>
+                  <div className="ml-10 overflow-x-auto h-full">
+                    <div className="h-full flex items-end gap-2" style={{ minWidth: `${salespersonData.length * 80}px` }}>
+                      {salespersonData.map((item, index) => (
+                        <div key={index} className="flex flex-col items-center h-full" style={{ minWidth: '70px' }}>
+                          <div className="relative w-full flex flex-col justify-end h-full">
+                            <div className="text-xs font-medium mb-1 text-gray-800 text-center">{formatNumber(item.value)}</div>
+                            <div className="bg-purple-700 w-full" style={{ height: `${Math.max((item.value / maxScale) * 140, 6)}px` }} />
+                          </div>
+                          <div className="h-12 flex items-start justify-center mt-1">
+                            <div className="text-xs text-center text-gray-800 leading-tight w-12" title={item.fullName || item.name}>{truncateName(item.name, 8)}</div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div className="text-center py-8 text-gray-500">
+                  <TrendingUp className="h-8 w-8 mx-auto mb-3 text-gray-300" />
+                  <p className="text-sm">No velocity data available for salespeople</p>
+                </div>
+              )}
+            </ChartZoomWrapper>
+          </div>
+        </div>
+
+        {/* Velocity Days by Customer Chart */}
+        <div className="border border-gray-400 bg-white">
+          <div className="bg-purple-700 text-white py-2 flex justify-between items-center px-4">
+            <h2 className="text-lg font-semibold underline">Velocity Days by Customer</h2>
+            <ZoomControls
+              onZoomIn={zoomInCustomer}
+              onZoomOut={zoomOutCustomer}
+              onReset={resetZoomCustomer}
+            />
+          </div>
+          <div className="p-4 h-72">
+            <ChartZoomWrapper zoom={customerZoom}>
+              {customerData.length > 0 ? (
+                <div className="relative h-full">
+                  <div className="absolute left-0 top-0 text-xs text-gray-600">{formatNumber(Math.round(maxScale))}</div>
+                  <div className="absolute left-0 top-1/4 text-xs text-gray-600">{formatNumber(Math.round(maxScale * 0.75))}</div>
+                  <div className="absolute left-0 top-1/2 text-xs text-gray-600">{formatNumber(Math.round(maxScale * 0.5))}</div>
+                  <div className="absolute left-0 top-3/4 text-xs text-gray-600">{formatNumber(Math.round(maxScale * 0.25))}</div>
+                  <div className="absolute left-0 bottom-12 text-xs text-gray-600">0</div>
+                  <div className="ml-10 overflow-x-auto h-full">
+                    <div className="h-full flex items-end gap-2" style={{ minWidth: `${customerData.length * 80}px` }}>
+                      {customerData.map((item, index) => (
+                        <div key={index} className="flex flex-col items-center h-full" style={{ minWidth: '70px' }}>
+                          <div className="relative w-full flex flex-col justify-end h-full">
+                            <div className="text-xs font-medium mb-1 text-gray-800 text-center">{formatNumber(item.value)}</div>
+                            <div className="bg-purple-700 w-full" style={{ height: `${Math.max((item.value / maxScale) * 140, 6)}px` }} />
+                          </div>
+                          <div className="h-12 flex items-start justify-center mt-1">
+                            <div className="text-xs text-center text-gray-800 leading-tight w-12" title={item.fullName || item.name}>{truncateName(item.name, 8)}</div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div className="text-center py-8 text-gray-500">
+                  <TrendingUp className="h-8 w-8 mx-auto mb-3 text-gray-300" />
+                  <p className="text-sm">No velocity data available for customers</p>
+                </div>
+              )}
+            </ChartZoomWrapper>
+          </div>
+        </div>
 
         {/* Data Summary - Reduced padding */}
         <div className="bg-white border border-gray-300 p-3 rounded">

@@ -4,6 +4,7 @@ import { Chart as ChartJS, CategoryScale, LinearScale, BarElement, Title, Toolti
 import { dashboardAPI, SalesData } from '@/services/dashboard.api';
 import { Loader2 } from 'lucide-react';
 import { ChartZoomWrapper } from '../components/ChartZoomWrapper';
+import { ZoomControls } from '../components/ZoomControls';
 import { LastUpdatedDisplay } from '@/components/dashboard/LastUpdatedDisplay';
 
 // Register Chart.js components
@@ -13,10 +14,21 @@ const CreditNotesPage: React.FC = () => {
   const [dashboardData, setDashboardData] = useState<SalesData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [customerChartZoom, setCustomerChartZoom] = useState(1);
+  const [salespersonChartZoom, setSalespersonChartZoom] = useState(1);
 
   useEffect(() => {
     fetchDashboardData();
   }, []);
+
+  const zoomInCustomerChart = () => setCustomerChartZoom(prev => prev + 0.2);
+  const zoomOutCustomerChart = () => setCustomerChartZoom(prev => Math.max(prev - 0.2, 0.5));
+  const resetZoomCustomerChart = () => setCustomerChartZoom(1);
+
+  
+  const zoomInSalespersonChart = () => setSalespersonChartZoom(prev => prev + 0.2);
+  const zoomOutSalespersonChart = () => setSalespersonChartZoom(prev => Math.max(prev - 0.2, 0.5));
+  const resetZoomSalespersonChart = () => setSalespersonChartZoom(1);
 
   const fetchDashboardData = async () => {
     try {
@@ -226,16 +238,22 @@ const CreditNotesPage: React.FC = () => {
       </div>
 
       {/* Charts Section */}
-      <div className="flex flex-col md:flex-row gap-5">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
         {/* CN Summary by Customer Chart */}
         <div className="flex-1 bg-white rounded-lg p-5 shadow-md">
-          <div className="bg-purple-800 text-white p-3 rounded mb-4 text-center font-semibold">
-            CN Summary by Customer
+          <div className="bg-purple-800 text-white p-3 rounded mb-4 flex items-center justify-between">
+            <span className="font-semibold">CN Summary by Customer</span>
+            <ZoomControls
+              onZoomIn={zoomInCustomerChart}
+              onZoomOut={zoomOutCustomerChart}
+              onReset={resetZoomCustomerChart}
+            />
           </div>
           <div className="h-[300px]">
             {customerSummaryData.length > 0 ? (
-              <ChartZoomWrapper>
-              <Bar data={customerChartData} options={chartOptions} />
+              
+              <ChartZoomWrapper zoom={customerChartZoom}>
+                <Bar data={customerChartData} options={chartOptions} />
               </ChartZoomWrapper>
             ) : (
               <div className="flex items-center justify-center h-full text-gray-500">
@@ -247,13 +265,19 @@ const CreditNotesPage: React.FC = () => {
 
         {/* CN Summary by Salesperson Chart */}
         <div className="flex-1 bg-white rounded-lg p-5 shadow-md">
-          <div className="bg-purple-800 text-white p-3 rounded mb-4 text-center font-semibold">
-            CN Summary by Salesperson
+          <div className="bg-purple-800 text-white p-3 rounded mb-4 flex items-center justify-between">
+            <span className="font-semibold">CN Summary by Salesperson</span>
+            <ZoomControls
+              onZoomIn={zoomInSalespersonChart}
+              onZoomOut={zoomOutSalespersonChart}
+              onReset={resetZoomSalespersonChart}
+            />
           </div>
           <div className="h-[300px]">
             {salespersonSummaryData.length > 0 ? (
-              <ChartZoomWrapper>
-              <Bar data={salespersonChartData} options={salespersonChartOptions} />
+              
+              <ChartZoomWrapper zoom={salespersonChartZoom}>
+                <Bar data={salespersonChartData} options={salespersonChartOptions} />
               </ChartZoomWrapper>
             ) : (
               <div className="flex items-center justify-center h-full text-gray-500">

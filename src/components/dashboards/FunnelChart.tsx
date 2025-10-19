@@ -40,7 +40,7 @@ const FunnelChart = ({ data: propData }) => {
             {/* Chart area */}
             <div className="pl-8 relative">
               {/* Top 100% line */}
-              <div className="absolute -top-8 left-8" style={{ width: 120 * (window.innerWidth / 500) }}>
+              <div className="absolute -top-8 left-8" style={{ width: 95 * (window.innerWidth / 500) }}>
                 <div className="flex justify-between items-center">
                   <div className="w-px h-4 bg-gray-400"></div>
                   <span className="text-sm text-gray-500 font-medium">100%</span>
@@ -52,7 +52,7 @@ const FunnelChart = ({ data: propData }) => {
               <div className="space-y-2.5">
                 {data.map((item, index) => {
                   const barWidth = (item.value / maxValue) * 100
-                  const maxBarWidth = 120 * (window.innerWidth / 500) // Maximum pixel width for largest bar
+                  const maxBarWidth = 95 * (window.innerWidth / 500) // Maximum pixel width for largest bar
                   const actualWidth = (barWidth / 100) * maxBarWidth
 
                   return (
@@ -84,9 +84,9 @@ const FunnelChart = ({ data: propData }) => {
 
               {/* Bottom percentage line */}
               <div
-                className="absolute -bottom-8 left-4"
+                className="absolute -bottom-8 left-7"
                 style={{
-                  width: `${(minValue / maxValue) * 480}px`,
+                  width: `${(minValue / maxValue) * 484}px`,
                   marginLeft: `${(500 - (minValue / maxValue) * 500) / 2}px`,
                 }}
               >

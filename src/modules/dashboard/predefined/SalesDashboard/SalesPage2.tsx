@@ -1,100 +1,14 @@
-"use client"
+
 
 import { useState, useEffect } from "react"
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LabelList } from 'recharts'
 import { Calendar, Loader2, RefreshCw, ZoomIn, ZoomOut, RotateCcw } from "lucide-react"
 import { dashboardAPI, SalesData } from "@/services/dashboard.api"
+import { ChartZoomWrapper } from "../components/ChartZoomWrapper"
+import { ZoomControls } from "../components/ZoomControls"
 
-// Chart Zoom Wrapper Component
-const ChartZoomWrapper = ({ children }: { children: React.ReactNode }) => {
-  const [zoom, setZoom] = useState(100)
-  const [isDragging, setIsDragging] = useState(false)
-  const [dragStart, setDragStart] = useState({ x: 0, y: 0 })
-  const [position, setPosition] = useState({ x: 0, y: 0 })
 
-  const handleZoomIn = () => {
-    setZoom(prev => Math.min(prev + 25, 200))
-  }
 
-  const handleZoomOut = () => {
-    setZoom(prev => Math.max(prev - 25, 50))
-  }
-
-  const handleReset = () => {
-    setZoom(100)
-    setPosition({ x: 0, y: 0 })
-  }
-
-  const handleMouseDown = (e: React.MouseEvent) => {
-    if (zoom > 100) {
-      setIsDragging(true)
-      setDragStart({ x: e.clientX - position.x, y: e.clientY - position.y })
-    }
-  }
-
-  const handleMouseMove = (e: React.MouseEvent) => {
-    if (isDragging && zoom > 100) {
-      setPosition({
-        x: e.clientX - dragStart.x,
-        y: e.clientY - dragStart.y
-      })
-    }
-  }
-
-  const handleMouseUp = () => {
-    setIsDragging(false)
-  }
-
-  return (
-    <div className="relative h-full w-full overflow-hidden">
-      {/* Zoom Controls */}
-      <div className="absolute top-2 right-2 z-10 flex items-center gap-1 bg-white rounded-lg shadow-sm border p-1">
-        <button
-          onClick={handleZoomOut}
-          className="p-1 hover:bg-gray-100 rounded text-gray-600"
-          title="Zoom Out"
-        >
-          <ZoomOut className="w-4 h-4" />
-        </button>
-        <span className="text-xs font-medium text-gray-600 px-2">{zoom}%</span>
-        <button
-          onClick={handleZoomIn}
-          className="p-1 hover:bg-gray-100 rounded text-gray-600"
-          title="Zoom In"
-        >
-          <ZoomIn className="w-4 h-4" />
-        </button>
-        <button
-          onClick={handleReset}
-          className="p-1 hover:bg-gray-100 rounded text-gray-600"
-          title="Reset"
-        >
-          <RotateCcw className="w-4 h-4" />
-        </button>
-      </div>
-
-      {/* Chart Container */}
-      <div
-        className={`h-full w-full ${zoom > 100 ? 'cursor-move' : 'cursor-default'}`}
-        onMouseDown={handleMouseDown}
-        onMouseMove={handleMouseMove}
-        onMouseUp={handleMouseUp}
-        onMouseLeave={handleMouseUp}
-      >
-        <div
-          style={{
-            transform: `scale(${zoom / 100}) translate(${position.x}px, ${position.y}px)`,
-            transformOrigin: 'center center',
-            height: '100%',
-            width: '100%'
-          }}
-        >
-          {children}
-        </div>
-      </div>
-    </div>
-  )
-}
 
 interface CustomerGrowth {
   name: string;
@@ -118,7 +32,7 @@ const CustomXAxisTick = ({ x, y, payload }: any) => {
   return (
     <g transform={`translate(${x},${y})`}>
       <text x={0} y={0} dy={16} textAnchor="middle" fill="#666" fontSize={12}>
-        <tspan x="0" dy="0">{line1}</tspan>
+        <tspan x="0" dy="4">{line1}</tspan>
         {line2 && <tspan x="0" dy="15">{line2}</tspan>}
       </text>
     </g>
@@ -133,6 +47,9 @@ export default function SalesPage2() {
   const [selectedMonth, setSelectedMonth] = useState<number>(new Date().getMonth() + 1)
   const [selectedYear, setSelectedYear] = useState<number>(new Date().getFullYear())
   const [lastUpdated, setLastUpdated] = useState<Date>(new Date())
+  const [customerGrowthZoom, setCustomerGrowthZoom] = useState(1);
+  const [averageSalesZoom, setAverageSalesZoom] = useState(1);
+
 
   const currentDate = new Date()
 
@@ -140,6 +57,16 @@ export default function SalesPage2() {
     fetchDashboardData()
   }, [])
 
+   // Functions for Chart 1: Customer Growth
+  const zoomInCustomerGrowth = () => setCustomerGrowthZoom(prev => prev + 0.2);
+  const zoomOutCustomerGrowth = () => setCustomerGrowthZoom(prev => Math.max(prev - 0.2, 0.5));
+  const resetZoomCustomerGrowth = () => setCustomerGrowthZoom(1);
+
+  // Functions for Chart 2: Average Sales
+  const zoomInAverageSales = () => setAverageSalesZoom(prev => prev + 0.2);
+  const zoomOutAverageSales = () => setAverageSalesZoom(prev => Math.max(prev - 0.2, 0.5));
+  const resetZoomAverageSales = () => setAverageSalesZoom(1);
+  
   const fetchDashboardData = async () => {
     try {
       setLoading(true)
@@ -248,6 +175,8 @@ export default function SalesPage2() {
     name: item.customerName,
     value: scaleValue(item.avgSales)
   }))
+  const top10CustomerData = formattedCustomerGrowth.sort((a, b) => b.currentYear - a.currentYear) .slice(0, 10); 
+  const top10CustomeravgData = formattedAverageSales.sort((a, b) => b.currentYear - a.currentYear) .slice(0, 10); 
 
   return (
     <div className="p-4 bg-gray-100 min-h-screen">
@@ -328,18 +257,23 @@ export default function SalesPage2() {
       <div className="space-y-4">
         {/* Customer Sales Growth Chart */}
         <div className="bg-white rounded-lg shadow-sm border">
-          <div style={{ backgroundColor: '#7E22CF' }} className="py-3 rounded-t-lg">
-            <h3 className="text-white text-center text-base font-medium underline">
+          <div style={{ backgroundColor: '#7E22CF' }} className="py-2 px-4 rounded-t-lg flex justify-between items-center">
+            <h3 className="text-white text-base font-medium underline">
               Customer Sales Growth: Current vs Previous Year
             </h3>
+            <ZoomControls
+              onZoomIn={zoomInCustomerGrowth}
+              onZoomOut={zoomOutCustomerGrowth}
+              onReset={resetZoomCustomerGrowth}
+            />
           </div>
-          <div className="p-4 h-96">
-            <ChartZoomWrapper>
+          <div className=" h-96">
+            <ChartZoomWrapper zoom={customerGrowthZoom}>  
               <div className="h-full">
                 {formattedCustomerGrowth.length > 0 ? (
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart 
-                      data={formattedCustomerGrowth} 
+                      data={top10CustomerData}
                       margin={{ top: 40, right: 30, left: 40, bottom: 40 }} 
                       barCategoryGap="20%"
                     >
@@ -352,7 +286,7 @@ export default function SalesPage2() {
                         tickLine={false}
                         axisLine={false}
                         tick={<CustomXAxisTick />}
-                        label={{ value: 'customer_name', position: 'insideBottom', offset: -25, style: { fill: '#666', fontSize: 12 } }}
+                        label={{ value: 'customer_name', position: 'insideBottom', offset: 10, style: { fill: '#666', fontSize: 12 } }}
                       />
                       
                       <YAxis 
@@ -381,7 +315,7 @@ export default function SalesPage2() {
                         <LabelList
                           dataKey="currentYear"
                           position="top"
-                          offset={5}
+                          offset={6}
                           formatter={(value: number) => {
                             if (Number(value) === 0) return '';
                             return `${Number(value).toFixed(0)}${getScaleSuffix(currencyFormat)}`;
@@ -402,7 +336,7 @@ export default function SalesPage2() {
                           content={(props: any) => {
                             const { x, y, width, height, value } = props;
 
-                            if (value === null || isNaN(value) || height < 15) {
+                            if (value === null || isNaN(value) ) {
                               return null;
                             }
 
@@ -410,11 +344,11 @@ export default function SalesPage2() {
                             const color = isPositive ? '#16a34a' : '#dc2626';
 
                             const labelX = x + width / 2;
-                            const labelY = y - 12;
+                            const labelY = y - 24;
 
                             return (
                               <g transform={`translate(${labelX}, ${labelY})`}>
-                                <rect x="-18" y="2" width="40" height="20" rx="4" fill="white" stroke={color} strokeWidth="1" />
+                                <rect x="-24" y="2" width="50" height="20" rx="4" fill="white" stroke={color} strokeWidth="1" />
                                 <text x="0" y="12" textAnchor="middle" dominantBaseline="middle" fontSize="11" fontWeight="bold" fill={color}>
                                   {`${Math.round(value)}%`}
                                   <tspan dx="3">{isPositive ? '▲' : '▼'}</tspan>
@@ -436,10 +370,10 @@ export default function SalesPage2() {
               </div>
             </ChartZoomWrapper>
             
-            <div className="flex justify-center mt-6 space-x-8 border-t pt-4">
+            <div className="flex justify-center -mt-12 space-x-8 border-t pt-4">
               <div className="flex items-center">
-                <div className="w-4 h-4 bg-[#6d28d9] rounded mr-2"></div>
-                <span className="text-sm font-medium text-gray-700">Current Year</span>
+                <div className="w-4 h-4 bg-[#6d28d9] rounded mr-2 "></div>
+                <span className="text-sm font-medium text-gray-700 ">Current Year</span>
               </div>
               <div className="flex items-center">
                 <div className="w-4 h-4 bg-[#c4b5fd] rounded mr-2"></div>
@@ -451,18 +385,23 @@ export default function SalesPage2() {
 
         {/* Average Sales by Customer */}
         <div className="bg-white rounded-lg shadow-sm border">
-          <div style={{ backgroundColor: '#7E22CF' }} className="py-3 rounded-t-lg">
+          <div style={{ backgroundColor: '#7E22CF' }} className="py-2 px-4 rounded-t-lg flex justify-between items-center">
             <h3 className="text-white text-center text-base font-medium">
               Average Sales by Customer
             </h3>
+            <ZoomControls
+              onZoomIn={zoomInAverageSales}
+              onZoomOut={zoomOutAverageSales}
+              onReset={resetZoomAverageSales}
+            />
           </div>
-          <div className="p-4 h-80">
-            <ChartZoomWrapper>
+          <div className="p-4 h-[480px]">
+            <ChartZoomWrapper zoom={averageSalesZoom}>
               <div className="h-full">
                 {formattedAverageSales.length > 0 ? (
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart 
-                      data={formattedAverageSales} 
+                      data={top10CustomeravgData} 
                       margin={{ top: 20, right: 30, left: 40, bottom: 100 }}
                       barGap={0}
                       barCategoryGap={20}
@@ -472,11 +411,11 @@ export default function SalesPage2() {
                         dataKey="name" 
                         angle={-45} 
                         textAnchor="end" 
-                        height={100}
+                        height={50}
                         interval={0}
-                        tick={{ fontSize: 12 }}
                         padding={{ left: 10, right: 10 }}
-                        label={{ value: 'customer_name', position: 'insideBottom', offset: -75, style: { fill: '#666', fontSize: 12 } }}
+                        tick={<CustomXAxisTick />}
+                        label={{ value: 'customer_name', position: 'insideBottom', offset: -25, style: { fill: '#666', fontSize: 12 } }}
                       />
                       <YAxis 
                         tickFormatter={(value) => `${value.toFixed(2)}${getScaleSuffix(currencyFormat)}`}

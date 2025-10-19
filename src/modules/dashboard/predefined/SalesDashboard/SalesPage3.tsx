@@ -2,18 +2,21 @@
 
 import { useState, useEffect } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { XAxis, YAxis, ResponsiveContainer, LineChart, Line, Tooltip } from "recharts"
+import { XAxis, YAxis, ResponsiveContainer, LineChart, Line, Tooltip,LabelList } from "recharts"
 import FunnelChart from "@/components/dashboards/FunnelChart"
 import CustomerPieChart from "@/components/dashboards/PieCharts"
 import { dashboardAPI, SalesData } from "@/services/dashboard.api"
 import { Loader2 } from "lucide-react"
 import { ChartZoomWrapper } from "../components/ChartZoomWrapper"
+import { ZoomControls } from "../components/ZoomControls"
 import LastUpdatedDisplay from "@/components/dashboard/LastUpdatedDisplay"
 
 export default function SalesPage3() {
   const [dashboardData, setDashboardData] = useState<SalesData | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [pieChartZoom, setPieChartZoom] = useState(1);
+  const [lineChartZoom, setLineChartZoom] = useState(1);
 
   useEffect(() => {
     fetchDashboardData()
@@ -63,6 +66,16 @@ export default function SalesPage3() {
   if (!dashboardData) {
     return null
   }
+ 
+  const zoomInPieChart = () => setPieChartZoom(prev => prev + 0.2);
+  const zoomOutPieChart = () => setPieChartZoom(prev => Math.max(prev - 0.2, 0.5));
+  const resetZoomPieChart = () => setPieChartZoom(1);
+
+
+  const zoomInLineChart = () => setLineChartZoom(prev => prev + 0.2);
+  const zoomOutLineChart = () => setLineChartZoom(prev => Math.max(prev - 0.2, 0.5));
+  const resetZoomLineChart = () => setLineChartZoom(1);
+
 
   // Process top customers data for FunnelChart
   const topCustomersData = dashboardData.topCustomers.length > 0 
@@ -165,25 +178,35 @@ export default function SalesPage3() {
               <CardTitle className="text-center text-lg font-medium">Top 5 Customers (Sales)</CardTitle>
             </CardHeader>
             <CardContent className="p-4">
-              <FunnelChart data={topCustomersData} />
+              
+              <FunnelChart data={topCustomersData}  />
             </CardContent>
           </Card>
 
           {/* Bottom 5 Customers Card */}
           <Card className="bg-white border border-gray-200 overflow-x-hidden">
-            <CardHeader className="bg-purple-700 text-white py-3">
-              <CardTitle className="text-center text-lg font-medium flex items-center justify-between">Bottom 5 Customers (Sales)
+             <CardHeader className="bg-purple-700 text-white py-2 flex flex-row items-center justify-between z-10 relative">
+              <CardTitle className="text-lg  font-medium">Bottom 5 Customers (Sales)</CardTitle>
+              
                 <LastUpdatedDisplay
                   dashboardType="overview"
                   showRefresh={true}
                   onRefresh={fetchDashboardData}
                   className="text-white"
                 />
-              </CardTitle>
+                <ZoomControls
+                  onZoomIn={zoomInPieChart}
+                  onZoomOut={zoomOutPieChart}
+                  onReset={resetZoomPieChart}
+                />
+              
             </CardHeader>
             <CardContent className="p-0">
-              <ChartZoomWrapper>
-              <CustomerPieChart data={bottomCustomersData} />
+              <ChartZoomWrapper zoom={pieChartZoom}>
+                <ResponsiveContainer width="100%" height="100%">
+                  <CustomerPieChart data={bottomCustomersData} />
+                </ResponsiveContainer>
+              
               </ChartZoomWrapper>
             </CardContent>
           </Card>
@@ -191,12 +214,20 @@ export default function SalesPage3() {
 
         {/* Bottom Row - Line Chart */}
         <Card className="bg-white border border-gray-200">
-          <CardHeader className="bg-purple-700 text-white py-3">
-            <CardTitle className="text-center text-lg font-medium">Top Sales Types</CardTitle>
+          <CardHeader className="bg-purple-700 text-white py-2 flex flex-row items-center justify-between z-10 relative">
+            <CardTitle className="text-center">Top Sales Types</CardTitle>
+           
+             <ZoomControls
+              onZoomIn={zoomInLineChart}
+              onZoomOut={zoomOutLineChart}
+              onReset={resetZoomLineChart}
+             />
+            
           </CardHeader>
-          <CardContent className="pt-4 h-[280px] lg:h-[330px]">
-            <ResponsiveContainer width="100%" height={Math.max(400, window.innerHeight * 0.28)}>
-              <ChartZoomWrapper>
+          <CardContent className="pt-4 h-[280px] lg:h-[500px]">
+            <ChartZoomWrapper zoom={lineChartZoom}>
+              <ResponsiveContainer width="100%" height="100%">
+              
               <LineChart 
                 data={salesTypeData}
                 margin={{ top: 20, right: 30, left: 20, bottom: 80 }}
@@ -232,10 +263,21 @@ export default function SalesPage3() {
                   strokeWidth={2} 
                   dot={{ stroke: "#6b7280", strokeWidth: 2, r: 4 }}
                   activeDot={{ stroke: "#4f46e5", strokeWidth: 2, r: 6 }}
-                />
+                  >
+                  <LabelList
+                    dataKey="value"
+                    position="top"
+                    formatter={(value) => value.toLocaleString()}
+                    style={{ fontSize: 10, fill: '#333' }}
+                    dy={-8}
+                    />
+                  </Line>
+              
+                
               </LineChart>
+              </ResponsiveContainer>
               </ChartZoomWrapper>
-            </ResponsiveContainer>
+            
           </CardContent>
         </Card>
       </div>

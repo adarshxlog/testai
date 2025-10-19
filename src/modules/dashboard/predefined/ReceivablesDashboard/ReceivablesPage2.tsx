@@ -19,11 +19,17 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Loader2, TrendingDown, Users, FileText } from "lucide-react"
 import { dashboardAPI, type ReceivablesData } from "@/services/dashboard.api"
 import { ChartZoomWrapper } from "../components/ChartZoomWrapper"
+import { ZoomControls } from "../components/ZoomControls"
 
 export default function ReceivablesPage2() {
   const [dashboardData, setDashboardData] = useState<ReceivablesData | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [salespersonZoom, setSalespersonZoom] = useState(1);
+  
+  const zoomInSalesperson = () => setSalespersonZoom(prev => prev + 0.2);
+  const zoomOutSalesperson = () => setSalespersonZoom(prev => Math.max(prev - 0.2, 0.5));
+  const resetZoomSalesperson = () => setSalespersonZoom(1);
 
   useEffect(() => {
     fetchDashboardData()
@@ -105,13 +111,19 @@ export default function ReceivablesPage2() {
     <div className="space-y-5 p-3">
       {/* Receivables by Salesperson Chart */}
       <Card className="p-3">
-        <div className="bg-purple-700 text-white p-2 rounded-t-lg -m-3 mb-3">
+        <div className="bg-purple-700 text-white p-2 rounded-t-lg -m-3 mb-3 flex items-center justify-between px-3">
           <h3 className="text-base font-semibold text-center">Receivables by Salesperson</h3>
+          <ZoomControls
+            onZoomIn={zoomInSalesperson}
+            onZoomOut={zoomOutSalesperson}
+            onReset={resetZoomSalesperson}
+          />
         </div>
         <div className="h-64">
           {salespersonData.length > 0 ? (
+            <ChartZoomWrapper zoom={salespersonZoom}>
             <ResponsiveContainer width="100%" height="100%">
-              <ChartZoomWrapper>
+              
               <BarChart data={salespersonData} margin={{ top: 15, right: 25, left: 15, bottom: 50 }}>
                 <CartesianGrid strokeDasharray="3 3" />
                 <XAxis 
@@ -137,8 +149,9 @@ export default function ReceivablesPage2() {
                   />
                 </Bar>
               </BarChart>
-              </ChartZoomWrapper>
+              
             </ResponsiveContainer>
+            </ChartZoomWrapper>
           ) : (
             <div className="flex items-center justify-center h-full text-gray-500">
               <div className="text-center">

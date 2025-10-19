@@ -20,6 +20,8 @@ import {
 } from "lucide-react";
 import { dashboardAPI, type ReceivablesData } from "@/services/dashboard.api";
 import DrillDownTable from "@/components/common/DrillDownTable";
+import { ChartZoomWrapper } from "../components/ChartZoomWrapper";
+import { ZoomControls } from "../components/ZoomControls";
 
 export default function ReceivablesPage3() {
   const [dashboardData, setDashboardData] = useState<ReceivablesData | null>(
@@ -48,6 +50,13 @@ export default function ReceivablesPage3() {
       hour12: true,
     });
   };
+
+  const [receivablesZoom, setReceivablesZoom] = useState(1);
+
+  const zoomInReceivables = () => setReceivablesZoom(prev => prev + 0.2);
+  const zoomOutReceivables = () => setReceivablesZoom(prev => Math.max(prev - 0.2, 0.5));
+  const resetReceivablesZoom = () => setReceivablesZoom(1);
+
 
   useEffect(() => {
     fetchDashboardData();
@@ -315,16 +324,22 @@ export default function ReceivablesPage3() {
 
       {/* Customers Receivables Chart */}
       <Card className="p-3">
-        <div className="bg-purple-700 text-white p-2 rounded-t-lg -m-3 mb-3">
+        <div className="bg-purple-700 text-white p-2 rounded-t-lg -m-3 mb-3 flex items-center justify-between px-3">
           <h3 className="text-base font-semibold flex justify-center">
             Customers Receivables with Outstanding &gt; 90 Days
             <p className="text-purple-100 text-xs text-center items-baseline my-auto px-1">
               (Top 15 customers)
             </p>
           </h3>
+          <ZoomControls
+            onZoomIn={zoomInReceivables}
+            onZoomOut={zoomOutReceivables}
+            onReset={resetReceivablesZoom}
+          />
         </div>
         <div className="h-60">
           {chartData.length > 0 ? (
+            <ChartZoomWrapper zoom={receivablesZoom}>
             <ResponsiveContainer width="100%" height="100%">
               <BarChart
                 data={chartData}
@@ -361,6 +376,7 @@ export default function ReceivablesPage3() {
                 </Bar>
               </BarChart>
             </ResponsiveContainer>
+            </ChartZoomWrapper>
           ) : (
             <div className="flex items-center justify-center h-full text-gray-500">
               <div className="text-center">
