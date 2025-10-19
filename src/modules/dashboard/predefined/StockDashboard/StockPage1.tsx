@@ -1,9 +1,8 @@
-
 "use client";
-
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react"; 
 import { Card } from "@/components/ui/card";
 import { Loader2 } from "lucide-react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"; 
 import { dashboardAPI, type StocksData } from "@/services/dashboard.api";
 
 type CurrencyFormat = "none" | "thousands" | "lakhs" | "crores";
@@ -13,6 +12,8 @@ export default function StockPage1() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  const [topQtyCount, setTopQtyCount] = useState(10);
+  const [topValueCount, setTopValueCount] = useState(10);
   // Filter states
   const currentDate = new Date("2025-09-23T15:52:00Z"); // 03:52 PM IST, September 23, 2025
   const [currencyFormat, setCurrencyFormat] = useState<CurrencyFormat>("none");
@@ -26,6 +27,17 @@ export default function StockPage1() {
   useEffect(() => {
     fetchDashboardData();
   }, [selectedMonth, selectedYear]); // Trigger fetch on month/year change
+  
+
+  const filteredTopItemsByClosingQty = useMemo(() => {
+    if (!dashboardData?.topItemsByClosingQty) return [];
+    return dashboardData.topItemsByClosingQty.slice(0, topQtyCount);
+  }, [dashboardData, topQtyCount]);
+
+  const filteredTopItemsByClosingValue = useMemo(() => {
+    if (!dashboardData?.topItemsByClosingValue) return [];
+    return dashboardData.topItemsByClosingValue.slice(0, topValueCount);
+  }, [dashboardData, topValueCount]);
 
   const fetchDashboardData = async () => {
     try {
@@ -39,6 +51,14 @@ export default function StockPage1() {
     } finally {
       setLoading(false);
     }
+  };
+
+  const generateDropdownOptions = (totalItems: number) => {
+    if (totalItems <= 5) return [totalItems > 0 ? totalItems : 5];
+    const options = [5, 10];
+    for (let i = 15; i < totalItems; i += 5) options.push(i);
+    if (totalItems > 10 && options[options.length - 1] !== totalItems) options.push(totalItems);
+    return Array.from(new Set(options)).filter(opt => opt <= totalItems).sort((a, b) => a - b);
   };
 
   // Currency formatting functions
@@ -158,21 +178,8 @@ export default function StockPage1() {
     },
   ];
 
-  // Flexible filtering based on a date field (adjust 'closingDate' if different)
-  const filterByDate = (items: any[], dateField: string = "closingDate") => {
-    return items.filter((item) => {
-      const itemDate = item[dateField]
-        ? new Date(item[dateField])
-        : currentDate; // Fallback to current date if field is missing
-      return (
-        itemDate.getMonth() + 1 === selectedMonth &&
-        itemDate.getFullYear() === selectedYear
-      );
-    }).slice(0, 10);
-  };
-
-  const filteredTopItemsByClosingQty = filterByDate(topItemsByClosingQty);
-  const filteredTopItemsByClosingValue = filterByDate(topItemsByClosingValue);
+  
+  
 
   // Calculate max values for chart scaling based on filtered data
   const maxQtyValue = Math.max(
@@ -328,128 +335,78 @@ export default function StockPage1() {
 
         {/* Charts Section */}
         <div className="grid grid-cols-2 gap-4">
-          {/* Top 10 Items by Closing QTY */}
-          <Card className="p-0 overflow-hidden rounded-lg">
-            <div className="bg-purple-800 text-white p-3 text-center">
-              <h3 className="font-bold text-base underline">
-                TOP 10 ITEMS - BY Closing QTY
-              </h3>
-              <div className="text-xs mt-1">
-                {months.find((m) => m.value === selectedMonth)?.label}{" "}
-                {selectedYear}
+
+          {/* === NEW Top 10 Items by Closing QTY Card === */}
+          <Card className="p-0 overflow-hidden rounded-lg flex flex-col">
+            <div className="bg-purple-800 text-white p-3 text-center flex justify-between items-center">
+              <h3 className="font-bold text-base flex-1 ml-24">TOP {topQtyCount} ITEMS - BY Closing QTY</h3>
+              <div className="flex items-center gap-2">
+                <label className="text-xs">Show:</label>
+                <Select value={topQtyCount.toString()} onValueChange={(val) => setTopQtyCount(parseInt(val))}>
+                    <SelectTrigger className="h-7 w-20 text-xs bg-purple-700 border-purple-600"/>
+                    <SelectContent>
+                        {generateDropdownOptions(topItemsByClosingQty.length).map(opt => (
+                            <SelectItem key={opt} value={opt.toString()}>{opt}</SelectItem>
+                        ))}
+                    </SelectContent>
+                </Select>
               </div>
             </div>
-            <div className="p-4 bg-gray-100">
+            <div className="p-4 bg-gray-100 flex-1 h-80 overflow-y-auto">
               <div className="space-y-2">
-                {filteredTopItemsByClosingQty.length > 0 ? (
-                  filteredTopItemsByClosingQty.map((item, index) => (
-                    <div key={index} className="flex items-center gap-2">
-                      <div
-                        className="w-28 text-xs font-medium text-right"
-                        title={item.itemName}
-                      >
-                        {item.itemName.length > 18
-                          ? item.itemName.substring(0, 18) + "..."
-                          : item.itemName}
-                      </div>
-                      <div className="flex-1 relative">
-                        <div className="bg-gray-300 h-5 rounded">
-                          <div
-                            className="bg-purple-600 h-5 rounded"
-                            style={{
-                              width: `${
-                                (Math.abs(item.closingQty) / maxQtyValue) * 100
-                              }%`,
-                            }}
-                          />
-                        </div>
-                      </div>
-                      <div
-                        className="w-14 text-xs font-bold text-right"
-                        title={`${item.closingQty.toLocaleString()} units`}
-                      >
-                        {formatValue(item.closingQty, "qty")}
+                {filteredTopItemsByClosingQty.map((item, index) => (
+                  <div key={index} className="flex items-center gap-2">
+                    <div className="w-28 text-xs font-medium text-right" title={item.itemName}>
+                      {item.itemName.length > 18 ? item.itemName.substring(0, 18) + '...' : item.itemName}
+                    </div>
+                    <div className="flex-1 relative">
+                      <div className="bg-gray-300 h-5 rounded">
+                        <div className="bg-purple-600 h-5 rounded" style={{ width: `${(Math.abs(item.closingQty) / maxQtyValue) * 100}%` }}/>
                       </div>
                     </div>
-                  ))
-                ) : (
-                  <div className="text-center py-6 text-gray-500 text-sm">
-                    No closing quantity data available
+                    <div className="w-14 text-xs font-bold text-right" title={`${item.closingQty.toLocaleString()} units`}>
+                      {formatValue(item.closingQty, "qty")}
+                    </div>
                   </div>
-                )}
+                ))}
               </div>
-              {filteredTopItemsByClosingQty.length > 0 && (
-                <div className="flex justify-between text-xs text-gray-600 mt-3 px-28">
-                  <span>0</span>
-                  <span>{formatValue(maxQtyValue * 0.25, "qty")}</span>
-                  <span>{formatValue(maxQtyValue * 0.5, "qty")}</span>
-                  <span>{formatValue(maxQtyValue * 0.75, "qty")}</span>
-                  <span>{formatValue(maxQtyValue, "qty")}</span>
-                </div>
-              )}
             </div>
           </Card>
 
-          {/* Top 10 Items by Closing Value */}
-          <Card className="p-0 overflow-hidden rounded-lg">
-            <div className="bg-purple-800 text-white p-3 text-center">
-              <h3 className="font-bold text-base underline">
-                TOP 10 ITEMS - BY Closing Value
-              </h3>
-              <div className="text-xs mt-1">
-                {months.find((m) => m.value === selectedMonth)?.label}{" "}
-                {selectedYear}
+          {/* === NEW Top 10 Items by Closing Value Card === */}
+          <Card className="p-0 overflow-hidden rounded-lg flex flex-col">
+            <div className="bg-purple-800 text-white p-3 text-center flex justify-between items-center">
+              <h3 className="font-bold text-base flex-1 ml-24">TOP {topValueCount} ITEMS - BY Closing Value</h3>
+               <div className="flex items-center gap-2">
+                <label className="text-xs">Show:</label>
+                <Select value={topValueCount.toString()} onValueChange={(val) => setTopValueCount(parseInt(val))}>
+                    <SelectTrigger className="h-7 w-20 text-xs bg-purple-700 border-purple-600"/>
+                    <SelectContent>
+                        {generateDropdownOptions(topItemsByClosingValue.length).map(opt => (
+                            <SelectItem key={opt} value={opt.toString()}>{opt}</SelectItem>
+                        ))}
+                    </SelectContent>
+                </Select>
               </div>
             </div>
-            <div className="p-4 bg-gray-100">
+            <div className="p-4 bg-gray-100 flex-1 h-80 overflow-y-auto">
               <div className="space-y-2">
-                {filteredTopItemsByClosingValue.length > 0 ? (
-                  filteredTopItemsByClosingValue.map((item, index) => (
-                    <div key={index} className="flex items-center gap-2">
-                      <div
-                        className="w-28 text-xs font-medium text-right"
-                        title={item.itemName}
-                      >
-                        {item.itemName.length > 18
-                          ? item.itemName.substring(0, 18) + "..."
-                          : item.itemName}
-                      </div>
-                      <div className="flex-1 relative">
-                        <div className="bg-gray-300 h-5 rounded">
-                          <div
-                            className="bg-purple-600 h-5 rounded"
-                            style={{
-                              width: `${
-                                (Math.abs(item.closingValue) / maxValueValue) *
-                                100
-                              }%`,
-                            }}
-                          />
-                        </div>
-                      </div>
-                      <div
-                        className="w-16 text-xs font-bold text-right"
-                        title={`₹${item.closingValue.toLocaleString()}`}
-                      >
-                        {formatDisplayValue(item.closingValue)}
+                {filteredTopItemsByClosingValue.map((item, index) => (
+                  <div key={index} className="flex items-center gap-2">
+                    <div className="w-28 text-xs font-medium text-right" title={item.itemName}>
+                      {item.itemName.length > 18 ? item.itemName.substring(0, 18) + '...' : item.itemName}
+                    </div>
+                    <div className="flex-1 relative">
+                      <div className="bg-gray-300 h-5 rounded">
+                        <div className="bg-purple-600 h-5 rounded" style={{ width: `${(Math.abs(item.closingValue) / maxValueValue) * 100}%` }}/>
                       </div>
                     </div>
-                  ))
-                ) : (
-                  <div className="text-center py-6 text-gray-500 text-sm">
-                    No closing value data available
+                    <div className="w-16 text-xs font-bold text-right" title={`₹${item.closingValue.toLocaleString()}`}>
+                      {formatDisplayValue(item.closingValue)}
+                    </div>
                   </div>
-                )}
+                ))}
               </div>
-              {filteredTopItemsByClosingValue.length > 0 && (
-                <div className="flex justify-between text-xs text-gray-600 mt-3 px-28">
-                  <span>0</span>
-                  <span>{formatDisplayValue(maxValueValue * 0.25)}</span>
-                  <span>{formatDisplayValue(maxValueValue * 0.5)}</span>
-                  <span>{formatDisplayValue(maxValueValue * 0.75)}</span>
-                  <span>{formatDisplayValue(maxValueValue)}</span>
-                </div>
-              )}
             </div>
           </Card>
         </div>
