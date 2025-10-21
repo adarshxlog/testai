@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { XAxis, YAxis, ResponsiveContainer, LineChart, Line, Tooltip,LabelList } from "recharts"
+import { XAxis, YAxis, ResponsiveContainer, LineChart, Line, LabelList } from "recharts"
 import FunnelChart from "@/components/dashboard/FunnelChart"
 import CustomerPieChart from "@/components/dashboard/PieCharts"
 import { dashboardAPI, SalesData } from "@/services/dashboard.api"
@@ -10,8 +10,8 @@ import { Loader2 } from "lucide-react"
 import { ChartZoomWrapper } from "../../../../components/dashboard/ChartZoomWrapper"
 import { ZoomControls } from "../../../../components/dashboard/ZoomControls"
 
-import DashboardFilters, { CurrencyFormat } from "../components/DashboardFilters"
-import { ChartZoomWrapper } from "../components/ChartZoomWrapper"
+
+
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import DashboardFilters, { CurrencyFormat, formatCurrency } from "../components/DashboardFilters"
 
@@ -24,15 +24,22 @@ export default function SalesPage3() {
   const [selectedYear, setSelectedYear] = useState<number>(0) // 0 means "All"
   const [selectedMonth, setSelectedMonth] = useState<number>(0) // 0 means "All"
   const [currencyFormat, setCurrencyFormat] = useState<CurrencyFormat>("thousands")
+  const [topCustomerCount, setTopCustomerCount] = useState(5)
+  const [bottomCustomerCount, setBottomCustomerCount] = useState(5)
 
   useEffect(() => {
     fetchDashboardData()
-  }, [selectedMonth, selectedYear])
+  }, [selectedMonth, selectedYear, topCustomerCount, bottomCustomerCount])
 
   // Force re-render when currency format changes
   useEffect(() => {
     // This will trigger a re-render with updated formatted values
   }, [currencyFormat])
+
+  // Force re-render when customer count changes
+  useEffect(() => {
+    // This will trigger a re-render with updated customer counts
+  }, [topCustomerCount, bottomCustomerCount])
 
   const fetchDashboardData = async () => {
     try {
@@ -43,7 +50,7 @@ export default function SalesPage3() {
       const month = selectedMonth === 0 ? undefined : selectedMonth
       const year = selectedYear === 0 ? undefined : selectedYear
       
-      const response = await dashboardAPI.getSalesDashboard(month, year)
+      const response = await dashboardAPI.getSalesDashboard(month, year, topCustomerCount, bottomCustomerCount)
       setDashboardData(response.data)
     } catch (err: any) {
       setError(err.message || 'Failed to load dashboard data')
@@ -142,11 +149,7 @@ export default function SalesPage3() {
         }
       })
     : [
-        { name: "TNGST B2B Sales", value: 5615666, formattedValue: formatCurrency(5615666, currencyFormat), fullName: "TNGST B2B Sales" },
-        { name: "Sales IGST", value: 5650558, formattedValue: formatCurrency(5650558, currencyFormat), fullName: "Sales IGST" },
-        { name: "SALES ACCO", value: 200080924, formattedValue: formatCurrency(200080924, currencyFormat), fullName: "SALES ACCOUNT" },
-        { name: "Sales Account", value: 112679414, formattedValue: formatCurrency(112679414, currencyFormat), fullName: "Sales Account" },
-        { name: "Sales @ 18%", value: 3044928, formattedValue: formatCurrency(3044928, currencyFormat), fullName: "Sales @ 18%" },
+       "No data available"
       ]
 
   // Custom tick component for wrapped text
@@ -202,9 +205,8 @@ export default function SalesPage3() {
                   <Select value={topCustomerCount.toString()} onValueChange={(val) => setTopCustomerCount(parseInt(val))}>
                     <SelectTrigger className="h-8 w-20 bg-purple-600 border-purple-500" />
                     <SelectContent>
-                      {[5,10].filter(opt => opt <= topCustomersData.length).map(opt => (
-                        <SelectItem key={opt} value={opt.toString()}>{opt}</SelectItem>
-                      ))}
+                      <SelectItem value="5">5</SelectItem>
+                      <SelectItem value="10">10</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -218,21 +220,6 @@ export default function SalesPage3() {
 
           {/* Bottom Customers Card */}
           <Card className="bg-white border border-gray-200 overflow-x-hidden">
-             <CardHeader className="bg-purple-700 text-white py-2 flex flex-row items-center justify-between z-10 relative">
-              <CardTitle className="text-lg  font-medium">Bottom 5 Customers (Sales)</CardTitle>
-              
-                {/* <LastUpdatedDisplay
-                  dashboardType="sales"
-                  showRefresh={true}
-                  onRefresh={fetchDashboardData}
-                  className="text-white"
-                /> */}
-                <ZoomControls
-                  onZoomIn={zoomInPieChart}
-                  onZoomOut={zoomOutPieChart}
-                  onReset={resetZoomPieChart}
-                />
-              
             <CardHeader className="bg-purple-700 text-white py-3">
               <div className="flex items-center justify-between">
                 <CardTitle className="text-lg font-medium">Bottom Customers (Sales)</CardTitle>
@@ -241,9 +228,8 @@ export default function SalesPage3() {
                   <Select value={bottomCustomerCount.toString()} onValueChange={(val) => setBottomCustomerCount(parseInt(val))}>
                     <SelectTrigger className="h-8 w-20 bg-purple-600 border-purple-500" />
                     <SelectContent>
-                      {[5,10].filter(opt => opt <= bottomCustomersData.length).map(opt => (
-                        <SelectItem key={opt} value={opt.toString()}>{opt}</SelectItem>
-                      ))}
+                      <SelectItem value="5">5</SelectItem>
+                      <SelectItem value="10">10</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -251,12 +237,7 @@ export default function SalesPage3() {
             </CardHeader>
             <CardContent className="p-0">
               <ChartZoomWrapper zoom={pieChartZoom}>
-                <ResponsiveContainer width="100%" height="100%">
-                  <CustomerPieChart data={bottomCustomersData} />
-                </ResponsiveContainer>
-              
-              <ChartZoomWrapper>
-              <CustomerPieChart data={displayedBottomCustomers} />
+                <CustomerPieChart data={displayedBottomCustomers} />
               </ChartZoomWrapper>
             </CardContent>
           </Card>
@@ -297,18 +278,7 @@ export default function SalesPage3() {
                   }}
                   fontSize={10}
                 />
-                <Tooltip 
-                  formatter={(value, name, props) => {
-                    const formattedValue = props.payload?.formattedValue || value.toLocaleString()
-                    return [formattedValue, "Sales Count"]
-                  }}
-                  labelFormatter={(label) => {
-                    const item = salesTypeData.find(d => d.name === label)
-                    return `Sales Type: ${item ? item.fullName : label}`
-                  }}
-                  contentStyle={{ backgroundColor: "#fff", borderRadius: "8px", border: "1px solid #e5e7eb" }}
-                  itemStyle={{ color: "#374151" }}
-                />
+              
                 <Line 
                   type="monotone" 
                   dataKey="value" 

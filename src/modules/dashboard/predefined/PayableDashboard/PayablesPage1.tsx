@@ -184,68 +184,48 @@ export default function PayablesPage() {
       .sort((a, b) => a - b);
   };
 
-  // It creates the lists that will be displayed on screen.
-  const topVendorsData = useMemo(() => {
-    if (!dashboardData) return [];
-    // If you have real data use it, otherwise use a fallback for safety
-    const sourceData = dashboardData.topVendors || [];
-    return sourceData.slice(0, topVendorCount);
-  }, [dashboardData, topVendorCount]); // Re-runs when data or count changes
 
-  const topInvoicesData = useMemo(() => {
-    if (!dashboardData) return [];
-    const sourceData = dashboardData.topInvoices || [];
-    return sourceData.slice(0, topInvoiceCount);
-  }, [dashboardData, topInvoiceCount]);
 
-  // Currency formatting - thousands, lakhs, and crores
-
-  const formatNumber = (num: number): string =>
-    formatCurrency(num, currencyFormat);
-
-  const formatLargeNumber = (num: number) => {
-    return new Intl.NumberFormat("en-IN").format(num);
+  // Custom label renderer for pie chart – places labels outside with name, value, %
+  const RADIAN = Math.PI / 180;
+  const renderPieLabel = ({
+    cx,
+    cy,
+    midAngle,
+    outerRadius,
+    percent,
+    name,
+    value,
+  }: any) => {
+    if (percent < 0.03) return null; // Hide labels for slices smaller than 3%
+    
+    // Ensure labels are well outside the pie chart
+    const labelRadius = outerRadius + 35;
+    const x = cx + labelRadius * Math.cos(-midAngle * RADIAN);
+    const y = cy + labelRadius * Math.sin(-midAngle * RADIAN);
+    
+    const rightSide = x > cx;
+    const displayName = name && name.length > 12 ? name.slice(0, 12) + "…" : name;
+    
+    return (
+      <text
+        x={x}
+        y={y}
+        fill="#334155"
+        textAnchor={rightSide ? "start" : "end"}
+        dominantBaseline="middle"
+        fontSize="10px"
+        fontWeight="600"
+      >
+        <tspan x={x} dy="-5">
+          {displayName}
+        </tspan>
+        <tspan x={x} dy="12">
+          {(percent * 100).toFixed(1)}%
+        </tspan>
+      </text>
+    );
   };
-
-  const createScaleLabels = (maxValue: number) => {
-    const step = Math.ceil(maxValue / 4);
-    return [0, step, step * 2, step * 3, maxValue];
-  };
-
-   // Custom label renderer for pie chart – places labels outside with name, value, %
-   const RADIAN = Math.PI / 180;
-   const renderPieLabel = ({
-     cx,
-     cy,
-     midAngle,
-     outerRadius,
-     percent,
-     name,
-     value
-   }: any) => {
-     const radius = outerRadius + 10;
-     const x = cx + radius * Math.cos(-midAngle * RADIAN);
-     const y = cy + radius * Math.sin(-midAngle * RADIAN);
-     const rightSide = x > cx;
-     const displayName = name && name.length > 16 ? name.slice(0, 16) + '…' : name;
-     const line1 = displayName || '';
-     const line2 = `${formatCurrency(value, currencyFormat)}`;
-     const line3 = `(${(percent * 100).toFixed(1)}%)`;
-     return (
-       <text
-         x={rightSide ? x + 2 : x - 2}
-         y={y}
-         fill="#334155"
-         textAnchor={rightSide ? 'start' : 'end'}
-         dominantBaseline="middle"
-         className="text-[10px]"
-       >
-         <tspan x={rightSide ? x + 2 : x - 2} dy="-8">{line1}</tspan>
-         <tspan x={rightSide ? x + 2 : x - 2} dy="12">{line2}</tspan>
-         <tspan x={rightSide ? x + 2 : x - 2} dy="12">{line3}</tspan>
-       </text>
-     );
-   };
 
   if (loading) {
     return (
@@ -338,6 +318,7 @@ export default function PayablesPage() {
                   </p>
                 </div>
               </div>
+
             ) : (
               <div className="flex flex-col items-center h-[calc(100%-2rem)]">
                 {/* Pie Chart */}
@@ -374,27 +355,29 @@ export default function PayablesPage() {
                     </PieChart>
                   </ResponsiveContainer>
                 </div> */}
-                 <div className="relative">
-                  <ResponsiveContainer width={360} height={260}>
-                    <PieChart margin={{ top: 10, right: 100, bottom: 10, left: 80 }}>
-                       <Pie
-                         data={pieData}
-                        cx="45%"
-                         cy="50%"
-                         innerRadius={53}
-                         outerRadius={95}
-                         paddingAngle={2}
-                         dataKey="value"
-                         label={renderPieLabel}
-                         labelLine={true}
-                       >
-                         {pieData.map((entry, index) => (
-                           <Cell key={`cell-${index}`} fill={entry.color} />
-                         ))}
-                       </Pie>
-                     </PieChart>
-                   </ResponsiveContainer>
-                 </div>
+                <div className="relative">
+                  <ResponsiveContainer width={480} height={320}>
+                    <PieChart
+                      margin={{ top: 25, right: 120, bottom: 25, left: 120 }}
+                    >
+                      <Pie
+                        data={pieData}
+                        cx="50%"
+                        cy="50%"
+                        innerRadius={55}
+                        outerRadius={90}
+                        paddingAngle={3}
+                        dataKey="value"
+                        label={renderPieLabel}
+                        labelLine={false}
+                      >
+                        {pieData.map((entry, index) => (
+                          <Cell key={`cell-${index}`} fill={entry.color} />
+                        ))}
+                      </Pie>
+                    </PieChart>
+                  </ResponsiveContainer>
+                </div>
 
               {/* Interactive Legend */}
               <div className="ml-4 space-y-3">
@@ -416,6 +399,7 @@ export default function PayablesPage() {
                 ))}
               </div>
             </div>
+            )}
           </div>
 
           {/* Metrics Section */}
@@ -593,7 +577,7 @@ export default function PayablesPage() {
           </div>
           
         </div>
-      
-
+      </div>
+    </div>
   )
 }

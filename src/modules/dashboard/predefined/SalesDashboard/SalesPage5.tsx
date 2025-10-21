@@ -158,9 +158,52 @@ const CreditNotesPage: React.FC = () => {
   };
 
   // Chart options (no reverse, no background gradient)
+  // const chartOptions = {
+  //   responsive: true,
+  //   maintainAspectRatio: false,
+  //   scales: {
+  //     y: {
+  //       min: getMinValue(customerSummaryData.map(item => item.totalCnAmount)),
+  //       max: 0,
+  //       ticks: {
+  //         callback: (value: number) => `${(value / 1000000).toFixed(1)}M`,
+  //         color: '#666',
+  //         font: { size: 12 },
+  //       },
+  //       grid: { 
+  //         color: 'rgba(0,0,0,0.1)',
+  //         drawBorder: true,
+  //       },
+  //     },
+  //     x: {
+  //       ticks: {
+  //         color: '#666',
+  //         font: { size: 12 },
+  //         maxRotation: 45,
+  //       },
+  //       grid: { display: false },
+  //     },
+  //   },
+  //   plugins: {
+  //     legend: { display: false },
+  //     tooltip: {
+  //       callbacks: {
+  //         label: (context: any) => `${context.dataset.label}: ${context.raw.toLocaleString('en-IN')}`,
+  //       },
+  //     },
+  //   },
+  //   backgroundColor: 'transparent',
+  // };
   const chartOptions = {
     responsive: true,
     maintainAspectRatio: false,
+    interaction: {
+      mode: null, // disable hover interactions
+      intersect: false,
+    },
+    hover: {
+      mode: null, // no hover mode
+    },
     scales: {
       y: {
         min: getMinValue(customerSummaryData.map(item => item.totalCnAmount)),
@@ -170,7 +213,7 @@ const CreditNotesPage: React.FC = () => {
           color: '#666',
           font: { size: 12 },
         },
-        grid: { 
+        grid: {
           color: 'rgba(0,0,0,0.1)',
           drawBorder: true,
         },
@@ -202,20 +245,11 @@ const CreditNotesPage: React.FC = () => {
     },
     plugins: {
       legend: { display: false },
-      tooltip: {
-        callbacks: {
-          label: (context: any) => `${context.dataset.label}: ${context.raw.toLocaleString('en-IN')}`,
-        },
-      },
-      datalabels: { display: false },
-      // Configure our custom labels plugin
-      barEndLabels: {
-        color: '#111',
-        fontSize: 11,
-      },
+      tooltip: { enabled: false },
     },
     backgroundColor: 'transparent',
   };
+  
 
   // Custom options for salesperson chart
   const salespersonChartOptions = {
@@ -228,6 +262,8 @@ const CreditNotesPage: React.FC = () => {
       },
     },
   };
+
+
 
   if (loading) {
     return (
