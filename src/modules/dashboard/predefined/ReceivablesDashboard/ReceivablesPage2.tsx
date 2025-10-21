@@ -18,8 +18,8 @@ import { Card } from "@/components/ui/card"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Loader2, TrendingDown, Users, FileText } from "lucide-react"
 import { dashboardAPI, type ReceivablesData } from "@/services/dashboard.api"
-import { ChartZoomWrapper } from "../components/ChartZoomWrapper"
-import { ZoomControls } from "../components/ZoomControls"
+import { ChartZoomWrapper } from "../../../../components/dashboard/ChartZoomWrapper"
+import { ZoomControls } from "../../../../components/dashboard/ZoomControls"
 
 export default function ReceivablesPage2() {
   const [dashboardData, setDashboardData] = useState<ReceivablesData | null>(null)

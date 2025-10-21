@@ -20,8 +20,8 @@ import {
 } from "lucide-react";
 import { dashboardAPI, type ReceivablesData } from "@/services/dashboard.api";
 import DrillDownTable from "@/components/common/DrillDownTable";
-import { ChartZoomWrapper } from "../components/ChartZoomWrapper";
-import { ZoomControls } from "../components/ZoomControls";
+import { ChartZoomWrapper } from "../../../../components/dashboard/ChartZoomWrapper";
+import { ZoomControls } from "../../../../components/dashboard/ZoomControls";
 
 export default function ReceivablesPage3() {
   const [dashboardData, setDashboardData] = useState<ReceivablesData | null>(

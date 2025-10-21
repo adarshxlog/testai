@@ -3,12 +3,11 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, LineChart, Line, Area, AreaChart, LabelList,ComposedChart  } from "recharts"
+import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, LineChart, Line, Area, ComposedChart, LabelList, PieChart, Pie, Cell, Legend, Tooltip } from "recharts"
 import { ChevronDown, Loader2 } from "lucide-react"
 import { dashboardAPI, SalesData } from "@/services/dashboard.api"
-import { ChartZoomWrapper } from "../components/ChartZoomWrapper"
-import { ZoomControls } from "../components/ZoomControls"
-
+import { ChartZoomWrapper } from "../../../../components/dashboard/ChartZoomWrapper"
+import { ZoomControls } from "../../../../components/dashboard/ZoomControls"
 
 type CurrencyFormat = "none" | "thousands" | "lakhs" | "crores"
 
@@ -27,8 +26,6 @@ export default function SalesPage1() {
   const [revenueComparisonZoom, setRevenueComparisonZoom] = useState(1);
   const [dailySalesZoom, setDailySalesZoom] = useState(1);
 
-
-
   useEffect(() => {
     fetchDashboardData()
   }, [selectedMonth, selectedYear])
@@ -37,16 +34,13 @@ export default function SalesPage1() {
   const zoomOutMonthlySales = () => setMonthlySalesZoom((z) => Math.max(z - 0.2, 0.5));
   const resetZoomMonthlySales = () => setMonthlySalesZoom(1);
 
-
   const zoomInRevenueComparison = () => setRevenueComparisonZoom((z) => Math.min(z + 0.2, 3));
   const zoomOutRevenueComparison = () => setRevenueComparisonZoom((z) => Math.max(z - 0.2, 0.5));
   const resetZoomRevenueComparison = () => setRevenueComparisonZoom(1);
   
-  
   const zoomInDailySales = () => setDailySalesZoom((z) => Math.min(z + 0.2, 3));
   const zoomOutDailySales = () => setDailySalesZoom((z) => Math.max(z - 0.2, 0.5));
   const resetZoomDailySales = () => setDailySalesZoom(1);
-
 
   const fetchDashboardData = async () => {
     try {
@@ -168,76 +162,54 @@ export default function SalesPage1() {
     })
   }
 
-
-const processRevenueComparison = () => {
-  const rawData = dashboardData.revenueComparison;
-
-  // 1. If there's no data, return an empty array.
-  if (!rawData || rawData.length === 0) {
-    return [];
+  // Process revenue comparison data
+  const processRevenueComparison = () => {
+    const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+    
+    // Get all unique years from the data
+    const years = [...new Set(dashboardData.revenueComparison.map(r => r.year))].sort()
+    const currentYear = Math.max(...years)
+    const previousYear = currentYear - 1
+    
+    // Get all months that have data in either year
+    const allMonths = [...new Set(dashboardData.revenueComparison.map(r => r.month))].sort((a, b) => a - b)
+    
+    // Create data structure with all months
+    const result = allMonths.map(month => {
+      const currentYearData = dashboardData.revenueComparison.find(
+        item => item.year === currentYear && item.month === month
+      )
+      const previousYearData = dashboardData.revenueComparison.find(
+        item => item.year === previousYear && item.month === month
+      )
+      
+      return {
+        month: monthNames[month - 1],
+        current: currentYearData ? formatNumber(currentYearData.revenue / 1000000) : null,
+        previous: previousYearData ? formatNumber(previousYearData.revenue / 1000000) : null
+      }
+    })
+    
+    return result
   }
 
-  // 2. Define our helpers.
-  const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  const groupedData = new Map();
-
-  // 3. Determine which year is "current" and which is "previous" from the data itself.
-  const yearsInData = [...new Set(rawData.map(item => item.year))];
-  const currentYear = Math.max(...yearsInData);
-  const previousYear = Math.min(...yearsInData);
-
-  // 4. Loop through the raw data and build our grouped structure.
-  rawData.forEach(item => {
-    const monthIndex = item.month;
-
-    // If we haven't seen this month before, create a new object for it.
-    if (!groupedData.has(monthIndex)) {
-      groupedData.set(monthIndex, {
-        month: monthNames[monthIndex - 1],
-        current: 0,
-        previous: 0
-      });
-    }
-
-    // Get the object for the current month.
-    const monthEntry = groupedData.get(monthIndex);
-
-    // Assign the revenue to the correct key based on its year.
-    if (item.year === currentYear) {
-      monthEntry.current = formatNumber(item.revenue);
-    } else if (item.year === previousYear) {
-      monthEntry.previous = formatNumber(item.revenue);
-    }
-  });
-
-  // 5. Convert the map to a sorted array.
-  const finalData = Array.from(groupedData.keys())
-    .sort((a, b) => a - b)
-    .map(monthIndex => groupedData.get(monthIndex));
-
- 
-
-  return finalData;
-};
-
-  // Process region data
+  // Process region data for pie chart
   const processRegionData = () => {
-    const maxValue = Math.max(...dashboardData.salesByRegion.map(r => r.totalSales))
     return dashboardData.salesByRegion
       .filter(region => region.state && region.totalSales > 0)
       .slice(0, 6) // Top 6 regions
       .map(region => ({
-        region: region.state,
+        name: region.state,
         value: formatNumber(region.totalSales / 100000), // Convert to lakhs and format
-        percentage: maxValue > 0 ? (region.totalSales / maxValue) * 100 : 0
+        rawValue: formatNumber(region.totalSales)
       }))
   }
 
-  // Process daily sales data - FIXED to show proper chronological order and formatting
+  // Process daily sales data
   const processDailyData = () => {
     return dashboardData.dailySalesTrend
-      .filter(item => item.billDate && item.totalAmount !== 0) // Include both positive and negative values
-      .sort((a, b) => new Date(a.billDate).getTime() - new Date(b.billDate).getTime()) // Sort chronologically (oldest to newest)
+      .filter(item => item.billDate && item.totalAmount !== 0)
+      .sort((a, b) => new Date(a.billDate).getTime() - new Date(b.billDate).getTime())
       .slice(-30) // Last 30 days
       .map(item => ({
         date: new Date(item.billDate).toLocaleDateString('en-US', { 
@@ -245,8 +217,8 @@ const processRevenueComparison = () => {
           day: 'numeric',
           year: '2-digit'
         }),
-        value: formatNumber(item.totalAmount / 100000), // Convert to lakhs and format
-        rawValue: formatNumber(item.totalAmount) // Keep raw value for tooltip
+        value: formatNumber(item.totalAmount / 100000),
+        rawValue: formatNumber(item.totalAmount)
       }))
   }
 
@@ -265,35 +237,76 @@ const processRevenueComparison = () => {
   const dailyData = processDailyData()
   const currentDaySales = getCurrentDaySales()
 
-  // Helper function to get filter description
-  const getFilterDescription = () => {
-    if (selectedMonth === 0 && selectedYear === 0) return "All Time"
-    if (selectedMonth === 0) return `Year ${selectedYear}`
-    if (selectedYear === 0) return `${months.find(m => m.value === selectedMonth)?.label} (All Years)`
-    return `${months.find(m => m.value === selectedMonth)?.label} ${selectedYear}`
+  // Define colors for pie chart
+  const COLORS = ['#7B2D8E', '#9C4AA8', '#B968C7', '#D687E6', '#E1BEE7', '#F3E5F5']
+
+  // Custom label for pie chart with outer positioning
+  const renderCustomLabel = ({ cx, cy, midAngle, innerRadius, outerRadius, percent, index }: any) => {
+    const RADIAN = Math.PI / 180
+    const radius = outerRadius + 30 // Position label outside the pie
+    const x = cx + radius * Math.cos(-midAngle * RADIAN)
+    const y = cy + radius * Math.sin(-midAngle * RADIAN)
+
+    if (percent < 0.005) return null // Don't show label if slice is too small
+
+    return (
+      <text
+        x={x}
+        y={y}
+        fill="#374151"
+        textAnchor={x > cx ? 'start' : 'end'}
+        dominantBaseline="central"
+        fontSize="12px"
+        fontWeight="600"
+      >
+        {`${(percent * 100).toFixed(1)}%`}
+      </text>
+    )
+  }
+
+  // Custom label renderer for smart positioning
+  const CustomLabel = (props: any) => {
+    const { x, y, value, index, dataKey } = props
+    
+    if (!value) return null
+    
+    // Get the data point
+    const dataPoint = revenueComparisonData[index]
+    const currentValue = dataPoint.current || 0
+    const previousValue = dataPoint.previous || 0
+    
+    // Determine position based on which line is higher
+    let yOffset = -10
+    
+    if (dataKey === 'current') {
+      // If current is less than previous, show label at bottom
+      if (currentValue < previousValue) {
+        yOffset = 15
+      }
+    } else if (dataKey === 'previous') {
+      // If previous is less than current, show label at bottom
+      if (previousValue < currentValue) {
+        yOffset = 15
+      }
+    }
+    
+    return (
+      <text
+        x={x}
+        y={y + yOffset}
+        fill={dataKey === 'current' ? '#000000' : '#7B2D8E'}
+        fontSize="10px"
+        fontWeight={dataKey === 'current' ? '700' : '500'}
+        textAnchor="middle"
+      >
+        {value.toFixed(1)}
+      </text>
+    )
   }
 
   return (
     <div className="min-h-screen w-full p-4 bg-gray-50">
       <div className="w-full max-w-none space-y-2">
-        {/* Filter Info Banner */}
-        {/* <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-4">
-          <div className="flex items-center justify-between">
-            <div className="text-sm text-blue-800">
-              <strong>Data Filter:</strong> {getFilterDescription()}
-            </div>
-            <button
-              onClick={() => {
-                setSelectedMonth(0)
-                setSelectedYear(0)
-              }}
-              className="text-xs bg-blue-600 text-white px-2 py-1 rounded hover:bg-blue-700"
-            >
-              Show All Data
-            </button>
-          </div>
-        </div> */}
-
         {/* Top Row */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
           <div className="w-full lg:col-span-6 flex flex-col gap-4">
@@ -314,31 +327,30 @@ const processRevenueComparison = () => {
                     No data available
                   </div>
                 ) : (
-                   <ChartZoomWrapper zoom={monthlySalesZoom}>
-                     <ResponsiveContainer width="100%" height="100%">
-                    
-                    <BarChart data={monthlyData} margin={{ top: 20, right: 10, left: 10, bottom: 5 }}>
-                      <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fontSize: 10 }} />
-                      <YAxis
-                        axisLine={false}
-                        tickLine={false}
-                        tick={{ fontSize: 10 }}
-                        domain={[0, 'dataMax']}
-                      />
-                      <Bar dataKey="value" fill="#7B2D8E" radius={[2, 2, 0, 0]}>
-                        <LabelList
-                          dataKey="value"
-                          position="top"
-                          style={{ fontSize: "10px", fill: "#374151", fontWeight: "500" }}
+                  <ChartZoomWrapper zoom={monthlySalesZoom}>
+                    <ResponsiveContainer width="100%" height="100%">
+                      <BarChart data={monthlyData} margin={{ top: 20, right: 10, left: 10, bottom: 5 }}>
+                        <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fontSize: 10 }} />
+                        <YAxis
+                          axisLine={false}
+                          tickLine={false}
+                          tick={{ fontSize: 10 }}
+                          domain={[0, 'dataMax']}
                         />
-                      </Bar>
-                    </BarChart>
-                    
-                  </ResponsiveContainer>
-                </ChartZoomWrapper>
+                        <Bar dataKey="value" fill="#7B2D8E" radius={[2, 2, 0, 0]}>
+                          <LabelList
+                            dataKey="value"
+                            position="top"
+                            style={{ fontSize: "10px", fill: "#374151", fontWeight: "500" }}
+                          />
+                        </Bar>
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </ChartZoomWrapper>
                 )}
               </div>
             </div>
+
             {/* Revenue Comparison */}
             <div className="lg:col-span-6 bg-white rounded-lg border border-gray-200 p-4">
               <div className="bg-purple-700 text-white text-center py-2 px-4 rounded-t-lg -mx-4 -mt-4 mb-4 flex justify-between items-center">
@@ -356,55 +368,58 @@ const processRevenueComparison = () => {
                     No data available
                   </div>
                 ) : (
-
                   <ChartZoomWrapper zoom={revenueComparisonZoom}>
-                  <ResponsiveContainer width="100%" height="100%">
-                   
-                    <ComposedChart data={revenueComparisonData} margin={{ top: 20, right: 10, left: 10, bottom: 5 }}>
-                      <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fontSize: 10 }} />
-                      <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 10 }} domain={['dataMin', 'dataMax']} />
-                      <Area
-                        type="linear"
-                        dataKey="previous"
-                        stroke="#D1C4E9"
-                        fill="#E1BEE7"
-                        strokeWidth={2}
-                        dot={{ fill: "#D1C4E9", strokeWidth: 2, r: 4 }}
-                      >
-                      <LabelList
-                        dataKey="previous"
-                        position="top"
-                        style={{ fontSize: "10px", fill: "#7B2D8E", fontWeight: "500" }}
-                      />
-                      </Area>
-                      <Line
-                        type="linear"
-                        dataKey="current"
-                        stroke="#7B2D8E"
-                        strokeWidth={2}
-                        dot={{ fill: "#7B2D8E", strokeWidth: 2, r: 4 }}
-                      >
-                        <LabelList
+                    <ResponsiveContainer width="100%" height="100%">
+                      <ComposedChart data={revenueComparisonData} margin={{ top: 20, right: 10, left: 10, bottom: 5 }}>
+                        <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fontSize: 10 }} />
+                        <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 10 }} domain={[0, 'dataMax + 10']} />
+                        
+                        {/* Previous Year - Area Chart */}
+                        <Area
+                          type="monotone"
+                          dataKey="previous"
+                          stroke="#D1C4E9"
+                          fill="#f7e4fcff"
+                          fillOpacity={0.6}
+                          strokeWidth={1}
+                          dot={{ fill: "#D1C4E9", strokeWidth: 1, r: 3 }}
+                          connectNulls={false}
+                        >
+                          <LabelList content={<CustomLabel dataKey="previous" />} />
+                        </Area>
+                        
+                        {/* Current Year - Line Chart (overlapping) */}
+                        <Line
+                          type="monotone"
                           dataKey="current"
-                          position="top"
-                          style={{ fontSize: "10px", fill: "#581C87", fontWeight: "500" }}
+                          stroke="#1F2937"
+                          strokeWidth={2}
+                          dot={{ fill: "#1F2937", strokeWidth: 2, r: 3 }}
+                          connectNulls={false}
+                        >
+                          <LabelList content={<CustomLabel dataKey="current" />} />
+                        </Line>
+                        
+                        <Tooltip 
+                          formatter={(value: number, name: string) => {
+                            if (!value) return ['N/A', name === 'current' ? 'Current Year' : 'Previous Year']
+                            return [`${value.toFixed(2)}M`, name === 'current' ? 'Current Year' : 'Previous Year']
+                          }}
+                          contentStyle={{ fontSize: '12px' }}
                         />
-                      </Line>
-                    </ComposedChart>
-                    
+                      </ComposedChart>
                     </ResponsiveContainer>
                   </ChartZoomWrapper>
-                  
                 )}
               </div>
               <div className="flex justify-center gap-4 mt-2">
                 <div className="flex items-center gap-1">
-                  <div className="w-3 h-3 rounded-full bg-purple-700"></div>
-                  <span className="text-xs text-gray-600">Current Year</span>
+                  <div className="w-3 h-3 rounded-full bg-gray-800"></div>
+                  <span className="text-xs text-gray-600">Current Year (Line)</span>
                 </div>
                 <div className="flex items-center gap-1">
-                  <div className="w-3 h-3 rounded-full bg-purple-300"></div>
-                  <span className="text-xs text-gray-600">Previous Year</span>
+                  <div className="w-3 h-3 rounded-sm bg-purple-300"></div>
+                  <span className="text-xs text-gray-600">Previous Year (Area)</span>
                 </div>
               </div>
             </div>
@@ -433,7 +448,7 @@ const processRevenueComparison = () => {
               </div>
 
               {/* Month & Year */}
-              <div className="lg:col-span-3 bg-white rounded-lg border border-gray-200 p-6  w-full">
+              <div className="lg:col-span-3 bg-white rounded-lg border border-gray-200 p-6 w-full">
                 <div className="space-y-2">
                   <label className="block text-sm font-medium text-gray-700">Month & Year</label>
                   <div className="flex gap-2">
@@ -469,89 +484,68 @@ const processRevenueComparison = () => {
                 </div>
               </div>
             </div>
+
             <div className="flex flex-col lg:grid lg:grid-cols-6 gap-2">
-            {/* Sales by Region */}
-            <div className="lg:col-span-3 bg-white rounded-lg border border-gray-200 p-4">
-              <div className="bg-purple-700 text-white text-center py-2 px-4 rounded-t-lg -mx-4 -mt-4 mb-4">
-                 <h2 className="font-semibold text-sm">Sales by Region</h2>
+              {/* Sales by Region - PIE CHART */}
+              <div className="lg:col-span-4 bg-white rounded-lg border border-gray-200 p-4 ">
+                <div className="bg-purple-700 text-white text-center py-2 px-4 rounded-t-lg -mx-4 -mt-4 mb-4">
+                  <h2 className="font-semibold text-sm">Sales by Region</h2>
+                </div>
+                <div className="h-72 ">
+                  {regionData.length === 0 ? (
+                    <div className="flex flex-col items-center justify-center w-full h-full text-gray-400 text-sm font-medium py-8">
+                      <svg width="32" height="32" fill="none" stroke="currentColor" strokeWidth="1.5" className="mb-2">
+                        <circle cx="16" cy="16" r="14" stroke="#cbd5e1" strokeWidth="2"/>
+                        <path d="M16 8v8l4 4" stroke="#cbd5e1" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                      </svg>
+                      No data available
+                    </div>
+                  ) : (
+                    <ResponsiveContainer width="100%" height="130%">
+                      <PieChart>
+                        <Pie
+                          data={regionData}
+                          cx="50%"
+                          cy="50%"
+                          labelLine={{
+                            stroke: '#94a3b8',
+                            strokeWidth: 1
+                          }}
+                          label={renderCustomLabel}
+                          outerRadius={130}
+                          fill="#8884d8"
+                          dataKey="value"
+                        >
+                          {regionData.map((entry, index) => (
+                            <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                          ))}
+                        </Pie>
+                        <Tooltip 
+                          formatter={(value: number) => [`${value.toFixed(2)}L`, 'Sales']}
+                          contentStyle={{ fontSize: '12px' }}
+                        />
+                        <Legend 
+                          verticalAlign="bottom" 
+                          height={66}
+                          iconType="square"
+                          iconSize={10}
+                          wrapperStyle={{ fontSize: '12px' }}
+                          formatter={(value, entry: any) => `${value} (${entry.payload.value.toFixed(2)}L)`}
+                        />
+                      </PieChart>
+                    </ResponsiveContainer>
+                  )}
+                </div>
               </div>
-              <div className="space-y-4">
-                 {regionData.length === 0 ? (
-                 <div className="flex flex-col items-center justify-center w-full h-full text-gray-400 text-sm font-medium py-8">
-                   <svg width="32" height="32" fill="none" stroke="currentColor" strokeWidth="1.5" className="mb-2">
-                     <circle cx="16" cy="16" r="14" stroke="#cbd5e1" strokeWidth="2" />
-                     <path d="M16 8v8l4 4" stroke="#cbd5e1" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                   </svg>
-                    No data available
-                 </div>
-               ) : (
-               (() => {
-        
-                 const maxValue = Math.max(...regionData.map(item => item.value), 0);
-                 const magnitude = Math.pow(10, Math.floor(Math.log10(maxValue || 1)));
-                 const scaleMax = maxValue > 0 ? Math.ceil(maxValue / magnitude) * magnitude : 10; // Adjusted for robustness
-                 const axisLabels = [0, scaleMax * 0.25, scaleMax * 0.5, scaleMax * 0.75, scaleMax];
-       
-
-                return (
-                 <>
-                 {regionData.map((item) => {
-                 const barWidthPercentage = scaleMax > 0 ? (item.value / scaleMax) * 100 : 0;
-              
-              
-                 const isBarLong = barWidthPercentage > 85;
-
-                 return (
-                  <div key={item.region} className="flex items-center gap-2">
-                    <div className="w-8 text-xs font-medium text-gray-800">{item.region}</div>
-                      <div className="flex-1 relative h-8">
-                         {/* The gray background bar representing 100% of the scale */}
-                      <div className="absolute top-2 left-0 w-full h-4 bg-gray-200 rounded-sm"></div>
-
-                      {/* The purple data bar */}
-                      <div
-                        className="absolute top-2 left-0 h-4 bg-purple-700 rounded-sm"
-                        style={{ width: `${barWidthPercentage}%` }}
-                      ></div>
-
-                   
-                      <span
-                        className={`
-                          absolute top-2 h-4 flex items-center text-xs font-medium whitespace-nowrap
-                          ${isBarLong ? 'text-white right-2' : 'text-gray-700 ml-2'}
-                        `}
-                        style={isBarLong ? {} : { left: `${barWidthPercentage}%` }}
-                       >
-                        {item.value.toFixed(2)}
-                      </span>
-                   </div>
-                 </div>
-                );
-              })}
-            
-              <div className="flex text-xs text-gray-500 mt-2">
-                <div className="w-8"></div> {/* Spacer to align with region labels */}
-                  <div className="flex-1 flex justify-between">
-                    {axisLabels.map((label, index) => (
-                    <span key={index}>{Math.round(label)}</span>
-                    ))}
-                 </div>
-              </div>
-             </>
-             );
-            })()
-            )}
-           </div>
-         </div>
 
               {/* All Sales Metrics Stacked */}
-              <div className="lg:col-span-3 space-y-2">
+              <div className="lg:col-span-2 space-y-2">
                 {/* YTD Sales */}
                 <div className="bg-white rounded-lg border border-gray-200">
                   <div className="bg-purple-700 text-white text-center py-2 px-4 rounded-t-lg">
                     <h3 className="font-semibold text-sm">YTD Sales</h3>
                   </div>
-                  <div className="p-3 text-center">
+                  <div className="p-5 text-center">
                     <div className="text-xl font-bold text-gray-900">{formatCurrency(dashboardData.ytdSales)}</div>
                   </div>
                 </div>
@@ -561,7 +555,7 @@ const processRevenueComparison = () => {
                   <div className="bg-purple-700 text-white text-center py-2 px-4 rounded-t-lg">
                     <h3 className="font-semibold text-sm">MTD Sales</h3>
                   </div>
-                  <div className="p-3 text-center">
+                  <div className="p-5 text-center">
                     <div className="text-lg font-bold text-gray-900">
                       {dashboardData.mtdSales ? formatCurrency(dashboardData.mtdSales) : "(Blank)"}
                     </div>
@@ -573,7 +567,7 @@ const processRevenueComparison = () => {
                   <div className="bg-purple-700 text-white text-center py-2 px-4 rounded-t-lg">
                     <h3 className="font-semibold text-sm">Previous Day Sales</h3>
                   </div>
-                  <div className="p-3 text-center">
+                  <div className="p-5 text-center">
                     <div className="text-xl font-bold text-gray-900">
                       {dashboardData.previousDaySales ? 
                         formatCurrency(dashboardData.previousDaySales.totalSales) : 
@@ -588,7 +582,7 @@ const processRevenueComparison = () => {
                   <div className="bg-purple-700 text-white text-center py-2 px-4 rounded-t-lg">
                     <h3 className="font-semibold text-sm">Current Day Sales</h3>
                   </div>
-                  <div className="p-3 text-center">
+                  <div className="p-5 text-center">
                     <div className="text-xl font-bold text-gray-900">{formatCurrency(currentDaySales)}</div>
                   </div>
                 </div>
@@ -597,16 +591,9 @@ const processRevenueComparison = () => {
           </div>
         </div>
 
-        {/* Second Row */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-
-
-
-        </div>
-
         {/* Bottom Row - Daily Sales Trend */}
         <div className="bg-white rounded-lg border border-gray-200 p-4">
-           <div className="bg-purple-700 text-white text-center py-2 px-4 rounded-t-lg -mx-4 -mt-4 mb-4 flex justify-between items-center">
+          <div className="bg-purple-700 text-white text-center py-2 px-4 rounded-t-lg -mx-4 -mt-4 mb-4 flex justify-between items-center">
             <h2 className="font-semibold text-sm">Daily Sales Trend</h2>
             <ZoomControls onZoomIn={zoomInDailySales} onZoomOut={zoomOutDailySales} onReset={resetZoomDailySales} />
           </div>
@@ -621,44 +608,43 @@ const processRevenueComparison = () => {
                 No data available
               </div>
             ) : (
-               <ChartZoomWrapper zoom={dailySalesZoom}>
+              <ChartZoomWrapper zoom={dailySalesZoom}>
                 <ResponsiveContainer width="100%" height="100%">
-                
-                <LineChart data={dailyData} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
-                  <XAxis 
-                    dataKey="date" 
-                    axisLine={false} 
-                    tickLine={false} 
-                    tick={{ fontSize: 9 }}
-                    angle={-45}
-                    textAnchor="end"
-                    height={60}
-                  />
-                  <YAxis
-                    axisLine={false}
-                    tickLine={false}
-                    tick={{ fontSize: 10 }}
-                    domain={['dataMin', 'dataMax']}
-                  />
-                  <Line
-                    type="linear"
-                    dataKey="value"
-                    stroke="#3B82F6"
-                    strokeWidth={2}
-                    dot={{ fill: "#3B82F6", strokeWidth: 2, r: 3 }}
-                    connectNulls={false}
-                  >
-                    <LabelList
-                      dataKey="value"
-                      position="top"
-                      style={{ fontSize: "8px", fill: "#1E40AF", fontWeight: "500" }}
-                      formatter={(value: number) => value > 0 ? value.toFixed(2) : ''}
+                  <LineChart data={dailyData.slice(0, 15)} margin={{ top: 20, right: 30, left: 40, bottom: 5 }}>
+                    <XAxis 
+                      dataKey="date" 
+                      axisLine={false} 
+                      tickLine={false} 
+                      tick={{ fontSize: 10 }}
+                      angle={0}
+                      textAnchor="end"
+                      height={40}
                     />
-                  </Line>
-                </LineChart>
-                
-              </ResponsiveContainer>
-            </ChartZoomWrapper>
+                    <YAxis
+                      axisLine={true}
+                      tickLine={true}
+                      tick={{ fontSize: 10 }}
+                      domain={['dataMin - 5', 'dataMax + 5']}
+                      width={60}
+                    />
+                    <Line
+                      type="linear"
+                      dataKey="value"
+                      stroke="#000000"
+                      strokeWidth={2}
+                      dot={{ fill: "#000000", strokeWidth: 2, r: 3 }}
+                      connectNulls={false}
+                    >
+                      <LabelList
+                        dataKey="value"
+                        position="top"
+                        style={{ fontSize: "0.7rem", fill: "#1E40AF", fontWeight: "700" }}
+                        formatter={(value: number) => value > 0 ? value.toFixed(2) : ''}
+                      />
+                    </Line>
+                  </LineChart>
+                </ResponsiveContainer>
+              </ChartZoomWrapper>
             )}
           </div>
           {dailyData.length > 0 && (

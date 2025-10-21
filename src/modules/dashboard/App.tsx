@@ -7,6 +7,7 @@ import { DashboardList } from "./dashboard-list"
 import { DashboardModal } from "./dashboard-modal"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "../../components/ui/dropdown-menu"
 import type { DashboardState, Dashboard, DashboardCard } from "../../types/dashboard"
+import { LastUpdatedDisplay } from "../../components/dashboard/LastUpdatedDisplay"
 import OverviewDashboard from "./predefined/OverviewDashboard"
 import PayablesDashboard from "./predefined/PayableDashboard/PayablesPage1"
 import PayablesPage2 from "./predefined/PayableDashboard/PayablesPage2"
@@ -112,7 +113,7 @@ const PREDEFINED_DASHBOARDS: Dashboard[] = [
     type:"predefined",
     predefinedType:"receivables",
     currentPage:1,
-    totalPages:5  // Updated to 5 pages
+    totalPages:5
   },
   {
     id:"balanceSheet",
@@ -128,6 +129,7 @@ const PREDEFINED_DASHBOARDS: Dashboard[] = [
 export function Dashboard() {
   const navigate = useNavigate();
   const location = useLocation();
+  const [refreshKey, setRefreshKey] = useState(0);
   
   const [state, setState] = useState<DashboardState>(() => {
     const savedState = localStorage.getItem("dashboardState")
@@ -178,7 +180,6 @@ export function Dashboard() {
     
     if (savedState) {
       const parsed = JSON.parse(savedState)
-      // Ensure predefined dashboards are always present with proper page state
       const customDashboards = parsed.dashboards.filter((d: Dashboard) => d.type === "custom" || !d.type)
       
       return {
@@ -197,7 +198,6 @@ export function Dashboard() {
   const userEmail = localStorage.getItem('email');
   const userRole = localStorage.getItem('role');
 
-  // Reset location state when component mounts
   useEffect(() => {
     if (location.pathname === '/dashboard' && location.state?.fromAdmin) {
       navigate('/dashboard', { replace: true, state: {} });
@@ -205,7 +205,6 @@ export function Dashboard() {
   }, [location, navigate]);
 
   useEffect(() => {
-    // Only save custom dashboards to localStorage
     const customDashboards = state.dashboards.filter(d => d.type === "custom" || !d.type)
     const stateToSave = {
       ...state,
@@ -220,6 +219,10 @@ export function Dashboard() {
   }, [])
 
   const currentDashboard = state.dashboards.find((d) => d.id === state.currentDashboardId)!
+
+  const handleRefreshDashboard = () => {
+    setRefreshKey(prev => prev + 1);
+  };
 
   const handleAddCard = (type: "chart" | "text" | "image") => {
     const newCard: DashboardCard = {
@@ -275,29 +278,26 @@ export function Dashboard() {
     setState((prevState) => ({
       ...prevState,
       currentDashboardId: id,
-      isEditing: false, // Reset editing mode when switching dashboards
+      isEditing: false,
     }))
   }
 
   const handleNavigateDashboard = (direction: 'prev' | 'next') => {
     const currentIndex = state.dashboards.findIndex(d => d.id === state.currentDashboardId)
     
-    // Check if current dashboard is predefined and has multiple pages
     if (currentDashboard?.type === "predefined" && currentDashboard.totalPages && currentDashboard.totalPages > 1) {
       const currentPage = currentDashboard.currentPage || 1
       const totalPages = currentDashboard.totalPages
       
       let newPage = direction === 'next' ? currentPage + 1 : currentPage - 1
       
-      // Handle page boundaries - stop at limits instead of wrapping
       if (newPage > totalPages) {
-        newPage = totalPages // Stay at last page
+        newPage = totalPages
       }
       if (newPage < 1) {
-        newPage = 1 // Stay at first page
+        newPage = 1
       }
       
-      // Only update if page actually changed
       if (newPage !== currentPage) {
         setState((prevState) => ({
           ...prevState,
@@ -307,18 +307,15 @@ export function Dashboard() {
         }))
       }
     } else {
-      // Navigate between different dashboards
       let newIndex = direction === 'next' ? currentIndex + 1 : currentIndex - 1
       
-      // Handle dashboard boundaries - stop at limits instead of wrapping
       if (newIndex >= state.dashboards.length) {
-        newIndex = state.dashboards.length - 1 // Stay at last dashboard
+        newIndex = state.dashboards.length - 1
       }
       if (newIndex < 0) {
-        newIndex = 0 // Stay at first dashboard
+        newIndex = 0
       }
       
-      // Only update if index actually changed
       if (newIndex !== currentIndex) {
         handleSelectDashboard(state.dashboards[newIndex].id)
       }
@@ -360,7 +357,6 @@ export function Dashboard() {
   }
 
   const toggleEditing = () => {
-    // Only allow editing for custom dashboards
     if (currentDashboard?.type === "predefined") return
     setState((prevState) => ({ ...prevState, isEditing: !prevState.isEditing }))
   }
@@ -380,93 +376,88 @@ export function Dashboard() {
   const renderPredefinedPage = (predefinedType: string, currentPage: number) => {
     switch (predefinedType) {
       case "overview":
-        return <OverviewDashboard />
+        return <OverviewDashboard key={refreshKey} />
 
       case "payables":
         switch (currentPage) {
           case 1:
-            return <PayablesDashboard />
+            return <PayablesDashboard key={refreshKey} />
           case 2:
-            return <PayablesPage2 />
+            return <PayablesPage2 key={refreshKey} />
           case 3:
-            return <PayablesPage3 />
+            return <PayablesPage3 key={refreshKey} />
           default:
-            return <PayablesDashboard />
+            return <PayablesDashboard key={refreshKey} />
         }
 
       case "collections":
         switch (currentPage) {
           case 1:
-            return <CollectionsPage1 />
+            return <CollectionsPage1 key={refreshKey} />
           case 2:
-            return <CollectionsPage2 />
+            return <CollectionsPage2 key={refreshKey} />
           case 3:
-            return <CollectionsPage3 />
+            return <CollectionsPage3 key={refreshKey} />
           default:
-            return <CollectionsPage1 />
+            return <CollectionsPage1 key={refreshKey} />
         }
 
       case "sales":
         switch (currentPage) {
           case 1:
-            return <SalesPage1 />
+            return <SalesPage1 key={refreshKey} />
           case 2:
-            return <SalesPage2 />
+            return <SalesPage2 key={refreshKey} />
           case 3:
-            return <SalesPage3 />
+            return <SalesPage3 key={refreshKey} />
           case 4:
-            return <SalesPage4 />
+            return <SalesPage4 key={refreshKey} />
           case 5:
-            return <SalesPage5 />
+            return <SalesPage5 key={refreshKey} />
           case 6:
-            return <SalesPage6 />
+            return <SalesPage6 key={refreshKey} />
           default:
-            return <SalesPage1 />
+            return <SalesPage1 key={refreshKey} />
         }
       case "profitLoss":
-        switch (currentPage){
-          case 1:
-            return <ProfitLossStatement />
-          default:
-            return <ProfitLossStatement />
-        }
+        return <ProfitLossStatement key={refreshKey} />
       case "cashflow":
         switch (currentPage) {
           case 1:
-            return <CashflowPage1 />
+            return <CashflowPage1 key={refreshKey} />
           case 2:
-            return <CashflowPage2 />
+            return <CashflowPage2 key={refreshKey} />
           default:
-            return <CashflowPage1 />
+            return <CashflowPage1 key={refreshKey} />
         }
       case "stock":
         switch (currentPage) {
           case 1:
-            return <StockPage1 />
+            return <StockPage1 key={refreshKey} />
           case 2:
-            return <StockPage2 />
+            return <StockPage2 key={refreshKey} />
           default:
-            return <StockPage1 />
+            return <StockPage1 key={refreshKey} />
         }
 
       case "receivables":
         switch (currentPage) {
           case 1:
-            return <ReceivablesPage1 />
+            return <ReceivablesPage1 key={refreshKey} />
           case 2:
-            return <ReceivablesPage2 />
+            return <ReceivablesPage2 key={refreshKey} />
           case 3:
-            return <ReceivablesPage3 />
+            return <ReceivablesPage3 key={refreshKey} />
           case 4:
-            return <ReceivablesPage4 />
+            return <ReceivablesPage4 key={refreshKey} />
           case 5:
-            return <ReceivablesPage5 />
+            return <ReceivablesPage5 key={refreshKey} />
           default:
-            return <ReceivablesPage1 />
+            return <ReceivablesPage1 key={refreshKey} />
         }
 
       case "balanceSheet":
-            return <BalanceSheet/>
+            return <BalanceSheet key={refreshKey} />
       default:
         return (
           <div className="p-6 bg-gray-50 min-h-screen flex items-center justify-center">
@@ -485,7 +476,6 @@ export function Dashboard() {
       return renderPredefinedPage(currentDashboard.predefinedType!, currentPage)
     }
 
-    // Render custom dashboard
     return (
       <div className="bg-muted rounded-lg p-4">
         <DashboardCanvas
@@ -523,14 +513,24 @@ export function Dashboard() {
       </header>
       <main className="flex-grow container mx-auto py-6 px-6">
         <div className="mb-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <DashboardList
-            dashboards={state.dashboards}
-            currentDashboardId={state.currentDashboardId}
-            onSelectDashboard={handleSelectDashboard}
-            onCreateDashboard={() => setIsNewDashboardModalOpen(true)}
-            onNavigateDashboard={handleNavigateDashboard}
-            currentDashboard={currentDashboard}
-          />
+          <div className="flex justify-between items-center gap-4 w-full">
+            <DashboardList
+              dashboards={state.dashboards}
+              currentDashboardId={state.currentDashboardId}
+              onSelectDashboard={handleSelectDashboard}
+              onCreateDashboard={() => setIsNewDashboardModalOpen(true)}
+              onNavigateDashboard={handleNavigateDashboard}
+              currentDashboard={currentDashboard}
+            />
+            {currentDashboard?.type === "predefined" && currentDashboard.predefinedType && (
+              <LastUpdatedDisplay
+                dashboardType={currentDashboard.predefinedType}
+                showRefresh={true}
+                onRefresh={handleRefreshDashboard}
+                className="text-gray-600 bg-gray-50 px-3 py-2 mx-8 rounded-md"
+              />
+            )}
+          </div>
           {isCustomDashboard && (
             <div className="flex items-center gap-2">
               <Button variant="outline" size="sm" onClick={toggleEditing}>

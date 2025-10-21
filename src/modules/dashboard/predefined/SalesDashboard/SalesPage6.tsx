@@ -152,23 +152,23 @@ export default function SalesPage6() {
 
   return (
     <div className="p-4 bg-gray-50 h-[85vh] overflow-auto">
-      <div className="max-w-7xl mx-auto">
+      <div className="max-w-8xl mx-auto">
         {/* Customer Revenue Comparison Table */}
         <div className="w-full overflow-hidden bg-white rounded-lg shadow-sm border border-gray-200">
           <div className="bg-purple-700 text-white p-4 flex items-center justify-between">
             <h2 className="text-lg font-semibold text-center ">
               Customer Revenue Comparison : Current Month vs Previous Month
             </h2>
-            <LastUpdatedDisplay
-              dashboardType="overview"
+            {/* <LastUpdatedDisplay
+              dashboardType="sales"
               showRefresh={true}
               onRefresh={fetchDashboardData}
               className="text-white"
-            />
+            /> */}
           </div>
           <div
             style={{
-              height: "calc(85vh - 120px)",
+              height: "calc(70vh)",
               backgroundColor: "#ffffff !important",
               background: "#ffffff !important",
               overflow: "auto",
@@ -300,7 +300,7 @@ export default function SalesPage6() {
         </div>
 
         {/* Data Summary */}
-        <div className="bg-white border border-gray-300 p-3 rounded mt-4">
+        {/* <div className="bg-white border border-gray-300 p-3 rounded mt-4">
           <div className="text-xs text-gray-600">
             Data Summary: 
             <span className="ml-2">Revenue Comparison: {revenueData.length} customers</span>
@@ -314,7 +314,7 @@ export default function SalesPage6() {
               Total Revenue: ₹{revenueData.reduce((sum, r) => sum + r.total, 0).toLocaleString()}
             </span>
           </div>
-        </div>
+        </div> */}
       </div>
     </div>
   )

@@ -3,8 +3,8 @@
 import { useState, useEffect } from "react"
 import { Loader2, TrendingUp, ChevronDown } from "lucide-react"
 import { dashboardAPI, CollectionsData } from "@/services/dashboard.api"
-import { ChartZoomWrapper } from "../components/ChartZoomWrapper"
-import { ZoomControls } from "../components/ZoomControls"
+import { ChartZoomWrapper } from "../../../../components/dashboard/ChartZoomWrapper"
+import { ZoomControls } from "../../../../components/dashboard/ZoomControls"
 
 
 export default function CollectionsPage3() {
@@ -179,7 +179,7 @@ export default function CollectionsPage3() {
   )
 
   return (
-    <div className="min-h-full bg-gray-50">
+    <div className="min-h-full bg-gray-50 ">
       <div className="p-4 space-y-4">
         <div className="bg-purple-600 text-white p-4 rounded-lg flex justify-between items-center">
           <h1 className="text-3xl font-bold">Collections Velocity</h1>
@@ -233,7 +233,7 @@ export default function CollectionsPage3() {
         </div>
 
         {/* Top Information Boxes - Reduced padding and font size */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4 ">
           <div className="border-2 border-gray-400 bg-white p-4 text-center">
             <div className="text-base font-medium text-gray-800">
               The Customer with Max Velocity days is {maxCustomer.customerName} with {formatNumber(maxCustomer.maxVelocityDays)} days
@@ -247,8 +247,8 @@ export default function CollectionsPage3() {
         </div>
 
         {/* Velocity Days by Salesperson Chart */}
-        <div className="border border-gray-400 bg-white">
-          <div className="bg-purple-700 text-white py-2 flex justify-between items-center px-4">
+        <div className="border border-gray-400 bg-white rounded-xl">
+          <div className="bg-purple-700 text-white py-2 flex justify-between items-center px-4 rounded-xl">
             <h2 className="text-lg font-semibold underline">Velocity Days by Salesperson</h2>
             <ZoomControls
               onZoomIn={zoomInSalesperson}
@@ -292,8 +292,8 @@ export default function CollectionsPage3() {
         </div>
 
         {/* Velocity Days by Customer Chart */}
-        <div className="border border-gray-400 bg-white">
-          <div className="bg-purple-700 text-white py-2 flex justify-between items-center px-4">
+        <div className="border border-gray-400 bg-white rounded-xl">
+          <div className="bg-purple-700 text-white py-2 flex justify-between items-center px-4 rounded-xl">
             <h2 className="text-lg font-semibold underline">Velocity Days by Customer</h2>
             <ZoomControls
               onZoomIn={zoomInCustomer}
@@ -337,7 +337,7 @@ export default function CollectionsPage3() {
         </div>
 
         {/* Data Summary - Reduced padding */}
-        <div className="bg-white border border-gray-300 p-3 rounded">
+        {/* <div className="bg-white border border-gray-300 p-3 rounded">
           <div className="text-xs text-gray-600">
             Data Summary: 
             <span className="ml-2">Max Customer Velocity: {maxCustomer.customerName} ({formatNumber(maxCustomer.maxVelocityDays)} days)</span>
@@ -345,7 +345,7 @@ export default function CollectionsPage3() {
             <span className="ml-3">Salesperson Records: {salespersonData.length}</span>
             <span className="ml-3">Customer Records: {customerData.length}</span>
           </div>
-        </div>
+        </div> */}
       </div>
     </div>
   )
