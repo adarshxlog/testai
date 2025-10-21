@@ -181,23 +181,71 @@ export default function PayablesPage() {
       options.push(totalItems)
     return Array.from(new Set(options))
       .filter((opt) => opt <= totalItems)
-      .sort((a, b) => a - b)
-  }
+      .sort((a, b) => a - b);
+  };
 
-  // Custom tooltip for pie chart
-  const CustomTooltip = ({ active, payload }: any) => {
-    if (active && payload && payload.length) {
-      const data = payload[0].payload
-      return (
-        <div className="bg-white p-2 rounded-lg shadow-lg border border-slate-200">
-          <p className="font-semibold text-slate-800 text-sm">{data.name}</p>
-          <p className="text-blue-600 text-xs">Amount: {formatCurrency(data.value, currencyFormat)}</p>
-          <p className="text-slate-600 text-xs">Percentage: {data.percentage.toFixed(1)}%</p>
-        </div>
-      )
-    }
-    return null
-  }
+  // It creates the lists that will be displayed on screen.
+  const topVendorsData = useMemo(() => {
+    if (!dashboardData) return [];
+    // If you have real data use it, otherwise use a fallback for safety
+    const sourceData = dashboardData.topVendors || [];
+    return sourceData.slice(0, topVendorCount);
+  }, [dashboardData, topVendorCount]); // Re-runs when data or count changes
+
+  const topInvoicesData = useMemo(() => {
+    if (!dashboardData) return [];
+    const sourceData = dashboardData.topInvoices || [];
+    return sourceData.slice(0, topInvoiceCount);
+  }, [dashboardData, topInvoiceCount]);
+
+  // Currency formatting - thousands, lakhs, and crores
+
+  const formatNumber = (num: number): string =>
+    formatCurrency(num, currencyFormat);
+
+  const formatLargeNumber = (num: number) => {
+    return new Intl.NumberFormat("en-IN").format(num);
+  };
+
+  const createScaleLabels = (maxValue: number) => {
+    const step = Math.ceil(maxValue / 4);
+    return [0, step, step * 2, step * 3, maxValue];
+  };
+
+   // Custom label renderer for pie chart – places labels outside with name, value, %
+   const RADIAN = Math.PI / 180;
+   const renderPieLabel = ({
+     cx,
+     cy,
+     midAngle,
+     outerRadius,
+     percent,
+     name,
+     value
+   }: any) => {
+     const radius = outerRadius + 10;
+     const x = cx + radius * Math.cos(-midAngle * RADIAN);
+     const y = cy + radius * Math.sin(-midAngle * RADIAN);
+     const rightSide = x > cx;
+     const displayName = name && name.length > 16 ? name.slice(0, 16) + '…' : name;
+     const line1 = displayName || '';
+     const line2 = `${formatCurrency(value, currencyFormat)}`;
+     const line3 = `(${(percent * 100).toFixed(1)}%)`;
+     return (
+       <text
+         x={rightSide ? x + 2 : x - 2}
+         y={y}
+         fill="#334155"
+         textAnchor={rightSide ? 'start' : 'end'}
+         dominantBaseline="middle"
+         className="text-[10px]"
+       >
+         <tspan x={rightSide ? x + 2 : x - 2} dy="-8">{line1}</tspan>
+         <tspan x={rightSide ? x + 2 : x - 2} dy="12">{line2}</tspan>
+         <tspan x={rightSide ? x + 2 : x - 2} dy="12">{line3}</tspan>
+       </text>
+     );
+   };
 
   if (loading) {
     return (
@@ -281,32 +329,72 @@ export default function PayablesPage() {
             <h2 className="text-lg font-semibold text-slate-800 mb-3 flex items-center">
               Payables Aging Distribution
             </h2>
-            <div className="flex items-center justify-around h-[calc(100%-2rem)]">
-              {/* Pie Chart */}
-              <div className="relative">
-                <ResponsiveContainer width={200} height={200}>
-                  <PieChart>
-                    <Pie
-                      data={pieData}
-                      cx="50%"
-                      cy="50%"
-                      innerRadius={53}
-                      outerRadius={90}
-                      paddingAngle={2}
-                      dataKey="value"
-                      activeIndex={activeIndex}
-                      activeShape={renderActiveShape}
-                      onMouseEnter={(_, index) => setActiveIndex(index)}
-                      onMouseLeave={() => setActiveIndex(null)}
-                    >
-                      {pieData.map((entry, index) => (
-                        <Cell key={`cell-${index}`} fill={entry.color} />
-                      ))}
-                    </Pie>
-                    <Tooltip content={<CustomTooltip />} />
-                  </PieChart>
-                </ResponsiveContainer>
+            {totalPayables === 0 ? (
+              <div className="flex items-center justify-center h-[calc(100%-2rem)]">
+                <div className="text-center">
+                  <FileText className="h-12 w-12 text-gray-400 mx-auto mb-4" />
+                  <p className="text-gray-500 text-sm">
+                    No aging data available
+                  </p>
+                </div>
               </div>
+            ) : (
+              <div className="flex flex-col items-center h-[calc(100%-2rem)]">
+                {/* Pie Chart */}
+                {/* <div className="relative mb-4">
+                  <ResponsiveContainer width={380} height={300}>
+                    <PieChart
+                      margin={{ top: 20, right: 20, bottom: 20, left: 20 }}
+                    >
+                      <Pie
+                        data={pieData}
+                        cx="50%"
+                        cy="50%"
+                        innerRadius={60}
+                        outerRadius={110}
+                        paddingAngle={2}
+                        dataKey="value"
+                        label={({ name, percentage, value }) =>
+                          `${name}\n${formatCurrency(
+                            value,
+                            currencyFormat
+                          )}\n${percentage.toFixed(1)}%`
+                        }
+                        labelLine={true}
+                      >
+                        {pieData.map((entry, index) => (
+                          <Cell
+                            key={`cell-${index}`}
+                            fill={entry.color}
+                            stroke="#fff"
+                            strokeWidth={2}
+                          />
+                        ))}
+                      </Pie>
+                    </PieChart>
+                  </ResponsiveContainer>
+                </div> */}
+                 <div className="relative">
+                  <ResponsiveContainer width={360} height={260}>
+                    <PieChart margin={{ top: 10, right: 100, bottom: 10, left: 80 }}>
+                       <Pie
+                         data={pieData}
+                        cx="45%"
+                         cy="50%"
+                         innerRadius={53}
+                         outerRadius={95}
+                         paddingAngle={2}
+                         dataKey="value"
+                         label={renderPieLabel}
+                         labelLine={true}
+                       >
+                         {pieData.map((entry, index) => (
+                           <Cell key={`cell-${index}`} fill={entry.color} />
+                         ))}
+                       </Pie>
+                     </PieChart>
+                   </ResponsiveContainer>
+                 </div>
 
               {/* Interactive Legend */}
               <div className="ml-4 space-y-3">
