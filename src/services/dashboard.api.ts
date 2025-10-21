@@ -433,11 +433,13 @@ export const dashboardAPI = {
     }
   },
 
-  getSalesDashboard: async (month?: number, year?: number): Promise<{ data: SalesData; message: string }> => {
+  getSalesDashboard: async (month?: number, year?: number, topCustomerCount?: number, bottomCustomerCount?: number): Promise<{ data: SalesData; message: string }> => {
     try {
       const params: string[] = [];
       if (month) params.push(`month=${month}`);
       if (year) params.push(`year=${year}`);
+      if (topCustomerCount) params.push(`topCustomerCount=${topCustomerCount}`);
+      if (bottomCustomerCount) params.push(`bottomCustomerCount=${bottomCustomerCount}`);
       
       const url = `/dashboards/sales${params.length ? `?${params.join('&')}` : ''}`;
       const response = await apiClient.get(url);
@@ -445,7 +447,6 @@ export const dashboardAPI = {
     } catch (error) {
       console.error('Error fetching sales dashboard data:', error);
       throw error;
-
     }
   },
 

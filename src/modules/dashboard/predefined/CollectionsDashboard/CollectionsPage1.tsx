@@ -120,12 +120,7 @@ export default function CollectionsPage1() {
   return (
     <div className="p-6 bg-gray-50 min-h-full">
       <div className="max-w-8xl mx-auto space-y-3">
-        {/* Last Updated */}
-        {/* {lastUpdated && (
-          <div className="text-right text-xs text-slate-500">
-            Last updated: {lastUpdated.toLocaleString()}
-          </div>
-        )} */}
+       
 
         {/* Dashboard Filters */}
         <DashboardFilters
@@ -222,10 +217,10 @@ export default function CollectionsPage1() {
                         tick={{ fontSize: 12 }}
                         tickFormatter={(value) => formatCurrencyValue(value)}
                       />
-                      <ChartTooltip
+                      {/* <ChartTooltip
                         content={<ChartTooltipContent />}
                         formatter={(value: number) => [formatCurrencyValue(value), "Collections"]}
-                      />
+                      /> */}
                       <Area
                         type="monotone"
                         dataKey="value"
@@ -295,10 +290,10 @@ export default function CollectionsPage1() {
                           tick={{ fontSize: 12 }}
                           tickFormatter={(value) => formatCurrencyValue(value)}
                         />
-                        <ChartTooltip
+                        {/* <ChartTooltip
                           content={<ChartTooltipContent />}
                           formatter={(value: number, name: string) => [formatCurrencyValue(value), name]}
-                        />
+                        /> */}
                         <Bar dataKey="sales" fill="#dc2626">
                           <LabelList
                             dataKey="sales"
@@ -355,10 +350,10 @@ export default function CollectionsPage1() {
                       tick={{ fontSize: 12 }}
                       tickFormatter={(value) => formatCurrencyValue(value)}
                     />
-                    <ChartTooltip
+                    {/* <ChartTooltip
                       content={<ChartTooltipContent />}
                       formatter={(value: number) => [formatCurrencyValue(value), "Collections"]}
-                    />
+                    /> */}
                     <Line
                       type="monotone"
                       dataKey="value"

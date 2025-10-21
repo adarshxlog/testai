@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { XAxis, YAxis, ResponsiveContainer, LineChart, Line, Tooltip } from "recharts"
+import { XAxis, YAxis, ResponsiveContainer, LineChart, Line} from "recharts"
 import FunnelChart from "@/components/dashboards/FunnelChart"
 import CustomerPieChart from "@/components/dashboards/PieCharts"
 import { dashboardAPI, SalesData } from "@/services/dashboard.api"
@@ -23,12 +23,17 @@ export default function SalesPage3() {
 
   useEffect(() => {
     fetchDashboardData()
-  }, [selectedMonth, selectedYear])
+  }, [selectedMonth, selectedYear, topCustomerCount, bottomCustomerCount])
 
   // Force re-render when currency format changes
   useEffect(() => {
     // This will trigger a re-render with updated formatted values
   }, [currencyFormat])
+
+  // Force re-render when customer count changes
+  useEffect(() => {
+    // This will trigger a re-render with updated customer counts
+  }, [topCustomerCount, bottomCustomerCount])
 
   const fetchDashboardData = async () => {
     try {
@@ -39,7 +44,7 @@ export default function SalesPage3() {
       const month = selectedMonth === 0 ? undefined : selectedMonth
       const year = selectedYear === 0 ? undefined : selectedYear
       
-      const response = await dashboardAPI.getSalesDashboard(month, year)
+      const response = await dashboardAPI.getSalesDashboard(month, year, topCustomerCount, bottomCustomerCount)
       setDashboardData(response.data)
     } catch (err: any) {
       setError(err.message || 'Failed to load dashboard data')
@@ -128,11 +133,7 @@ export default function SalesPage3() {
         }
       })
     : [
-        { name: "TNGST B2B Sales", value: 5615666, formattedValue: formatCurrency(5615666, currencyFormat), fullName: "TNGST B2B Sales" },
-        { name: "Sales IGST", value: 5650558, formattedValue: formatCurrency(5650558, currencyFormat), fullName: "Sales IGST" },
-        { name: "SALES ACCO", value: 200080924, formattedValue: formatCurrency(200080924, currencyFormat), fullName: "SALES ACCOUNT" },
-        { name: "Sales Account", value: 112679414, formattedValue: formatCurrency(112679414, currencyFormat), fullName: "Sales Account" },
-        { name: "Sales @ 18%", value: 3044928, formattedValue: formatCurrency(3044928, currencyFormat), fullName: "Sales @ 18%" },
+       "No data available"
       ]
 
   // Custom tick component for wrapped text
@@ -188,9 +189,8 @@ export default function SalesPage3() {
                   <Select value={topCustomerCount.toString()} onValueChange={(val) => setTopCustomerCount(parseInt(val))}>
                     <SelectTrigger className="h-8 w-20 bg-purple-600 border-purple-500" />
                     <SelectContent>
-                      {[5,10].filter(opt => opt <= topCustomersData.length).map(opt => (
-                        <SelectItem key={opt} value={opt.toString()}>{opt}</SelectItem>
-                      ))}
+                      <SelectItem value="5">5</SelectItem>
+                      <SelectItem value="10">10</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -211,9 +211,8 @@ export default function SalesPage3() {
                   <Select value={bottomCustomerCount.toString()} onValueChange={(val) => setBottomCustomerCount(parseInt(val))}>
                     <SelectTrigger className="h-8 w-20 bg-purple-600 border-purple-500" />
                     <SelectContent>
-                      {[5,10].filter(opt => opt <= bottomCustomersData.length).map(opt => (
-                        <SelectItem key={opt} value={opt.toString()}>{opt}</SelectItem>
-                      ))}
+                      <SelectItem value="5">5</SelectItem>
+                      <SelectItem value="10">10</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -254,18 +253,7 @@ export default function SalesPage3() {
                   }}
                   fontSize={10}
                 />
-                <Tooltip 
-                  formatter={(value, name, props) => {
-                    const formattedValue = props.payload?.formattedValue || value.toLocaleString()
-                    return [formattedValue, "Sales Count"]
-                  }}
-                  labelFormatter={(label) => {
-                    const item = salesTypeData.find(d => d.name === label)
-                    return `Sales Type: ${item ? item.fullName : label}`
-                  }}
-                  contentStyle={{ backgroundColor: "#fff", borderRadius: "8px", border: "1px solid #e5e7eb" }}
-                  itemStyle={{ color: "#374151" }}
-                />
+              
                 <Line 
                   type="monotone" 
                   dataKey="value" 

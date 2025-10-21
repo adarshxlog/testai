@@ -290,11 +290,11 @@ export default function SalesPage2() {
                         label={{ value: 'Amount', angle: -90, position: 'insideLeft', textAnchor: 'middle', style: { fill: '#666', fontSize: 12 } }}
                       />
 
-                      <Tooltip 
+                      {/* <Tooltip 
                         formatter={(value) => `${Number(value).toFixed(2)}${getScaleSuffix(currencyFormat)}`}
                         cursor={{ fill: 'rgba(233, 213, 255, 0.4)' }}
                       />
-                      
+                       */}
                       <Bar 
                         dataKey="currentYear" 
                         fill="#6d28d9"
@@ -409,15 +409,7 @@ export default function SalesPage2() {
                         allowDecimals={false}
                         label={{ value: 'Average Sales Amount', angle: -90, position: 'insideLeft', textAnchor: 'middle', style: { fill: '#666', fontSize: 12 }, dy: 55 }}
                       />
-                      <Tooltip
-                        formatter={(value) => `${Number(value).toFixed(2)}${getScaleSuffix(currencyFormat)}`}
-                        contentStyle={{
-                          backgroundColor: 'white',
-                          border: '1px solid #ccc',
-                          borderRadius: '4px',
-                          padding: '8px'
-                        }}
-                      />
+                    
                       <Bar 
                         dataKey="value" 
                         fill="#7c3aed"
