@@ -1,11 +1,10 @@
-
-
+//@ts-nocheck
 import { useState, useEffect } from "react"
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LabelList } from 'recharts'
 import { Calendar, Loader2, RefreshCw, ZoomIn, ZoomOut, RotateCcw } from "lucide-react"
 import { dashboardAPI, SalesData } from "@/services/dashboard.api"
-import { ChartZoomWrapper } from "../components/ChartZoomWrapper"
-import { ZoomControls } from "../components/ZoomControls"
+import { ChartZoomWrapper } from "../../../../components/dashboard/ChartZoomWrapper"
+import { ZoomControls } from "../../../../components/dashboard/ZoomControls"
 
 
 
@@ -180,92 +179,77 @@ export default function SalesPage2() {
 
   return (
     <div className="p-4 bg-gray-100 min-h-screen">
-      {/* Header with Filters - Horizontal Layout */}
-      <div className="bg-white rounded-lg shadow-sm border mb-4 p-4">
-        <div className="flex items-center justify-between">
-          {/* Left side - Last updated */}
-          <div className="flex items-center text-sm text-gray-600">
-            <span>Last updated: {lastUpdated.toLocaleDateString('en-US', { 
-              month: 'numeric', 
-              day: 'numeric', 
-              year: 'numeric',
-              hour: 'numeric',
-              minute: '2-digit',
-              second: '2-digit',
-              hour12: true
-            })}</span>
-          </div>
 
-          {/* Right side - Filters */}
-          <div className="flex items-center gap-4">
-            {/* Calendar icon */}
-            <Calendar className="w-5 h-5 text-gray-500" />
-
-            {/* Year Selector */}
-            <select 
-              value={selectedYear} 
-              onChange={(e) => setSelectedYear(parseInt(e.target.value))}
-              className="px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white min-w-[80px]"
-            >
-              {years.map((year) => (
-                <option key={year} value={year}>
-                  {year}
-                </option>
-              ))}
-            </select>
-
-            {/* Month Selector */}
-            <select 
-              value={selectedMonth} 
-              onChange={(e) => setSelectedMonth(parseInt(e.target.value))}
-              className="px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white min-w-[120px]"
-            >
-              {months.map((month) => (
-                <option key={month.value} value={month.value}>
-                  {month.label}
-                </option>
-              ))}
-            </select>
-
-            {/* Currency Symbol */}
-            <span className="text-lg font-semibold text-gray-600">$</span>
-
-            {/* Currency Format Selector */}
-            <select 
-              value={currencyFormat} 
-              onChange={(e) => setCurrencyFormat(e.target.value as CurrencyFormat)}
-              className="px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white min-w-[120px]"
-            >
-              <option value="none">None</option>
-              <option value="thousands">Thousands</option>
-              <option value="lakhs">Lakhs</option>
-              <option value="crores">Crores</option>
-            </select>
-
-            {/* Refresh Button */}
-            <button
-              onClick={handleRefresh}
-              className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors text-sm font-medium"
-            >
-              <RefreshCw className="w-4 h-4" />
-              Refresh
-            </button>
-          </div>
-        </div>
-      </div>
 
       <div className="space-y-4">
         {/* Customer Sales Growth Chart */}
         <div className="bg-white rounded-lg shadow-sm border">
-          <div style={{ backgroundColor: '#7E22CF' }} className="py-2 px-4 rounded-t-lg flex justify-between items-center">
-            <h3 className="text-white text-base font-medium underline">
-              Customer Sales Growth: Current vs Previous Year
-            </h3>
-            <ZoomControls
-              onZoomIn={zoomInCustomerGrowth}
-              onZoomOut={zoomOutCustomerGrowth}
-              onReset={resetZoomCustomerGrowth}
-            />
+          <div style={{ backgroundColor: '#7E22CF' }} className="py-4 px-4 rounded-t-lg flex justify-between items-center">
+            <div className="flex gap-4 text-center items-center">
+              <h3 className="text-white text-base font-medium">
+                Customer Sales Growth: Current vs Previous Year
+              </h3>
+              <ZoomControls
+                onZoomIn={zoomInCustomerGrowth}
+                onZoomOut={zoomOutCustomerGrowth}
+                onReset={resetZoomCustomerGrowth}
+              />
+            </div>
+            {/* Right side - Filters */}
+            <div className="flex items-center gap-4">
+              {/* Calendar icon */}
+              <Calendar className="w-5 h-5 text-gray-500" />
+
+              {/* Year Selector */}
+              <select 
+                value={selectedYear} 
+                onChange={(e) => setSelectedYear(parseInt(e.target.value))}
+                className="px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white min-w-[80px]"
+              >
+                {years.map((year) => (
+                  <option key={year} value={year}>
+                    {year}
+                  </option>
+                ))}
+              </select>
+
+              {/* Month Selector */}
+              <select 
+                value={selectedMonth} 
+                onChange={(e) => setSelectedMonth(parseInt(e.target.value))}
+                className="px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white min-w-[120px]"
+              >
+                {months.map((month) => (
+                  <option key={month.value} value={month.value}>
+                    {month.label}
+                  </option>
+                ))}
+              </select>
+
+              {/* Currency Symbol */}
+              <span className="text-lg font-semibold text-white">₹</span>
+
+              {/* Currency Format Selector */}
+              <select 
+                value={currencyFormat} 
+                onChange={(e) => setCurrencyFormat(e.target.value as CurrencyFormat)}
+                className="px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white min-w-[120px]"
+              >
+                <option value="none">None</option>
+                <option value="thousands">Thousands</option>
+                <option value="lakhs">Lakhs</option>
+                <option value="crores">Crores</option>
+              </select>
+
+              {/* Refresh Button */}
+              <button
+                onClick={handleRefresh}
+                className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors text-sm font-medium"
+              >
+                <RefreshCw className="w-4 h-4" />
+                Refresh
+              </button>
+            </div>
           </div>
           <div className=" h-96">
             <ChartZoomWrapper zoom={customerGrowthZoom}>  
@@ -286,7 +270,7 @@ export default function SalesPage2() {
                         tickLine={false}
                         axisLine={false}
                         tick={<CustomXAxisTick />}
-                        label={{ value: 'customer_name', position: 'insideBottom', offset: 10, style: { fill: '#666', fontSize: 12 } }}
+                        label={{ value: 'Customer Name', position: 'insideBottom', offset: 10, style: { fill: '#666', fontSize: 12 } }}
                       />
                       
                       <YAxis 
@@ -384,7 +368,7 @@ export default function SalesPage2() {
         </div>
 
         {/* Average Sales by Customer */}
-        <div className="bg-white rounded-lg shadow-sm border">
+        <div className="bg-white rounded-lg shadow-sm border max-h-[29rem]">
           <div style={{ backgroundColor: '#7E22CF' }} className="py-2 px-4 rounded-t-lg flex justify-between items-center">
             <h3 className="text-white text-center text-base font-medium">
               Average Sales by Customer
@@ -415,7 +399,7 @@ export default function SalesPage2() {
                         interval={0}
                         padding={{ left: 10, right: 10 }}
                         tick={<CustomXAxisTick />}
-                        label={{ value: 'customer_name', position: 'insideBottom', offset: -25, style: { fill: '#666', fontSize: 12 } }}
+                        label={{ value: 'Customer Name', position: 'insideBottom', offset: -25, style: { fill: '#666', fontSize: 12 } }}
                       />
                       <YAxis 
                         tickFormatter={(value) => `${value.toFixed(2)}${getScaleSuffix(currencyFormat)}`}

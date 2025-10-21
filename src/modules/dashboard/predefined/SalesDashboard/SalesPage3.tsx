@@ -3,12 +3,12 @@
 import { useState, useEffect } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { XAxis, YAxis, ResponsiveContainer, LineChart, Line, Tooltip,LabelList } from "recharts"
-import FunnelChart from "@/components/dashboards/FunnelChart"
-import CustomerPieChart from "@/components/dashboards/PieCharts"
+import FunnelChart from "@/components/dashboard/FunnelChart"
+import CustomerPieChart from "@/components/dashboard/PieCharts"
 import { dashboardAPI, SalesData } from "@/services/dashboard.api"
 import { Loader2 } from "lucide-react"
-import { ChartZoomWrapper } from "../components/ChartZoomWrapper"
-import { ZoomControls } from "../components/ZoomControls"
+import { ChartZoomWrapper } from "../../../../components/dashboard/ChartZoomWrapper"
+import { ZoomControls } from "../../../../components/dashboard/ZoomControls"
 import LastUpdatedDisplay from "@/components/dashboard/LastUpdatedDisplay"
 
 export default function SalesPage3() {
@@ -188,12 +188,12 @@ export default function SalesPage3() {
              <CardHeader className="bg-purple-700 text-white py-2 flex flex-row items-center justify-between z-10 relative">
               <CardTitle className="text-lg  font-medium">Bottom 5 Customers (Sales)</CardTitle>
               
-                <LastUpdatedDisplay
-                  dashboardType="overview"
+                {/* <LastUpdatedDisplay
+                  dashboardType="sales"
                   showRefresh={true}
                   onRefresh={fetchDashboardData}
                   className="text-white"
-                />
+                /> */}
                 <ZoomControls
                   onZoomIn={zoomInPieChart}
                   onZoomOut={zoomOutPieChart}

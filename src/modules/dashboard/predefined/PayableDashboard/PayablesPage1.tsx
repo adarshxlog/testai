@@ -338,12 +338,12 @@ const formatNumber = (num: number) => {
               </button>
             </div>
           </div>
-          
+{/*           
           {lastUpdated && (
             <p className="text-xs text-slate-500 mt-2">
               Last updated: {lastUpdated.toLocaleString()}
             </p>
-          )}
+          )} */}
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 mb-4">

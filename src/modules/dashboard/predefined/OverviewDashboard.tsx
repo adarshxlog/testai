@@ -247,14 +247,14 @@ export default function OverviewDashboard() {
         </div>
 
         {/* Add Last Updated Display */}
-        <div className="mt-4 pt-3 border-t border-gray-200">
+        {/* <div className="mt-4 pt-3 border-t border-gray-200">
           <LastUpdatedDisplay
             dashboardType="overview"
             showRefresh={true}
             onRefresh={fetchDashboardData}
             className="text-gray-600"
           />
-        </div>
+        </div> */}
       </div>
 
       <div className="max-w-7xl mx-auto px-6 py-8">

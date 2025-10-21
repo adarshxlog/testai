@@ -16,8 +16,8 @@ import {
 import { dashboardAPI, CashflowData } from "@/services/dashboard.api";
 import { Loader2 } from "lucide-react";
 import { Chart } from "react-chartjs-2";
-import { ChartZoomWrapper } from "../components/ChartZoomWrapper";
-import { ZoomControls } from "../components/ZoomControls";
+import { ChartZoomWrapper } from "../../../../components/dashboard/ChartZoomWrapper";
+import { ZoomControls } from "../../../../components/dashboard/ZoomControls";
 
 const CustomLabel = (props: any) => {
   const { x, y, width, height, value } = props;

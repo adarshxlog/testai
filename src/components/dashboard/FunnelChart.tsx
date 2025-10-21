@@ -1,11 +1,11 @@
 const FunnelChart = ({ data: propData }) => {
   // Default data with all 5 company names
   const defaultData = [
-    { label: "Management Services Ltd", value: 7981943.62 },
-    { label: "Tech Solutions Inc", value: 6868200.64 },
-    { label: "Private Limited Corp", value: 6018000.0 },
-    { label: "Global Enterprises", value: 4676828.57 },
-    { label: "Insurance Group Ltd", value: 3782197.0 },
+    // { label: "Management Services Ltd", value: 7981943.62 },
+    // { label: "Tech Solutions Inc", value: 6868200.64 },
+    // { label: "Private Limited Corp", value: 6018000.0 },
+    // { label: "Global Enterprises", value: 4676828.57 },
+    // { label: "Insurance Group Ltd", value: 3782197.0 },
   ]
 
   const data = propData || defaultData
@@ -86,8 +86,8 @@ const FunnelChart = ({ data: propData }) => {
               <div
                 className="absolute -bottom-8 left-7"
                 style={{
-                  width: `${(minValue / maxValue) * 484}px`,
-                  marginLeft: `${(500 - (minValue / maxValue) * 500) / 2}px`,
+                  width: `${(minValue / maxValue) * 372}px`,
+                  marginLeft: `${(500 - (minValue / maxValue) * 730) / 2}px`,
                 }}
               >
                 <div className="flex justify-between items-center">

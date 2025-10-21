@@ -8,8 +8,8 @@ import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/
 import { dashboardAPI, CollectionsData } from "@/services/dashboard.api"
 import { Calendar, Loader2 } from "lucide-react"
 import { Chart } from "react-chartjs-2"
-import { ChartZoomWrapper } from "../components/ChartZoomWrapper"
-import { ZoomControls } from "../components/ZoomControls";
+import { ChartZoomWrapper } from "../../../../components/dashboard/ChartZoomWrapper"
+import { ZoomControls } from "../../../../components/dashboard/ZoomControls";
 
 type CurrencyFormat = "none" | "thousands" | "lakhs" | "crores"
 
@@ -227,15 +227,15 @@ export default function CollectionsPage1() {
     <div className="p-6 bg-gray-50 min-h-full">
       <div className="max-w-8xl mx-auto space-y-3">
         {/* Last Updated */}
-        {lastUpdated && (
+        {/* {lastUpdated && (
           <div className="text-right text-xs text-slate-500">
             Last updated: {lastUpdated.toLocaleString()}
           </div>
-        )}
+        )} */}
 
         {/* Top KPI Cards - Updated to 7 columns */}
         <div className="grid grid-cols-1 md:grid-cols-7 gap-4">
-          <Card className="bg-purple-700 text-white max-h-22">
+          <Card className="bg-purple-700 text-white max-h-28">
             <CardHeader className="pb-2">
               <CardTitle className="text-sm font-medium">Collections - MTD</CardTitle>
             </CardHeader>
@@ -246,7 +246,7 @@ export default function CollectionsPage1() {
             </CardContent>
           </Card>
 
-          <Card className="bg-gray-200 max-h-22">
+          <Card className="bg-gray-200 max-h-28">
             <CardHeader className="pb-2">
               <CardTitle className="text-sm font-small text-purple-700">Previous Day Collection</CardTitle>
             </CardHeader>
@@ -257,7 +257,7 @@ export default function CollectionsPage1() {
             </CardContent>
           </Card>
 
-          <Card className="bg-purple-700 text-white max-h-22">
+          <Card className="bg-purple-700 text-white max-h-28">
             <CardHeader className="pb-2">
               <CardTitle className="text-sm font-medium">Avg Velocity Days</CardTitle>
             </CardHeader>
@@ -268,7 +268,7 @@ export default function CollectionsPage1() {
             </CardContent>
           </Card>
 
-          <Card className="bg-purple-700 text-white max-h-22">
+          <Card className="bg-purple-700 text-white max-h-28">
             <CardHeader className="pb-2">
               <CardTitle className="text-sm font-medium">Sales to Collection %</CardTitle>
             </CardHeader>
@@ -279,7 +279,7 @@ export default function CollectionsPage1() {
             </CardContent>
           </Card>
 
-          <Card className="bg-white border-2 border-purple-300 max-h-22">
+          <Card className="bg-white border-2 border-purple-300 max-h-28">
             <CardHeader className="pb-2">
               <CardTitle className="text-sm font-medium text-purple-700">Currency Format</CardTitle>
             </CardHeader>
@@ -300,7 +300,7 @@ export default function CollectionsPage1() {
           </Card>
 
           {/* Year Selector Card */}
-          <Card className="bg-white border-2 border-purple-300 max-h-22">
+          <Card className="bg-white border-2 border-purple-300 max-h-28">
             <CardHeader className="pb-2">
               <CardTitle className="text-sm font-medium text-purple-700">Year</CardTitle>
             </CardHeader>
@@ -325,7 +325,7 @@ export default function CollectionsPage1() {
           </Card>
 
           {/* Month Selector Card */}
-          <Card className="bg-white border-2 border-purple-300 max-h-22">
+          <Card className="bg-white border-2 border-purple-300 max-h-28">
             <CardHeader className="pb-2">
               <CardTitle className="text-sm font-medium text-purple-700">Month</CardTitle>
             </CardHeader>

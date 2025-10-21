@@ -3,12 +3,52 @@ import { Bar } from 'react-chartjs-2';
 import { Chart as ChartJS, CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend } from 'chart.js';
 import { dashboardAPI, SalesData } from '@/services/dashboard.api';
 import { Loader2 } from 'lucide-react';
-import { ChartZoomWrapper } from '../components/ChartZoomWrapper';
-import { ZoomControls } from '../components/ZoomControls';
+import { ChartZoomWrapper } from '../../../../components/dashboard/ChartZoomWrapper';
+import { ZoomControls } from '../../../../components/dashboard/ZoomControls';
 import { LastUpdatedDisplay } from '@/components/dashboard/LastUpdatedDisplay';
 
 // Register Chart.js components
 ChartJS.register(CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend);
+
+// Draw value labels at the end of each bar (inside, near the tip)
+const barEndLabelsPlugin = {
+  id: 'barEndLabels',
+  afterDatasetsDraw(chart, _args, pluginOptions) {
+    const { ctx, data } = chart;
+    ctx.save();
+
+    const color = pluginOptions?.color || '#111';
+    const fontSize = pluginOptions?.fontSize || 11;
+
+    ctx.fillStyle = color;
+    ctx.font = `500 ${fontSize}px Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    data.datasets.forEach((dataset, datasetIndex) => {
+      const meta = chart.getDatasetMeta(datasetIndex);
+      if (meta.hidden) return;
+
+      meta.data.forEach((element: any, index: number) => {
+        const raw = dataset.data[index] as number;
+        if (raw == null) return;
+
+        const x = element.x;
+        const y = element.y;
+        const isNegative = raw < 0;
+
+        // Place label slightly inside near the bar tip to avoid clipping
+        const offset = -8;
+        const drawY = isNegative ? y - offset : y + offset;
+
+        const label = Number(raw).toLocaleString('en-IN');
+        ctx.fillText(label, x, drawY);
+      });
+    });
+
+    ctx.restore();
+  },
+};
 
 const CreditNotesPage: React.FC = () => {
   const [dashboardData, setDashboardData] = useState<SalesData | null>(null);
@@ -130,8 +170,24 @@ const CreditNotesPage: React.FC = () => {
       x: {
         ticks: {
           color: '#666',
-          font: { size: 12 },
-          maxRotation: 45,
+          font: { size: 11 },
+          maxRotation: 0,
+          minRotation: 0,
+          autoSkip: false,
+          // Split labels by spaces into multiple lines (max 2 words per line)
+          callback: function(value: any, index: number) {
+            const label = this.getLabelForValue(value);
+            if (!label) return '';
+            
+            const words = label.split(' ');
+            const lines: string[] = [];
+            
+            for (let i = 0; i < words.length; i += 2) {
+              lines.push(words.slice(i, i + 2).join(' '));
+            }
+            
+            return lines;
+          },
         },
         grid: { display: false },
       },
@@ -142,6 +198,12 @@ const CreditNotesPage: React.FC = () => {
         callbacks: {
           label: (context: any) => `${context.dataset.label}: ${context.raw.toLocaleString('en-IN')}`,
         },
+      },
+      datalabels: { display: false },
+      // Configure our custom labels plugin
+      barEndLabels: {
+        color: '#111',
+        fontSize: 11,
       },
     },
     backgroundColor: 'transparent',
@@ -192,12 +254,12 @@ const CreditNotesPage: React.FC = () => {
       <div className="bg-white rounded-lg shadow-md overflow-hidden mb-5">
         <div className="bg-purple-800 text-white p-3 text-center font-semibold text-lg flex items-center justify-between">
           Credit Notes for Current Month
-          <LastUpdatedDisplay
-            dashboardType="overview"
+          {/* <LastUpdatedDisplay
+            dashboardType="sales"
             showRefresh={true}
             onRefresh={fetchDashboardData}
             className="text-white"
-          />
+          /> */}
         </div>
         <div className="overflow-x-auto">
           <table className="w-full border-collapse">
@@ -253,7 +315,7 @@ const CreditNotesPage: React.FC = () => {
             {customerSummaryData.length > 0 ? (
               
               <ChartZoomWrapper zoom={customerChartZoom}>
-                <Bar data={customerChartData} options={chartOptions} />
+                <Bar data={customerChartData} options={chartOptions} plugins={[barEndLabelsPlugin]} />
               </ChartZoomWrapper>
             ) : (
               <div className="flex items-center justify-center h-full text-gray-500">
@@ -277,7 +339,7 @@ const CreditNotesPage: React.FC = () => {
             {salespersonSummaryData.length > 0 ? (
               
               <ChartZoomWrapper zoom={salespersonChartZoom}>
-                <Bar data={salespersonChartData} options={salespersonChartOptions} />
+                <Bar data={salespersonChartData} options={salespersonChartOptions} plugins={[barEndLabelsPlugin]} />
               </ChartZoomWrapper>
             ) : (
               <div className="flex items-center justify-center h-full text-gray-500">
