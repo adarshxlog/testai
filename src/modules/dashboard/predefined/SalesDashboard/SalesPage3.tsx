@@ -8,6 +8,7 @@ import CustomerPieChart from "@/components/dashboards/PieCharts"
 import { dashboardAPI, SalesData } from "@/services/dashboard.api"
 import { Loader2 } from "lucide-react"
 import { ChartZoomWrapper } from "../components/ChartZoomWrapper"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import DashboardFilters, { CurrencyFormat, formatCurrency } from "../components/DashboardFilters"
 
 export default function SalesPage3() {
@@ -79,26 +80,19 @@ export default function SalesPage3() {
     return null
   }
 
-  // Process top customers data for FunnelChart
-  const topCustomersData = dashboardData.topCustomers.length > 0 
-    ? dashboardData.topCustomers.map(customer => ({
-        label: customer.customerName.length > 25 ? customer.customerName.substring(0, 25) + '...' : customer.customerName,
-        value: customer.totalSales,
-        formattedValue: formatCurrency(customer.totalSales, currencyFormat)
-      }))
-    : [
-        { label: "Morphis Management Servi...", value: 7981943.62, formattedValue: formatCurrency(7981943.62, currencyFormat) },
-        { label: "Procurity.AI", value: 6868200.64, formattedValue: formatCurrency(6868200.64, currencyFormat) },
-        { label: "FynDNA Techcorp Private Li...", value: 6018000.0, formattedValue: formatCurrency(6018000.0, currencyFormat) },
-        { label: "Veeva Systems Inc.", value: 4676828.57, formattedValue: formatCurrency(4676828.57, currencyFormat) },
-        { label: "MARSH INDIA INSURANCE ...", value: 3782197.0, formattedValue: formatCurrency(3782197.0, currencyFormat) },
-      ]
+  // Process top customers data for FunnelChart (API only, no static fallback)
+  const topCustomersData = (dashboardData.topCustomers || []).map(customer => ({
+    label: customer.customerName.length > 25 ? customer.customerName.substring(0, 25) + '...' : customer.customerName,
+    value: customer.totalSales,
+    formattedValue: formatCurrency(customer.totalSales, currencyFormat)
+  }))
 
-  // Process bottom customers data for PieChart
-  const bottomCustomersData = dashboardData.bottomCustomers.length > 0 
-    ? dashboardData.bottomCustomers.map((customer, index) => {
+  const displayedTopCustomers = topCustomersData.slice(0, Math.min(topCustomerCount, topCustomersData.length))
+
+  // Process bottom customers data for PieChart (API only, no static fallback)
+  const bottomCustomersData = (dashboardData.bottomCustomers || []).map((customer, index) => {
         const colors = ["#E91E63", "#1565C0", "#FF7043", "#7B1FA2", "#8E24AA"]
-        const totalNegative = dashboardData.bottomCustomers.reduce((sum, c) => sum + Math.abs(c.totalSales), 0)
+        const totalNegative = (dashboardData.bottomCustomers || []).reduce((sum, c) => sum + Math.abs(c.totalSales), 0)
         const percentage = totalNegative > 0 ? (Math.abs(customer.totalSales) / totalNegative) * 100 : 0
         
         return {
@@ -109,13 +103,8 @@ export default function SalesPage3() {
           color: colors[index % colors.length]
         }
       })
-    : [
-        { name: "Valued Epidemics Pvt Ltd", value: 24583, formattedValue: formatCurrency(24583, currencyFormat), percentage: 56.3, color: "#E91E63" },
-        { name: "Control Beverages Pvt Ltd", value: 2778, formattedValue: formatCurrency(2778, currencyFormat), percentage: 6.64, color: "#1565C0" },
-        { name: "ASA Corporate Catalyst", value: 5900, formattedValue: formatCurrency(5900, currencyFormat), percentage: 13.52, color: "#FF7043" },
-        { name: "PRIVATE FARMS PRIVATE", value: 845, formattedValue: formatCurrency(845, currencyFormat), percentage: 1.93, color: "#7B1FA2" },
-        { name: "NUGAS", value: 9500, formattedValue: formatCurrency(9500, currencyFormat), percentage: 21.68, color: "#8E24AA" },
-      ]
+
+  const displayedBottomCustomers = bottomCustomersData.slice(0, Math.min(bottomCustomerCount, bottomCustomersData.length))
 
   // Process sales types data for LineChart with word wrapping
   const salesTypeData = dashboardData.topSalesTypes.length > 0 
@@ -189,24 +178,50 @@ export default function SalesPage3() {
         />
         {/* Top Row - Two Cards */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-2">
-          {/* Top 5 Customers Card */}
+          {/* Top Customers Card */}
           <Card className="bg-white border border-gray-200">
             <CardHeader className="bg-purple-700 text-white py-3">
-              <CardTitle className="text-center text-lg font-medium">Top 5 Customers (Sales)</CardTitle>
+              <div className="flex items-center justify-between">
+                <CardTitle className="text-lg font-medium">Top Customers (Sales)</CardTitle>
+                <div className="flex items-center gap-2">
+                  <span className="text-sm">Show:</span>
+                  <Select value={topCustomerCount.toString()} onValueChange={(val) => setTopCustomerCount(parseInt(val))}>
+                    <SelectTrigger className="h-8 w-20 bg-purple-600 border-purple-500" />
+                    <SelectContent>
+                      {[5,10].filter(opt => opt <= topCustomersData.length).map(opt => (
+                        <SelectItem key={opt} value={opt.toString()}>{opt}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
             </CardHeader>
             <CardContent className="p-4">
-              <FunnelChart data={topCustomersData} />
+              <FunnelChart data={displayedTopCustomers} />
             </CardContent>
           </Card>
 
-          {/* Bottom 5 Customers Card */}
+          {/* Bottom Customers Card */}
           <Card className="bg-white border border-gray-200 overflow-x-hidden">
             <CardHeader className="bg-purple-700 text-white py-3">
-              <CardTitle className="text-center text-lg font-medium">Bottom 5 Customers (Sales)</CardTitle>
+              <div className="flex items-center justify-between">
+                <CardTitle className="text-lg font-medium">Bottom Customers (Sales)</CardTitle>
+                <div className="flex items-center gap-2">
+                  <span className="text-sm">Show:</span>
+                  <Select value={bottomCustomerCount.toString()} onValueChange={(val) => setBottomCustomerCount(parseInt(val))}>
+                    <SelectTrigger className="h-8 w-20 bg-purple-600 border-purple-500" />
+                    <SelectContent>
+                      {[5,10].filter(opt => opt <= bottomCustomersData.length).map(opt => (
+                        <SelectItem key={opt} value={opt.toString()}>{opt}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
             </CardHeader>
             <CardContent className="p-0">
               <ChartZoomWrapper>
-              <CustomerPieChart data={bottomCustomersData} />
+              <CustomerPieChart data={displayedBottomCustomers} />
               </ChartZoomWrapper>
             </CardContent>
           </Card>

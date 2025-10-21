@@ -121,19 +121,26 @@ export default function PayablesPage() {
      name,
      value
    }: any) => {
-     const radius = outerRadius + 14;
+     const radius = outerRadius + 10;
      const x = cx + radius * Math.cos(-midAngle * RADIAN);
      const y = cy + radius * Math.sin(-midAngle * RADIAN);
+     const rightSide = x > cx;
+     const displayName = name && name.length > 16 ? name.slice(0, 16) + '…' : name;
+     const line1 = displayName || '';
+     const line2 = `${formatCurrency(value, currencyFormat)}`;
+     const line3 = `(${(percent * 100).toFixed(1)}%)`;
      return (
        <text
-         x={x}
+         x={rightSide ? x + 2 : x - 2}
          y={y}
          fill="#334155"
-         textAnchor={x > cx ? 'start' : 'end'}
-         dominantBaseline="central"
+         textAnchor={rightSide ? 'start' : 'end'}
+         dominantBaseline="middle"
          className="text-[10px]"
        >
-         {`${name}: ${formatCurrency(value, currencyFormat)} (${(percent * 100).toFixed(1)}%)`}
+         <tspan x={rightSide ? x + 2 : x - 2} dy="-8">{line1}</tspan>
+         <tspan x={rightSide ? x + 2 : x - 2} dy="12">{line2}</tspan>
+         <tspan x={rightSide ? x + 2 : x - 2} dy="12">{line3}</tspan>
        </text>
      );
    };
@@ -292,7 +299,7 @@ export default function PayablesPage() {
                 </div> */}
                  <div className="relative">
                   <ResponsiveContainer width={360} height={260}>
-                    <PieChart margin={{ top: 10, right: 100, bottom: 10, left: 20 }}>
+                    <PieChart margin={{ top: 10, right: 100, bottom: 10, left: 80 }}>
                        <Pie
                          data={pieData}
                         cx="45%"
