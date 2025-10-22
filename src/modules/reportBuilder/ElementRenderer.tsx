@@ -540,7 +540,7 @@ const transformDataByPeriod = (data, period) => {
 if (!data || period === 'None') return data;
 
 const transformed = {...data};
-const dateRegex = /^\d{4}-\d{2}(-\d{2})?$|^\d{2}\/\d{2}\/\d{4}$|^\d{2}\/\d{2}\/\d{2}$/; // Matches YYYY-MM or YYYY-MM-DD
+const dateRegex = /^\d{4}-\d{2}(-\d{2})?$|^\d{2}\/\d{2}\/\d{4}$|^\d{2}\/\d{2}\/\d{2}$|^\d{2}-\d{2}-\d{4}$/; // Matches YYYY-MM or YYYY-MM-DD
 
 if (!transformed.labels.some(label => dateRegex.test(label))) {
 return data;
@@ -666,49 +666,54 @@ datasets: newDatasets
 };
 
 const parseChartDate = (label) => {
-if (typeof label !== 'string') {
-// console.warn("Non-string date encountered:", label);
-return new Date(label);
-}
+  if (typeof label !== 'string') {
+    return new Date(label);
+  }
 
-// console.log("Parsing date:", label);
+  // Check for DD-MM-YYYY format (NEW - from chatbot queries)
+  if (/^\d{2}-\d{2}-\d{4}$/.test(label)) {
+    const [day, month, year] = label.split('-').map(Number);
+    return new Date(year, month - 1, day);
+  }
 
-// Check for DD/MM/YY format (current standard)
-if (/^\d{2}\/\d{2}\/\d{2}$/.test(label)) {
-const [day, month, year] = label.split('/').map(Number);
-const date = new Date(2000 + year, month - 1, day);
-// console.log(`  Parsed ${label} as DD/MM/YY:`, date);
-return date;
-}
+  // Check for DD/MM/YY format (current standard)
+  if (/^\d{2}\/\d{2}\/\d{2}$/.test(label)) {
+    const [day, month, year] = label.split('/').map(Number);
+    const fullYear = year < 50 ? 2000 + year : 1900 + year;
+    return new Date(fullYear, month - 1, day);
+  }
 
-// Check for MM/DD/YY format (old format)
-if (/^\d{2}\/\d{2}\/\d{2}$/.test(label)) {
-const [month, day, year] = label.split('/').map(Number);
-const date = new Date(2000 + year, month - 1, day);
-// console.log(`  Parsed ${label} as MM/DD/YY:`, date);
-return date;
-}
+  // Check for MM/DD/YY format (old format)
+  if (/^\d{2}\/\d{2}\/\d{2}$/.test(label)) {
+    const [month, day, year] = label.split('/').map(Number);
+    const fullYear = year < 50 ? 2000 + year : 1900 + year;
+    return new Date(fullYear, month - 1, day);
+  }
 
-// Check for YYYY-MM-DD format
-if (/^\d{4}-\d{2}-\d{2}$/.test(label)) {
-const date = new Date(label);
-// console.log(`  Parsed ${label} as YYYY-MM-DD:`, date);
-return date;
-}
+  // Check for YYYY-MM-DD format
+  if (/^\d{4}-\d{2}-\d{2}$/.test(label)) {
+    const [year, month, day] = label.split('-').map(Number);
+    return new Date(year, month - 1, day);
+  }
 
-// ISO date format attempt
-try {
-const date = new Date(label);
-if (!isNaN(date.getTime())) {
-// console.log(`  Parsed ${label} as standard date:`, date);
-return date;
-}
-} catch (e) {
- // console.error(`Failed to parse date: ${label}`, e);
-}
+  // Check for YYYY-MM format (for monthly aggregation)
+  if (/^\d{4}-\d{2}$/.test(label)) {
+    const [year, month] = label.split('-').map(Number);
+    return new Date(year, month - 1, 1);
+  }
 
- // console.error(`  Unable to parse date: ${label}`);
-return new Date(0); // Return epoch if parsing fails
+  // ISO date format attempt
+  try {
+    const date = new Date(label);
+    if (!isNaN(date.getTime())) {
+      return date;
+    }
+  } catch (e) {
+    // Continue to return epoch
+  }
+
+  console.error(`  Unable to parse date: ${label}`);
+  return new Date(0); // Return epoch if parsing fails
 };
 
 const handlePeriodChange = (period) => {
@@ -2529,7 +2534,7 @@ return false;
 }
 
 // Check if any labels have date-like format
-const dateRegex = /^\d{4}-\d{2}(-\d{2})?$|^\d{2}\/\d{2}\/\d{4}$|^\d{2}\/\d{2}\/\d{2}$/;
+const dateRegex = /^\d{4}-\d{2}(-\d{2})?$|^\d{2}\/\d{2}\/\d{4}$|^\d{2}\/\d{2}\/\d{2}$|^\d{2}-\d{2}-\d{4}$/;
 const hasDateLabels = originalChartData.labels.some(label => 
   typeof label === 'string' && dateRegex.test(label)
 );
