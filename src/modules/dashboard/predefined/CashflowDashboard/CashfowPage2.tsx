@@ -2,7 +2,7 @@
 "use client";
 
 import { useState, useEffect } from "react"
-import { ChartContainer, ChartTooltip } from "@/components/ui/chart"
+import { ChartContainer} from "@/components/ui/chart"
 import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Cell, LabelList, CartesianGrid } from "recharts"
 import { dashboardAPI, CashflowData } from "@/services/dashboard.api"
 import { Loader2 } from "lucide-react"
@@ -828,7 +828,7 @@ export default function CashflowPage2() {
         <div className="p-6 flex flex-col lg:flex-row">
           <div className="flex-1">
             <div className="h-[320px] flex items-center justify-center">
-              {waterfallData.length === 0 ? (
+              {waterfallData.length === 0 || waterfallData.every(item => item.value === 0) ? (
                 <div className="flex flex-col items-center justify-center w-full h-full text-gray-400 text-lg font-medium">
                   <svg
                     width="48"

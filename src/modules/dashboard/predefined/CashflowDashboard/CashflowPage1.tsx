@@ -204,7 +204,7 @@ export default function CashflowPage() {
         {/* Cashflow Summary Cards */}
         <div className="mb-2">
           <h2 className="text-2xl font-bold text-center text-blue-900 mb-4">
-            Cashflow Summary (Amount in Lakhs)
+            Cashflow Summary 
           </h2>
         </div>
         <div className="mb-4">
