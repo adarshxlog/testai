@@ -2,7 +2,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { ChartContainer, ChartTooltip } from "@/components/ui/chart"
+import { ChartContainer} from "@/components/ui/chart"
 import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Cell, LabelList, CartesianGrid } from "recharts"
 import { dashboardAPI, CashflowData } from "@/services/dashboard.api"
 import { Loader2 } from "lucide-react"
@@ -321,23 +321,7 @@ export default function CashflowPage2() {
                         fontSize: 12 
                       }}
                     />
-                    <ChartTooltip
-                      content={({ active, payload, label }) => {
-                        if (active && payload && payload.length) {
-                          return (
-                            <div className="bg-white p-3 border rounded shadow">
-                              <p className="font-medium">{label}</p>
-                              {payload.map((entry, index) => (
-                                <p key={index} style={{ color: entry.color }}>
-                                  {entry.dataKey}: {formatCurrency(Number(entry.value || 0), currencyFormat)}
-                                </p>
-                              ))}
-                            </div>
-                          )
-                        }
-                        return null
-                      }}
-                    />
+                   
                     {Object.keys(receiptsConfig).map((key) => (
                       <Bar
                         key={key}
@@ -457,23 +441,7 @@ export default function CashflowPage2() {
                         fontSize: 12 
                       }}
                     />
-                    <ChartTooltip
-                      content={({ active, payload, label }) => {
-                        if (active && payload && payload.length) {
-                          return (
-                            <div className="bg-white p-3 border rounded shadow">
-                              <p className="font-medium">{label}</p>
-                              {payload.map((entry, index) => (
-                                <p key={index} style={{ color: entry.color }}>
-                                  {entry.dataKey}: {formatCurrency(Math.abs(entry.value || 0), currencyFormat)}
-                                </p>
-                              ))}
-                            </div>
-                          )
-                        }
-                        return null
-                      }}
-                    />
+                   
                     {Object.keys(paymentsConfig).map((key) => (
                       <Bar
                         key={key}
@@ -509,12 +477,12 @@ export default function CashflowPage2() {
       {/* Bottom Row - Waterfall Chart */}
       <div className="bg-white rounded-lg border shadow">
         <div className="bg-purple-700 text-white p-2 rounded-t-lg">
-          <h2 className="text-lg font-semibold text-center">Cashflow Summary (Lakhs)</h2>
+          <h2 className="text-lg font-semibold text-center">Cashflow Summary</h2>
         </div>
         <div className="p-6 flex flex-col lg:flex-row">
           <div className="flex-1">
             <div className="h-[320px] flex items-center justify-center">
-              {waterfallData.length === 0 ? (
+              {waterfallData.length === 0 || waterfallData.every(item => item.value === 0) ? (
                 <div className="flex flex-col items-center justify-center w-full h-full text-gray-400 text-lg font-medium">
                   <svg width="48" height="48" fill="none" stroke="currentColor" strokeWidth="1.5" className="mb-2"><circle cx="24" cy="24" r="22" stroke="#cbd5e1" strokeWidth="2"/><path d="M24 16v8l5 5" stroke="#cbd5e1" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/><circle cx="24" cy="32" r="1.5" fill="#cbd5e1"/></svg>
                   No data available
@@ -547,21 +515,7 @@ export default function CashflowPage2() {
                       tickFormatter={(value) => formatCurrency(value, currencyFormat)}
                       allowDecimals={false}
                     />
-                    <ChartTooltip
-                      content={({ active, payload }) => {
-                        if (active && payload && payload.length) {
-                          const data = payload[0].payload
-                          return (
-                            <div className="bg-white p-3 border rounded shadow">
-                              <p className="font-medium">{data.name}</p>
-                              <p>Value: {formatCurrency(data.value, currencyFormat)}</p>
-                              <p>Type: {data.type}</p>
-                            </div>
-                          )
-                        }
-                        return null
-                      }}
-                    />
+                   
                     <Bar dataKey="value">
                       <LabelList content={<CustomLabel />} />
                       {waterfallData.map((entry, index) => (
