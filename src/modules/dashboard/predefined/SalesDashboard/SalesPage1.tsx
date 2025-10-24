@@ -74,6 +74,20 @@ export default function SalesPage1() {
     return formatCurrency(formatNumber(value), currencyFormat)
   }
 
+  // Helper function to scale values based on currency format
+  const getScaledValue = (value: number): number => {
+    switch (currencyFormat) {
+      case "thousands":
+        return value / 1000
+      case "lakhs":
+        return value / 100000
+      case "crores":
+        return value / 10000000
+      default:
+        return value
+    }
+  }
+
   // Generate month options with "All" option
   const months = [
     { value: 0, label: "All" },
@@ -137,9 +151,10 @@ export default function SalesPage1() {
       const [year, month] = item.month.split('-')
       const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
       const shortYear = year.substring(2)
+      const scaledValue = getScaledValue(item.totalSales)
       return {
         month: `${monthNames[parseInt(month) - 1]}-${shortYear}`,
-        value: formatNumber(item.totalSales / 100000) // Convert to lakhs and format
+        value: formatNumber(scaledValue)
       }
     })
   }
@@ -167,8 +182,8 @@ export default function SalesPage1() {
       
       return {
         month: monthNames[month - 1],
-        current: currentYearData ? formatNumber(currentYearData.revenue / 1000000) : null,
-        previous: previousYearData ? formatNumber(previousYearData.revenue / 1000000) : null
+        current: currentYearData ? formatNumber(getScaledValue(currentYearData.revenue)) : null,
+        previous: previousYearData ? formatNumber(getScaledValue(previousYearData.revenue)) : null
       }
     })
     
@@ -182,7 +197,7 @@ export default function SalesPage1() {
       .slice(0, 6) // Top 6 regions
       .map(region => ({
         name: region.state,
-        value: formatNumber(region.totalSales / 100000), // Convert to lakhs and format
+        value: formatNumber(getScaledValue(region.totalSales)),
         rawValue: formatNumber(region.totalSales)
       }))
   }
@@ -199,7 +214,7 @@ export default function SalesPage1() {
           day: 'numeric',
           year: '2-digit'
         }),
-        value: formatNumber(item.totalAmount / 100000),
+        value: formatNumber(getScaledValue(item.totalAmount)),
         rawValue: formatNumber(item.totalAmount)
       }))
   }
@@ -456,7 +471,10 @@ export default function SalesPage1() {
                           iconType="square"
                           iconSize={10}
                           wrapperStyle={{ fontSize: '12px' }}
-                          formatter={(value, entry: any) => `${value} (${entry.payload.value.toFixed(2)}L)`}
+                          formatter={(value, entry: any) => {
+                            const suffix = currencyFormat === "thousands" ? "K" : currencyFormat === "lakhs" ? "L" : currencyFormat === "crores" ? "Cr" : ""
+                            return `${value} (${entry.payload.value.toFixed(2)}${suffix})`
+                          }}
                         />
                       </PieChart>
                     </ResponsiveContainer>
@@ -575,7 +593,7 @@ export default function SalesPage1() {
           </div>
           {dailyData.length > 0 && (
             <div className="mt-2 text-xs text-gray-500 text-center">
-              Showing last 30 days • Values in Lakhs • Date range: {dailyData[0]?.date} to {dailyData[dailyData.length - 1]?.date}
+              Showing last 30 days • Values in {currencyFormat === "thousands" ? "Thousands" : currencyFormat === "lakhs" ? "Lakhs" : currencyFormat === "crores" ? "Crores" : "Original"} • Date range: {dailyData[0]?.date} to {dailyData[dailyData.length - 1]?.date}
             </div>
           )}
         </div>
