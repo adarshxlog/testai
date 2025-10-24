@@ -68,7 +68,7 @@ const PREDEFINED_DASHBOARDS: Dashboard[] = [
     type:"predefined",
     predefinedType:"receivables",
     currentPage:1,
-    totalPages:5
+    totalPages:5  // Updated to 5 pages
   },
   {
     id: "payables",
@@ -526,14 +526,7 @@ export function Dashboard() {
               onNavigateDashboard={handleNavigateDashboard}
               currentDashboard={currentDashboard}
             />
-            {currentDashboard?.type === "predefined" && currentDashboard.predefinedType && (
-              <LastUpdatedDisplay
-                dashboardType={currentDashboard.predefinedType}
-                showRefresh={true}
-                onRefresh={handleRefreshDashboard}
-                className="text-gray-600 bg-gray-50 px-3 py-2 mx-8 rounded-md"
-              />
-            )}
+
           </div>
           {isCustomDashboard && (
             <div className="flex items-center gap-2">

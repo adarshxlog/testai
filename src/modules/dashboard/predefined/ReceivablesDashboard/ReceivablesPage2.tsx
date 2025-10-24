@@ -21,7 +21,7 @@ import { dashboardAPI, type ReceivablesData } from "@/services/dashboard.api"
 import { ChartZoomWrapper } from "../../../../components/dashboard/ChartZoomWrapper"
 import { ZoomControls } from "../../../../components/dashboard/ZoomControls"
 
-import DashboardFilters, { type CurrencyFormat } from "../components/DashboardFilters"
+import DashboardFilters, { type CurrencyFormat, formatCurrency } from "../components/DashboardFilters"
 
 export default function ReceivablesPage2() {
   const [dashboardData, setDashboardData] = useState<ReceivablesData | null>(null)

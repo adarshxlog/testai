@@ -148,9 +148,7 @@ export default function SalesPage3() {
           fullName: salesType.salesType
         }
       })
-    : [
-       "No data available"
-      ]
+    : []
 
   // Custom tick component for wrapped text
   const CustomXAxisTick = (props) => {
@@ -213,8 +211,15 @@ export default function SalesPage3() {
               </div>
             </CardHeader>
             <CardContent className="p-4">
-              
-              <FunnelChart data={topCustomersData}  />
+              {displayedTopCustomers.length === 0 ? (
+                <div className="flex items-center justify-center h-64 text-gray-500">
+                  <div className="text-center">
+                    <p className="text-sm">No top customers data available</p>
+                  </div>
+                </div>
+              ) : (
+                <FunnelChart data={displayedTopCustomers} />
+              )}
             </CardContent>
           </Card>
 
@@ -236,9 +241,17 @@ export default function SalesPage3() {
               </div>
             </CardHeader>
             <CardContent className="p-0">
-              <ChartZoomWrapper zoom={pieChartZoom}>
-                <CustomerPieChart data={displayedBottomCustomers} />
-              </ChartZoomWrapper>
+              {displayedBottomCustomers.length === 0 ? (
+                <div className="flex items-center justify-center h-64 text-gray-500">
+                  <div className="text-center">
+                    <p className="text-sm">No bottom customers data available</p>
+                  </div>
+                </div>
+              ) : (
+                <ChartZoomWrapper zoom={pieChartZoom}>
+                  <CustomerPieChart data={displayedBottomCustomers} />
+                </ChartZoomWrapper>
+              )}
             </CardContent>
           </Card>
         </div>
@@ -256,51 +269,59 @@ export default function SalesPage3() {
             
           </CardHeader>
           <CardContent className="pt-4 h-[280px] lg:h-[500px]">
-            <ChartZoomWrapper zoom={lineChartZoom}>
-              <ResponsiveContainer width="100%" height="100%">
-              
-              <LineChart 
-                data={salesTypeData}
-                margin={{ top: 20, right: 30, left: 20, bottom: 80 }}
-              >
-                <XAxis 
-                  dataKey="name"
-                  tick={<CustomXAxisTick />}
-                  height={80}
-                  interval={0}
-                  tickMargin={20}
-                />
-                <YAxis
-                  domain={[0, 'dataMax']}
-                  tickFormatter={(value) => {
-                    if (value >= 1000) return (value / 1000).toFixed(0) + "K"
-                    return value.toString()
-                  }}
-                  fontSize={10}
-                />
-              
-                <Line 
-                  type="monotone" 
-                  dataKey="value" 
-                  stroke="#8b5cf6" 
-                  strokeWidth={2} 
-                  dot={{ stroke: "#6b7280", strokeWidth: 2, r: 4 }}
-                  activeDot={{ stroke: "#4f46e5", strokeWidth: 2, r: 6 }}
-                  >
-                  <LabelList
-                    dataKey="value"
-                    position="top"
-                    formatter={(value) => value.toLocaleString()}
-                    style={{ fontSize: 10, fill: '#333' }}
-                    dy={-8}
-                    />
-                  </Line>
-              
+            {salesTypeData.length === 0 ? (
+              <div className="flex items-center justify-center h-full text-gray-500">
+                <div className="text-center">
+                  <p className="text-sm">No sales types data available</p>
+                </div>
+              </div>
+            ) : (
+              <ChartZoomWrapper zoom={lineChartZoom}>
+                <ResponsiveContainer width="100%" height="100%">
                 
-              </LineChart>
-              </ResponsiveContainer>
-              </ChartZoomWrapper>
-            
+                <LineChart 
+                  data={salesTypeData}
+                  margin={{ top: 20, right: 30, left: 20, bottom: 80 }}
+                >
+                  <XAxis 
+                    dataKey="name"
+                    tick={<CustomXAxisTick />}
+                    height={80}
+                    interval={0}
+                    tickMargin={20}
+                  />
+                  <YAxis
+                    domain={[0, 'dataMax']}
+                    tickFormatter={(value) => {
+                      if (value >= 1000) return (value / 1000).toFixed(0) + "K"
+                      return value.toString()
+                    }}
+                    fontSize={10}
+                  />
+                
+                
+                  <Line 
+                    type="monotone" 
+                    dataKey="value" 
+                    stroke="#8b5cf6" 
+                    strokeWidth={2} 
+                    dot={{ stroke: "#6b7280", strokeWidth: 2, r: 4 }}
+                    activeDot={{ stroke: "#4f46e5", strokeWidth: 2, r: 6 }}
+                    >
+                    <LabelList
+                      dataKey="value"
+                      position="top"
+                      formatter={(value) => value.toLocaleString()}
+                      style={{ fontSize: 10, fill: '#333' }}
+                      dy={-8}
+                      />
+                    </Line>
+                
+                  
+                </LineChart>
+                </ResponsiveContainer>
+                </ChartZoomWrapper>
+            )}
           </CardContent>
         </Card>
       </div>

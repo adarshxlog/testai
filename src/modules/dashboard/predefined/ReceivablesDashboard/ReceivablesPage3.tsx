@@ -11,6 +11,7 @@ import {
   ResponsiveContainer,
   LabelList,
 } from "recharts";
+
 import { Card } from "@/components/ui/card";
 
 import {
@@ -41,6 +42,7 @@ export default function ReceivablesPage3() {
   const [currencyFormat, setCurrencyFormat] = useState<CurrencyFormat>("lakhs");
   const [selectedMonth, setSelectedMonth] = useState<number>(
     new Date().getMonth() + 1
+  
   ); // September (9)
   const [selectedYear, setSelectedYear] = useState<number>(
    '2025'
@@ -167,16 +169,9 @@ export default function ReceivablesPage3() {
     return null;
   }
 
-  // Prepare chart data with filtering and scaling
+  // Prepare chart data with scaling (data already filtered by backend)
   const chartData = dashboardData.customersWithOutstanding90
-    .filter((customer) => {
-      const itemDate = new Date(customer.date || currentDate); // Assume a date field; adjust if different
-      return (
-        itemDate.getMonth() + 1 === selectedMonth &&
-        itemDate.getFullYear() === selectedYear &&
-        customer.totalOS > 0
-      );
-    })
+    .filter((customer) => customer.totalOS > 0)
     .slice(0, 15)
     .map((customer) => ({
       name:
@@ -187,16 +182,9 @@ export default function ReceivablesPage3() {
       value: scaleValue(customer.totalOS), // Scale the totalOS for chart
     }));
 
-  // Prepare table data with filtering and scaling
+  // Prepare table data with scaling (data already filtered by backend)
   const tableData = dashboardData.customersWithOutstanding90
-    .filter((customer) => {
-      const itemDate = new Date(customer.date || currentDate); // Assume a date field; adjust if different
-      return (
-        itemDate.getMonth() + 1 === selectedMonth &&
-        itemDate.getFullYear() === selectedYear &&
-        customer.totalOS > 0
-      );
-    })
+    .filter((customer) => customer.totalOS > 0)
     .slice(0, 10)
     .map((customer) => ({
       customerName: customer.customerName,

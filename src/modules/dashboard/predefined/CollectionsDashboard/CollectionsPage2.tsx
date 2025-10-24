@@ -2,9 +2,10 @@
 
 import { useState, useEffect } from "react";
 import { dashboardAPI, type CollectionsData } from "@/services/dashboard.api";
-import { Loader2, TrendingUp, ChevronDown } from "lucide-react";
+import { Loader2, TrendingUp } from "lucide-react";
 import { ChartZoomWrapper } from "../../../../components/dashboard/ChartZoomWrapper";
 import { ZoomControls } from "../../../../components/dashboard/ZoomControls";
+import DashboardFilters, { CurrencyFormat, formatCurrency } from "../components/DashboardFilters"
 
 export default function CollectionsPage() {
   const [dashboardData, setDashboardData] = useState<CollectionsData | null>(
@@ -12,26 +13,12 @@ export default function CollectionsPage() {
   );
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [selectedMonth, setSelectedMonth] = useState("September");
-  const [selectedYear, setSelectedYear] = useState(2025);
-  const [currencyFormat, setCurrencyFormat] = useState("Thousands"); // Options: Thousands, Lakhs, Crores
+  const [selectedMonth, setSelectedMonth] = useState(new Date().getMonth() + 1);
+  const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
+  const [currencyFormat, setCurrencyFormat] = useState<CurrencyFormat>("lakhs");
   const [trendZoom, setTrendZoom] = useState(1);
   const [customerZoom, setCustomerZoom] = useState(1);
 
-  const months = [
-    "January",
-    "February",
-    "March",
-    "April",
-    "May",
-    "June",
-    "July",
-    "August",
-    "September",
-    "October",
-    "November",
-    "December",
-  ];
 
   const years = Array.from({ length: 11 }, (_, i) => 2020 + i);
   const zoomInTrend = () => setTrendZoom((prev) => prev + 0.2);
@@ -62,33 +49,7 @@ export default function CollectionsPage() {
     } finally {
       setLoading(false);
     }
-  };
-
-  const getScaleFactor = () => {
-    switch (currencyFormat) {
-      case "Thousands":
-        return 1000;
-      case "Lakhs":
-        return 100000;
-      case "Crores":
-        return 10000000;
-      default:
-        return 1000;
-    }
-  };
-
-  const getUnitSuffix = () => {
-    switch (currencyFormat) {
-      case "Thousands":
-        return "K";
-      case "Lakhs":
-        return "L";
-      case "Crores":
-        return "Cr";
-      default:
-        return "K";
-    }
-  };
+  }
 
   const formatNumber = (num: number, isPercent: boolean = false) => {
     const scaleFactor = getScaleFactor();
@@ -162,12 +123,8 @@ export default function CollectionsPage() {
 
   const detailedSummary = dashboardData.detailedSummary || [];
 
-  const scaleFactor = getScaleFactor();
-  const maxScaleTrend = Math.max(...trendData.map((item) => item.value), 100); // Percentages not scaled
-  const maxScaleCustomer = Math.max(
-    ...customerData.map((item) => item.value / scaleFactor),
-    100
-  );
+  const maxScaleTrend = Math.max(...(trendData.map((item) => item.value)), 100) // Percentages not scaled
+  const maxScaleCustomer = Math.max(...(customerData.map((item) => item.value)), 100)
 
   const ChartComponent = ({
     data,
@@ -297,60 +254,17 @@ export default function CollectionsPage() {
   return (
     <div className="min-h-[76vh] bg-gradient-to-br from-slate-50 to-blue-50 p-2">
       <div className="max-w-7xl mx-auto space-y-3">
-        <div className="bg-purple-600 text-white p-4 rounded-lg flex justify-between items-center">
-          <h1 className="text-3xl font-bold">Collections</h1>
-          <div className="flex items-end gap-4 text-right">
-            <div>
-              <label className="text-sm block">Currency Format</label>
-              <div className="relative">
-                <select
-                  value={currencyFormat}
-                  onChange={(e) => setCurrencyFormat(e.target.value)}
-                  className="bg-white text-black rounded-md px-3 py-1 text-sm appearance-none pr-8"
-                >
-                  <option value="Thousands">Thousands</option>
-                  <option value="Lakhs">Lakhs</option>
-                  <option value="Crores">Crores</option>
-                </select>
-                <ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500 pointer-events-none" />
-              </div>
-            </div>
-            <div>
-              <label className="text-sm block">Month</label>
-              <div className="relative">
-                <select
-                  value={selectedMonth}
-                  onChange={(e) => setSelectedMonth(e.target.value)}
-                  className="bg-white text-black rounded-md px-3 py-1 text-sm appearance-none pr-8"
-                >
-                  {months.map((m) => (
-                    <option key={m} value={m}>
-                      {m}
-                    </option>
-                  ))}
-                </select>
-                <ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500 pointer-events-none" />
-              </div>
-            </div>
-            <div>
-              <label className="text-sm block">Year</label>
-              <div className="relative">
-                <select
-                  value={selectedYear}
-                  onChange={(e) => setSelectedYear(Number(e.target.value))}
-                  className="bg-white text-black rounded-md px-3 py-1 text-sm appearance-none pr-8"
-                >
-                  {years.map((y) => (
-                    <option key={y} value={y}>
-                      {y}
-                    </option>
-                  ))}
-                </select>
-                <ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500 pointer-events-none" />
-              </div>
-            </div>
-          </div>
-        </div>
+        <DashboardFilters
+          selectedYear={selectedYear}
+          selectedMonth={selectedMonth}
+          currencyFormat={currencyFormat}
+          onYearChange={setSelectedYear}
+          onMonthChange={setSelectedMonth}
+          onCurrencyFormatChange={setCurrencyFormat}
+          onRefresh={fetchDashboardData}
+          loading={loading}
+          dashboardType="collections"
+        />
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-2">
           {/* --- Collection Rate (%) - Trend Chart --- */}

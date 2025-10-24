@@ -46,30 +46,17 @@ export const formatLargeNumber = (num: number): string => {
 }
 
 // LastUpdatedDisplay component
-const LastUpdatedDisplay = ({ dashboardType, className }: { dashboardType: string, className?: string }) => {
-  const [lastUpdated, setLastUpdated] = useState<string | null>(null)
+const LastUpdatedDisplay = ({ className, refreshTrigger }: { className?: string, refreshTrigger?: number }) => {
+  const [lastUpdated, setLastUpdated] = useState<Date>(new Date())
 
   useEffect(() => {
-    const fetchLastUpdated = async () => {
-      try {
-        const response = await dashboardAPI.getDashboardLastUpdated(dashboardType)
-        setLastUpdated(response.data.lastUpdatedTime)
-      } catch (error) {
-        console.error('Error fetching last updated time:', error)
-      }
-    }
-
-    if (dashboardType) {
-      fetchLastUpdated()
-    }
-  }, [dashboardType])
-
-  if (!lastUpdated) return null
+    setLastUpdated(new Date())
+  }, [refreshTrigger])
 
   return (
     <div className={`flex items-center gap-1 text-xs ${className}`}>
       <Clock className="w-3 h-3" />
-      <span>Last updated: {new Date(lastUpdated).toLocaleString()}</span>
+      <span>Last updated: {lastUpdated.toLocaleString()}</span>
     </div>
   )
 }
@@ -84,6 +71,7 @@ interface DashboardFiltersProps {
   onRefresh: () => void
   loading?: boolean
   dashboardType?: string
+  refreshTrigger?: number
 }
 
 export default function DashboardFilters({
@@ -95,7 +83,8 @@ export default function DashboardFilters({
   onCurrencyFormatChange,
   onRefresh,
   loading = false,
-  dashboardType
+  dashboardType,
+  refreshTrigger
 }: DashboardFiltersProps) {
   const yearOptions = Array.from({ length: 5 }, (_, i) => new Date().getFullYear() - i)
   
@@ -119,8 +108,8 @@ export default function DashboardFilters({
       {dashboardType && (
         <div className="flex justify-end">
           <LastUpdatedDisplay 
-            dashboardType={dashboardType}
             className="text-gray-600"
+            refreshTrigger={refreshTrigger}
           />
         </div>
       )}

@@ -26,6 +26,7 @@ export default function SalesPage1() {
   const [monthlySalesZoom, setMonthlySalesZoom] = useState(1);
   const [revenueComparisonZoom, setRevenueComparisonZoom] = useState(1);
   const [dailySalesZoom, setDailySalesZoom] = useState(1);
+  const [refreshTrigger, setRefreshTrigger] = useState(0);
 
   useEffect(() => {
     fetchDashboardData()
@@ -55,6 +56,7 @@ export default function SalesPage1() {
       const response = await dashboardAPI.getSalesDashboard(month, year)
       setDashboardData(response.data)
       updateLastUpdated()
+      setRefreshTrigger(prev => prev + 1)
     } catch (err: any) {
       setError(err.message || 'Failed to load dashboard data')
       console.error('Error fetching sales dashboard:', err)
@@ -380,13 +382,7 @@ export default function SalesPage1() {
                           <LabelList content={<CustomLabel dataKey="current" />} />
                         </Line>
                         
-                        <Tooltip 
-                          formatter={(value: number, name: string) => {
-                            if (!value) return ['N/A', name === 'current' ? 'Current Year' : 'Previous Year']
-                            return [`${value.toFixed(2)}M`, name === 'current' ? 'Current Year' : 'Previous Year']
-                          }}
-                          contentStyle={{ fontSize: '12px' }}
-                        />
+                       
                       </ComposedChart>
                     </ResponsiveContainer>
                   </ChartZoomWrapper>
@@ -416,7 +412,7 @@ export default function SalesPage1() {
               onRefresh={fetchDashboardData}
               loading={loading}
               dashboardType="sales"
-              lastUpdatedKey={lastUpdatedKey}
+              refreshTrigger={refreshTrigger}
             />
             <div className="flex flex-col lg:grid lg:grid-cols-6 gap-2">
               {/* Sales by Region - PIE CHART */}
@@ -453,10 +449,7 @@ export default function SalesPage1() {
                             <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
                           ))}
                         </Pie>
-                        <Tooltip 
-                          formatter={(value: number) => [`${value.toFixed(2)}L`, 'Sales']}
-                          contentStyle={{ fontSize: '12px' }}
-                        />
+                       
                         <Legend 
                           verticalAlign="bottom" 
                           height={66}
@@ -516,7 +509,7 @@ export default function SalesPage1() {
                     <h3 className="font-semibold text-sm">Current Day Sales</h3>
                   </div>
                   <div className="p-5 text-center">
-                    <div className="text-xl font-bold text-gray-900">{formatCurrency(currentDaySales)}</div>
+                    <div className="text-xl font-bold text-gray-900">{formatCurrencyValue(currentDaySales)}</div>
                   </div>
                 </div>
               </div>

@@ -253,12 +253,14 @@ export default function PayablesPage2() {
                 invoiceCount: `${vendorGroup.invoices.length} invoices`,
                 invAmount: vendorGroup.invoices.reduce((sum, inv) => sum + inv.invAmount, 0),
                 balanceAmount: vendorGroup.invoices.reduce((sum, inv) => sum + inv.balanceAmount, 0),
+                percentageOS: vendorGroup.invoices.reduce((sum, inv) => sum + inv.percentageOS, 0) / vendorGroup.invoices.length,
                 children: vendorGroup.invoices.map((invoice, invIndex) => ({
                   id: `${index}-${invIndex}`,
                   vendorName: "",
                   invoiceCount: invoice.number,
                   invAmount: invoice.invAmount,
-                  balanceAmount: invoice.balanceAmount
+                  balanceAmount: invoice.balanceAmount,
+                  percentageOS: invoice.percentageOS
                 }))
               }))}
               columns={[
@@ -279,6 +281,12 @@ export default function PayablesPage2() {
                       {formatCurrency(value, currencyFormat)}
                     </span>
                   )
+                },
+                { 
+                  key: "percentageOS",
+                  label: "%_OS",
+                  align: "right",
+                  render: (value) => `${(value || 0).toFixed(2)}%`
                 }
               ]}
               title="LONG DUE VENDORS - INVOICE LEVEL BREAKUP"

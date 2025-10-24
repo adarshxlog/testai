@@ -70,12 +70,12 @@ export default function CollectionsPage1() {
       setError(null)
       // Note: You may need to update your API to accept year and month parameters
       
-      const month = selectedMonth === 0 ? undefined : selectedMonth
-      const year = selectedYear === 0 ? undefined : selectedYear
-      const response = await dashboardAPI.getCollectionsDashboard(month, year)
+    
+      const response = await dashboardAPI.getCollectionsDashboard(selectedMonth,selectedYear)
 
       setDashboardData(response.data)
       updateLastUpdated()
+     
     } catch (err: any) {
       setError(err.message || 'Failed to load dashboard data')
       console.error('Error fetching collections dashboard:', err)
@@ -86,6 +86,7 @@ export default function CollectionsPage1() {
 
   // Use formatting functions from DashboardFilters
   const formatCurrencyValue = (value: number) => formatCurrency(value, currencyFormat)
+  
 
   // Process customer velocity data: deduplicate and sort
   const processedCustomerData = (dashboardData?.customerVelocityData || [])
@@ -224,60 +225,6 @@ export default function CollectionsPage1() {
               <ZoomControls onZoomIn={zoomInMonthlyTrend} onZoomOut={zoomOutMonthlyTrend} onReset={resetZoomMonthlyTrend} />
             </CardHeader>
             <CardContent className="p-4 lg:p-6 relative">
-              <ChartContainer
-                config={{
-                  value: {
-                    label: "Collections",
-                    color: "hsl(280, 100%, 70%)",
-                  },
-                }}
-                className="h-[12rem] lg:h-[14rem] w-full mt-4"
-              >
-                <ChartZoomWrapper zoom={monthlyTrendZoom}>
-                <ResponsiveContainer width="100%" height="100%">
-                  
-                  <AreaChart data={monthlyCollectionData} >
-                    <defs>
-                      <linearGradient id="colorValue" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="#8b5cf6" stopOpacity={0.8}/>
-                        <stop offset="95%" stopColor="#8b5cf6" stopOpacity={0.1}/>
-                      </linearGradient>
-                    </defs>
-                    <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fontSize: 12 }} padding={{ left: 20, right: 30 }} />
-                    <YAxis
-                      axisLine={false}
-                      tickLine={false}
-                      tick={{ fontSize: 12 }}
-                      // The Y-Axis is formatted using the state-aware function
-                      tickFormatter={(value) => formatCurrency(value)}
-                    />
-                    <ChartTooltip
-                      content={<ChartTooltipContent />}
-                      // The tooltip is also formatted using the state-aware function
-                      formatter={(value: number) => [formatCurrency(value), "Collections"]}
-                    />
-                    <Area
-                      type="monotone"
-                      dataKey="value"
-                      stroke="#8b5cf6"
-                      strokeWidth={2}
-                      fillOpacity={1}
-                      fill="url(#colorValue)"
-                      dot={{ fill: "#8b5cf6", strokeWidth: 1, r: 3 }}
-                      
-                    >
-                      <LabelList
-                        dataKey="value"
-                        position="top"
-                        formatter={(value) => formatCurrency(value)}
-                        style={{ fontSize: 10, fill: '#333' }}
-                      />
-                    </Area>
-                  </AreaChart>
-                  
-                </ResponsiveContainer>
-                </ChartZoomWrapper>
-              </ChartContainer>
               {monthlyCollectionData.length > 0 ? (
                 <ChartContainer
                   config={{
@@ -419,54 +366,54 @@ export default function CollectionsPage1() {
             <ZoomControls onZoomIn={zoomInDailyTrend} onZoomOut={zoomOutDailyTrend} onReset={resetZoomDailyTrend} />
           </CardHeader>
           <CardContent className="p-6">
-            <ChartContainer
-              config={{
-                value: {
-                  label: "Daily Collections",
-                  color: "hsl(280, 100%, 70%)",
-                },
-              }}
-              className="h-[13rem] w-[100%]"
-            >
-             <ChartZoomWrapper zoom={dailyTrendZoom}>
-              <ResponsiveContainer width="100%" height="100%">
-                
-                <LineChart data={dailyCollectionData}>
-                  <XAxis dataKey="date" axisLine={false} tickLine={false} tick={{ fontSize: 12 }} padding={{ left: 20, right: 30 }} />
-                  <YAxis
-                    axisLine={false}
-                    tickLine={false}
-                    tick={{ fontSize: 12 }}
-                    padding={{ top: 20}}
-                    // The Y-Axis is formatted using the state-aware function
-                    tickFormatter={(value) => formatCurrency(value)}
-                  />
-                  <ChartTooltip
-                    content={<ChartTooltipContent />}
-                    // The tooltip is also formatted using the state-aware function
-                    formatter={(value: number) => [formatCurrency(value), "Collections"]}
-                  />
-                  <Line
-                    type="monotone"
-                    dataKey="value"
-                    stroke="#8b5cf6"
-                    strokeWidth={3}
-                    dot={{ fill: "#8b5cf6", strokeWidth: 2, r: 4 }}
-                    activeDot={{ r: 6, fill: "#8b5cf6" }}
-                  >
-                    <LabelList
-                      dataKey="value"
-                      position="top"
-                      formatter={(value) => formatCurrency(value)}
-                      style={{ fontSize: 10, fill: '#333' }}
-                      dy={-8}
+            {dailyCollectionData.length > 0 ? (
+              <ChartContainer
+                config={{
+                  value: {
+                    label: "Daily Collections",
+                    color: "hsl(280, 100%, 70%)",
+                  },
+                }}
+                className="h-[13rem] w-[100%]"
+              >
+                <ResponsiveContainer width="100%" height="100%">
+                  <ChartZoomWrapper>
+                  <LineChart data={dailyCollectionData}>
+                    <XAxis dataKey="date" axisLine={false} tickLine={false} tick={{ fontSize: 12 }} />
+                    <YAxis
+                      axisLine={false}
+                      tickLine={false}
+                      tick={{ fontSize: 12 }}
+                      tickFormatter={(value) => formatCurrencyValue(value)}
                     />
-                  </Line>
-                </LineChart>
-                
-               </ResponsiveContainer>
-              </ChartZoomWrapper>
-            </ChartContainer>
+                    {/* <ChartTooltip
+                      content={<ChartTooltipContent />}
+                      formatter={(value: number) => [formatCurrencyValue(value), "Collections"]}
+                    /> */}
+                    <Line
+                      type="monotone"
+                      dataKey="value"
+                      stroke="#8b5cf6"
+                      strokeWidth={3}
+                      dot={{ fill: "#8b5cf6", strokeWidth: 2, r: 4 }}
+                      activeDot={{ r: 6, fill: "#8b5cf6" }}
+                    >
+                      <LabelList
+                        dataKey="value"
+                        position="top"
+                        formatter={(value) => formatCurrencyValue(value)}
+                        style={{ fontSize: 10, fill: '#333' }}
+                      />
+                    </Line>
+                  </LineChart>
+                  </ChartZoomWrapper>
+                </ResponsiveContainer>
+              </ChartContainer>
+            ) : (
+              <div className="h-[13rem] w-full flex items-center justify-center text-gray-500">
+                No data available
+              </div>
+            )}
           </CardContent>
         </Card>
       </div>

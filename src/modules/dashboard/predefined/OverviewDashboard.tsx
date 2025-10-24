@@ -25,13 +25,14 @@ import {
 } from "@/components/ui/select";
 
 import { dashboardAPI, OverviewDashboardData } from "@/services/dashboard.api";
-import { LastUpdatedDisplay } from "@/components/dashboards/LastUpdatedDisplay";
+
 
 export default function OverviewDashboard() {
   const [dashboardData, setDashboardData] =
     useState<OverviewDashboardData | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [lastUpdated, setLastUpdated] = useState<Date>(new Date());
 
   const currentDate = new Date();
   const [selectedMonth, setSelectedMonth] = useState(
@@ -52,6 +53,7 @@ export default function OverviewDashboard() {
         selectedYear
       );
       setDashboardData(response.data);
+      setLastUpdated(new Date());
     } catch (err: any) {
       setError(err.message || "Failed to load dashboard data");
       console.error("Error fetching overview dashboard:", err);
@@ -159,9 +161,10 @@ export default function OverviewDashboard() {
   return (
     <div className="min-h-full">
       {/* Header */}
-
       <div className="max-w-7xl mx-auto px-6 py-8 bg-white shadow-md rounded-lg border border-gray-200">
+        
         <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+          
           <div>
             <h1 className="text-2xl font-bold text-black tracking-tight mb-3 flex items-center gap-3">
               <div className="w-12 h-12 bg-gradient-to-br from-teal-400 to-teal-500 rounded-xl flex items-center justify-center shadow-lg">
@@ -173,6 +176,7 @@ export default function OverviewDashboard() {
               Monitor your business performance for {selectedMonthName}{" "}
               {selectedYear}
             </p>
+            
           </div>
           <div className="flex items-end gap-4">
             {/* Month & Year Selectors */}
@@ -246,13 +250,13 @@ export default function OverviewDashboard() {
           </div>
         </div>
 
-        {/* Add Last Updated Display */}
-        {/* <div className="mt-4 pt-3 border-t border-gray-200">
-          <LastUpdatedDisplay
-            dashboardType="overview"
-            className="text-gray-600"
-          />
-        </div> */}
+        {/* Last Updated Section */}
+        
+          <div className="flex items-center justify-end text-sm text-gray-600">
+            <span className="mr-2">Last updated:</span>
+            <span className="font-medium">{lastUpdated.toLocaleString()}</span>
+          </div>
+        
       </div>
 
       <div className="max-w-7xl mx-auto px-6 py-8">

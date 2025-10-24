@@ -65,7 +65,7 @@ const CreditNotesPage: React.FC = () => {
 
   useEffect(() => {
     fetchDashboardData();
-  }, []);
+  }, [selectedMonth,selectedYear]);
 
   const zoomInCustomerChart = () => setCustomerChartZoom(prev => prev + 0.2);
   const zoomOutCustomerChart = () => setCustomerChartZoom(prev => Math.max(prev - 0.2, 0.5));
@@ -88,6 +88,7 @@ const CreditNotesPage: React.FC = () => {
       const response = await dashboardAPI.getSalesDashboard(month, year);
       setDashboardData(response.data);
       setLastUpdated(new Date());
+      
     } catch (err: any) {
       setError(err.message || 'Failed to load dashboard data');
       console.error('Error fetching sales dashboard:', err);
@@ -298,7 +299,6 @@ const CreditNotesPage: React.FC = () => {
         selectedMonth={selectedMonth === 0 ? new Date().getMonth() + 1 : selectedMonth}
         selectedYear={selectedYear === 0 ? new Date().getFullYear() : selectedYear}
         currencyFormat={currencyFormat}
-        lastUpdatedKey={lastUpdated.getTime()}
         loading={loading}
         onMonthChange={setSelectedMonth}
         onYearChange={setSelectedYear}

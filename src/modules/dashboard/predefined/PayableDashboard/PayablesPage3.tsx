@@ -129,11 +129,11 @@ export default function SalesPage3() {
           loading={loading}
           dashboardType="payables"
           />
-      <div className="max-w-8xl mx-auto space-y-2">
+      <div className="max-w-8xl mx-auto space-y-6">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-2">
        
        
-          <Card className="bg-white border border-gray-200  ">
+          <Card className="bg-white border border-gray-200 ">
             <CardHeader className="bg-purple-700 text-white py-2 flex-row items-center justify-between">
               <CardTitle className="text-lg font-medium">Top {topCustomerCount} Customers (Sales)</CardTitle>
               <div className="flex items-center gap-2">
@@ -148,7 +148,7 @@ export default function SalesPage3() {
                 </Select>
               </div>
             </CardHeader>
-            <CardContent className="p-4 h-[350px]">
+            <CardContent className="p-4 min-h-[550px]">
               {topCustomersData.length > 0 ? (
                  <FunnelChart data={topCustomersData} />
               ) : ( <div className="flex items-center justify-center h-full text-gray-500">No Data Available</div> )}
@@ -170,7 +170,7 @@ export default function SalesPage3() {
                 </Select>
               </div>
             </CardHeader>
-            <CardContent className="p-4 h-[350px]">
+            <CardContent className="p-4 h-[550px]">
                {bottomCustomersData.length > 0 ? (
                  <FunnelChart data={bottomCustomersData} />
               ) : ( <div className="flex items-center justify-center h-full text-gray-500">No Data Available</div> )}

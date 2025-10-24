@@ -5,7 +5,7 @@ import { Card } from "@/components/ui/card"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { dashboardAPI, type ReceivablesData } from "@/services/dashboard.api"
-import { Loader2 } from "lucide-react"
+
 import DashboardFilters, { type CurrencyFormat } from "../components/DashboardFilters"
 
 export default function ReceivablesPage1() {

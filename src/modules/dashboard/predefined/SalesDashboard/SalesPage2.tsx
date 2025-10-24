@@ -44,8 +44,8 @@ export default function SalesPage2() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [currencyFormat, setCurrencyFormat] = useState<CurrencyFormat>("thousands")
-  const [selectedMonth, setSelectedMonth] = useState<number>(new Date().getMonth() + 1)
-  const [selectedYear, setSelectedYear] = useState<number>(new Date().getFullYear())
+  const [selectedMonth, setSelectedMonth] = useState<number>(new Date().getMonth() + 1) // Current month
+  const [selectedYear, setSelectedYear] = useState<number>(new Date().getFullYear()) // Current year
   const [lastUpdated, setLastUpdated] = useState<Date>(new Date())
   const [customerGrowthZoom, setCustomerGrowthZoom] = useState(1);
   const [averageSalesZoom, setAverageSalesZoom] = useState(1);
@@ -78,7 +78,9 @@ export default function SalesPage2() {
       const month = selectedMonth === 0 ? undefined : selectedMonth
       const year = selectedYear === 0 ? undefined : selectedYear
       
+      // console.log('SalesPage2 - Fetching data with:', { month, year, selectedMonth, selectedYear })
       const response = await dashboardAPI.getSalesDashboard(month, year)
+      console.log('SalesPage2 - Received data:', response.data)
       setDashboardData(response.data)
 
     } catch (err: any) {
@@ -149,6 +151,11 @@ export default function SalesPage2() {
     return null
   }
 
+  // Debug: Check what data is available
+  console.log('Available data keys:', Object.keys(dashboardData))
+  console.log('customerSalesGrowth:', dashboardData.customerSalesGrowth)
+  console.log('averageSalesByCustomer:', dashboardData.averageSalesByCustomer)
+
   // Format customer growth data from backend
   const formattedCustomerGrowth: CustomerGrowth[] = (dashboardData.customerSalesGrowth || []).map(item => ({
     name: item.customerName,
@@ -163,14 +170,14 @@ export default function SalesPage2() {
     value: scaleValue(item.avgSales)
   }))
   const top10CustomerData = formattedCustomerGrowth.sort((a, b) => b.currentYear - a.currentYear) .slice(0, 10); 
-  const top10CustomeravgData = formattedAverageSales.sort((a, b) => b.currentYear - a.currentYear) .slice(0, 10); 
+  const top10CustomeravgData = formattedAverageSales.sort((a, b) => b.value - a.value).slice(0, 10); 
 
   return (
     <div className="p-4 bg-gray-100 min-h-screen">
       {/* Dashboard Filters */}
       <DashboardFilters
-        selectedYear={selectedYear === 0 ? new Date().getFullYear() : selectedYear}
-        selectedMonth={selectedMonth === 0 ? new Date().getMonth() + 1 : selectedMonth}
+        selectedYear={selectedYear}
+        selectedMonth={selectedMonth}
         currencyFormat={currencyFormat}
         onYearChange={setSelectedYear}
         onMonthChange={setSelectedMonth}
