@@ -11,21 +11,31 @@ import {
 } from "lucide-react";
 import { dashboardAPI, type StocksData } from "@/services/dashboard.api";
 import DrillDownTable from "@/components/common/DrillDownTable";
+import DashboardFilters, { type CurrencyFormat, formatCurrency } from "../components/DashboardFilters";
 
 export default function StockPage2() {
   const [dashboardData, setDashboardData] = useState<StocksData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [currencyFormat, setCurrencyFormat] = useState<CurrencyFormat>("lakhs");
+  const [selectedMonth, setSelectedMonth] = useState(new Date().getMonth() + 1);
+  const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
 
   useEffect(() => {
     fetchDashboardData();
-  }, []);
+  }, [selectedMonth,selectedYear]);
+
+  useEffect(() => {
+    // Trigger re-render when currency format changes
+  }, [currencyFormat]);
 
   const fetchDashboardData = async () => {
     try {
       setLoading(true);
       setError(null);
-      const response = await dashboardAPI.getStocksDashboard();
+      const month = selectedMonth === 0 ? undefined : selectedMonth
+      const year = selectedYear === 0 ? undefined : selectedYear
+      const response = await dashboardAPI.getStocksDashboard(month,year);
       setDashboardData(response.data);
     } catch (err: any) {
       setError(err.message || "Failed to load dashboard data");
@@ -99,6 +109,21 @@ export default function StockPage2() {
 
   return (
     <div className="h-[80vh] p-4">
+      {/* Dashboard Filters */}
+      <div className="mb-4">
+        <DashboardFilters
+          selectedYear={selectedYear}
+          selectedMonth={selectedMonth}
+          currencyFormat={currencyFormat}
+          onYearChange={setSelectedYear}
+          onMonthChange={setSelectedMonth}
+          onCurrencyFormatChange={setCurrencyFormat}
+          onRefresh={fetchDashboardData}
+          loading={loading}
+            dashboardType="stock"
+        />
+      </div>
+      
       <div className="h-full">
         <DrillDownTable
           data={inventoryData.map((item, index) => ({
@@ -141,7 +166,7 @@ export default function StockPage2() {
               key: "openingBalance",
               label: "Opening Balance",
               align: "left",
-              render: (value) => <span>₹{formatNumber(value)}</span>,
+              render: (value) => <span>₹{formatCurrency(value, currencyFormat)}</span>,
             },
             {
               key: "closingQty",
@@ -154,7 +179,7 @@ export default function StockPage2() {
               label: "Closing Balance",
               align: "center",
               className: "font-bold text-gray-900",
-              render: (value) => <span>₹{formatNumber(value)}</span>,
+              render: (value) => <span>₹{formatCurrency(value, currencyFormat)}</span>,
             },
           ]}
           title="Detailed Inventory - Item Wise Breakdown"

@@ -6,21 +6,27 @@ import { Card } from "@/components/ui/card"
 import { Loader2, TrendingDown, Calendar, Users } from "lucide-react"
 import { dashboardAPI, ReceivablesData } from "@/services/dashboard.api"
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, ResponsiveContainer, Tooltip, LineChart, Line } from "recharts"
+import DashboardFilters, { type CurrencyFormat } from "../components/DashboardFilters"
 
 export default function ReceivablesPage5() {
   const [dashboardData, setDashboardData] = useState<ReceivablesData | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [currencyFormat, setCurrencyFormat] = useState<CurrencyFormat>("lakhs")
+  const [selectedMonth, setSelectedMonth] = useState(new Date().getMonth() + 1)
+  const [selectedYear, setSelectedYear] = useState(new Date().getFullYear())
 
   useEffect(() => {
     fetchDashboardData()
-  }, [])
+  }, [selectedMonth,selectedYear])
 
   const fetchDashboardData = async () => {
     try {
       setLoading(true)
       setError(null)
-      const response = await dashboardAPI.getReceivablesDashboard()
+      const month = selectedMonth === 0 ? undefined : selectedMonth
+      const year = selectedYear === 0 ? undefined : selectedYear
+      const response = await dashboardAPI.getReceivablesDashboard(month,year)
       setDashboardData(response.data)
     } catch (err: any) {
       setError(err.message || 'Failed to load dashboard data')
@@ -177,6 +183,18 @@ export default function ReceivablesPage5() {
 
   return (
     <div className="space-y-6 p-4 min-h-full">
+      {/* Dashboard Filters */}
+      <DashboardFilters
+        selectedYear={selectedYear}
+        selectedMonth={selectedMonth}
+        currencyFormat={currencyFormat}
+        onYearChange={setSelectedYear}
+        onMonthChange={setSelectedMonth}
+        onCurrencyFormatChange={setCurrencyFormat}
+        onRefresh={fetchDashboardData}
+        loading={loading}
+        dashboardType="receivables"
+      />
       {/* Receivables Due in Next 30 Days */}
       <Card className="p-4">
         <div className="bg-purple-700 text-white p-3 rounded-t-lg -m-4 mb-4">

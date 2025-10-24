@@ -1,23 +1,16 @@
 // @ts-nocheck
 "use client";
 
-import { useState, useEffect } from "react";
-import { ChartContainer, ChartTooltip } from "@/components/ui/chart";
-import {
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  ResponsiveContainer,
-  Cell,
-  LabelList,
-  CartesianGrid,
-} from "recharts";
-import { dashboardAPI, CashflowData } from "@/services/dashboard.api";
-import { Loader2 } from "lucide-react";
-import { Chart } from "react-chartjs-2";
-import { ChartZoomWrapper } from "../../../../components/dashboard/ChartZoomWrapper";
-import { ZoomControls } from "../../../../components/dashboard/ZoomControls";
+import { useState, useEffect } from "react"
+import { ChartContainer} from "@/components/ui/chart"
+import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Cell, LabelList, CartesianGrid } from "recharts"
+import { dashboardAPI, CashflowData } from "@/services/dashboard.api"
+import { Loader2 } from "lucide-react"
+import { Chart } from "react-chartjs-2"
+import { ChartZoomWrapper } from "../../../../components/dashboard/ChartZoomWrapper"
+import { ZoomControls } from "../../../../components/dashboard/ZoomControls"
+import { ChartTooltip } from "@/components/ui/chart"
+import DashboardFilters, { type CurrencyFormat, formatCurrency } from "../components/DashboardFilters"
 
 const CustomLabel = (props: any) => {
   const { x, y, width, height, value } = props;
@@ -104,7 +97,7 @@ const PaymentLabel = (props: any) => {
       fontSize="9"
       fontWeight="600"
     >
-      {Math.abs(value).toFixed(1)}L
+      {formatCurrency(Math.abs(value), 'lakhs')}
     </text>
   );
 };
@@ -113,6 +106,9 @@ export default function CashflowPage2() {
   const [dashboardData, setDashboardData] = useState<CashflowData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [currencyFormat, setCurrencyFormat] = useState<CurrencyFormat>("lakhs")
+  const [selectedMonth, setSelectedMonth] = useState(new Date().getMonth() + 1)
+  const [selectedYear, setSelectedYear] = useState(new Date().getFullYear())
   const [selectedReceiptsYear, setSelectedReceiptsYear] = useState<number>(
     new Date().getFullYear()
   );
@@ -125,8 +121,12 @@ export default function CashflowPage2() {
   const [waterfallZoom, setWaterfallZoom] = useState(1);
 
   useEffect(() => {
-    fetchDashboardData();
-  }, []);
+    fetchDashboardData()
+  }, [selectedMonth,selectedYear])
+
+  useEffect(() => {
+    // Trigger re-render when currency format changes
+  }, [currencyFormat])
 
   useEffect(() => {
     if (dashboardData) {
@@ -148,10 +148,12 @@ export default function CashflowPage2() {
 
   const fetchDashboardData = async () => {
     try {
-      setLoading(true);
-      setError(null);
-      const response = await dashboardAPI.getCashflowDashboard();
-      setDashboardData(response.data);
+      setLoading(true)
+      setError(null)
+      const month = selectedMonth === 0 ? undefined : selectedMonth
+      const year = selectedYear === 0 ? undefined : selectedYear
+      const response = await dashboardAPI.getCashflowDashboard(month,year)
+      setDashboardData(response.data)
     } catch (err: any) {
       setError(err.message || "Failed to load dashboard data");
       console.error("Error fetching cashflow dashboard:", err);
@@ -206,8 +208,8 @@ export default function CashflowPage2() {
   if (!dashboardData) {
     return null;
   }
-  
-   const receiptsConfig = {
+
+  const receiptsConfig = {
     "Current Assets": { label: "Current Assets", color: "#f97316" },
     "Current Liabilities": { label: "Current Liabilities", color: "#7c3aed" },
     "Branch / Divisions": { label: "Branch / Divisions", color: "#3b82f6" },
@@ -325,6 +327,18 @@ export default function CashflowPage2() {
 
   return (
     <div className="p-6 space-y-6 bg-gray-50 min-h-screen">
+      {/* Dashboard Filters */}
+      <DashboardFilters
+        selectedYear={selectedYear}
+        selectedMonth={selectedMonth}
+        currencyFormat={currencyFormat}
+        onYearChange={setSelectedYear}
+        onMonthChange={setSelectedMonth}
+        onCurrencyFormatChange={setCurrencyFormat}
+        onRefresh={fetchDashboardData}
+        loading={loading}
+        dashboardType="cashflow"
+      />
       {/* Top Row - Receipts and Payments */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* MoM Receipts Chart */}
@@ -745,7 +759,7 @@ export default function CashflowPage2() {
         <div className="p-6 flex flex-col lg:flex-row">
           <div className="flex-1">
             <div className="h-[320px] flex items-center justify-center">
-              {waterfallData.length === 0 ? (
+              {waterfallData.length === 0 || waterfallData.every(item => item.value === 0) ? (
                 <div className="flex flex-col items-center justify-center w-full h-full text-gray-400 text-lg font-medium">
                   <svg
                     width="48"

@@ -3,7 +3,15 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer,LabelList } from "recharts";
+import {
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  ResponsiveContainer,
+  LabelList,
+} from "recharts";
+
 import { Card } from "@/components/ui/card";
 
 import {
@@ -20,6 +28,7 @@ import {
 } from "lucide-react";
 import { dashboardAPI, type ReceivablesData } from "@/services/dashboard.api";
 import DrillDownTable from "@/components/common/DrillDownTable";
+import DashboardFilters, { type CurrencyFormat } from "../components/DashboardFilters";
 import { ChartZoomWrapper } from "../../../../components/dashboard/ChartZoomWrapper";
 import { ZoomControls } from "../../../../components/dashboard/ZoomControls";
 
@@ -30,12 +39,13 @@ export default function ReceivablesPage3() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const currentDate = new Date("2025-09-23T15:38:00Z"); // 03:38 PM IST, September 23, 2025
-  const [currencyFormat, setCurrencyFormat] = useState<CurrencyFormat>("none");
+  const [currencyFormat, setCurrencyFormat] = useState<CurrencyFormat>("lakhs");
   const [selectedMonth, setSelectedMonth] = useState<number>(
-    currentDate.getMonth() + 1
+    new Date().getMonth() + 1
+  
   ); // September (9)
   const [selectedYear, setSelectedYear] = useState<number>(
-    currentDate.getFullYear()
+   '2025'
   ); // 2025
 
   // Format the last updated date
@@ -66,7 +76,11 @@ export default function ReceivablesPage3() {
     try {
       setLoading(true);
       setError(null);
-      const response = await dashboardAPI.getReceivablesDashboard();
+
+      // If "All" is selected, don't pass month/year parameters
+      const month = selectedMonth === 0 ? undefined : selectedMonth;
+      const year = selectedYear === 0 ? undefined : selectedYear;
+      const response = await dashboardAPI.getReceivablesDashboard(month,year);
       setDashboardData(response.data);
     } catch (err: any) {
       setError(err.message || "Failed to load dashboard data");
@@ -99,7 +113,9 @@ export default function ReceivablesPage3() {
       case "lakhs":
         return scaledValue.toFixed(2) + (Math.abs(value) >= 100000 ? "L" : "");
       case "crores":
-        return scaledValue.toFixed(2) + (Math.abs(value) >= 10000000 ? "Cr" : "");
+        return (
+          scaledValue.toFixed(2) + (Math.abs(value) >= 10000000 ? "Cr" : "")
+        );
       default:
         return value.toLocaleString(undefined, {
           minimumFractionDigits: 2,
@@ -153,16 +169,9 @@ export default function ReceivablesPage3() {
     return null;
   }
 
-  // Prepare chart data with filtering and scaling
+  // Prepare chart data with scaling (data already filtered by backend)
   const chartData = dashboardData.customersWithOutstanding90
-    .filter((customer) => {
-      const itemDate = new Date(customer.date || currentDate); // Assume a date field; adjust if different
-      return (
-        itemDate.getMonth() + 1 === selectedMonth &&
-        itemDate.getFullYear() === selectedYear &&
-        customer.totalOS > 0
-      );
-    })
+    .filter((customer) => customer.totalOS > 0)
     .slice(0, 15)
     .map((customer) => ({
       name:
@@ -173,16 +182,9 @@ export default function ReceivablesPage3() {
       value: scaleValue(customer.totalOS), // Scale the totalOS for chart
     }));
 
-  // Prepare table data with filtering and scaling
+  // Prepare table data with scaling (data already filtered by backend)
   const tableData = dashboardData.customersWithOutstanding90
-    .filter((customer) => {
-      const itemDate = new Date(customer.date || currentDate); // Assume a date field; adjust if different
-      return (
-        itemDate.getMonth() + 1 === selectedMonth &&
-        itemDate.getFullYear() === selectedYear &&
-        customer.totalOS > 0
-      );
-    })
+    .filter((customer) => customer.totalOS > 0)
     .slice(0, 10)
     .map((customer) => ({
       customerName: customer.customerName,
@@ -193,7 +195,8 @@ export default function ReceivablesPage3() {
       percentOS:
         customer.totalAmount > 0
           ? (
-              (scaleValue(customer.totalOS) / scaleValue(customer.totalAmount)) *
+              (scaleValue(customer.totalOS) /
+                scaleValue(customer.totalAmount)) *
               100
             ).toFixed(2) + "%"
           : "0.00%",
@@ -203,75 +206,23 @@ export default function ReceivablesPage3() {
 
   return (
     <div className="space-y-4 p-3 h-[80vh] overflow-auto">
-      {/* Filters and Last Updated */}
-      <div className="mb-8">
-        <div className="flex items-center justify-between bg-white rounded-xl shadow border px-6 py-4">
-          <span className="text-gray-500 text-sm">
-            Last updated: {formatLastUpdated(currentDate)}
-          </span>
-          <div className="flex items-center gap-3">
-            <span className="flex items-center text-gray-500 font-medium px-1">
-              <CalendarDays className="w-5 h-5 mr-1" />
-            </span>
-            <select
-              value={selectedYear}
-              onChange={(e) => setSelectedYear(parseInt(e.target.value))}
-              className="h-9 rounded-lg border border-gray-200 bg-white px-3 py-1 text-base font-medium focus:ring-1 focus:ring-blue-300"
-            >
-              {Array.from({ length: 11 }, (_, i) =>
-                currentDate.getFullYear() - 5 + i
-              ).map((year) => (
-                <option key={year} value={year}>
-                  {year}
-                </option>
-              ))}
-            </select>
-            <select
-              value={selectedMonth}
-              onChange={(e) => setSelectedMonth(parseInt(e.target.value))}
-              className="h-9 rounded-lg border border-gray-200 bg-white px-3 py-1 text-base font-medium focus:ring-1 focus:ring-blue-300"
-            >
-              {[
-                { value: 1, label: "January" },
-                { value: 2, label: "February" },
-                { value: 3, label: "March" },
-                { value: 4, label: "April" },
-                { value: 5, label: "May" },
-                { value: 6, label: "June" },
-                { value: 7, label: "July" },
-                { value: 8, label: "August" },
-                { value: 9, label: "September" },
-                { value: 10, label: "October" },
-                { value: 11, label: "November" },
-                { value: 12, label: "December" },
-              ].map((month) => (
-                <option key={month.value} value={month.value}>
-                  {month.label}
-                </option>
-              ))}
-            </select>
-            <span className="flex items-center text-gray-500 font-medium px-1">
-              <DollarSign className="w-5 h-5 mr-1" />
-            </span>
-            <select
-              value={currencyFormat}
-              onChange={(e) => setCurrencyFormat(e.target.value as CurrencyFormat)}
-              className="h-9 rounded-lg border border-gray-200 bg-white px-3 py-1 text-base font-medium focus:ring-1 focus:ring-blue-300"
-            >
-              <option value="thousands">Thousands</option>
-              <option value="lakhs">Lakhs</option>
-              <option value="crores">Crores</option>
-              <option value="none">None</option>
-            </select>
-            <button
-              onClick={fetchDashboardData}
-              className="flex items-center bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg px-5 py-2 ml-2 transition-all text-base"
-            >
-              <RefreshCcw className="mr-2 w-5 h-5" /> Refresh
-            </button>
-          </div>
-        </div>
-      </div>
+      {/* Dashboard Filters */}
+      <DashboardFilters
+        selectedYear={selectedYear}
+        selectedMonth={selectedMonth}
+        currencyFormat={currencyFormat}
+        onYearChange={setSelectedYear}
+        onMonthChange={setSelectedMonth}
+        onCurrencyFormatChange={setCurrencyFormat}
+        onRefresh={fetchDashboardData}
+        loading={loading}
+        dashboardType="receivables"
+      />
+
+      {/* Last Updated Info */}
+      {/* <div className="text-center text-sm text-gray-500 bg-gray-50 py-2 rounded">
+        Last updated: {formatLastUpdated(currentDate)}
+      </div> */}
 
       {/* Summary Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
@@ -358,21 +309,27 @@ export default function ReceivablesPage3() {
                   tickFormatter={(value) =>
                     currencyFormat === "none"
                       ? value.toLocaleString()
-                      : `${value}${currencyFormat === "thousands" ? "K" : currencyFormat === "lakhs" ? "L" : "Cr"}`
+                      : `${value}${
+                          currencyFormat === "thousands"
+                            ? "K"
+                            : currencyFormat === "lakhs"
+                            ? "L"
+                            : "Cr"
+                        }`
                   }
                   fontSize={9}
                 />
-               <Bar
-                dataKey="value"
-                fill="#a855f7"
-                radius={[3, 3, 0, 0]}
-                >
-                <LabelList 
-                dataKey="value" 
-                position="top" 
-                fontSize={9} 
-                formatter={(value: number) => formatCurrency(value * (currencyFormat === 'none' ? 1 : 1000))} 
-                />
+                <Bar dataKey="value" fill="#a855f7" radius={[3, 3, 0, 0]}>
+                  <LabelList
+                    dataKey="value"
+                    position="top"
+                    fontSize={9}
+                    formatter={(value: number) =>
+                      formatCurrency(
+                        value * (currencyFormat === "none" ? 1 : 1000)
+                      )
+                    }
+                  />
                 </Bar>
               </BarChart>
             </ResponsiveContainer>
@@ -417,13 +374,26 @@ export default function ReceivablesPage3() {
             align: "left",
             icon: Building2,
             render: (value) => (
-              <span className="font-medium text-gray-900 truncate" title={value}>
+              <span
+                className="font-medium text-gray-900 truncate"
+                title={value}
+              >
                 {value.length > 25 ? value.substring(0, 25) + "..." : value}
               </span>
             ),
           },
-          { key: "salesPerson", label: "Sales Person Name", align: "left", icon: UserCheck },
-          { key: "invoiceNumber", label: "Invoice Number", align: "left", icon: FileText },
+          {
+            key: "salesPerson",
+            label: "Sales Person Name",
+            align: "left",
+            icon: UserCheck,
+          },
+          {
+            key: "invoiceNumber",
+            label: "Invoice Number",
+            align: "left",
+            icon: FileText,
+          },
           {
             key: "totalAmount",
             label: "Total Amount",
@@ -470,9 +440,7 @@ export default function ReceivablesPage3() {
             Invoices:{" "}
             {dashboardData.longDueMetrics.noOfInvoices.toLocaleString()}
           </span>
-          <span className="ml-4">
-            Customer Records: {chartData.length}
-          </span>
+          <span className="ml-4">Customer Records: {chartData.length}</span>
         </div>
       </div>
     </div>

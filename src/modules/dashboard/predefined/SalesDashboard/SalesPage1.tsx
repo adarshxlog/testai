@@ -4,18 +4,19 @@
 
 import { useState, useEffect } from "react"
 import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, LineChart, Line, Area, ComposedChart, LabelList, PieChart, Pie, Cell, Legend, Tooltip } from "recharts"
-import { ChevronDown, Loader2 } from "lucide-react"
+import { Loader2 } from "lucide-react"
 import { dashboardAPI, SalesData } from "@/services/dashboard.api"
 import { ChartZoomWrapper } from "../../../../components/dashboard/ChartZoomWrapper"
 import { ZoomControls } from "../../../../components/dashboard/ZoomControls"
-
-type CurrencyFormat = "none" | "thousands" | "lakhs" | "crores"
+import DashboardFilters, { CurrencyFormat, formatCurrency, formatDisplayValue } from "../components/DashboardFilters"
+import { useLastUpdated } from "@/hooks/useLastUpdated"
 
 export default function SalesPage1() {
   const [dashboardData, setDashboardData] = useState<SalesData | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [currencyFormat, setCurrencyFormat] = useState<CurrencyFormat>("lakhs")
+  const { lastUpdatedKey, updateLastUpdated } = useLastUpdated()
 
   // Date selection state - Default to "All" (0 means all)
   const currentDate = new Date()
@@ -25,6 +26,7 @@ export default function SalesPage1() {
   const [monthlySalesZoom, setMonthlySalesZoom] = useState(1);
   const [revenueComparisonZoom, setRevenueComparisonZoom] = useState(1);
   const [dailySalesZoom, setDailySalesZoom] = useState(1);
+  const [refreshTrigger, setRefreshTrigger] = useState(0);
 
   useEffect(() => {
     fetchDashboardData()
@@ -53,6 +55,8 @@ export default function SalesPage1() {
       
       const response = await dashboardAPI.getSalesDashboard(month, year)
       setDashboardData(response.data)
+      updateLastUpdated()
+      setRefreshTrigger(prev => prev + 1)
     } catch (err: any) {
       setError(err.message || 'Failed to load dashboard data')
       console.error('Error fetching sales dashboard:', err)
@@ -66,30 +70,8 @@ export default function SalesPage1() {
     return Math.round(value * 100) / 100
   }
 
-  const formatCurrency = (value: number): string => {
-    const formattedValue = formatNumber(value)
-    switch (currencyFormat) {
-      case "thousands":
-        return (formattedValue / 1000).toFixed(2) + "K"
-      case "lakhs":
-        return (formattedValue / 100000).toFixed(2) + "L"
-      case "crores":
-        return (formattedValue / 10000000).toFixed(2) + "Cr"
-      default:
-        return formattedValue.toLocaleString()
-    }
-  }
-
-  const formatDisplayValue = (value: number): string => {
-    const formattedValue = formatNumber(value)
-    if (formattedValue >= 10000000) {
-      return (formattedValue / 10000000).toFixed(2) + "Cr"
-    } else if (formattedValue >= 100000) {
-      return (formattedValue / 100000).toFixed(2) + "L"
-    } else if (formattedValue >= 1000) {
-      return (formattedValue / 1000).toFixed(2) + "K"
-    }
-    return formattedValue.toString()
+  const formatCurrencyValue = (value: number): string => {
+    return formatCurrency(formatNumber(value), currencyFormat)
   }
 
   // Generate month options with "All" option
@@ -400,13 +382,7 @@ export default function SalesPage1() {
                           <LabelList content={<CustomLabel dataKey="current" />} />
                         </Line>
                         
-                        <Tooltip 
-                          formatter={(value: number, name: string) => {
-                            if (!value) return ['N/A', name === 'current' ? 'Current Year' : 'Previous Year']
-                            return [`${value.toFixed(2)}M`, name === 'current' ? 'Current Year' : 'Previous Year']
-                          }}
-                          contentStyle={{ fontSize: '12px' }}
-                        />
+                       
                       </ComposedChart>
                     </ResponsiveContainer>
                   </ChartZoomWrapper>
@@ -426,65 +402,18 @@ export default function SalesPage1() {
           </div>
 
           <div className="flex flex-col lg:col-span-6 gap-4">
-            <div className="flex gap-2 min-h-32">
-              {/* Currency Format */}
-              <div className="lg:col-span-3 bg-white rounded-lg border border-gray-200 p-6 w-full">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Currency Format</label>
-                  <div className="relative">
-                    <select 
-                      className="w-full p-1.5 border border-gray-300 rounded-md appearance-none bg-white pr-8 text-sm"
-                      value={currencyFormat}
-                      onChange={(e) => setCurrencyFormat(e.target.value as CurrencyFormat)}
-                    >
-                      <option value="none">None</option>
-                      <option value="thousands">Thousands</option>
-                      <option value="lakhs">Lakhs</option>
-                      <option value="crores">Crores</option>
-                    </select>
-                    <ChevronDown className="absolute right-2 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
-                  </div>
-                </div>
-              </div>
-
-              {/* Month & Year */}
-              <div className="lg:col-span-3 bg-white rounded-lg border border-gray-200 p-6 w-full">
-                <div className="space-y-2">
-                  <label className="block text-sm font-medium text-gray-700">Month & Year</label>
-                  <div className="flex gap-2">
-                    <div className="relative flex-1">
-                      <select 
-                        className="w-full p-1.5 border border-gray-300 rounded-md appearance-none bg-white pr-6 text-xs"
-                        value={selectedMonth}
-                        onChange={(e) => setSelectedMonth(parseInt(e.target.value))}
-                      >
-                        {months.map((month) => (
-                          <option key={month.value} value={month.value}>
-                            {month.value === 0 ? month.label : month.label.substring(0, 3)}
-                          </option>
-                        ))}
-                      </select>
-                      <ChevronDown className="absolute right-1 top-1/2 transform -translate-y-1/2 h-3 w-3 text-gray-400" />
-                    </div>
-                    <div className="relative flex-1">
-                      <select 
-                        className="w-full p-1.5 border border-gray-300 rounded-md appearance-none bg-white pr-6 text-xs"
-                        value={selectedYear}
-                        onChange={(e) => setSelectedYear(parseInt(e.target.value))}
-                      >
-                        {years.map((year) => (
-                          <option key={year.value} value={year.value}>
-                            {year.label}
-                          </option>
-                        ))}
-                      </select>
-                      <ChevronDown className="absolute right-1 top-1/2 transform -translate-y-1/2 h-3 w-3 text-gray-400" />
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
+            <DashboardFilters
+              selectedYear={selectedYear === 0 ? new Date().getFullYear() : selectedYear}
+              selectedMonth={selectedMonth === 0 ? new Date().getMonth() + 1 : selectedMonth}
+              currencyFormat={currencyFormat}
+              onYearChange={setSelectedYear}
+              onMonthChange={setSelectedMonth}
+              onCurrencyFormatChange={setCurrencyFormat}
+              onRefresh={fetchDashboardData}
+              loading={loading}
+              dashboardType="sales"
+              refreshTrigger={refreshTrigger}
+            />
             <div className="flex flex-col lg:grid lg:grid-cols-6 gap-2">
               {/* Sales by Region - PIE CHART */}
               <div className="lg:col-span-4 bg-white rounded-lg border border-gray-200 p-4 ">
@@ -520,10 +449,7 @@ export default function SalesPage1() {
                             <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
                           ))}
                         </Pie>
-                        <Tooltip 
-                          formatter={(value: number) => [`${value.toFixed(2)}L`, 'Sales']}
-                          contentStyle={{ fontSize: '12px' }}
-                        />
+                       
                         <Legend 
                           verticalAlign="bottom" 
                           height={66}
@@ -545,8 +471,8 @@ export default function SalesPage1() {
                   <div className="bg-purple-700 text-white text-center py-2 px-4 rounded-t-lg">
                     <h3 className="font-semibold text-sm">YTD Sales</h3>
                   </div>
-                  <div className="p-5 text-center">
-                    <div className="text-xl font-bold text-gray-900">{formatCurrency(dashboardData.ytdSales)}</div>
+                  <div className="p-3 text-center">
+                    <div className="text-xl font-bold text-gray-900">{formatCurrencyValue(dashboardData.ytdSales)}</div>
                   </div>
                 </div>
 
@@ -557,7 +483,7 @@ export default function SalesPage1() {
                   </div>
                   <div className="p-5 text-center">
                     <div className="text-lg font-bold text-gray-900">
-                      {dashboardData.mtdSales ? formatCurrency(dashboardData.mtdSales) : "(Blank)"}
+                      {dashboardData.mtdSales ? formatCurrencyValue(dashboardData.mtdSales) : "(Blank)"}
                     </div>
                   </div>
                 </div>
@@ -570,7 +496,7 @@ export default function SalesPage1() {
                   <div className="p-5 text-center">
                     <div className="text-xl font-bold text-gray-900">
                       {dashboardData.previousDaySales ? 
-                        formatCurrency(dashboardData.previousDaySales.totalSales) : 
+                        formatCurrencyValue(dashboardData.previousDaySales.totalSales) : 
                         "N/A"
                       }
                     </div>
@@ -583,7 +509,7 @@ export default function SalesPage1() {
                     <h3 className="font-semibold text-sm">Current Day Sales</h3>
                   </div>
                   <div className="p-5 text-center">
-                    <div className="text-xl font-bold text-gray-900">{formatCurrency(currentDaySales)}</div>
+                    <div className="text-xl font-bold text-gray-900">{formatCurrencyValue(currentDaySales)}</div>
                   </div>
                 </div>
               </div>

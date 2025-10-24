@@ -53,24 +53,6 @@ const PREDEFINED_DASHBOARDS: Dashboard[] = [
     totalPages: 1
   },
   {
-    id: "payables",
-    name: "Payables",
-    cards: [],
-    type: "predefined",
-    predefinedType: "payables",
-    currentPage: 1,
-    totalPages: 3
-  },
-  {
-    id:"collections",
-    name: "Collections",
-    cards: [],
-    type: "predefined",
-    predefinedType: "collections",
-    currentPage: 1,
-    totalPages: 3
-  },
-  {
     id: "sales",
     name: "Sales",
     cards: [],
@@ -80,22 +62,22 @@ const PREDEFINED_DASHBOARDS: Dashboard[] = [
     totalPages: 6
   },
   {
-    id: "profitLoss",
-    name: "Profit & Loss",
-    cards: [],
-    type: "predefined",
-    predefinedType: "profitLoss",
-    currentPage: 1,
-    totalPages: 1
+    id:"receivables",
+    name:"Receivables",
+    cards:[],
+    type:"predefined",
+    predefinedType:"receivables",
+    currentPage:1,
+    totalPages:5  // Updated to 5 pages
   },
   {
-    id: "cashflow",
-    name: "Cashflow",
+    id: "payables",
+    name: "Payables",
     cards: [],
     type: "predefined",
-    predefinedType: "cashflow",
+    predefinedType: "payables",
     currentPage: 1,
-    totalPages: 2
+    totalPages: 3
   },
   {
     id: "stock",
@@ -107,13 +89,23 @@ const PREDEFINED_DASHBOARDS: Dashboard[] = [
     totalPages: 2
   },
   {
-    id:"receivables",
-    name:"Receivables",
-    cards:[],
-    type:"predefined",
-    predefinedType:"receivables",
-    currentPage:1,
-    totalPages:5
+    id:"collections",
+    name: "Collections",
+    cards: [],
+    type: "predefined",
+    predefinedType: "collections",
+    currentPage: 1,
+    totalPages: 3
+  },
+
+  {
+    id: "profitLoss",
+    name: "Profit & Loss",
+    cards: [],
+    type: "predefined",
+    predefinedType: "profitLoss",
+    currentPage: 1,
+    totalPages: 1
   },
   {
     id:"balanceSheet",
@@ -123,7 +115,19 @@ const PREDEFINED_DASHBOARDS: Dashboard[] = [
     predefinedType:"balanceSheet",
     currentPage:1,
     totalPages:1
+  },
+  {
+    id: "cashflow",
+    name: "Cashflow",
+    cards: [],
+    type: "predefined",
+    predefinedType: "cashflow",
+    currentPage: 1,
+    totalPages: 2
   }
+ 
+ 
+ 
 ]
 
 export function Dashboard() {
@@ -522,14 +526,7 @@ export function Dashboard() {
               onNavigateDashboard={handleNavigateDashboard}
               currentDashboard={currentDashboard}
             />
-            {currentDashboard?.type === "predefined" && currentDashboard.predefinedType && (
-              <LastUpdatedDisplay
-                dashboardType={currentDashboard.predefinedType}
-                showRefresh={true}
-                onRefresh={handleRefreshDashboard}
-                className="text-gray-600 bg-gray-50 px-3 py-2 mx-8 rounded-md"
-              />
-            )}
+
           </div>
           {isCustomDashboard && (
             <div className="flex items-center gap-2">

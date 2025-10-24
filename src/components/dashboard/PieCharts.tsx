@@ -39,13 +39,15 @@ export default function CustomerPieChart({ data: propData }) {
 
   const RADIAN = Math.PI / 180
 
-  const renderCustomizedLabel = ({ cx, cy, midAngle, innerRadius, outerRadius, percent, value, name }) => {
+  const renderCustomizedLabel = ({ cx, cy, midAngle, innerRadius, outerRadius, percent, value, name, payload }) => {
     const radius = innerRadius + (outerRadius - innerRadius) * 1.2
     const x = cx + radius * Math.cos(-midAngle * RADIAN)
     const y = cy + radius * Math.sin(-midAngle * RADIAN)
 
     // Only show labels for larger segments to avoid overcrowding
     if (percent < 0.05) return null
+
+    const displayValue = payload?.formattedValue || value
 
     return (
       <text
@@ -57,7 +59,7 @@ export default function CustomerPieChart({ data: propData }) {
         fontSize="12"
         fontWeight="500"
       >
-        -{value} ({(percent * 100).toFixed(percent < 0.1 ? 2 : 1)}%)
+        -{displayValue} ({(percent * 100).toFixed(percent < 0.1 ? 2 : 1)}%)
       </text>
     )
   }
