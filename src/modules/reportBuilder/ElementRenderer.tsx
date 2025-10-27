@@ -218,143 +218,161 @@ return colors;
 
 // Updated chartOptions with period functionality and customizations
 const getChartOptions = (period, xAxisLabel, yAxisLabel, customizations = null, elementTitle = null) => {
-return {
-responsive: true,
-maintainAspectRatio: false,
-plugins: {
-legend: {
-position: 'top',
-labels: {
-font: {
-size: 12,
-family: 'Inter, sans-serif',
-},
-padding: 20,
-},
-},
-tooltip: {
-mode: 'index',
-intersect: false,
-backgroundColor: 'rgba(0, 0, 0, 0.8)',
-titleColor: '#fff',
-bodyColor: '#fff',
-borderColor: '#fff',
-borderWidth: 1,
-padding: 12,
-boxPadding: 6,
-usePointStyle: true,
-callbacks: {
-label: function(context) {
-let label = context.label || '';
-if (label) {
-label += ': ';
-}
-if (context.parsed !== null && context.parsed !== undefined) {
-const value = context.parsed.y !== undefined ? context.parsed.y : context.parsed;
-if (context.dataset.isPercentage) {
-label += value.toFixed(2) + '%';
-} else {
-label += (typeof value.toLocaleString === 'function') ? value.toLocaleString() : value;
-}
-}
-return label;
-}
-},
-    },
-    // Data labels defaults; will be overridden by customizations later
-    datalabels: {
-      display: false,
-      anchor: 'end',
-      align: 'top',
-      offset: 4,
-      color: '#000',
-      font: { size: 12, weight: 'bold' }
-    },
-title: {
-display: customizations?.title?.visible !== false, // Show title by default unless explicitly disabled
-text: customizations?.title?.text || elementTitle || 'Chart Title',
-font: {
-size: customizations?.title?.fontSize || 14,
-weight: 'bold',
-color: customizations?.title?.color || '#000000'
-},
-padding: {
-top: 10,
-bottom: 5
-}
-// Remove hardcoded align to allow customization to work
-}
-},
-scales: {
-x: {
-display: true,
-title: {
-display: customizations?.axisTitles?.xAxis?.visible !== false && (customizations?.axisTitles?.xAxis?.text || xAxisLabel),
-text: customizations?.axisTitles?.xAxis?.text || xAxisLabel || '',
-font: {
-size: customizations?.axisTitles?.xAxis?.fontSize || 14,
-weight: 'bold',
-color: customizations?.axisTitles?.xAxis?.color || '#000000'
-}
-},
-grid: {
-display: customizations?.gridlines?.visible !== false,
-color: customizations?.gridlines?.color || '#e0e0e0',
-borderDash: customizations?.gridlines?.style === 'dashed' ? [5, 5] :
-customizations?.gridlines?.style === 'dotted' ? [1, 1] : [],
-},
-ticks: {
-font: {
-size: 11,
-},
-callback: function(value) {
-
-const label = this.getLabelForValue(value);
-      
-      if (typeof label === 'string' && label.length > 12) {
-        return label.substring(0, 12) + '...'; 
-      }
-      
-      return label; // Return the original label if it's short enough
-    }
-  },
+  return {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: {
+        position: 'top',
+        labels: {
+          font: {
+            size: 12,
+            family: 'Inter, sans-serif',
+          },
+          padding: 20,
+        },
       },
-y: {
-  display: true,
-  title: {
-    display: customizations?.axisTitles?.yAxis?.visible !== false && (customizations?.axisTitles?.yAxis?.text || yAxisLabel),
-    text: customizations?.axisTitles?.yAxis?.text || yAxisLabel || '',
-    font: { 
-      size: customizations?.axisTitles?.yAxis?.fontSize || 14, 
-      weight: 'bold',
-      color: customizations?.axisTitles?.yAxis?.color || '#000000'
-    }
-  },
-  beginAtZero: !customizations?.logarithmicScale,
-  type: customizations?.logarithmicScale ? 'logarithmic' : 'linear',
-  grid: {
-    display: customizations?.gridlines?.visible !== false,
-    color: customizations?.gridlines?.color || '#e0e0e0',
-    borderDash: customizations?.gridlines?.style === 'dashed' ? [5, 5] : 
-               customizations?.gridlines?.style === 'dotted' ? [1, 1] : [],
-  },
-  ticks: {
-    font: {
-      size: 11,
-    },
-    callback: function(value, index, values) {
-      if (this.chart.data.datasets.some(dataset => dataset.isPercentage)) {
-        return value + '%';
+      tooltip: {
+        mode: 'index',
+        intersect: false,
+        backgroundColor: 'rgba(0, 0, 0, 0.8)',
+        titleColor: '#fff',
+        bodyColor: '#fff',
+        borderColor: '#fff',
+        borderWidth: 1,
+        padding: 12,
+        boxPadding: 6,
+        usePointStyle: true,
+        callbacks: {
+          label: function(context) {
+            let label = context.label || '';
+            if (label) {
+              label += ': ';
+            }
+            if (context.parsed !== null && context.parsed !== undefined) {
+              const value = context.parsed.y !== undefined ? context.parsed.y : context.parsed;
+              if (context.dataset.isPercentage) {
+                return label + value + '%';
+              } else {
+                return label + value.toLocaleString();
+              }
+            }
+            return label;
+          }
+        },
+      },
+      datalabels: {
+        display: false,
+        anchor: 'end',
+        align: 'top',
+        offset: 4,
+        color: '#000',
+        font: { size: 12, weight: 'bold' }
+      },
+      title: {
+        display: customizations?.title?.visible !== false,
+        text: customizations?.title?.text || elementTitle || 'Chart Title',
+        font: {
+          size: customizations?.title?.fontSize || 14,
+          weight: 'bold',
+          color: customizations?.title?.color || '#000000'
+        },
+        padding: {
+          top: 10,
+          bottom: 5
+        }
       }
-      return value.toLocaleString();
     },
-  },
-},
-},
-animation: {
-duration: 1000,
-easing: 'easeInOutQuart',
-},
+    scales: {
+      x: {
+        display: true,
+        // **NEW**: Add offset to create padding on both sides
+        offset: true,
+        // **NEW**: Add grace for single data points
+        grace: '5%',
+        title: {
+          display: customizations?.axisTitles?.xAxis?.visible !== false && (customizations?.axisTitles?.xAxis?.text || xAxisLabel),
+          text: customizations?.axisTitles?.xAxis?.text || xAxisLabel || '',
+          font: {
+            size: customizations?.axisTitles?.xAxis?.fontSize || 14,
+            weight: 'bold',
+            color: customizations?.axisTitles?.xAxis?.color || '#000000'
+          }
+        },
+        grid: {
+          display: customizations?.gridlines?.visible !== false,
+          color: customizations?.gridlines?.color || '#e0e0e0',
+          borderDash: customizations?.gridlines?.style === 'dashed' ? [5, 5] :
+                      customizations?.gridlines?.style === 'dotted' ? [1, 1] : [],
+          // **NEW**: Offset gridlines too
+          offset: true,
+        },
+        ticks: {
+          font: {
+            size: 11,
+          },
+          // **NEW**: Add padding to ticks
+          padding: 10,
+          callback: function(value) {
+            const label = this.getLabelForValue(value);
+            
+            if (typeof label === 'string' && label.length > 12) {
+              return label.substring(0, 12) + '...'; 
+            }
+            
+            return label;
+          }
+        },
+      },
+      y: {
+        display: true,
+        // **NEW**: Add grace for better spacing
+        grace: '5%',
+        title: {
+          display: customizations?.axisTitles?.yAxis?.visible !== false && (customizations?.axisTitles?.yAxis?.text || yAxisLabel),
+          text: customizations?.axisTitles?.yAxis?.text || yAxisLabel || '',
+          font: { 
+            size: customizations?.axisTitles?.yAxis?.fontSize || 14, 
+            weight: 'bold',
+            color: customizations?.axisTitles?.yAxis?.color || '#000000'
+          }
+        },
+        beginAtZero: !customizations?.logarithmicScale,
+        type: customizations?.logarithmicScale ? 'logarithmic' : 'linear',
+        grid: {
+          display: customizations?.gridlines?.visible !== false,
+          color: customizations?.gridlines?.color || '#e0e0e0',
+          borderDash: customizations?.gridlines?.style === 'dashed' ? [5, 5] : 
+                     customizations?.gridlines?.style === 'dotted' ? [1, 1] : [],
+        },
+        ticks: {
+          font: {
+            size: 11,
+          },
+          // **NEW**: Add padding to Y-axis ticks
+          padding: 10,
+          callback: function(value, index, values) {
+            if (this.chart.data.datasets.some(dataset => dataset.isPercentage)) {
+              return value + '%';
+            }
+            return value.toLocaleString();
+          },
+        },
+      },
+    },
+    // **NEW**: Add layout padding for overall chart spacing
+    layout: {
+      padding: {
+        left: 10,
+        right: 10,
+        top: 5,
+        bottom: 5
+      }
+    },
+    animation: {
+      duration: 1000,
+      easing: 'easeInOutQuart',
+    },
   };
 };
 
