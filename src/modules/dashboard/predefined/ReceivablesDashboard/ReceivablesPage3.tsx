@@ -182,7 +182,7 @@ export default function ReceivablesPage3() {
       value: scaleValue(customer.totalOS), // Scale the totalOS for chart
     }));
 
-  // Prepare table data with scaling (data already filtered by backend)
+  // Prepare table data (keep original values for formatCurrency)
   const tableData = dashboardData.customersWithOutstanding90
     .filter((customer) => customer.totalOS > 0)
     .slice(0, 10)
@@ -190,15 +190,11 @@ export default function ReceivablesPage3() {
       customerName: customer.customerName,
       salesPerson: customer.salesPersonName || "Not Available",
       invoiceNumber: customer.invoiceNumber || "Not Available",
-      totalAmount: scaleValue(customer.totalAmount).toFixed(2),
-      totalOS: scaleValue(customer.totalOS).toFixed(2),
+      totalAmount: customer.totalAmount,
+      totalOS: customer.totalOS,
       percentOS:
         customer.totalAmount > 0
-          ? (
-              (scaleValue(customer.totalOS) /
-                scaleValue(customer.totalAmount)) *
-              100
-            ).toFixed(2) + "%"
+          ? ((customer.totalOS / customer.totalAmount) * 100).toFixed(2) + "%"
           : "0.00%",
     }));
 
@@ -352,8 +348,8 @@ export default function ReceivablesPage3() {
         data={tableData.map((row, index) => ({
           id: index,
           customerName: row.customerName,
-          totalAmount: parseFloat(row.totalAmount),
-          totalOS: parseFloat(row.totalOS),
+          totalAmount: row.totalAmount,
+          totalOS: row.totalOS,
           percentOS: row.percentOS,
           children: [
             {
@@ -361,8 +357,8 @@ export default function ReceivablesPage3() {
               customerName: "",
               salesPerson: row.salesPerson,
               invoiceNumber: row.invoiceNumber,
-              totalAmount: parseFloat(row.totalAmount),
-              totalOS: parseFloat(row.totalOS),
+              totalAmount: row.totalAmount,
+              totalOS: row.totalOS,
               percentOS: row.percentOS,
             },
           ],

@@ -158,43 +158,7 @@ const CreditNotesPage: React.FC = () => {
     return minValue < 0 ? minValue * 1.1 : -250000; // Add 10% padding for negative values
   };
 
-  // Chart options (no reverse, no background gradient)
-  // const chartOptions = {
-  //   responsive: true,
-  //   maintainAspectRatio: false,
-  //   scales: {
-  //     y: {
-  //       min: getMinValue(customerSummaryData.map(item => item.totalCnAmount)),
-  //       max: 0,
-  //       ticks: {
-  //         callback: (value: number) => `${(value / 1000000).toFixed(1)}M`,
-  //         color: '#666',
-  //         font: { size: 12 },
-  //       },
-  //       grid: { 
-  //         color: 'rgba(0,0,0,0.1)',
-  //         drawBorder: true,
-  //       },
-  //     },
-  //     x: {
-  //       ticks: {
-  //         color: '#666',
-  //         font: { size: 12 },
-  //         maxRotation: 45,
-  //       },
-  //       grid: { display: false },
-  //     },
-  //   },
-  //   plugins: {
-  //     legend: { display: false },
-  //     tooltip: {
-  //       callbacks: {
-  //         label: (context: any) => `${context.dataset.label}: ${context.raw.toLocaleString('en-IN')}`,
-  //       },
-  //     },
-  //   },
-  //   backgroundColor: 'transparent',
-  // };
+
   const chartOptions = {
     responsive: true,
     maintainAspectRatio: false,
@@ -247,6 +211,7 @@ const CreditNotesPage: React.FC = () => {
     plugins: {
       legend: { display: false },
       tooltip: { enabled: false },
+      datalabels: { display: false },
     },
     backgroundColor: 'transparent',
   };

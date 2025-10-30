@@ -8,73 +8,8 @@ import DashboardFilters, { CurrencyFormat, formatCurrency, formatDisplayValue, f
 
 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-// Mock API service (replace with your actual service)
-// const dashboardAPI = {
-//   getPayablesDashboard: async (year?: number, month?: number) => {
-//     // Simulate API delay
-//     await new Promise(resolve => setTimeout(resolve, 1000))
-    
-//     // Mock data - replace with your actual API call
-//     return {
-//       data: {
-//         agingBucket: {
-//           days0To30: 1500000,
-//           days30To60: 800000,
-//           days60To90: 400000,
-//           moreThan90Days: 300000
-//         },
-//         metrics: {
-//           netPayables: 3000000,
-//           vendorsWithMoreThan50PercentOS: 25,
-//           invoicesWithMoreThan50PercentOS: 45
-//         },
-//         topVendors: [
-//           { name: "Vendor A", amount: 450000 },
-//           { name: "Vendor B", amount: 380000 },
-//           { name: "Vendor C", amount: 320000 },
-//           { name: "Vendor D", amount: 280000 },
-//           { name: "Vendor E", amount: 250000 },
-//           { name: "Vendor F", amount: 220000 },
-//           { name: "Vendor G", amount: 190000 },
-//           { name: "Vendor H", amount: 160000 },
-//           { name: "Vendor I", amount: 140000 },
-//           { name: "Vendor J", amount: 120000 }
-//         ],
-//         topInvoices: [
-//           { name: "INV-001", amount: 180000 },
-//           { name: "INV-002", amount: 165000 },
-//           { name: "INV-003", amount: 150000 },
-//           { name: "INV-004", amount: 135000 },
-//           { name: "INV-005", amount: 120000 },
-//           { name: "INV-006", amount: 110000 },
-//           { name: "INV-007", amount: 95000 },
-//           { name: "INV-008", amount: 85000 },
-//           { name: "INV-009", amount: 75000 },
-//           { name: "INV-010", amount: 65000 }
-//         ]
-//       }
-//     }
-//   }
-// }
 
-// // Type definitions
-// type PayablesData = {
-//   agingBucket: {
-//     days0To30: number
-//     days30To60: number
-//     days60To90: number
-//     moreThan90Days: number
-//   }
-//   metrics: {
-//     netPayables: number
-//     vendorsWithMoreThan50PercentOS: number
-//     invoicesWithMoreThan50PercentOS: number
-//   }
-//   topVendors: Array<{ name: string; amount: number }>
-//   topInvoices: Array<{ name: string; amount: number }>
-// }
 
-// This component defines what a highlighted pie slice looks like
 const renderActiveShape = (props: any) => {
   const { cx, cy, innerRadius, outerRadius, startAngle, endAngle, fill, payload } = props;
 
@@ -111,8 +46,8 @@ export default function PayablesPage() {
   const [selectedMonth, setSelectedMonth] = useState<number>(new Date().getMonth() + 1)
   const [currencyFormat, setCurrencyFormat] = useState<CurrencyFormat>('thousands')
 
-  const [topVendorCount, setTopVendorCount] = useState(10);
-  const [topInvoiceCount, setTopInvoiceCount] = useState(10);
+  const [topVendorCount, setTopVendorCount] = useState(5);
+  const [topInvoiceCount, setTopInvoiceCount] = useState(5);
 
   // Generate year options (current year and 4 years back)
   const yearOptions = Array.from(
@@ -341,39 +276,7 @@ export default function PayablesPage() {
             ) : (
               <div className="flex flex-col items-center h-[calc(100%-2rem)]">
                 {/* Pie Chart */}
-                {/* <div className="relative mb-4">
-                  <ResponsiveContainer width={380} height={300}>
-                    <PieChart
-                      margin={{ top: 20, right: 20, bottom: 20, left: 20 }}
-                    >
-                      <Pie
-                        data={pieData}
-                        cx="50%"
-                        cy="50%"
-                        innerRadius={60}
-                        outerRadius={110}
-                        paddingAngle={2}
-                        dataKey="value"
-                        label={({ name, percentage, value }) =>
-                          `${name}\n${formatCurrency(
-                            value,
-                            currencyFormat
-                          )}\n${percentage.toFixed(1)}%`
-                        }
-                        labelLine={true}
-                      >
-                        {pieData.map((entry, index) => (
-                          <Cell
-                            key={`cell-${index}`}
-                            fill={entry.color}
-                            stroke="#fff"
-                            strokeWidth={2}
-                          />
-                        ))}
-                      </Pie>
-                    </PieChart>
-                  </ResponsiveContainer>
-                </div> */}
+                
                 <div className="relative">
                   <ResponsiveContainer width={480} height={320}>
                     <PieChart
@@ -417,32 +320,7 @@ export default function PayablesPage() {
                     </div>
                   ))}
                 </div>
-                {/* <div className="grid grid-cols-2 gap-3 w-full max-w-md">
-                  {pieData.map((item, index) => (
-                    <div
-                      key={index}
-                      className="flex items-center p-3 bg-slate-50 rounded-lg border border-slate-200 hover:bg-slate-100 transition-colors"
-                    >
-                      <div
-                        className="w-4 h-4 rounded-full mr-3 border-2 border-white shadow-sm"
-                        style={{ backgroundColor: item.color }}
-                      ></div>
-                      <div className="flex flex-col flex-1">
-                        <span className="text-sm font-semibold text-slate-800">
-                          {item.name}
-                        </span>
-                        <div className="flex justify-between items-center mt-1">
-                          <span className="text-xs font-medium text-slate-600">
-                            {formatCurrency(item.value, currencyFormat)}
-                          </span>
-                          <span className="text-xs font-bold text-slate-700 bg-white px-2 py-1 rounded">
-                            {item.percentage.toFixed(1)}%
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div> */}
+               
               </div>
             )}
           </div>
@@ -644,11 +522,11 @@ export default function PayablesPage() {
             </div>
             <div className="p-4">
               <div className="h-64 overflow-y-auto scrollbar-thin scrollbar-thumb-slate-300 scrollbar-track-slate-100">
-                {!dashboardData.topInvoices || dashboardData.topInvoices.length === 0 ? (
+                {topInvoicesData.length === 0 ? (
                   <div className="flex items-center justify-center h-full text-gray-500 text-sm">No data available</div>
                 ) : (
                   <div className="space-y-3 pr-2">
-                    {dashboardData.topInvoices.map((invoice, index) => (
+                    {topInvoicesData.map((invoice, index) => (
                       <div key={index} className="flex items-center group hover:bg-slate-50 p-2 rounded-lg transition-colors">
                         <div className="text-xs font-medium w-24 truncate text-slate-700 mr-3" title={invoice.name}>
                           {invoice.name}

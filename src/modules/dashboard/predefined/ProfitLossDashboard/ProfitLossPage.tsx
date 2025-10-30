@@ -5,7 +5,7 @@ import { useState, useEffect } from "react"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Loader2, ChevronRight, ChevronDown } from "lucide-react"
 import { dashboardAPI } from "@/services/dashboard.api"
-import DashboardFilters, { type CurrencyFormat } from "../components/DashboardFilters"
+import DashboardFilters, { type CurrencyFormat,formatCurrency } from "../components/DashboardFilters"
 
 // Types
 interface FinancialData {
@@ -35,7 +35,7 @@ export default function ProfitLossPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set())
-  const [selectedFormat, setSelectedFormat] = useState<CurrencyFormat>("lakhs")
+  const [currencyFormat, setCurrencyFormat] = useState<CurrencyFormat>("lakhs")
   const [selectedMonth, setSelectedMonth] = useState(new Date().getMonth() + 1)
   const [selectedYear, setSelectedYear] = useState(new Date().getFullYear())
 
@@ -87,20 +87,8 @@ export default function ProfitLossPage() {
     setExpandedGroups(newExpanded)
   }
 
-  const formatAmount = (amount: number): string => {
-    const factors: { [key: string]: number } = {
-      thousands: 1000,
-      lakhs: 100000,
-      crores: 10000000,
-      none: 1
-    }
-    const factor = factors[selectedFormat] || 1
-    const adjusted = amount / factor
-    return adjusted.toLocaleString("en-IN", { 
-      minimumFractionDigits: 2, 
-      maximumFractionDigits: 2 
-    })
-  }
+  const formatAmount =  (num: number): string =>
+    formatCurrency(num, currencyFormat);
 
   const formatColumnLabel = (key: string): string => {
     if (key === "total") return "Total"
@@ -376,10 +364,10 @@ export default function ProfitLossPage() {
         <DashboardFilters
           selectedYear={selectedYear}
           selectedMonth={selectedMonth}
-          currencyFormat={selectedFormat}
+          currencyFormat={currencyFormat}
           onYearChange={setSelectedYear}
           onMonthChange={setSelectedMonth}
-          onCurrencyFormatChange={setSelectedFormat}
+          onCurrencyFormatChange={setCurrencyFormat}
           onRefresh={fetchDashboardData}
           loading={loading}
           dashboardType="profit-loss"
