@@ -194,14 +194,7 @@ export default function SalesPage3() {
                   }}
                   fontSize={10}
                 />
-                <Tooltip
-                  formatter={(value) => [value.toLocaleString(), "Sales Count"]}
-                  labelFormatter={(label) => {
-                    const item = salesTypeData.find(d => d.name === label)
-                    return `Sales Type: ${item ? item.fullName : label}`
-                  }}
-                  contentStyle={{ backgroundColor: "#fff", borderRadius: "8px" }}
-                />
+              
                 <Line type="monotone" dataKey="value" stroke="#8b5cf6" strokeWidth={2} />
               </LineChart>
             </ResponsiveContainer>
