@@ -9,7 +9,7 @@ import { Loader2 } from "lucide-react"
 import { Chart } from "react-chartjs-2"
 import { ChartZoomWrapper } from "../../../../components/dashboard/ChartZoomWrapper"
 import { ZoomControls } from "../../../../components/dashboard/ZoomControls"
-import { ChartTooltip } from "@/components/ui/chart"
+
 import DashboardFilters, { type CurrencyFormat, formatCurrency } from "../components/DashboardFilters"
 
 const CustomLabel = (props: any) => {
@@ -119,6 +119,8 @@ export default function CashflowPage2() {
   const [receiptsZoom, setReceiptsZoom] = useState(1);
   const [paymentsZoom, setPaymentsZoom] = useState(1);
   const [waterfallZoom, setWaterfallZoom] = useState(1);
+
+
 
   useEffect(() => {
     fetchDashboardData()
@@ -244,7 +246,7 @@ export default function CashflowPage2() {
           monthlyData[monthKey] = { month: monthKey };
         }
         monthlyData[monthKey][item.ledgerSecondaryGroup] =
-          item.totalReceipts / 100000;
+          item.totalReceipts;
       });
 
     const sortedData = Object.values(monthlyData).sort((a: any, b: any) =>
@@ -274,7 +276,7 @@ export default function CashflowPage2() {
           monthlyData[monthKey] = { month: monthKey };
         }
         monthlyData[monthKey][item.ledgerSecondaryGroup] =
-          -Math.abs(item.totalPayments) / 100000;
+          -Math.abs(item.totalPayments);
       });
 
     const sortedData = Object.values(monthlyData).sort((a: any, b: any) =>
@@ -302,7 +304,7 @@ export default function CashflowPage2() {
           item.ledgerSecondaryGroup.length > 15
             ? item.ledgerSecondaryGroup.substring(0, 15) + "..."
             : item.ledgerSecondaryGroup,
-        value: item.totalValue / 100000,
+        value: item.totalValue,
         type: item.totalValue >= 0 ? "increase" : "decrease",
         color: item.totalValue >= 0 ? "#22c55e" : "#ef4444",
       }))
@@ -312,7 +314,7 @@ export default function CashflowPage2() {
           value:
             dashboardData.waterfallChartData.find(
               (item) => item.ledgerSecondaryGroup === "Total"
-            )?.totalValue / 100000 || 0,
+            )?.totalValue || 0,
           type: "total",
           color: "#3b82f6",
         },
@@ -347,25 +349,7 @@ export default function CashflowPage2() {
             <h2 className="text-lg font-semibold">
               MoM Receipts by Ledger Group
             </h2>
-            <select
-              value={selectedReceiptsYear}
-              onChange={(e) => setSelectedReceiptsYear(Number(e.target.value))}
-              className="text-gray-900 text-sm border border-gray-300 rounded px-2 py-1 bg-white focus:outline-none focus:ring-2 focus:ring-purple-500"
-            >
-              {Array.from(
-                new Set(
-                  dashboardData.monthlyReceiptsByGroup.map((item) =>
-                    Number(item.month.split("-")[0])
-                  )
-                )
-              )
-                .sort((a, b) => b - a)
-                .map((year) => (
-                  <option key={year} value={year}>
-                    {year}
-                  </option>
-                ))}
-            </select>
+           
             <ZoomControls
               onZoomIn={zoomInReceipts}
               onZoomOut={zoomOutReceipts}
@@ -452,38 +436,18 @@ export default function CashflowPage2() {
                           tickLine={false}
                           tick={{ fontSize: 11 }}
                           tickFormatter={(value) =>
-                            `${Number(value).toFixed(1)}L`
+                            formatCurrency(value, currencyFormat)
                           }
                           width={60}
                           label={{
-                            value: "Amount (Lakhs)",
+                            value: "Amount",
                             angle: -90,
                             position: "insideLeft",
                             offset: -35,
                             fontSize: 12,
                           }}
                         />
-                        <ChartTooltip
-                          content={({ active, payload, label }) => {
-                            if (active && payload && payload.length) {
-                              return (
-                                <div className="bg-white p-3 border rounded shadow">
-                                  <p className="font-medium">{label}</p>
-                                  {payload.map((entry, index) => (
-                                    <p
-                                      key={index}
-                                      style={{ color: entry.color }}
-                                    >
-                                      {entry.dataKey}:{" "}
-                                      {Number(entry.value || 0).toFixed(2)}L
-                                    </p>
-                                  ))}
-                                </div>
-                              );
-                            }
-                            return null;
-                          }}
-                        />
+                      
                         {Object.keys(receiptsConfig).map((key, index) => {
                           const isLastBarInStack =
                             index === Object.keys(receiptsConfig).length - 1;
@@ -504,7 +468,7 @@ export default function CashflowPage2() {
                                   position="top"
                                   offset={8}
                                   formatter={(value) =>
-                                    `${Number(value).toFixed(1)}L`
+                                    formatCurrency(value, currencyFormat)
                                   }
                                   style={{
                                     fontSize: 11,
@@ -548,25 +512,7 @@ export default function CashflowPage2() {
             <h2 className="text-lg font-semibold">
               MoM Payments by Ledger Group
             </h2>
-            <select
-              value={selectedPaymentsYear}
-              onChange={(e) => setSelectedPaymentsYear(Number(e.target.value))}
-              className="text-gray-900 text-sm border border-gray-300 rounded px-2 py-1 bg-white focus:outline-none focus:ring-2 focus:ring-purple-500"
-            >
-              {Array.from(
-                new Set(
-                  dashboardData.monthlyPaymentsByGroup.map((item) =>
-                    Number(item.month.split("-")[0])
-                  )
-                )
-              )
-                .sort((a, b) => b - a)
-                .map((year) => (
-                  <option key={year} value={year}>
-                    {year}
-                  </option>
-                ))}
-            </select>
+        
             <ZoomControls
               onZoomIn={zoomInPayments}
               onZoomOut={zoomOutPayments}
@@ -653,38 +599,18 @@ export default function CashflowPage2() {
                           tickLine={false}
                           tick={{ fontSize: 11 }}
                           tickFormatter={(value) =>
-                            `${Math.abs(value).toFixed(2)}L`
+                            formatCurrency(Math.abs(value), currencyFormat)
                           }
                           width={60}
                           label={{
-                            value: "Amount (Lakhs)",
+                            value: "Amount",
                             angle: -90,
                             position: "insideLeft",
                             offset: -30,
                             fontSize: 12,
                           }}
                         />
-                        <ChartTooltip
-                          content={({ active, payload, label }) => {
-                            if (active && payload && payload.length) {
-                              return (
-                                <div className="bg-white p-3 border rounded shadow">
-                                  <p className="font-medium">{label}</p>
-                                  {payload.map((entry, index) => (
-                                    <p
-                                      key={index}
-                                      style={{ color: entry.color }}
-                                    >
-                                      {entry.dataKey}:{" "}
-                                      {Math.abs(entry.value || 0).toFixed(2)}L
-                                    </p>
-                                  ))}
-                                </div>
-                              );
-                            }
-                            return null;
-                          }}
-                        />
+                       
                         {Object.keys(paymentsConfig).map((key, index) => {
                           const isLastBarInStack =
                             index === Object.keys(paymentsConfig).length - 1;
@@ -705,7 +631,7 @@ export default function CashflowPage2() {
                                   position="bottom"
                                   offset={8}
                                   formatter={(value) =>
-                                    `${Math.abs(Number(value)).toFixed(1)}L`
+                                    formatCurrency(Math.abs(Number(value)), currencyFormat)
                                   }
                                   style={{
                                     fontSize: 11,
@@ -748,7 +674,7 @@ export default function CashflowPage2() {
       <div className="bg-white rounded-lg border shadow">
         <div className="bg-purple-700 text-white p-2 rounded-t-lg flex justify-between items-center px-4">
           <h2 className="text-lg font-semibold text-center">
-            Cashflow Summary (Lakhs)
+            Cashflow Summary
           </h2>
           <ZoomControls
             onZoomIn={zoomInWaterfall}
@@ -812,24 +738,10 @@ export default function CashflowPage2() {
                         axisLine={false}
                         tickLine={false}
                         tick={{ fontSize: 12 }}
-                        tickFormatter={(value) => `${value}L`}
+                        tickFormatter={(value) => formatCurrency(value, currencyFormat)}
                         allowDecimals={false}
                       />
-                      <ChartTooltip
-                        content={({ active, payload }) => {
-                          if (active && payload && payload.length) {
-                            const data = payload[0].payload;
-                            return (
-                              <div className="bg-white p-3 border rounded shadow">
-                                <p className="font-medium">{data.name}</p>
-                                <p>Value: {data.value.toFixed(3)} Lakhs</p>
-                                <p>Type: {data.type}</p>
-                              </div>
-                            );
-                          }
-                          return null;
-                        }}
-                      />
+                     
                       <Bar dataKey="value">
                         <LabelList content={<CustomLabel />} />
                         {waterfallData.map((entry, index) => (

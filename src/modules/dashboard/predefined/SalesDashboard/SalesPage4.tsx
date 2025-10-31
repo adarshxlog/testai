@@ -288,39 +288,14 @@ const SalesPage4: React.FC = () => {
     return null
   }
 
-  // Currency formatting functions
-  const scaleValue = (value: number): number => {
-    switch (currencyFormat) {
-      case "thousands":
-        return value / 1000
-      case "lakhs":
-        return value / 100000
-      case "crores":
-        return value / 10000000
-      default:
-        return value
-    }
-  }
 
-  const getScaleSuffix = (): string => {
-    switch (currencyFormat) {
-      case "thousands":
-        return "K"
-      case "lakhs":
-        return "L"
-      case "crores":
-        return "Cr"
-      default:
-        return ""
-    }
-  }
 
   // Process data from backend
   const currentMonthSales = dashboardData.salesCurrentMonth || []
   const comparisonData = dashboardData.avgSalesVsCurrentMonth || []
   const salesPersonData = dashboardData.salespersonSalesCurrentMonth?.map(item => ({
     name: item.salesPersonName,
-    sales: scaleValue(item.totalSales)
+    sales: item.totalSales
   })) || []
 
   // Format current month sales for drill-down table
@@ -400,7 +375,7 @@ const SalesPage4: React.FC = () => {
             },
             { 
               key: "totalAmount", 
-              label: `Sum of Total Amount (${getScaleSuffix()})`, 
+              label: "Sum of Total Amount", 
               align: "right",
               render: (value) => value ? `${value < 0 ? '-' : ''}₹${formatCurrency(Math.abs(value), currencyFormat)}` : ""
             }
@@ -425,13 +400,13 @@ const SalesPage4: React.FC = () => {
             },
             { 
               key: "avgSales", 
-              label: `Avg Sales - Last 3 Months (${getScaleSuffix()})`, 
+              label: "Avg Sales - Last 3 Months", 
               align: "right",
               render: (value) => value ? `₹${formatCurrency(value, currencyFormat)}` : ""
             },
             { 
               key: "currentSales", 
-              label: `Current Month Sales (${getScaleSuffix()})`, 
+              label: "Current Month Sales", 
               align: "right",
               render: (value, row) => value ? (
                 <div className="flex items-center justify-end">
@@ -484,7 +459,7 @@ const SalesPage4: React.FC = () => {
                         label={{ value: 'Salesperson Name', position: 'insideBottom', offset: -75, style: { fill: '#666', fontSize: 12 } }}
                       />
                       <YAxis 
-                        tickFormatter={(value) => `${Number(value).toFixed(0)}${getScaleSuffix()}`}
+                        tickFormatter={(value) => formatCurrency(value, currencyFormat)}
                         width={80}
                         fontSize={12}
                         stroke="#666"
@@ -492,7 +467,7 @@ const SalesPage4: React.FC = () => {
                         label={{ value: 'Sales Amount', angle: -90, position: 'insideLeft', textAnchor: 'middle', style: { fill: '#666', fontSize: 12 }, dy: 55 }}
                       />
                       <Tooltip
-                        formatter={(value) => `₹${Number(value).toFixed(2)}${getScaleSuffix()}`}
+                        formatter={(value) => `₹${formatCurrency(value, currencyFormat)}`}
                         contentStyle={{
                           backgroundColor: 'white',
                           border: '1px solid #ccc',
@@ -509,7 +484,7 @@ const SalesPage4: React.FC = () => {
                         <LabelList
                           dataKey="sales"
                           position="top"
-                          formatter={(value) => `${Number(value).toFixed(1)}${getScaleSuffix()}`}
+                          formatter={(value) => formatCurrency(value, currencyFormat)}
                           content={({ x, y, width, height, value }) => {
                             if (
                               value === undefined ||
@@ -530,7 +505,7 @@ const SalesPage4: React.FC = () => {
                                   fontWeight="bold"
                                   dominantBaseline="auto"
                                 >
-                                  {`${Number(value).toFixed(1)}${getScaleSuffix()}`}
+                                  {formatCurrency(value, currencyFormat)}
                                 </text>
                               </g>
                             );
@@ -557,7 +532,7 @@ const SalesPage4: React.FC = () => {
             </span>
             {salesPersonData.length > 0 && (
               <span className="ml-4">
-                Top Performer: {salesPersonData[0].name} (₹{formatCurrency(salesPersonData[0].sales * (currencyFormat === "thousands" ? 1000 : currencyFormat === "lakhs" ? 100000 : currencyFormat === "crores" ? 10000000 : 1), currencyFormat)})
+                Top Performer: {salesPersonData[0].name} (₹{formatCurrency(salesPersonData[0].sales, currencyFormat)})
               </span>
             )}
           </div>
