@@ -120,33 +120,7 @@ export default function CashflowPage2() {
   const [paymentsZoom, setPaymentsZoom] = useState(1);
   const [waterfallZoom, setWaterfallZoom] = useState(1);
 
-  // Helper function to scale values based on currency format
-  const scaleValue = (value: number): number => {
-    switch (currencyFormat) {
-      case "thousands":
-        return value / 1000;
-      case "lakhs":
-        return value / 100000;
-      case "crores":
-        return value / 10000000;
-      default:
-        return value;
-    }
-  };
 
-  // Helper function to get currency suffix
-  const getCurrencySuffix = (): string => {
-    switch (currencyFormat) {
-      case "thousands":
-        return "K";
-      case "lakhs":
-        return "L";
-      case "crores":
-        return "Cr";
-      default:
-        return "";
-    }
-  };
 
   useEffect(() => {
     fetchDashboardData()
@@ -272,7 +246,7 @@ export default function CashflowPage2() {
           monthlyData[monthKey] = { month: monthKey };
         }
         monthlyData[monthKey][item.ledgerSecondaryGroup] =
-          scaleValue(item.totalReceipts);
+          item.totalReceipts;
       });
 
     const sortedData = Object.values(monthlyData).sort((a: any, b: any) =>
@@ -302,7 +276,7 @@ export default function CashflowPage2() {
           monthlyData[monthKey] = { month: monthKey };
         }
         monthlyData[monthKey][item.ledgerSecondaryGroup] =
-          -Math.abs(scaleValue(item.totalPayments));
+          -Math.abs(item.totalPayments);
       });
 
     const sortedData = Object.values(monthlyData).sort((a: any, b: any) =>
@@ -330,7 +304,7 @@ export default function CashflowPage2() {
           item.ledgerSecondaryGroup.length > 15
             ? item.ledgerSecondaryGroup.substring(0, 15) + "..."
             : item.ledgerSecondaryGroup,
-        value: scaleValue(item.totalValue),
+        value: item.totalValue,
         type: item.totalValue >= 0 ? "increase" : "decrease",
         color: item.totalValue >= 0 ? "#22c55e" : "#ef4444",
       }))
@@ -338,9 +312,9 @@ export default function CashflowPage2() {
         {
           name: "Total",
           value:
-            scaleValue(dashboardData.waterfallChartData.find(
+            dashboardData.waterfallChartData.find(
               (item) => item.ledgerSecondaryGroup === "Total"
-            )?.totalValue || 0),
+            )?.totalValue || 0,
           type: "total",
           color: "#3b82f6",
         },
@@ -462,7 +436,7 @@ export default function CashflowPage2() {
                           tickLine={false}
                           tick={{ fontSize: 11 }}
                           tickFormatter={(value) =>
-                            `${Number(value).toFixed(1)}${getCurrencySuffix()}`
+                            formatCurrency(value, currencyFormat)
                           }
                           width={60}
                           label={{
@@ -494,7 +468,7 @@ export default function CashflowPage2() {
                                   position="top"
                                   offset={8}
                                   formatter={(value) =>
-                                    `${Number(value).toFixed(1)}${getCurrencySuffix()}`
+                                    formatCurrency(value, currencyFormat)
                                   }
                                   style={{
                                     fontSize: 11,
@@ -625,7 +599,7 @@ export default function CashflowPage2() {
                           tickLine={false}
                           tick={{ fontSize: 11 }}
                           tickFormatter={(value) =>
-                            `${Math.abs(value).toFixed(2)}${getCurrencySuffix()}`
+                            formatCurrency(Math.abs(value), currencyFormat)
                           }
                           width={60}
                           label={{
@@ -657,7 +631,7 @@ export default function CashflowPage2() {
                                   position="bottom"
                                   offset={8}
                                   formatter={(value) =>
-                                    `${Math.abs(Number(value)).toFixed(1)}${getCurrencySuffix()}`
+                                    formatCurrency(Math.abs(Number(value)), currencyFormat)
                                   }
                                   style={{
                                     fontSize: 11,
@@ -700,7 +674,7 @@ export default function CashflowPage2() {
       <div className="bg-white rounded-lg border shadow">
         <div className="bg-purple-700 text-white p-2 rounded-t-lg flex justify-between items-center px-4">
           <h2 className="text-lg font-semibold text-center">
-            Cashflow Summary ({getCurrencySuffix() || 'Units'})
+            Cashflow Summary
           </h2>
           <ZoomControls
             onZoomIn={zoomInWaterfall}
@@ -764,7 +738,7 @@ export default function CashflowPage2() {
                         axisLine={false}
                         tickLine={false}
                         tick={{ fontSize: 12 }}
-                        tickFormatter={(value) => `${value}${getCurrencySuffix()}`}
+                        tickFormatter={(value) => formatCurrency(value, currencyFormat)}
                         allowDecimals={false}
                       />
                      
