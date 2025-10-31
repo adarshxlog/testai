@@ -6,7 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { dashboardAPI, type ReceivablesData } from "@/services/dashboard.api"
 
-import DashboardFilters, { type CurrencyFormat } from "../components/DashboardFilters"
+import DashboardFilters, { type CurrencyFormat, formatCurrency } from "../components/DashboardFilters"
 
 export default function ReceivablesPage1() {
     const [dashboardData, setDashboardData] = useState<ReceivablesData | null>(null)
@@ -52,32 +52,7 @@ export default function ReceivablesPage1() {
     };
 
 
-    const scaleValue = (value: number): number => {
-        switch (currencyFormat) {
-            case "thousands": return value / 1000;
-            case "lakhs": return value / 100000;
-            case "crores": return value / 10000000;
-            default: return value;
-        }
-    }
 
-    const getScaleSuffix = (): string => {
-        switch (currencyFormat) {
-            case "thousands": return "K";
-            case "lakhs": return "L";
-            case "crores": return "Cr";
-            default: return "";
-        }
-    }
-    
-    const formatDynamicValue = (value: number): string => {
-        if (!value || isNaN(value)) return currencyFormat === 'none' ? '0' : '0.00' + getScaleSuffix();
-        if (currencyFormat === 'none') return value.toLocaleString();
-        
-        const scaled = scaleValue(value);
-        const suffix = getScaleSuffix();
-        return `${scaled.toFixed(2)}${suffix}`;
-    }
 
     const getAgingSummary = () => {
         if (!dashboardData?.agingMetrics) return { '0-30': 0, '30-60': 0, '60-90': 0, '>90': 0, clientsWithGt50OS: 0, invoicesWithGt50OS: 0, daySalesOutstanding: 0 };
@@ -146,7 +121,7 @@ export default function ReceivablesPage1() {
                             <TableHeader><TableRow><TableHead>Bucket</TableHead><TableHead>Amount</TableHead><TableHead>%_Outstanding</TableHead></TableRow></TableHeader>
                             <TableBody>
                                 {dashboardData.agingBucket.map((row, index) => (
-                                    <TableRow key={index}><TableCell>{row.bucket}</TableCell><TableCell>{formatDynamicValue(row.amount)}</TableCell><TableCell>{(row.percentOutstanding || 0).toFixed(2)}%</TableCell></TableRow>
+                                    <TableRow key={index}><TableCell>{row.bucket}</TableCell><TableCell>{formatCurrency(row.amount, currencyFormat)}</TableCell><TableCell>{(row.percentOutstanding || 0).toFixed(2)}%</TableCell></TableRow>
                                 ))}
                             </TableBody>
                         </Table>
@@ -158,11 +133,11 @@ export default function ReceivablesPage1() {
                     <div className="space-y-2">
                         <div className="border rounded-lg p-2 text-center">
                             <div className="text-xs font-medium text-blue-600">Net Receivables</div>
-                            <div className="text-lg font-bold">{formatDynamicValue(dashboardData.netReceivables || 0)}</div>
+                            <div className="text-lg font-bold">{formatCurrency(dashboardData.netReceivables || 0, currencyFormat)}</div>
                         </div>
                         <div className="border rounded-lg p-2 text-center">
                             <div className="text-xs font-medium text-blue-600">Not Due</div>
-                            <div className="text-lg font-bold">{(dashboardData.notDue || 0) === 0 ? "(Blank)" : formatDynamicValue(dashboardData.notDue || 0)}</div>
+                            <div className="text-lg font-bold">{(dashboardData.notDue || 0) === 0 ? "(Blank)" : formatCurrency(dashboardData.notDue || 0, currencyFormat)}</div>
                         </div>
                     </div>
                 </Card>
@@ -246,7 +221,7 @@ export default function ReceivablesPage1() {
                                             </div>
                                         </div>
                                         <div className="w-20 text-xs font-bold text-right" title={`₹${item.value.toLocaleString()}`}>
-                                            {formatDynamicValue(item.value)}
+                                            {formatCurrency(item.value, currencyFormat)}
                                         </div>
                                     </div>
                                 ))}
@@ -290,7 +265,7 @@ export default function ReceivablesPage1() {
                                             </div>
                                         </div>
                                         <div className="w-20 text-xs font-bold text-right" title={`₹${item.value.toLocaleString()}`}>
-                                            {formatDynamicValue(item.value)}
+                                            {formatCurrency(item.value, currencyFormat)}
                                         </div>
                                     </div>
                                 ))}
@@ -303,7 +278,7 @@ export default function ReceivablesPage1() {
             <div className="mt-4 bg-white border border-gray-300 p-3 rounded">
                 <div className="text-xs text-gray-600">
                     Data Summary: 
-                    <span className="ml-2">Net Receivables: {formatDynamicValue(dashboardData.netReceivables || 0)}</span>
+                    <span className="ml-2">Net Receivables: {formatCurrency(dashboardData.netReceivables || 0, currencyFormat)}</span>
                     <span className="ml-4">Top Customers: {dashboardData.topCustomers?.length || 0}</span>
                 </div>
             </div>
