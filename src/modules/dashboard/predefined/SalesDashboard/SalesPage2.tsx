@@ -16,6 +16,7 @@ import { ChartZoomWrapper } from "../../../../components/dashboard/ChartZoomWrap
 import { ZoomControls } from "../../../../components/dashboard/ZoomControls";
 import DashboardFilters, {
   CurrencyFormat,
+  formatCurrency,
 } from "../components/DashboardFilters";
 
 interface CustomerGrowth {
@@ -27,29 +28,77 @@ interface CustomerGrowth {
 
 interface AverageSales {
   name: string;
+  fullName: string;
   value: number;
 }
 
-const CustomXAxisTick = ({ x, y, payload }: any) => {
-  if (!payload || !payload.value) return null;
-  const words = payload.value.split(" ");
-  const line1 = words.slice(0, 2).join(" ");
-  const line2 = words.slice(2).join(" ");
+// const CustomXAxisTick = ({ x, y, payload }: any) => {
+
+//   if (!payload || !payload.value) return null;
+//   const text = payload.value.length > 20 ? payload.value.substring(0, 20) + '...' : payload.value;
+//   const words = text.split(" ");
+//   const line1 = words.slice(0, 2).join(" ");
+//   const line2 = words.slice(2).join(" ");
+//   return (
+//     <g transform={`translate(${x},${y})`}>
+//       <text x={0} y={0} dy={16} textAnchor="middle" fill="#666" fontSize={12}>
+//         <tspan x="0" dy="4">
+//           {line1}
+//         </tspan>
+//         {line2 && (
+//           <tspan x="0" dy="15">
+//             {line2}
+//           </tspan>
+//         )}
+//       </text>
+//     </g>
+//   );
+// };
+
+const CustomXAxisTick = ({ x, y, payload }) => {
+  const text = payload.value;
+  const words = text.split(" ");
+  const maxWordsPerLine = 2; // split into two lines
+  const maxLines = 2;
+
+  // Group words into lines
+  const lines = [];
+  for (let i = 0; i < words.length; i += maxWordsPerLine) {
+    const line = words.slice(i, i + maxWordsPerLine).join(" ");
+    lines.push(line);
+    if (lines.length === maxLines) break; // limit lines
+  }
+
+  // If truncated
+  if (words.length > maxWordsPerLine * maxLines) {
+    lines[maxLines - 1] += "...";
+  }
+
   return (
     <g transform={`translate(${x},${y})`}>
-      <text x={0} y={0} dy={16} textAnchor="middle" fill="#666" fontSize={12}>
-        <tspan x="0" dy="4">
-          {line1}
-        </tspan>
-        {line2 && (
-          <tspan x="0" dy="15">
-            {line2}
+      <text
+        textAnchor="middle"
+        fill="#666"
+        fontSize={10}
+        style={{ whiteSpace: "pre-line" }}
+      >
+        {lines.map((line, index) => (
+          <tspan
+            key={index}
+            x={0}
+            dy={index === 0 ? 14 : 12} // adjust line spacing
+          >
+            {line}
           </tspan>
-        )}
+        ))}
       </text>
     </g>
   );
 };
+
+
+
+
 
 export default function SalesPage2() {
   const [dashboardData, setDashboardData] = useState<SalesData | null>(null);
@@ -107,33 +156,6 @@ export default function SalesPage2() {
     }
   };
 
-  // Currency formatting functions
-  const scaleValue = (value: number): number => {
-    switch (currencyFormat) {
-      case "thousands":
-        return value / 1000;
-      case "lakhs":
-        return value / 100000;
-      case "crores":
-        return value / 10000000;
-      default:
-        return value;
-    }
-  };
-
-  const getScaleSuffix = (format: CurrencyFormat): string => {
-    switch (format) {
-      case "thousands":
-        return "K";
-      case "lakhs":
-        return "L";
-      case "crores":
-        return "Cr";
-      default:
-        return "";
-    }
-  };
-
   if (loading) {
     return (
       <div className="p-4 bg-gray-100 min-h-screen flex items-center justify-center">
@@ -167,15 +189,13 @@ export default function SalesPage2() {
     return null;
   }
 
- 
-
   // Format customer growth data from backend
   const formattedCustomerGrowth: CustomerGrowth[] = (
     dashboardData.customerSalesGrowth || []
   ).map((item) => ({
     name: item.customerName,
-    currentYear: scaleValue(item.currentYearSales),
-    previousYear: scaleValue(item.previousYearSales),
+    currentYear: item.currentYearSales,
+    previousYear: item.previousYearSales,
     percentage: item.percentageGrowth || 0,
   }));
 
@@ -184,7 +204,8 @@ export default function SalesPage2() {
     dashboardData.averageSalesByCustomer || []
   ).map((item) => ({
     name: item.customerName,
-    value: scaleValue(item.avgSales),
+    fullName: item.customerName,
+    value: item.avgSales,
   }));
   const top10CustomerData = formattedCustomerGrowth
     .sort((a, b) => b.currentYear - a.currentYear)
@@ -246,15 +267,13 @@ export default function SalesPage2() {
                           value: "Customer Name",
                           position: "insideBottom",
                           offset: 10,
-                          style: { fill: "#666", fontSize: 12 },
+                          style: { fill: "#666", fontSize: 14 },
                         }}
                       />
 
                       <YAxis
                         tickFormatter={(value) =>
-                          `${Number(value).toFixed(0)}${getScaleSuffix(
-                            currencyFormat
-                          )}`
+                          formatCurrency(value, currencyFormat)
                         }
                         width={80}
                         tick={{ fontSize: 12 }}
@@ -284,7 +303,8 @@ export default function SalesPage2() {
                           offset={35}
                           formatter={(value: number) => {
                             if (Number(value) === 0) return "";
-                            return `CY: ${Number(value).toFixed(0)}${getScaleSuffix(
+                            return `CY: ${formatCurrency(
+                              value,
                               currencyFormat
                             )}`;
                           }}
@@ -309,7 +329,8 @@ export default function SalesPage2() {
                           offset={20}
                           formatter={(value: number) => {
                             if (Number(value) === 0) return "";
-                            return `PY: ${Number(value).toFixed(0)}${getScaleSuffix(
+                            return `PY: ${formatCurrency(
+                              value,
                               currencyFormat
                             )}`;
                           }}
@@ -322,7 +343,8 @@ export default function SalesPage2() {
                         <LabelList
                           dataKey="percentage"
                           content={(props: any) => {
-                            const { x, y, width, height, value, payload } = props;
+                            const { x, y, width, height, value, payload } =
+                              props;
 
                             if (value === null || isNaN(value)) {
                               return null;
@@ -417,29 +439,24 @@ export default function SalesPage2() {
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart
                       data={top10CustomeravgData}
-                      margin={{ top: 20, right: 30, left: 40, bottom: 100 }}
+                      margin={{ top: 20, right: 30, left: 40, bottom: 120 }}
                       barGap={0}
-                      barCategoryGap={20}
+                      barCategoryGap={30}
                     >
                       <CartesianGrid strokeDasharray="3 3" vertical={false} />
+
                       <XAxis
                         dataKey="name"
-                        angle={-45}
-                        textAnchor="end"
-                        height={50}
+                        height={120}
                         interval={0}
                         padding={{ left: 10, right: 10 }}
                         tick={<CustomXAxisTick />}
-                        label={{
-                          value: "Customer Name",
-                          position: "insideBottom",
-                          offset: -25,
-                          style: { fill: "#666", fontSize: 12 },
-                        }}
+                        tickMargin={10}
                       />
+
                       <YAxis
                         tickFormatter={(value) =>
-                          `${value.toFixed(2)}${getScaleSuffix(currencyFormat)}`
+                          formatCurrency(value, currencyFormat)
                         }
                         width={80}
                         tick={{ fontSize: 12 }}
@@ -449,7 +466,7 @@ export default function SalesPage2() {
                           angle: -90,
                           position: "insideLeft",
                           textAnchor: "middle",
-                          style: { fill: "#666", fontSize: 12 },
+                          style: { fill: "#666", fontSize: 10 },
                           dy: 55,
                         }}
                       />
@@ -464,9 +481,7 @@ export default function SalesPage2() {
                           dataKey="value"
                           position="top"
                           formatter={(value: number) =>
-                            `${Number(value).toFixed(2)}${getScaleSuffix(
-                              currencyFormat
-                            )}`
+                            formatCurrency(value, currencyFormat)
                           }
                           style={{ fontSize: "11px", fill: "#666" }}
                         />
