@@ -300,7 +300,7 @@ export default function SalesPage2() {
                         <LabelList
                           dataKey="currentYear"
                           position="top"
-                          offset={35}
+                          offset={25}
                           formatter={(value: number) => {
                             if (Number(value) === 0) return "";
                             return `CY: ${formatCurrency(
@@ -326,7 +326,7 @@ export default function SalesPage2() {
                         <LabelList
                           dataKey="previousYear"
                           position="top"
-                          offset={20}
+                          offset={30}
                           formatter={(value: number) => {
                             if (Number(value) === 0) return "";
                             return `PY: ${formatCurrency(
