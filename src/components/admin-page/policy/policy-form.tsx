@@ -1,6 +1,6 @@
 // @ts-nocheck
 import { useState, useEffect } from "react"
-import { Search, Trash2, Save, CheckSquare } from "lucide-react"
+import { Search, Trash2, Save, CheckSquare, X } from "lucide-react"
 import type { ExpressionRule, Module } from "@/types/adminTypes"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -17,10 +17,11 @@ interface PolicyFormProps {
     selectedModules?: string[]
   }
   onSave: (data: { name: string; rules: ExpressionRule[]; selectedModuleGuids: string[] }) => void
+  onCancel?: () => void
   modules: Module[]
 }
 
-export default function PolicyForm({ mode, initialData, onSave, modules }: PolicyFormProps) {
+export default function PolicyForm({ mode, initialData, onSave, onCancel, modules }: PolicyFormProps) {
   const [name, setName] = useState(initialData?.name ?? "")
   const [rules, setRules] = useState<ExpressionRule[]>(initialData?.rules ?? [])
   const [selectedModule, setSelectedModule] = useState<string>("")
@@ -185,9 +186,22 @@ export default function PolicyForm({ mode, initialData, onSave, modules }: Polic
 
   return (
     <div className="space-y-8">
-      <div>
-        <h2 className="text-2xl font-bold">{mode === "create" ? "Create New Policy" : "Edit Policy"}</h2>
-        <p className="text-muted-foreground">Configure access rules for your policy</p>
+      {/* Header with Cancel button on right side */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="text-2xl font-bold">{mode === "create" ? "Create New Policy" : "Edit Policy"}</h2>
+          <p className="text-muted-foreground">Configure access rules for your policy</p>
+        </div>
+        {onCancel && (
+          <Button
+            variant="outline"
+            onClick={onCancel}
+            className="flex items-center gap-1 mx-4 text-white bg-black hover:bg-black/70 hover:text-white"
+          >
+            <X className="h-4 w-4 text-white" />
+            Cancel
+          </Button>
+        )}
       </div>
 
       <div className="space-y-4">
@@ -320,25 +334,15 @@ export default function PolicyForm({ mode, initialData, onSave, modules }: Polic
                 <Save className="h-4 w-4 mr-2" />
                 Save
               </Button>
-              {/* {mode === "edit" && (
-                <>
-                  <Button 
-                    variant="outline"
-                    className="flex-1"
-                    onClick={handleSelectAllModules}
-                  >
-                    <CheckSquare className="h-4 w-4 mr-2" />
-                    Select all
-                  </Button>
-                  <Button 
-                    variant="destructive"
-                    className="flex-1"
-                  >
-                    <Trash2 className="h-4 w-4 mr-2" />
-                    Delete
-                  </Button>
-                </>
-              )} */}
+              {onCancel && (
+                <Button 
+                  variant="outline"
+                  className="w-32"
+                  onClick={onCancel}
+                >
+                  Cancel
+                </Button>
+              )}
             </div>
 
             <div className="p-4 bg-muted rounded-md">
