@@ -40,7 +40,9 @@ export default function SalesPage1() {
 
   // Date selection state - Default to "All" (0 means all)
   const currentDate = new Date();
-  const [selectedMonth, setSelectedMonth] = useState(currentDate.getMonth() + 1); // 0 means "All"
+  const [selectedMonth, setSelectedMonth] = useState(
+    currentDate.getMonth() + 1
+  ); // 0 means "All"
   const [selectedYear, setSelectedYear] = useState(currentDate.getFullYear()); // 0 means "All"
 
   const [monthlySalesZoom, setMonthlySalesZoom] = useState(1);
@@ -262,12 +264,12 @@ export default function SalesPage1() {
 
   // Define colors for pie chart
   const COLORS = [
-    "#3B82F6",
-    "#10B981",
-    "#F59E0B",
-    "#EF4444",
-    "#8B5CF6",
-    "#06B6D4",
+    "#7B2D8E",
+    "#9C4AA8",
+    "#B968C7",
+    "#D687E6",
+    "#E1BEE7",
+    "#F3E5F5",
   ];
 
   // Custom label for pie chart with outer positioning

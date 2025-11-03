@@ -57,8 +57,8 @@ export default function SalesPage6() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [currencyFormat, setCurrencyFormat] = useState<"none" | "thousands" | "lakhs" | "crores">("thousands")
-  const [selectedMonth, setSelectedMonth] = useState<number>(0) // 0 means "All"
-  const [selectedYear, setSelectedYear] = useState<number>(0) // 0 means "All"
+  const [selectedMonth, setSelectedMonth] = useState(new Date().getMonth() + 1) // 0 means "All"
+  const [selectedYear, setSelectedYear] = useState(new Date().getFullYear()) // 0 means "All"
   const [lastUpdated, setLastUpdated] = useState<Date>(new Date())
 
   useEffect(() => {

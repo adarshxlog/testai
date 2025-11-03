@@ -32,28 +32,6 @@ interface AverageSales {
   value: number;
 }
 
-// const CustomXAxisTick = ({ x, y, payload }: any) => {
-
-//   if (!payload || !payload.value) return null;
-//   const text = payload.value.length > 20 ? payload.value.substring(0, 20) + '...' : payload.value;
-//   const words = text.split(" ");
-//   const line1 = words.slice(0, 2).join(" ");
-//   const line2 = words.slice(2).join(" ");
-//   return (
-//     <g transform={`translate(${x},${y})`}>
-//       <text x={0} y={0} dy={16} textAnchor="middle" fill="#666" fontSize={12}>
-//         <tspan x="0" dy="4">
-//           {line1}
-//         </tspan>
-//         {line2 && (
-//           <tspan x="0" dy="15">
-//             {line2}
-//           </tspan>
-//         )}
-//       </text>
-//     </g>
-//   );
-// };
 
 const CustomXAxisTick = ({ x, y, payload }) => {
   const text = payload.value;
