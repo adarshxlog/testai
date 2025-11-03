@@ -443,33 +443,35 @@ const Sidebar = () => {
   return (
     <div
       className={`h-screen flex flex-col transition-all duration-300 ease-in-out border-r border-gray-200 bg-white
-        ${collapsed ? "w-20" : "w-70"}`}
+        ${collapsed ? "w-16" : "w-60"}`}
     >
       {/* Header */}
-      <div className="flex items-center justify-between p-4 border-b border-gray-200">
+      <div className="flex items-center justify-center p-4 border-b border-gray-200">
         <div
           className={`transition-all duration-300 ease-in-out overflow-hidden ${
-            collapsed ? "w-0" : "w-36"
+            collapsed ? "w-1" : "w-36"
           }`}
         >
           <h1 className="text-xl font-semibold whitespace-nowrap">Dashboard</h1>
         </div>
         <button
           onClick={() => setCollapsed(!collapsed)}
-          className="px-3 py-2 rounded-lg hover:bg-gray-100  transition-colors text-gray-600"
+          className="px-2 py-2 rounded-lg hover:bg-gray-100  transition-colors text-gray-600"
         >
-          {collapsed ? <MenuIcon size={20} /> : <ChevronLeft size={20} />}
+          {collapsed ? <MenuIcon size={16} /> : <ChevronLeft size={16} />}
         </button>
       </div>
 
       {/* Navigation */}
       <div className="flex-1 overflow-y-auto px-3">
-        <div className="p-2">
+        <div className={`${collapsed ? "p-1" : "p-2"}`}>
           <button
             onClick={() => setIsUploadModalOpen(true)}
-            className="flex items-center w-full p-2 mb-2 rounded-lg hover:bg-gray-100 bg-teal-200 transition-colors group text-gray-600"
+            className={`flex items-center w-full rounded-lg hover:bg-gray-100 bg-teal-200 transition-colors group text-gray-600 ${
+              collapsed ? "justify-center p-2" : "p-2"
+            } mb-2`}
           >
-            <Upload size={20} className="min-w-[20px]" />
+            <Upload size={20} className={`min-w-[20px] ${collapsed ? "ml-2" : ""}`} />
             <span
               className={`ml-3 transition-all duration-300 ease-in-out overflow-hidden whitespace-nowrap
               ${
@@ -484,14 +486,15 @@ const Sidebar = () => {
             <Link
               key={item.path}
               to={item.path}
-              className={`flex items-center w-full p-2 rounded-lg mb-1 transition-all duration-200 group text-gray-600
-                ${
-                  location.pathname === item.path
-                    ? "bg-blue-50 text-blue-600"
-                    : "hover:bg-gray-100"
-                }`}
+              className={`flex items-center w-full rounded-lg mb-1 transition-all duration-200 group text-gray-600 ${
+                collapsed ? "justify-center p-2" : "p-2"
+              } ${
+                location.pathname === item.path
+                  ? "bg-blue-50 text-blue-600"
+                  : "hover:bg-gray-100"
+              }`}
             >
-              <item.icon size={20} className="min-w-[20px]" />
+              <item.icon size={20} className={`min-w-[20px] ${collapsed ? "ml-2" : ""}`} />
               <span
                 className={`ml-3 transition-all duration-300 ease-in-out overflow-hidden whitespace-nowrap
                 ${collapsed ? "w-0 opacity-0" : "w-32 opacity-100"}`}
@@ -515,10 +518,14 @@ const Sidebar = () => {
             <button
               onClick={handleNewChat}
               disabled={isCreatingChat}
-              className="flex items-center w-full p-2 mb-4 text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              className={`flex items-center w-full mb-4 text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
+                collapsed ? "justify-center p-2" : "p-2"
+              }`}
             >
-              <MessageSquarePlus size={20} className="min-w-[20px]" />
-              <span className="ml-2 whitespace-nowrap">
+              <MessageSquarePlus size={20} className={`min-w-[20px] ${collapsed ? "ml-1" : ""}`} />
+              <span className={`ml-2 whitespace-nowrap ${
+                collapsed ? "hidden" : ""
+              }`}>
                 {isCreatingChat ? 'Creating...' : 'New Chat'}
               </span>
             </button>
@@ -615,10 +622,12 @@ const Sidebar = () => {
       {/* Modified User Profile Section */}
       <div className="relative p-4 border-t border-gray-200">
         <button
-          className="profile-menu flex items-center w-full p-2 rounded-lg hover:bg-gray-100 transition-colors"
+          className={`profile-menu flex items-center w-full rounded-lg hover:bg-gray-100 transition-colors ${
+            collapsed ? "justify-center p-3" : "p-2"
+          }`}
           onClick={handleProfileClick}
         >
-          <div className="flex items-center justify-center w-8 h-8 bg-gray-200 rounded-full min-w-[32px]">
+          <div className={`flex items-center justify-center w-8 h-8 bg-gray-200 rounded-full min-w-[32px] ${collapsed ? "ml-2" : ""}`}>
             <User size={16} className="text-gray-600" />
           </div>
           <div
@@ -685,7 +694,7 @@ const Sidebar = () => {
                   </h3>
                   <p className="text-blue-100 text-sm mb-1">{userProfile.email}</p>
                   <div className="flex items-center text-blue-100 text-xs">
-                    <Shield size={12} className="mr-1" />
+                    <Shield size={12} className="ml-1" />
                     {userProfile.role}
                   </div>
 

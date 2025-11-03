@@ -40,8 +40,10 @@ export default function SalesPage1() {
 
   // Date selection state - Default to "All" (0 means all)
   const currentDate = new Date();
-  const [selectedMonth, setSelectedMonth] = useState<number>(0); // 0 means "All"
-  const [selectedYear, setSelectedYear] = useState<number>(0); // 0 means "All"
+  const [selectedMonth, setSelectedMonth] = useState(
+    currentDate.getMonth() + 1
+  ); // 0 means "All"
+  const [selectedYear, setSelectedYear] = useState(currentDate.getFullYear()); // 0 means "All"
 
   const [monthlySalesZoom, setMonthlySalesZoom] = useState(1);
   const [revenueComparisonZoom, setRevenueComparisonZoom] = useState(1);
@@ -750,7 +752,7 @@ export default function SalesPage1() {
                 <ResponsiveContainer width="100%" height="100%">
                   <LineChart
                     data={dailyData.slice(0, 15)}
-                    margin={{ top: 20, right: 30, left: 40, bottom: 5 }}
+                    margin={{ top: 40, right: 30, left: 40, bottom: 25 }}
                   >
                     <XAxis
                       dataKey="date"
@@ -783,13 +785,14 @@ export default function SalesPage1() {
                       <LabelList
                         dataKey="value"
                         position="top"
+                        offset={10}
                         style={{
                           fontSize: "0.7rem",
                           fill: "#1E40AF",
                           fontWeight: "700",
                         }}
                         formatter={(value: number) =>
-                          value > 0 ? formatCurrency(value, currencyFormat) : ""
+                          formatCurrency(value, currencyFormat)
                         }
                       />
                     </Line>
