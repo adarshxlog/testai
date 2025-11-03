@@ -21,8 +21,9 @@ export default function SalesPage3() {
   const [error, setError] = useState<string | null>(null)
   const [pieChartZoom, setPieChartZoom] = useState(1);
   const [lineChartZoom, setLineChartZoom] = useState(1);
-  const [selectedYear, setSelectedYear] = useState<number>(0) // 0 means "All"
-  const [selectedMonth, setSelectedMonth] = useState<number>(0) // 0 means "All"
+  const currentDate = new Date();
+  const [selectedYear, setSelectedYear] = useState(currentDate.getFullYear()); // 0 means "All"
+  const [selectedMonth, setSelectedMonth] = useState(currentDate.getMonth() + 1); // 0 means "All"
   const [currencyFormat, setCurrencyFormat] = useState<CurrencyFormat>("thousands")
   const [topCustomerCount, setTopCustomerCount] = useState(5)
   const [bottomCustomerCount, setBottomCustomerCount] = useState(5)
@@ -129,31 +130,24 @@ export default function SalesPage3() {
 
   // Process sales types data for LineChart with word wrapping
   const salesTypeData = dashboardData.topSalesTypes.length > 0 
-    ? dashboardData.topSalesTypes.map(salesType => {
-        // Split the name by spaces and join with line breaks for display
-        const words = salesType.salesType.split(' ')
-        const displayName = words.length > 1 
-          ? words.map((word, index) => (
-              <tspan key={index} x={0} dy={index === 0 ? 0 : 12}>
-                {word}
-              </tspan>
-            ))
-          : salesType.salesType
-        
+    ? dashboardData.topSalesTypes.map((salesType, index) => {
         return {
           name: salesType.salesType, // Keep original for data key
-          displayName: displayName,
           value: salesType.salesTypeCount,
           formattedValue: formatCurrency(salesType.salesTypeCount, currencyFormat),
-          fullName: salesType.salesType
+          fullName: salesType.salesType,
+          id: `salesType-${index}` // Add unique identifier
         }
       })
     : []
 
+
+  
   // Custom tick component for wrapped text
   const CustomXAxisTick = (props) => {
     const { x, y, payload } = props
-    const words = payload.value.split(' ').slice(0, 3) // Limit to first 3 words
+    const salesTypeName = payload.value || ''
+    const words = salesTypeName.split(' ').slice(0, 3) // Limit to first 3 words
     
     return (
       <g transform={`translate(${x},${y})`}>

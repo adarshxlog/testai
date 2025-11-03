@@ -40,8 +40,8 @@ export default function SalesPage1() {
 
   // Date selection state - Default to "All" (0 means all)
   const currentDate = new Date();
-  const [selectedMonth, setSelectedMonth] = useState<number>(0); // 0 means "All"
-  const [selectedYear, setSelectedYear] = useState<number>(0); // 0 means "All"
+  const [selectedMonth, setSelectedMonth] = useState(currentDate.getMonth() + 1); // 0 means "All"
+  const [selectedYear, setSelectedYear] = useState(currentDate.getFullYear()); // 0 means "All"
 
   const [monthlySalesZoom, setMonthlySalesZoom] = useState(1);
   const [revenueComparisonZoom, setRevenueComparisonZoom] = useState(1);
@@ -262,12 +262,12 @@ export default function SalesPage1() {
 
   // Define colors for pie chart
   const COLORS = [
-    "#7B2D8E",
-    "#9C4AA8",
-    "#B968C7",
-    "#D687E6",
-    "#E1BEE7",
-    "#F3E5F5",
+    "#3B82F6",
+    "#10B981",
+    "#F59E0B",
+    "#EF4444",
+    "#8B5CF6",
+    "#06B6D4",
   ];
 
   // Custom label for pie chart with outer positioning
@@ -750,7 +750,7 @@ export default function SalesPage1() {
                 <ResponsiveContainer width="100%" height="100%">
                   <LineChart
                     data={dailyData.slice(0, 15)}
-                    margin={{ top: 20, right: 30, left: 40, bottom: 5 }}
+                    margin={{ top: 40, right: 30, left: 40, bottom: 25 }}
                   >
                     <XAxis
                       dataKey="date"
@@ -783,13 +783,14 @@ export default function SalesPage1() {
                       <LabelList
                         dataKey="value"
                         position="top"
+                        offset={10}
                         style={{
                           fontSize: "0.7rem",
                           fill: "#1E40AF",
                           fontWeight: "700",
                         }}
                         formatter={(value: number) =>
-                          value > 0 ? formatCurrency(value, currencyFormat) : ""
+                          formatCurrency(value, currencyFormat)
                         }
                       />
                     </Line>
