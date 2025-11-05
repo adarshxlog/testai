@@ -40,10 +40,8 @@ export default function SalesPage1() {
 
   // Date selection state - Default to "All" (0 means all)
   const currentDate = new Date();
-  const [selectedMonth, setSelectedMonth] = useState(
-    currentDate.getMonth() + 1
-  ); // 0 means "All"
-  const [selectedYear, setSelectedYear] = useState(currentDate.getFullYear()); // 0 means "All"
+  const [selectedMonth, setSelectedMonth] = useState<number>(0);// 0 means "All"
+  const [selectedYear, setSelectedYear] = useState<number>(0); // 0 means "All"
 
   const [monthlySalesZoom, setMonthlySalesZoom] = useState(1);
   const [revenueComparisonZoom, setRevenueComparisonZoom] = useState(1);
@@ -554,12 +552,8 @@ export default function SalesPage1() {
 
           <div className="flex flex-col lg:col-span-6 gap-4">
             <DashboardFilters
-              selectedYear={
-                selectedYear === 0 ? new Date().getFullYear() : selectedYear
-              }
-              selectedMonth={
-                selectedMonth === 0 ? new Date().getMonth() + 1 : selectedMonth
-              }
+              selectedYear={selectedYear}
+              selectedMonth={selectedMonth}
               currencyFormat={currencyFormat}
               onYearChange={setSelectedYear}
               onMonthChange={setSelectedMonth}

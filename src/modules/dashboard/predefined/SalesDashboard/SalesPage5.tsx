@@ -57,8 +57,8 @@ const CreditNotesPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [currencyFormat, setCurrencyFormat] = useState<"none" | "thousands" | "lakhs" | "crores">("thousands");
-  const [selectedMonth, setSelectedMonth] = useState(new Date().getMonth() + 1); // 0 means "All"
-  const [selectedYear, setSelectedYear] = useState(new Date().getFullYear()); // 0 means "All"
+  const [selectedMonth, setSelectedMonth] = useState<number>(0); // 0 means "All"
+  const [selectedYear, setSelectedYear] = useState<number>(0); // 0 means "All"
   const [lastUpdated, setLastUpdated] = useState<Date>(new Date());
   const [customerChartZoom, setCustomerChartZoom] = useState(1);
   const [salespersonChartZoom, setSalespersonChartZoom] = useState(1);
@@ -261,8 +261,8 @@ const CreditNotesPage: React.FC = () => {
   return (
     <div className="p-5 bg-gray-100 min-h-screen overflow-y-auto">
       <DashboardFilters
-        selectedMonth={selectedMonth === 0 ? new Date().getMonth() + 1 : selectedMonth}
-        selectedYear={selectedYear === 0 ? new Date().getFullYear() : selectedYear}
+        selectedMonth={selectedMonth}
+        selectedYear={selectedYear}
         currencyFormat={currencyFormat}
         loading={loading}
         onMonthChange={setSelectedMonth}

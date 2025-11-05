@@ -84,12 +84,8 @@ export default function SalesPage2() {
   const [error, setError] = useState<string | null>(null);
   const [currencyFormat, setCurrencyFormat] =
     useState<CurrencyFormat>("thousands");
-  const [selectedMonth, setSelectedMonth] = useState<number>(
-    new Date().getMonth() + 1
-  ); // Current month
-  const [selectedYear, setSelectedYear] = useState<number>(
-    new Date().getFullYear()
-  ); // Current year
+  const [selectedMonth, setSelectedMonth] = useState<number>(0); // Current month
+  const [selectedYear, setSelectedYear] = useState<number>(0); // 0 means "All"
   const [lastUpdated, setLastUpdated] = useState<Date>(new Date());
   const [customerGrowthZoom, setCustomerGrowthZoom] = useState(1);
   const [averageSalesZoom, setAverageSalesZoom] = useState(1);

@@ -40,13 +40,8 @@ export default function ReceivablesPage3() {
   const [error, setError] = useState<string | null>(null);
   const currentDate = new Date("2025-09-23T15:38:00Z"); // 03:38 PM IST, September 23, 2025
   const [currencyFormat, setCurrencyFormat] = useState<CurrencyFormat>("lakhs");
-  const [selectedMonth, setSelectedMonth] = useState<number>(
-    new Date().getMonth() + 1
-  
-  ); // September (9)
-  const [selectedYear, setSelectedYear] = useState<number>(
-   '2025'
-  ); // 2025
+  const [selectedMonth, setSelectedMonth] = useState<number>(0); // Current month
+  const [selectedYear, setSelectedYear] = useState<number>(0);
 
   // Format the last updated date
   const formatLastUpdated = (date: Date) => {

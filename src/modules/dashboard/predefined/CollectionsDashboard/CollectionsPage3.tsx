@@ -7,15 +7,14 @@ import { ChartZoomWrapper } from "../../../../components/dashboard/ChartZoomWrap
 import { ZoomControls } from "../../../../components/dashboard/ZoomControls"
 
 
-import DashboardFilters, { CurrencyFormat, formatLargeNumber } from "../components/DashboardFilters"
+import DashboardFilters, { CurrencyFormat, formatCurrency } from "../components/DashboardFilters"
 
 export default function CollectionsPage3() {
   const [dashboardData, setDashboardData] = useState<CollectionsData | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  const [selectedMonth, setSelectedMonth] = useState(9)
-  
-  const [selectedYear, setSelectedYear] = useState(2025)
+  const [selectedMonth, setSelectedMonth] = useState<number>(0); // Current month
+  const [selectedYear, setSelectedYear] = useState<number>(0);
 
   const [salespersonZoom, setSalespersonZoom] = useState(1);
   const [customerZoom, setCustomerZoom] = useState(1);
@@ -29,12 +28,7 @@ export default function CollectionsPage3() {
   const zoomOutCustomer = () => setCustomerZoom(prev => Math.max(prev - 0.2, 0.5));
   const resetZoomCustomer = () => setCustomerZoom(1);
 
-  const months = [
-    "January", "February", "March", "April", "May", "June",
-    "July", "August", "September", "October", "November", "December"
-  ]
-
-  const years = Array.from({ length: 11 }, (_, i) => 2020 + i) // 2020 to 2030
+  
   const [currencyFormat, setCurrencyFormat] = useState<CurrencyFormat>("thousands")
 
   useEffect(() => {
@@ -118,7 +112,7 @@ export default function CollectionsPage3() {
   }
 
   const formatNumber = (num: number) => {
-    return formatLargeNumber(num)
+    return formatCurrency(num, currencyFormat)
   }
 
   const renderChart = (data: typeof salespersonData, title: string) => (

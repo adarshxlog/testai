@@ -15,8 +15,8 @@ export default function PayablesPage2() {
   
   
   // Filter states
-  const [selectedYear, setSelectedYear] = useState<number>(new Date("2025-09-23T16:08:00Z").getFullYear()) // 04:08 PM IST, September 23, 2025
-  const [selectedMonth, setSelectedMonth] = useState<number>(new Date("2025-09-23T16:08:00Z").getMonth() + 1) // September (9)
+  const [selectedMonth, setSelectedMonth] = useState<number>(0); // Current month
+  const [selectedYear, setSelectedYear] = useState<number>(0);
   const [currencyFormat, setCurrencyFormat] = useState<CurrencyFormat>('thousands')
 
   useEffect(() => {

@@ -14,8 +14,8 @@ export default function ReceivablesPage1() {
     const [error, setError] = useState<string | null>(null)
     const [currencyFormat, setCurrencyFormat] = useState<CurrencyFormat>("lakhs")
     // Date selection state - Default to "All" (0 means all)
-    const [selectedMonth, setSelectedMonth] = useState<number>(new Date().getMonth() + 1) // 0 means "All"
-    const [selectedYear, setSelectedYear] = useState<number>(2025) // 0 means "All"
+    const [selectedMonth, setSelectedMonth] = useState<number>(0); // Current month
+  const [selectedYear, setSelectedYear] = useState<number>(0);// 0 means "All"
 
     const [topCustomerCount, setTopCustomerCount] = useState(10);
     const [topInvoiceCount, setTopInvoiceCount] = useState(10);
@@ -100,8 +100,8 @@ export default function ReceivablesPage1() {
         <div className="space-y-4 h-[calc(100vh-5rem)] !overflow-auto p-4">
             {/* Dashboard Filters */}
             <DashboardFilters
-                selectedYear={selectedYear === 0 ? new Date().getFullYear() : selectedYear}
-                selectedMonth={selectedMonth === 0 ? new Date().getMonth() + 1 : selectedMonth}
+                selectedYear={selectedYear}
+                selectedMonth={selectedMonth}
                 currencyFormat={currencyFormat}
                 onYearChange={setSelectedYear}
                 onMonthChange={setSelectedMonth}
