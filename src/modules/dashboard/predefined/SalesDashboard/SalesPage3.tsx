@@ -22,8 +22,8 @@ export default function SalesPage3() {
   const [pieChartZoom, setPieChartZoom] = useState(1);
   const [lineChartZoom, setLineChartZoom] = useState(1);
   const currentDate = new Date();
-  const [selectedYear, setSelectedYear] = useState(currentDate.getFullYear()); // 0 means "All"
-  const [selectedMonth, setSelectedMonth] = useState(currentDate.getMonth() + 1); // 0 means "All"
+  const [selectedYear, setSelectedYear] = useState<number>(0); // 0 means "All"
+  const [selectedMonth, setSelectedMonth] = useState<number>(0); // 0 means "All"
   const [currencyFormat, setCurrencyFormat] = useState<CurrencyFormat>("thousands")
   const [topCustomerCount, setTopCustomerCount] = useState(5)
   const [bottomCustomerCount, setBottomCustomerCount] = useState(5)
@@ -175,8 +175,8 @@ export default function SalesPage3() {
       <div className="max-w-8xl mx-auto space-y-2">
         {/* Dashboard Filters */}
         <DashboardFilters
-          selectedYear={selectedYear === 0 ? new Date().getFullYear() : selectedYear}
-          selectedMonth={selectedMonth === 0 ? new Date().getMonth() + 1 : selectedMonth}
+          selectedYear={selectedYear}
+          selectedMonth={selectedMonth}
           currencyFormat={currencyFormat}
           onYearChange={setSelectedYear}
           onMonthChange={setSelectedMonth}
@@ -286,10 +286,9 @@ export default function SalesPage3() {
                   />
                   <YAxis
                     domain={[0, 'dataMax']}
-                    tickFormatter={(value) => {
-                      if (value >= 1000) return (value / 1000).toFixed(0) + "K"
-                      return value.toString()
-                    }}
+                    tickFormatter={(value) =>
+                      formatCurrency(value, currencyFormat)
+                    }
                     fontSize={10}
                   />
                 
@@ -305,7 +304,9 @@ export default function SalesPage3() {
                     <LabelList
                       dataKey="value"
                       position="top"
-                      formatter={(value) => value.toLocaleString()}
+                      formatter={(value) =>
+                        formatCurrency(value, currencyFormat)
+                      }
                       style={{ fontSize: 10, fill: '#333' }}
                       dy={-8}
                       />

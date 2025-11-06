@@ -12,7 +12,7 @@ import { ZoomControls } from "../../../../components/dashboard/ZoomControls"
 
 import DashboardFilters, { type CurrencyFormat, formatCurrency } from "../components/DashboardFilters"
 
-const CustomLabel = (props: any) => {
+const CustomLabel = (props: any, currencyFormat: CurrencyFormat) => {
   const { x, y, width, height, value } = props;
 
   if (isNaN(x) || isNaN(y) || isNaN(width) || isNaN(height)) {
@@ -29,7 +29,7 @@ const CustomLabel = (props: any) => {
         fontSize="12"
         fontWeight="500"
       >
-        {Math.abs(value).toFixed(2)}
+        {formatCurrency(Math.abs(value), currencyFormat)}
       </text>
     );
   } else {
@@ -43,7 +43,7 @@ const CustomLabel = (props: any) => {
         fontSize="12"
         fontWeight="500"
       >
-        {Math.abs(value).toFixed(2)}
+        {formatCurrency(Math.abs(value), currencyFormat)}
       </text>
     );
   }
@@ -107,8 +107,14 @@ export default function CashflowPage2() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [currencyFormat, setCurrencyFormat] = useState<CurrencyFormat>("lakhs")
-  const [selectedMonth, setSelectedMonth] = useState(new Date().getMonth() + 1)
-  const [selectedYear, setSelectedYear] = useState(new Date().getFullYear())
+
+  // Create a wrapper component for CustomLabel that has access to currencyFormat
+  const CustomLabelWithFormat = (props: any) => {
+    return CustomLabel(props, currencyFormat);
+  };
+
+  const [selectedMonth, setSelectedMonth] = useState<number>(0); // Current month
+  const [selectedYear, setSelectedYear] = useState<number>(0);
   const [selectedReceiptsYear, setSelectedReceiptsYear] = useState<number>(
     new Date().getFullYear()
   );
@@ -729,6 +735,7 @@ export default function CashflowPage2() {
                         axisLine={false}
                         tickLine={false}
                         tick={{ fontSize: 13, textAnchor: "middle" }}
+                        
                         interval={0}
                         angle={-15}
                         textAnchor="end"
@@ -743,7 +750,7 @@ export default function CashflowPage2() {
                       />
                      
                       <Bar dataKey="value">
-                        <LabelList content={<CustomLabel />} />
+                        <LabelList content={<CustomLabelWithFormat />} />
                         {waterfallData.map((entry, index) => (
                           <Cell key={`cell-${index}`} fill={entry.color} />
                         ))}

@@ -42,8 +42,8 @@ export default function PayablesPage() {
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
 
   // Filter states
-  const [selectedYear, setSelectedYear] = useState<number>(new Date().getFullYear())
-  const [selectedMonth, setSelectedMonth] = useState<number>(new Date().getMonth() + 1)
+  const [selectedMonth, setSelectedMonth] = useState<number>(0); // Current month
+  const [selectedYear, setSelectedYear] = useState<number>(0);
   const [currencyFormat, setCurrencyFormat] = useState<CurrencyFormat>('thousands')
 
   const [topVendorCount, setTopVendorCount] = useState(5);

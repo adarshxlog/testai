@@ -1,10 +1,19 @@
 "use client";
-import { useState, useEffect, useMemo } from "react"; 
+import { useState, useEffect, useMemo } from "react";
 import { Card } from "@/components/ui/card";
 import { Loader2 } from "lucide-react";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"; 
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { dashboardAPI, type StocksData } from "@/services/dashboard.api";
-import DashboardFilters, { formatCurrency ,type CurrencyFormat} from "../components/DashboardFilters";
+import DashboardFilters, {
+  formatCurrency,
+  type CurrencyFormat,
+} from "../components/DashboardFilters";
 
 export default function StockPage1() {
   const [dashboardData, setDashboardData] = useState<StocksData | null>(null);
@@ -13,15 +22,16 @@ export default function StockPage1() {
 
   const [topQtyCount, setTopQtyCount] = useState(10);
   const [topValueCount, setTopValueCount] = useState(10);
-  
+
   const [currencyFormat, setCurrencyFormat] = useState<CurrencyFormat>("lakhs");
-  const [selectedMonth, setSelectedMonth] = useState(new Date().getMonth() + 1);
-  const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
+  const [selectedMonth, setSelectedMonth] = useState<number>(0); // Current month
+
+  const [selectedYear, setSelectedYear] = useState<number>(0);
 
   useEffect(() => {
     fetchDashboardData();
   }, [selectedMonth, selectedYear]);
-  
+
   const filteredTopItemsByClosingQty = useMemo(() => {
     if (!dashboardData?.topItemsByClosingQty) return [];
     return dashboardData.topItemsByClosingQty.slice(0, topQtyCount);
@@ -36,7 +46,10 @@ export default function StockPage1() {
     try {
       setLoading(true);
       setError(null);
-      const response = await dashboardAPI.getStocksDashboard(selectedMonth, selectedYear);
+      const response = await dashboardAPI.getStocksDashboard(
+        selectedMonth,
+        selectedYear
+      );
       setDashboardData(response.data);
     } catch (err: any) {
       setError(err.message || "Failed to load dashboard data");
@@ -50,8 +63,11 @@ export default function StockPage1() {
     if (totalItems <= 5) return [totalItems > 0 ? totalItems : 5];
     const options = [5, 10];
     for (let i = 15; i < totalItems; i += 5) options.push(i);
-    if (totalItems > 10 && options[options.length - 1] !== totalItems) options.push(totalItems);
-    return Array.from(new Set(options)).filter(opt => opt <= totalItems).sort((a, b) => a - b);
+    if (totalItems > 10 && options[options.length - 1] !== totalItems)
+      options.push(totalItems);
+    return Array.from(new Set(options))
+      .filter((opt) => opt <= totalItems)
+      .sort((a, b) => a - b);
   };
 
   const formatValue = (value: number, type: "qty" | "value"): string => {
@@ -94,7 +110,8 @@ export default function StockPage1() {
     return null;
   }
 
-  const { stocksSummary, topItemsByClosingQty, topItemsByClosingValue } = dashboardData;
+  const { stocksSummary, topItemsByClosingQty, topItemsByClosingValue } =
+    dashboardData;
 
   const summaryData = [
     {
@@ -165,15 +182,24 @@ export default function StockPage1() {
           {/* Top Items by Closing QTY */}
           <Card className="p-0 overflow-hidden rounded-lg">
             <div className="bg-purple-800 text-white p-3 text-center flex justify-between items-center">
-              <h3 className="font-bold text-base flex-1">TOP {topQtyCount} ITEMS - BY Closing QTY</h3>
+              <h3 className="font-bold text-base flex-1">
+                TOP {topQtyCount} ITEMS - BY Closing QTY
+              </h3>
               <div className="flex items-center gap-2">
                 <label className="text-xs">Show:</label>
-                <Select value={topQtyCount.toString()} onValueChange={(val) => setTopQtyCount(parseInt(val))}>
-                  <SelectTrigger className="h-7 w-20 text-xs bg-purple-700 border-purple-600"/>
+                <Select
+                  value={topQtyCount.toString()}
+                  onValueChange={(val) => setTopQtyCount(parseInt(val))}
+                >
+                  <SelectTrigger className="h-7 w-20 text-xs bg-purple-700 border-purple-600" />
                   <SelectContent>
-                    {generateDropdownOptions(topItemsByClosingQty.length).map(opt => (
-                      <SelectItem key={opt} value={opt.toString()}>{opt}</SelectItem>
-                    ))}
+                    {generateDropdownOptions(topItemsByClosingQty.length).map(
+                      (opt) => (
+                        <SelectItem key={opt} value={opt.toString()}>
+                          {opt}
+                        </SelectItem>
+                      )
+                    )}
                   </SelectContent>
                 </Select>
               </div>
@@ -196,7 +222,17 @@ export default function StockPage1() {
                           <div
                             className="bg-purple-600 h-5 rounded"
                             style={{
-                              width: `${Math.min((Math.abs(item.closingQty) / Math.max(...filteredTopItemsByClosingQty.map(i => Math.abs(i.closingQty)), 1)) * 100, 100)}%`,
+                              width: `${Math.min(
+                                (Math.abs(item.closingQty) /
+                                  Math.max(
+                                    ...filteredTopItemsByClosingQty.map((i) =>
+                                      Math.abs(i.closingQty)
+                                    ),
+                                    1
+                                  )) *
+                                  100,
+                                100
+                              )}%`,
                             }}
                           />
                         </div>
@@ -210,7 +246,9 @@ export default function StockPage1() {
                     </div>
                   ))
                 ) : (
-                  <div className="text-center text-gray-500">No data available</div>
+                  <div className="text-center text-gray-500">
+                    No data available
+                  </div>
                 )}
               </div>
             </div>
@@ -219,15 +257,24 @@ export default function StockPage1() {
           {/* Top Items by Closing Value */}
           <Card className="p-0 overflow-hidden rounded-lg">
             <div className="bg-purple-800 text-white p-3 text-center flex justify-between items-center">
-              <h3 className="font-bold text-base flex-1">TOP {topValueCount} ITEMS - BY Closing Value</h3>
+              <h3 className="font-bold text-base flex-1">
+                TOP {topValueCount} ITEMS - BY Closing Value
+              </h3>
               <div className="flex items-center gap-2">
                 <label className="text-xs">Show:</label>
-                <Select value={topValueCount.toString()} onValueChange={(val) => setTopValueCount(parseInt(val))}>
-                  <SelectTrigger className="h-7 w-20 text-xs bg-purple-700 border-purple-600"/>
+                <Select
+                  value={topValueCount.toString()}
+                  onValueChange={(val) => setTopValueCount(parseInt(val))}
+                >
+                  <SelectTrigger className="h-7 w-20 text-xs bg-purple-700 border-purple-600" />
                   <SelectContent>
-                    {generateDropdownOptions(topItemsByClosingValue.length).map(opt => (
-                      <SelectItem key={opt} value={opt.toString()}>{opt}</SelectItem>
-                    ))}
+                    {generateDropdownOptions(topItemsByClosingValue.length).map(
+                      (opt) => (
+                        <SelectItem key={opt} value={opt.toString()}>
+                          {opt}
+                        </SelectItem>
+                      )
+                    )}
                   </SelectContent>
                 </Select>
               </div>
@@ -250,7 +297,17 @@ export default function StockPage1() {
                           <div
                             className="bg-purple-600 h-5 rounded"
                             style={{
-                              width: `${Math.min((Math.abs(item.closingValue) / Math.max(...filteredTopItemsByClosingValue.map(i => Math.abs(i.closingValue)), 1)) * 100, 100)}%`,
+                              width: `${Math.min(
+                                (Math.abs(item.closingValue) /
+                                  Math.max(
+                                    ...filteredTopItemsByClosingValue.map((i) =>
+                                      Math.abs(i.closingValue)
+                                    ),
+                                    1
+                                  )) *
+                                  100,
+                                100
+                              )}%`,
                             }}
                           />
                         </div>
@@ -264,7 +321,9 @@ export default function StockPage1() {
                     </div>
                   ))
                 ) : (
-                  <div className="text-center text-gray-500">No data available</div>
+                  <div className="text-center text-gray-500">
+                    No data available
+                  </div>
                 )}
               </div>
             </div>
