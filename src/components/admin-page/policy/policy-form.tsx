@@ -1,6 +1,6 @@
 // @ts-nocheck
 import { useState, useEffect } from "react"
-import { Search, Trash2, Save, CheckSquare } from "lucide-react"
+import { Search, Trash2, Save, CheckSquare, ArrowLeft } from "lucide-react"
 import type { ExpressionRule, Module } from "@/types/adminTypes"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -17,10 +17,11 @@ interface PolicyFormProps {
     selectedModules?: string[]
   }
   onSave: (data: { name: string; rules: ExpressionRule[]; selectedModuleGuids: string[] }) => void
+  onCancel?: () => void  // Add this prop
   modules: Module[]
 }
 
-export default function PolicyForm({ mode, initialData, onSave, modules }: PolicyFormProps) {
+export default function PolicyForm({ mode, initialData, onSave, onCancel, modules }: PolicyFormProps) {
   const [name, setName] = useState(initialData?.name ?? "")
   const [rules, setRules] = useState<ExpressionRule[]>(initialData?.rules ?? [])
   const [selectedModule, setSelectedModule] = useState<string>("")
@@ -185,9 +186,34 @@ export default function PolicyForm({ mode, initialData, onSave, modules }: Polic
 
   return (
     <div className="space-y-8">
-      <div>
-        <h2 className="text-2xl font-bold">{mode === "create" ? "Create New Policy" : "Edit Policy"}</h2>
-        <p className="text-muted-foreground">Configure access rules for your policy</p>
+      {/* Add Back/Cancel button in header */}
+      <div className="flex items-center justify-between">
+        <div className="flex justify-between w-full">
+          <div className="flex items-center gap-2">
+            <h2 className="text-2xl font-bold">{mode === "create" ? "Create New Policy" : "Edit Policy"}</h2>
+            <p className="text-muted-foreground">Configure access rules for your policy</p>
+          </div>
+          <div className="flex gap-4 pt-4">
+            <Button 
+              className="flex ml-auto w-32"
+              onClick={handleSavePolicy}
+              disabled={selectedModules.length === 0}
+            >
+              <Save className="h-4 w-4 mr-2" />
+              Save
+            </Button>
+            {onCancel && (
+              <Button 
+                variant="outline"
+                className="w-32"
+                onClick={onCancel}
+              >
+                <ArrowLeft className="h-5 w-5" />
+                Cancel
+              </Button>
+            )}
+          </div>
+        </div>
       </div>
 
       <div className="space-y-4">
@@ -311,7 +337,7 @@ export default function PolicyForm({ mode, initialData, onSave, modules }: Polic
               />
             ) : null}
             
-            <div className="flex gap-4 pt-4">
+            {/* <div className="flex gap-4 pt-4">
               <Button 
                 className="flex ml-auto w-32"
                 onClick={handleSavePolicy}
@@ -320,26 +346,16 @@ export default function PolicyForm({ mode, initialData, onSave, modules }: Polic
                 <Save className="h-4 w-4 mr-2" />
                 Save
               </Button>
-              {/* {mode === "edit" && (
-                <>
-                  <Button 
-                    variant="outline"
-                    className="flex-1"
-                    onClick={handleSelectAllModules}
-                  >
-                    <CheckSquare className="h-4 w-4 mr-2" />
-                    Select all
-                  </Button>
-                  <Button 
-                    variant="destructive"
-                    className="flex-1"
-                  >
-                    <Trash2 className="h-4 w-4 mr-2" />
-                    Delete
-                  </Button>
-                </>
-              )} */}
-            </div>
+              {onCancel && (
+                <Button 
+                  variant="outline"
+                  className="w-32"
+                  onClick={onCancel}
+                >
+                  Cancel
+                </Button>
+              )}
+            </div> */}
 
             <div className="p-4 bg-muted rounded-md">
               <p className="text-sm font-medium">Selected Modules Summary:</p>

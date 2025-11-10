@@ -341,6 +341,11 @@ export default function PoliciesPage() {
     return <div className="flex justify-center items-center h-64">Loading policies...</div>
   }
 
+  const handleCancelPolicyForm = () => {
+    setMode("list");
+    setSelectedPolicy(null);
+  };
+
   return (
     <div>
       <ToastContainer position="top-right" autoClose={3000} />
@@ -369,6 +374,7 @@ export default function PoliciesPage() {
               : undefined
           }
           onSave={handleSavePolicy}
+          onCancel={handleCancelPolicyForm}
           modules={modulesData}
         />
       )}
