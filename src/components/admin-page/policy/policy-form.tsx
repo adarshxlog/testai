@@ -1,6 +1,6 @@
 // @ts-nocheck
 import { useState, useEffect } from "react"
-import { Search, Trash2, Save, CheckSquare, X } from "lucide-react"
+import { Search, Trash2, Save, CheckSquare, ArrowLeft } from "lucide-react"
 import type { ExpressionRule, Module } from "@/types/adminTypes"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -17,7 +17,7 @@ interface PolicyFormProps {
     selectedModules?: string[]
   }
   onSave: (data: { name: string; rules: ExpressionRule[]; selectedModuleGuids: string[] }) => void
-  onCancel?: () => void
+  onCancel?: () => void  // Add this prop
   modules: Module[]
 }
 
@@ -186,22 +186,34 @@ export default function PolicyForm({ mode, initialData, onSave, onCancel, module
 
   return (
     <div className="space-y-8">
-      {/* Header with Cancel button on right side */}
+      {/* Add Back/Cancel button in header */}
       <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-2xl font-bold">{mode === "create" ? "Create New Policy" : "Edit Policy"}</h2>
-          <p className="text-muted-foreground">Configure access rules for your policy</p>
+        <div className="flex justify-between w-full">
+          <div className="flex items-center gap-2">
+            <h2 className="text-2xl font-bold">{mode === "create" ? "Create New Policy" : "Edit Policy"}</h2>
+            <p className="text-muted-foreground">Configure access rules for your policy</p>
+          </div>
+          <div className="flex gap-4 pt-4">
+            <Button 
+              className="flex ml-auto w-32"
+              onClick={handleSavePolicy}
+              disabled={selectedModules.length === 0}
+            >
+              <Save className="h-4 w-4 mr-2" />
+              Save
+            </Button>
+            {onCancel && (
+              <Button 
+                variant="outline"
+                className="w-32"
+                onClick={onCancel}
+              >
+                <ArrowLeft className="h-5 w-5" />
+                Cancel
+              </Button>
+            )}
+          </div>
         </div>
-        {onCancel && (
-          <Button
-            variant="outline"
-            onClick={onCancel}
-            className="flex items-center gap-1 mx-4 text-white bg-black hover:bg-black/70 hover:text-white"
-          >
-            <X className="h-4 w-4 text-white" />
-            Cancel
-          </Button>
-        )}
       </div>
 
       <div className="space-y-4">
@@ -325,7 +337,7 @@ export default function PolicyForm({ mode, initialData, onSave, onCancel, module
               />
             ) : null}
             
-            <div className="flex gap-4 pt-4">
+            {/* <div className="flex gap-4 pt-4">
               <Button 
                 className="flex ml-auto w-32"
                 onClick={handleSavePolicy}
@@ -343,7 +355,7 @@ export default function PolicyForm({ mode, initialData, onSave, onCancel, module
                   Cancel
                 </Button>
               )}
-            </div>
+            </div> */}
 
             <div className="p-4 bg-muted rounded-md">
               <p className="text-sm font-medium">Selected Modules Summary:</p>
