@@ -47,8 +47,8 @@ export default function BalanceSheetPage() {
 
   // Date selection state
   const currentDate = new Date()
-  const [selectedMonth, setSelectedMonth] = useState<number>(currentDate.getMonth() + 1) // 1-12
-  const [selectedYear, setSelectedYear] = useState<number>(currentDate.getFullYear())
+  const [selectedMonth, setSelectedMonth] = useState<number>(0); // Current month
+  const [selectedYear, setSelectedYear] = useState<number>(0);
 
   const monthAbbrs = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
 

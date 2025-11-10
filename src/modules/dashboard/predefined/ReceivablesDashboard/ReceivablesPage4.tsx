@@ -34,8 +34,8 @@ export default function ReceivablesPage4() {
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize] = useState(12); // Fixed page size
   const [currencyFormat, setCurrencyFormat] = useState<CurrencyFormat>("lakhs");
-  const [selectedMonth, setSelectedMonth] = useState<number>(new Date().getMonth() + 1);
-  const [selectedYear, setSelectedYear] = useState<number>("2025");
+  const [selectedMonth, setSelectedMonth] = useState<number>(0); // Current month
+  const [selectedYear, setSelectedYear] = useState<number>(0);
 
   useEffect(() => {
     fetchDashboardData();

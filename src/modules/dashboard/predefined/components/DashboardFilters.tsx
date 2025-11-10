@@ -86,9 +86,13 @@ export default function DashboardFilters({
   dashboardType,
   refreshTrigger
 }: DashboardFiltersProps) {
-  const yearOptions = Array.from({ length: 5 }, (_, i) => new Date().getFullYear() - i)
+  const yearOptions = [
+    { value: 0, label: 'All' },
+    ...Array.from({ length: 5 }, (_, i) => ({ value: new Date().getFullYear() - i, label: (new Date().getFullYear() - i).toString() }))
+  ]
   
   const monthOptions = [
+    { value: 0, label: 'All' },
     { value: 1, label: 'January' },
     { value: 2, label: 'February' },
     { value: 3, label: 'March' },
@@ -144,11 +148,11 @@ export default function DashboardFilters({
               <Calendar className="w-4 h-4 text-gray-600" />
               <Select value={selectedYear.toString()} onValueChange={(value) => onYearChange(Number(value))}>
                 <SelectTrigger className="w-full h-9">
-                  <SelectValue />
+                  <SelectValue placeholder="All" />
                 </SelectTrigger>
                 <SelectContent>
                   {yearOptions.map(year => (
-                    <SelectItem key={year} value={year.toString()}>{year}</SelectItem>
+                    <SelectItem key={year.value} value={year.value.toString()}>{year.label}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
@@ -164,7 +168,7 @@ export default function DashboardFilters({
           <CardContent className="p-3">
             <Select value={selectedMonth.toString()} onValueChange={(value) => onMonthChange(Number(value))}>
               <SelectTrigger className="w-full h-9">
-                <SelectValue />
+                <SelectValue placeholder="All" />
               </SelectTrigger>
               <SelectContent>
                 {monthOptions.map(month => (

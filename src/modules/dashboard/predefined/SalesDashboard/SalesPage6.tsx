@@ -57,8 +57,8 @@ export default function SalesPage6() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [currencyFormat, setCurrencyFormat] = useState<"none" | "thousands" | "lakhs" | "crores">("thousands")
-  const [selectedMonth, setSelectedMonth] = useState<number>(0) // 0 means "All"
-  const [selectedYear, setSelectedYear] = useState<number>(0) // 0 means "All"
+  const [selectedMonth, setSelectedMonth] = useState<number>(0);// 0 means "All"
+  const [selectedYear, setSelectedYear] = useState<number>(0); // 0 means "All"
   const [lastUpdated, setLastUpdated] = useState<Date>(new Date())
 
   useEffect(() => {
@@ -162,10 +162,9 @@ export default function SalesPage6() {
     <div className="p-4 bg-gray-50 h-[85vh] overflow-auto">
       <div className="max-w-7xl mx-auto">
         <DashboardFilters
-          selectedMonth={selectedMonth === 0 ? new Date().getMonth() + 1 : selectedMonth}
-          selectedYear={selectedYear === 0 ? new Date().getFullYear() : selectedYear}
+          selectedMonth={selectedMonth}
+          selectedYear={selectedYear}
           currencyFormat={currencyFormat}
-          lastUpdated={lastUpdated}
           loading={loading}
           onMonthChange={setSelectedMonth}
           onYearChange={setSelectedYear}

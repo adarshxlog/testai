@@ -33,8 +33,8 @@ export default function ReceivablesPage2() {
   const zoomOutSalesperson = () => setSalespersonZoom(prev => Math.max(prev - 0.2, 0.5));
   const resetZoomSalesperson = () => setSalespersonZoom(1);
   const [currencyFormat, setCurrencyFormat] = useState<CurrencyFormat>("lakhs")
-  const [selectedMonth, setSelectedMonth] = useState<number>(new Date().getMonth() + 1)
-  const [selectedYear, setSelectedYear] = useState<number>('2025')
+  const [selectedMonth, setSelectedMonth] = useState<number>(0); // Current month
+  const [selectedYear, setSelectedYear] = useState<number>(0);
 
   useEffect(() => {
     fetchDashboardData()

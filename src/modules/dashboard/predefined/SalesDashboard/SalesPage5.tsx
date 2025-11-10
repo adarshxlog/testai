@@ -13,7 +13,7 @@ import { ZoomControls } from '../../../../components/dashboard/ZoomControls';
 ChartJS.register(CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend);
 
 // Draw value labels at the end of each bar (inside, near the tip)
-const barEndLabelsPlugin = {
+const createBarEndLabelsPlugin = (currencyFormat: "none" | "thousands" | "lakhs" | "crores") => ({
   id: 'barEndLabels',
   afterDatasetsDraw(chart, _args, pluginOptions) {
     const { ctx, data } = chart;
@@ -43,14 +43,14 @@ const barEndLabelsPlugin = {
         const offset = -8;
         const drawY = isNegative ? y - offset : y + offset;
 
-        const label = Number(raw).toLocaleString('en-IN');
+        const label = formatCurrency(Math.abs(raw), currencyFormat);
         ctx.fillText(label, x, drawY);
       });
     });
 
     ctx.restore();
   },
-};
+});
 
 const CreditNotesPage: React.FC = () => {
   const [dashboardData, setDashboardData] = useState<SalesData | null>(null);
@@ -66,6 +66,10 @@ const CreditNotesPage: React.FC = () => {
   useEffect(() => {
     fetchDashboardData();
   }, [selectedMonth,selectedYear]);
+
+  useEffect(() => {
+    // Force chart re-render when currency format changes
+  }, [currencyFormat]);
 
   const zoomInCustomerChart = () => setCustomerChartZoom(prev => prev + 0.2);
   const zoomOutCustomerChart = () => setCustomerChartZoom(prev => Math.max(prev - 0.2, 0.5));
@@ -174,7 +178,7 @@ const CreditNotesPage: React.FC = () => {
         min: getMinValue(customerSummaryData.map(item => item.totalCnAmount)),
         max: 0,
         ticks: {
-          callback: (value: number) => `${(value / 1000000).toFixed(1)}M`,
+          callback: (value: number) => formatCurrency(Math.abs(value), currencyFormat),
           color: '#666',
           font: { size: 12 },
         },
@@ -261,8 +265,8 @@ const CreditNotesPage: React.FC = () => {
   return (
     <div className="p-5 bg-gray-100 min-h-screen overflow-y-auto">
       <DashboardFilters
-        selectedMonth={selectedMonth === 0 ? new Date().getMonth() + 1 : selectedMonth}
-        selectedYear={selectedYear === 0 ? new Date().getFullYear() : selectedYear}
+        selectedMonth={selectedMonth}
+        selectedYear={selectedYear}
         currencyFormat={currencyFormat}
         loading={loading}
         onMonthChange={setSelectedMonth}
@@ -331,7 +335,7 @@ const CreditNotesPage: React.FC = () => {
             {customerSummaryData.length > 0 ? (
               
               <ChartZoomWrapper zoom={customerChartZoom}>
-                <Bar data={customerChartData} options={chartOptions} plugins={[barEndLabelsPlugin]} />
+                <Bar key={`customer-${currencyFormat}`} data={customerChartData} options={chartOptions} plugins={[createBarEndLabelsPlugin(currencyFormat)]} />
               </ChartZoomWrapper>
             ) : (
               <div className="flex items-center justify-center h-full text-gray-500">
@@ -355,7 +359,7 @@ const CreditNotesPage: React.FC = () => {
             {salespersonSummaryData.length > 0 ? (
               
               <ChartZoomWrapper zoom={salespersonChartZoom}>
-                <Bar data={salespersonChartData} options={salespersonChartOptions} plugins={[barEndLabelsPlugin]} />
+                <Bar key={`salesperson-${currencyFormat}`} data={salespersonChartData} options={salespersonChartOptions} plugins={[createBarEndLabelsPlugin(currencyFormat)]} />
               </ChartZoomWrapper>
             ) : (
               <div className="flex items-center justify-center h-full text-gray-500">

@@ -40,13 +40,8 @@ export default function ReceivablesPage3() {
   const [error, setError] = useState<string | null>(null);
   const currentDate = new Date("2025-09-23T15:38:00Z"); // 03:38 PM IST, September 23, 2025
   const [currencyFormat, setCurrencyFormat] = useState<CurrencyFormat>("lakhs");
-  const [selectedMonth, setSelectedMonth] = useState<number>(
-    new Date().getMonth() + 1
-  
-  ); // September (9)
-  const [selectedYear, setSelectedYear] = useState<number>(
-   '2025'
-  ); // 2025
+  const [selectedMonth, setSelectedMonth] = useState<number>(0); // Current month
+  const [selectedYear, setSelectedYear] = useState<number>(0);
 
   // Format the last updated date
   const formatLastUpdated = (date: Date) => {
@@ -91,31 +86,27 @@ export default function ReceivablesPage3() {
   };
 
   const scaleValue = (value: number): number => {
-    const absValue = Math.abs(value);
     switch (currencyFormat) {
       case "thousands":
-        return absValue >= 1000 ? value / 1000 : value;
+        return value / 1000;
       case "lakhs":
-        return absValue >= 100000 ? value / 100000 : value;
+        return value / 100000;
       case "crores":
-        return absValue >= 10000000 ? value / 10000000 : value;
+        return value / 10000000;
       default:
         return value;
     }
   };
 
   const formatCurrency = (value: number): string => {
-    const scaledValue = scaleValue(value);
-    if (scaledValue === 0) return "-";
+    if (value === 0) return "-";
     switch (currencyFormat) {
       case "thousands":
-        return scaledValue.toFixed(2) + (Math.abs(value) >= 1000 ? "K" : "");
+        return (value / 1000).toFixed(2) + "K";
       case "lakhs":
-        return scaledValue.toFixed(2) + (Math.abs(value) >= 100000 ? "L" : "");
+        return (value / 100000).toFixed(2) + "L";
       case "crores":
-        return (
-          scaledValue.toFixed(2) + (Math.abs(value) >= 10000000 ? "Cr" : "")
-        );
+        return (value / 10000000).toFixed(2) + "Cr";
       default:
         return value.toLocaleString(undefined, {
           minimumFractionDigits: 2,
@@ -310,6 +301,8 @@ export default function ReceivablesPage3() {
                             ? "K"
                             : currencyFormat === "lakhs"
                             ? "L"
+                            : currencyFormat === "crores"
+                            ? "Cr"
                             : "Cr"
                         }`
                   }
@@ -320,11 +313,14 @@ export default function ReceivablesPage3() {
                     dataKey="value"
                     position="top"
                     fontSize={9}
-                    formatter={(value: number) =>
-                      formatCurrency(
-                        value * (currencyFormat === "none" ? 1 : 1000)
-                      )
-                    }
+                    formatter={(value: number) => {
+                      // Convert scaled value back to original value
+                      const originalValue = currencyFormat === "none" ? value :
+                        currencyFormat === "thousands" ? value * 1000 :
+                        currencyFormat === "lakhs" ? value * 100000 :
+                        currencyFormat === "crores" ? value * 10000000 : value;
+                      return formatCurrency(originalValue);
+                    }}
                   />
                 </Bar>
               </BarChart>

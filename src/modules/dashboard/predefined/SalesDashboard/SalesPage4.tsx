@@ -201,8 +201,8 @@ const SalesPage4: React.FC = () => {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [currencyFormat, setCurrencyFormat] = useState<"none" | "thousands" | "lakhs" | "crores">("thousands")
-  const [selectedMonth, setSelectedMonth] = useState<number>(0) // 0 means "All"
-  const [selectedYear, setSelectedYear] = useState<number>(0) // 0 means "All"
+  const [selectedMonth, setSelectedMonth] = useState<number>(0);
+  const [selectedYear, setSelectedYear] = useState<number>(0); // 0 means "All"
   const [lastUpdated, setLastUpdated] = useState<Date>(new Date())
 
   useEffect(() => {
@@ -338,10 +338,9 @@ const SalesPage4: React.FC = () => {
     <div className="p-4 bg-gray-100 min-h-screen">
       {/* Header with Filters */}
       <DashboardFilters
-        selectedMonth={selectedMonth === 0 ? new Date().getMonth() + 1 : selectedMonth}
-        selectedYear={selectedYear === 0 ? new Date().getFullYear() : selectedYear}
+        selectedMonth={selectedMonth}
+        selectedYear={selectedYear}
         currencyFormat={currencyFormat}
-        lastUpdated={lastUpdated}
         loading={loading}
         onMonthChange={setSelectedMonth}
         onYearChange={setSelectedYear}

@@ -215,9 +215,9 @@ colors.push(colorPalette[i % colorPalette.length]);
 }
 return colors;
 };
-
+const clamp = (value, min, max) => Math.max(min, Math.min(value, max));
 // Updated chartOptions with period functionality and customizations
-const getChartOptions = (period, xAxisLabel, yAxisLabel, customizations = null, elementTitle = null) => {
+const getChartOptions = (period, xAxisLabel, yAxisLabel, customizations = null, elementTitle = null, chartType = '') => {
   return {
     responsive: true,
     maintainAspectRatio: false,
@@ -261,13 +261,117 @@ const getChartOptions = (period, xAxisLabel, yAxisLabel, customizations = null, 
           }
         },
       },
-      datalabels: {
-        display: false,
-        anchor: 'end',
-        align: 'top',
-        offset: 4,
-        color: '#000',
-        font: { size: 12, weight: 'bold' }
+      
+datalabels: {
+        
+        display: (context) => {
+          const chart = context.chart;
+          const value = context.dataset.data[context.dataIndex];
+
+          // Logic for Pie charts
+          if (['pie', 'halfPie', 'hollowPie'].includes(chartType)) {
+            const total = chart.data.datasets[0].data.reduce((a, b) => a + b, 0);
+            if (total === 0) return false;
+            return (value / total) * 100 > 3;
+          }
+
+          
+          if (['stackedBar', 'stackedColumn'].includes(chartType)) {
+            const lastVisibleDatasetIndex = chart.data.datasets
+              .map((ds, i) => chart.isDatasetVisible(i))
+              .lastIndexOf(true);
+            return context.datasetIndex === lastVisibleDatasetIndex; 
+          }
+
+          // Logic for standard (non-stacked) Bar charts
+          if (['bar', 'stripedBar', 'barLine'].includes(chartType)) {
+            return true; 
+          }
+
+          return false;
+        },
+        
+        formatter: (value, context) => {
+          // Formatter for Pie charts
+          if (['pie', 'halfPie', 'hollowPie'].includes(chartType)) {
+            const total = context.chart.data.datasets[0].data.reduce((a, b) => a + b, 0);
+            if (total === 0) return '0%';
+            const percentage = (value / total) * 100;
+            return percentage.toFixed(0) + '%';
+          }
+
+          
+          if (['stackedBar', 'stackedColumn'].includes(chartType)) {
+            const dataIndex = context.dataIndex;
+            const datasets = context.chart.data.datasets;
+            let total = 0;
+            for (let i = 0; i < datasets.length; i++) {
+              if (context.chart.isDatasetVisible(i)) {
+                total += parseFloat(datasets[i].data[dataIndex]) || 0;
+              }
+            }
+            if (Math.abs(total) >= 1000000) return (total / 1000000).toFixed(1) + 'M';
+            if (Math.abs(total) >= 1000) return (total / 1000).toFixed(1) + 'K';
+            return total.toLocaleString();
+          }
+
+          // Default formatter for standard bars
+          if (typeof value === 'number') {
+            if (Math.abs(value) >= 1000000) return (value / 1000000).toFixed(1) + 'M';
+            if (Math.abs(value) >= 1000) return (value / 1000).toFixed(1) + 'K';
+            return value.toLocaleString();
+          }
+          return value;
+        },
+         font: (context) => {
+          let availableWidth = 0;
+
+          
+          if (['bar', 'stackedBar', 'stackedColumn', 'stripedBar', 'barLine'].includes(chartType)) {
+         
+            const bar = context.chart.getDatasetMeta(context.datasetIndex).data[context.dataIndex];
+            if (!bar || bar.width < 5) return { size: 0 }; // Hide if bar is too narrow
+            availableWidth = bar.width;
+          } else {
+         
+            return { size: 11, family: 'Inter, sans-serif', weight: 'bold' };
+          }
+          
+          const maxFontSize = 11;
+          const minFontSize = 5;
+        
+          const dynamicSize = Math.floor((availableWidth - 5) / 1.2);
+          const finalSize = clamp(dynamicSize, minFontSize, maxFontSize);
+          
+          return {
+            size: finalSize,
+            family: 'Inter, sans-serif',
+            
+          };
+        },
+        anchor: (context) => {
+          // Position the sum label at the top of the stack
+          if (['stackedBar', 'stackedColumn'].includes(chartType)) return 'end';
+          // Position standard bar labels based on value
+          if (['bar', 'stripedBar', 'barLine'].includes(chartType)) {
+            const value = context.dataset.data[context.dataIndex];
+            return value >= 0 ? 'end' : 'start';
+          }
+          return 'center'; // Pie
+        },
+        align: (context) => {
+          if (['stackedBar', 'stackedColumn'].includes(chartType)) return 'top';
+          if (['bar', 'stripedBar', 'barLine'].includes(chartType)) {
+             const value = context.dataset.data[context.dataIndex];
+            return value >= 0 ? 'top' : 'bottom';
+          }
+          return 'center'; // Pie
+        },
+        offset: -4,
+        color: (context) => {
+          if (['pie', 'halfPie', 'hollowPie'].includes(chartType)) return '#FFFFFF';
+          return '#374151';
+        },
       },
       title: {
         display: customizations?.title?.visible !== false,
@@ -286,9 +390,9 @@ const getChartOptions = (period, xAxisLabel, yAxisLabel, customizations = null, 
     scales: {
       x: {
         display: true,
-        // **NEW**: Add offset to create padding on both sides
+        
         offset: true,
-        // **NEW**: Add grace for single data points
+        
         grace: '5%',
         title: {
           display: customizations?.axisTitles?.xAxis?.visible !== false && (customizations?.axisTitles?.xAxis?.text || xAxisLabel),
@@ -1761,6 +1865,7 @@ if (
 return [labels, datasets];
 };
 
+
 const renderChart = () => {
 
 const isDataEmpty = !chartData || chartData.labels.length === 0 || chartData.datasets.every(ds => ds.data.length === 0);
@@ -1812,7 +1917,7 @@ const xAxisLabel = axisInfo?.xAxis?.[0]?.columnName || axisInfo?.xAxis?.[0]?.lab
 const yAxisLabel = axisInfo?.yAxis?.[0]?.columnName || axisInfo?.yAxis?.[0]?.label || 'Y Axis';
 
 // Get base chart options with customizations
-const baseChartOptions = getChartOptions(currentPeriod, xAxisLabel, yAxisLabel, element.customizations, element.title);
+const baseChartOptions = getChartOptions(currentPeriod, xAxisLabel, yAxisLabel, element.customizations, element.title,element.type);
 
 // Apply customizations directly to base options
 let finalChartOptions = { ...baseChartOptions };
@@ -1956,7 +2061,8 @@ currentPeriod,
 element.axisInfo?.xAxis?.[0]?.label || element.xAxisColumn || 'X Axis',
 element.axisInfo?.yAxis?.[0]?.label || element.yAxisColumns?.[0] || 'Y Axis',
 element.customizations,
-element.title
+element.title,
+element.type
 );
 
 // Add background color to Chart.js options if specified

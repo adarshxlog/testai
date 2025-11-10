@@ -21,8 +21,9 @@ export default function SalesPage3() {
   const [error, setError] = useState<string | null>(null)
   const [pieChartZoom, setPieChartZoom] = useState(1);
   const [lineChartZoom, setLineChartZoom] = useState(1);
-  const [selectedYear, setSelectedYear] = useState<number>(0) // 0 means "All"
-  const [selectedMonth, setSelectedMonth] = useState<number>(0) // 0 means "All"
+  const currentDate = new Date();
+  const [selectedYear, setSelectedYear] = useState<number>(0); // 0 means "All"
+  const [selectedMonth, setSelectedMonth] = useState<number>(0); // 0 means "All"
   const [currencyFormat, setCurrencyFormat] = useState<CurrencyFormat>("thousands")
   const [topCustomerCount, setTopCustomerCount] = useState(5)
   const [bottomCustomerCount, setBottomCustomerCount] = useState(5)
@@ -129,31 +130,24 @@ export default function SalesPage3() {
 
   // Process sales types data for LineChart with word wrapping
   const salesTypeData = dashboardData.topSalesTypes.length > 0 
-    ? dashboardData.topSalesTypes.map(salesType => {
-        // Split the name by spaces and join with line breaks for display
-        const words = salesType.salesType.split(' ')
-        const displayName = words.length > 1 
-          ? words.map((word, index) => (
-              <tspan key={index} x={0} dy={index === 0 ? 0 : 12}>
-                {word}
-              </tspan>
-            ))
-          : salesType.salesType
-        
+    ? dashboardData.topSalesTypes.map((salesType, index) => {
         return {
           name: salesType.salesType, // Keep original for data key
-          displayName: displayName,
           value: salesType.salesTypeCount,
           formattedValue: formatCurrency(salesType.salesTypeCount, currencyFormat),
-          fullName: salesType.salesType
+          fullName: salesType.salesType,
+          id: `salesType-${index}` // Add unique identifier
         }
       })
     : []
 
+
+  
   // Custom tick component for wrapped text
   const CustomXAxisTick = (props) => {
     const { x, y, payload } = props
-    const words = payload.value.split(' ').slice(0, 3) // Limit to first 3 words
+    const salesTypeName = payload.value || ''
+    const words = salesTypeName.split(' ').slice(0, 3) // Limit to first 3 words
     
     return (
       <g transform={`translate(${x},${y})`}>
@@ -181,8 +175,8 @@ export default function SalesPage3() {
       <div className="max-w-8xl mx-auto space-y-2">
         {/* Dashboard Filters */}
         <DashboardFilters
-          selectedYear={selectedYear === 0 ? new Date().getFullYear() : selectedYear}
-          selectedMonth={selectedMonth === 0 ? new Date().getMonth() + 1 : selectedMonth}
+          selectedYear={selectedYear}
+          selectedMonth={selectedMonth}
           currencyFormat={currencyFormat}
           onYearChange={setSelectedYear}
           onMonthChange={setSelectedMonth}
@@ -292,10 +286,9 @@ export default function SalesPage3() {
                   />
                   <YAxis
                     domain={[0, 'dataMax']}
-                    tickFormatter={(value) => {
-                      if (value >= 1000) return (value / 1000).toFixed(0) + "K"
-                      return value.toString()
-                    }}
+                    tickFormatter={(value) =>
+                      formatCurrency(value, currencyFormat)
+                    }
                     fontSize={10}
                   />
                 
@@ -311,7 +304,9 @@ export default function SalesPage3() {
                     <LabelList
                       dataKey="value"
                       position="top"
-                      formatter={(value) => value.toLocaleString()}
+                      formatter={(value) =>
+                        formatCurrency(value, currencyFormat)
+                      }
                       style={{ fontSize: 10, fill: '#333' }}
                       dy={-8}
                       />

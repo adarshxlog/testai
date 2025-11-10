@@ -28,8 +28,8 @@ export default function CollectionsPage1() {
   const [error, setError] = useState<string | null>(null)
   // This state controls the currency format for all charts.
   const [currencyFormat, setCurrencyFormat] = useState<CurrencyFormat>("none")
-  const [selectedYear, setSelectedYear] = useState<number>(2025)
-  const [selectedMonth, setSelectedMonth] = useState<number>(9)
+  const [selectedYear, setSelectedYear] = useState<number>(0)
+  const [selectedMonth, setSelectedMonth] = useState<number>(0)
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null)
   const [monthlyTrendZoom, setMonthlyTrendZoom] = useState(1);
   const [salesVsCollectionZoom, setSalesVsCollectionZoom] = useState(1);

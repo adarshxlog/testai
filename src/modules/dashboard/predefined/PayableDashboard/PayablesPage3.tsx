@@ -16,8 +16,8 @@ export default function PayablesPage3() {
   const [error, setError] = useState<string | null>(null);
 
   // filters
-  const [year, setYear] = useState<number>(new Date().getFullYear());
-  const [month, setMonth] = useState<number>(9); // September
+  const [year, setYear] = useState<number>(0);;
+  const [month, setMonth] = useState<number>(0);; // September
   const [vendor, setVendor] = useState<string>("All");
   const [currencyFormat, setCurrencyFormat] = useState<CurrencyFormat>('thousands');
   // Fetch data on filter changes
