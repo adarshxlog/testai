@@ -157,7 +157,7 @@ const PowerBICustomizationPanel: React.FC<PowerBICustomizationPanelProps> = ({
               <div className="space-y-2">
                 <input
                   type="text"
-                  value={customizations.title?.text || 'Chart Title'}
+                  value={customizations.title?.text ?? 'Chart Title'}
                   onChange={(e) => updateCustomization('title.text', e.target.value)}
                   className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
                   placeholder="Enter chart title"
