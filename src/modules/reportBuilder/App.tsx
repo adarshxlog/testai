@@ -146,11 +146,16 @@ function App() {
         } else if (firstElementWithData.data) {
           setFilteredData(firstElementWithData.data);
         }
-        
-        // Set the first element as selected for customization
-        if (!selectedElement) {
-          setSelectedElement(firstElementWithData);
+      }
+
+      if (selectedElement) {
+        const updatedSelected = newElements.find(element => element.id === selectedElement.id);
+        if (updatedSelected) {
+          setSelectedElement(updatedSelected);
         }
+      } else if (elementsWithData.length > 0) {
+        // Set the first element as selected for customization if nothing is selected yet
+        setSelectedElement(elementsWithData[0]);
       }
     }
   };
