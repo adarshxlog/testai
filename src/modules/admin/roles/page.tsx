@@ -24,7 +24,7 @@ import Pagination from "@/components/common/pagination" // <-- Ensure you have t
 import ConfirmationDialog from "@/components/common/confirmation-dialog";
 import { fetchOverviewStats } from "@/utils/fetchOverviewStats";
 
-// Define interfaces based on API responses
+
 interface Policy {
   policyId: string
   policyName: string
