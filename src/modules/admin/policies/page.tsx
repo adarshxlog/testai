@@ -24,7 +24,7 @@ export default function PoliciesPage() {
   const [totalPages, setTotalPages] = useState(1);
   const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
-  // ✅ Utility to map module name → UUID
+  // Utility to map module name → UUID
   const getModuleGuidByName = (name: string): string | undefined => {
     const match = modulesData.find(
       (m) => m.name.toLowerCase() === name.toLowerCase()
@@ -32,7 +32,7 @@ export default function PoliciesPage() {
     return match?.guid;
   };
 
-  // ✅ Fetch all policies
+  // Fetch all policies
   const fetchPolicies = async () => {
     try {
       setLoading(true);
@@ -67,7 +67,7 @@ export default function PoliciesPage() {
     }
   };
 
-  // ✅ Fetch one policy by GUID
+  // Fetch one policy by GUID
   const fetchPolicyByGuid = async (guid: string) => {
     try {
       setLoading(true);
@@ -98,7 +98,7 @@ export default function PoliciesPage() {
     }
   };
 
-  // ✅ Fetch module registry (UUIDs)
+  //  Fetch module registry (UUIDs)
   const fetchModulesAndTables = async () => {
     try {
       const response = await apiClient.get(`/module-registry?limit=100&offset=0`);
@@ -120,7 +120,7 @@ export default function PoliciesPage() {
     fetchModulesAndTables();
   }, [currentPage]);
 
-  // ✅ Transform API rules format for UI
+  // Transform API rules format for UI
   const transformApiRulesToComponentRules = (apiRules: any): ExpressionRule[] => {
     const result: ExpressionRule[] = [];
     if (!apiRules || typeof apiRules !== 'object') return result;
