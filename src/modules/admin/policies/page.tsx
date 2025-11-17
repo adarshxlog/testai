@@ -9,6 +9,7 @@ import PolicyList from "@/components/admin-page/policy/policy-list"
 import PolicyForm from "@/components/admin-page/policy/policy-form"
 import Pagination from "@/components/common/pagination"
 import { fetchOverviewStats } from "@/utils/fetchOverviewStats";
+import apiClient from "@/utils/axiosInterceptor";
 
 export default function PoliciesPage() {
   const [searchParams] = useSearchParams()
@@ -21,35 +22,31 @@ export default function PoliciesPage() {
   const limit = 10
   const [totalPolicies, setTotalPolicies] = useState(0)
   const [totalPages, setTotalPages] = useState(1);
-  
-  // API Configuration
   const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
-  const getAuthHeaders = () => ({
-    'Authorization': ` ${localStorage.getItem('token') }`
-  })
 
-  // Fetch policies from API
+  // ✅ Utility to map module name → UUID
+  const getModuleGuidByName = (name: string): string | undefined => {
+    const match = modulesData.find(
+      (m) => m.name.toLowerCase() === name.toLowerCase()
+    );
+    return match?.guid;
+  };
+
+  // ✅ Fetch all policies
   const fetchPolicies = async () => {
     try {
       setLoading(true);
       const offset = (currentPage - 1) * limit
-      const response = await axios.get(`${API_BASE_URL}/policy?limit=${limit}&offset=${offset}`, {
-        headers: getAuthHeaders(),
-      });
-
-      console.log('response--all-policies', response);
-
+      const response = await apiClient.get(`/policy?limit=${limit}&offset=${offset}`);
       const policiesData = response.data.data.policies;
-      setTotalPolicies(response.data.data.totalCount)
+      setTotalPolicies(response.data.data.totalCount);
 
       const transformedPolicies = policiesData.map((apiPolicy: any) => {
         const modulesIncluded = apiPolicy.moduleNames.map((module: string) =>
-          module.charAt(0) + module.slice(1).toLowerCase()
+          module.charAt(0).toUpperCase() + module.slice(1).toLowerCase()
         );
-
         const roleName = apiPolicy.policyRole.replace(/^policy_/, '').replace(/_\d+$/, '');
         const assignedRoles = [roleName];
-
         return {
           name: apiPolicy.name,
           assignedRoles,
@@ -70,24 +67,18 @@ export default function PoliciesPage() {
     }
   };
 
-  // Fetch a specific policy by guid
+  // ✅ Fetch one policy by GUID
   const fetchPolicyByGuid = async (guid: string) => {
     try {
-      setLoading(true)
-      const response = await axios.get(`${API_BASE_URL}/policy/${guid}`, {
-        headers: getAuthHeaders()
-      })
-      console.log('response--specific-policy', response)
-      const apiPolicy = response.data.data
-      const modulesIncluded = apiPolicy.allowedModules.map((module: string) => 
-        module.charAt(0) + module.slice(1).toLowerCase()
-      )
-      
-      const roleName = apiPolicy.policyRole.replace(/^policy_/, '').replace(/_\d+$/, '')
-      const assignedRoles = [roleName.split('_').map((word: string) => 
-        word.charAt(0).toUpperCase() + word.slice(1)
-      ).join(' ')]
-      
+      setLoading(true);
+      const response = await apiClient.get(`/policy/${guid}`);
+      const apiPolicy = response.data.data;
+      const modulesIncluded = apiPolicy.allowedModules.map((module: string) =>
+        module.charAt(0).toUpperCase() + module.slice(1).toLowerCase()
+      );
+      const roleName = apiPolicy.policyRole.replace(/^policy_/, '').replace(/_\d+$/, '');
+      const assignedRoles = [roleName];
+
       const policy: Policy = {
         name: apiPolicy.name,
         assignedRoles,
@@ -96,31 +87,27 @@ export default function PoliciesPage() {
         modified: new Date(apiPolicy.updatedAt).toLocaleDateString(),
         guid: apiPolicy.guid,
         rules: transformApiRulesToComponentRules(apiPolicy.rules)
-      }
-      
-      setSelectedPolicy(policy)
-      setLoading(false)
-    } catch (err) {
-      console.error('Error fetching policy:', err)
-      toast.error(`Failed to fetch policy with ID: ${guid}`)
-      setLoading(false)
-    }
-  }
+      };
 
-  // Updated function to fetch modules and tables
+      setSelectedPolicy(policy);
+      setLoading(false);
+    } catch (err) {
+      console.error('Error fetching policy:', err);
+      toast.error(`Failed to fetch policy with ID: ${guid}`);
+      setLoading(false);
+    }
+  };
+
+  // ✅ Fetch module registry (UUIDs)
   const fetchModulesAndTables = async () => {
     try {
-      const response = await axios.get(`${API_BASE_URL}/module-registry?limit=10&offset=0`, {
-        headers: getAuthHeaders()
-      });
-
+      const response = await apiClient.get(`/module-registry?limit=100&offset=0`);
       const fetchedModules: Module[] = response.data.data.modules.map((module: any) => ({
         name: module.module,
         guid: module.guid,
         tables: module.tables || [],
         submodules: []
       }));
-      
       setModulesData(fetchedModules);
     } catch (err) {
       console.error('Error fetching modules and tables:', err);
@@ -128,68 +115,64 @@ export default function PoliciesPage() {
     }
   };
 
-  // Initial data load
   useEffect(() => {
-    fetchPolicies()
-    fetchModulesAndTables()
-  }, [currentPage])
+    fetchPolicies();
+    fetchModulesAndTables();
+  }, [currentPage]);
 
-  // Transform API rules format to component's expected format
+  // ✅ Transform API rules format for UI
   const transformApiRulesToComponentRules = (apiRules: any): ExpressionRule[] => {
-    const result: ExpressionRule[] = []
-    
-    // Handle case where apiRules might be empty or malformed
+    const result: ExpressionRule[] = [];
     if (!apiRules || typeof apiRules !== 'object') return result;
-    
+
     Object.entries(apiRules).forEach(([table, tableRules]: [string, any]) => {
       if (tableRules?.filters && Array.isArray(tableRules.filters)) {
         tableRules.filters.forEach((filter: any) => {
           const expressionMap: { [key: string]: string } = {
-            'in': 'IN',
-            'equals': '=',
-            'greater': 'GT',
-            'less': 'LT',
-            'greater_equals': 'GTE',
-            'less_equals': 'LTE',
-            'between': 'BETWEEN',
-            'like': 'LIKE'
-          }
-          
+            in: 'IN',
+            equals: '=',
+            greater: 'GT',
+            less: 'LT',
+            greater_equals: 'GTE',
+            less_equals: 'LTE',
+            between: 'BETWEEN',
+            like: 'LIKE'
+          };
           const rule: ExpressionRule = {
             tableName: table,
             columnName: filter.column,
             expression: expressionMap[filter.operator] || filter.operator.toUpperCase(),
             value: Array.isArray(filter.value) ? filter.value.join(', ') : filter.value
-          }
-          
-          result.push(rule)
-        })
+          };
+          result.push(rule);
+        });
       }
-    })
-    
-    return result
-  }
+    });
+    return result;
+  };
 
   useEffect(() => {
-    const policyGuid = searchParams.get("guid")
+    const policyGuid = searchParams.get("guid");
     if (policyGuid) {
-      fetchPolicyByGuid(policyGuid)
-      setMode("edit")
+      fetchPolicyByGuid(policyGuid);
+      setMode("edit");
     }
-  }, [searchParams])
+  }, [searchParams]);
 
   const handleCreatePolicy = () => {
-    setMode("create")
-    setSelectedPolicy(null)
-  }
+    setMode("create");
+    setSelectedPolicy(null);
+  };
 
   const handleEditPolicy = (policy: Policy) => {
     if (policy.guid) {
-      fetchPolicyByGuid(policy.guid)
-      setMode("edit")
+      fetchPolicyByGuid(policy.guid);
+      setMode("edit");
     }
-  }
+  };
 
+  // ✅ Corrected backend-compatible version
+  // ✅ Correct backend-compatible handleSavePolicy
   const handleSavePolicy = async (data: { 
     name: string; 
     rules: ExpressionRule[];
@@ -204,127 +187,107 @@ export default function PoliciesPage() {
         toast.error("At least one module must be selected");
         return;
       }
-
-      const policyData = {
+  
+      const allowedModules = data.selectedModuleGuids.map((nameOrId) => {
+        if (/^[0-9a-fA-F-]{36}$/.test(nameOrId)) return nameOrId;
+        const uuid = getModuleGuidByName(nameOrId);
+        return uuid || nameOrId;
+      });
+  
+      // ✅ Base structure
+      const policyData: any = {
         name: data.name.trim(),
-        allowedModules: data.selectedModuleGuids,
-        rules: {}
+        allowedModules,
       };
-
+  
+      // ✅ Build rules payload per backend DTO: { [tableName]: { filters: [...] } }
       if (data.rules && data.rules.length > 0) {
         const operatorMap: { [key: string]: string } = {
-          'IN': 'in',
-          '=': 'equals',
-          'GT': 'greater',
-          'LT': 'less',
-          'GTE': 'greater_equals',
-          'LTE': 'less_equals',
-          'BETWEEN': 'between',
-          'LIKE': 'like'
+          IN: "in",
+          "=": "equals",
+          GT: "greater",
+          LT: "less",
+          GTE: "greater_equals",
+          LTE: "less_equals",
+          BETWEEN: "between",
+          LIKE: "like",
         };
-
-        // Group rules by table
         const rulesByTable: { [table: string]: { filters: any[] } } = {};
 
-        data.rules.forEach(rule => {
-          if (!rule.tableName) {
-            console.warn('Rule missing tableName:', rule);
-            return;
-          }
-
-          const table = rule.tableName;
-          if (!rulesByTable[table]) {
-            rulesByTable[table] = { filters: [] };
-          }
+        data.rules.forEach((rule) => {
+          if (!rule.tableName || !rule.columnName || !rule.expression) return;
 
           const operator = operatorMap[rule.expression] || rule.expression.toLowerCase();
-          
-          // Process values based on operator
-          let value = rule.value;
-          if (operator === 'in') {
-            // Convert comma-separated string to array for IN operator
-            value = rule.value.split(',').map((v: string) => v.trim());
-          } else if (operator === 'between') {
-            // Convert comma-separated string to array for BETWEEN operator
-            const parts = rule.value.split(',').map((v: string) => v.trim());
+          let value: any = rule.value;
+
+          if (operator === "in") {
+            value = Array.isArray(rule.value)
+              ? rule.value
+              : String(rule.value).split(",").map((v: string) => v.trim()).filter(Boolean);
+          } else if (operator === "between") {
+            const parts = Array.isArray(rule.value)
+              ? rule.value
+              : String(rule.value).split(",").map((v: string) => v.trim()).filter(Boolean);
             if (parts.length !== 2) {
               throw new Error(`BETWEEN operator requires exactly two values for column ${rule.columnName}`);
             }
             value = parts;
           }
 
-          rulesByTable[table].filters.push({
+          if (!rulesByTable[rule.tableName]) {
+            rulesByTable[rule.tableName] = { filters: [] };
+          }
+          rulesByTable[rule.tableName].filters.push({
             column: rule.columnName,
             operator,
-            value
+            value,
           });
         });
 
-        policyData.rules = rulesByTable;
+        const hasAnyFilters = Object.values(rulesByTable).some(t => t.filters.length > 0);
+        if (hasAnyFilters) {
+          policyData.rules = rulesByTable;
+        }
       }
-
-      console.log('Creating policy with data:', policyData);
-
+  
+      console.log("Creating policy with data:", policyData);
+  
       if (mode === "create") {
-        const response = await axios.post(`${API_BASE_URL}/policy`, policyData, {
-          headers: getAuthHeaders()
-        });
-        console.log('Policy creation response:', response.data);
+        await apiClient.post(`/policy`, policyData);
         toast.success("Policy created successfully");
+        setMode("list");
+        fetchPolicies();
       } else if (selectedPolicy && selectedPolicy.guid) {
-        const response = await axios.put(`${API_BASE_URL}/policy/${selectedPolicy.guid}`, policyData, {
-          headers: getAuthHeaders()
-        });
-        console.log('Policy update response:', response.data);
+        await apiClient.put(`/policy/${selectedPolicy.guid}`, policyData);
         toast.success("Policy updated successfully");
+        setMode("list");
+        fetchPolicies();
       }
-      
-      setMode("list");
-      fetchPolicies();
     } catch (err) {
-      console.error('Error saving policy:', err);
-      if (axios.isAxiosError(err) && err.response?.data?.message) {
-        // Show the specific error message from the API response
-        toast.error(err.response.data.message);
-      } else {
-        // Fallback to generic error message
-        toast.error(err instanceof Error ? err.message : "Failed to save policy");
-      }
+      console.error("Error saving policy:", err);
       if (axios.isAxiosError(err)) {
-        console.error('Error details:', {
-          status: err.response?.status,
-          data: err.response?.data,
-          message: err.message
-        });
+        const errorData = err.response?.data;
+        const errorMessage =
+          Array.isArray(errorData?.message)
+            ? errorData.message.join(", ")
+            : errorData?.message || errorData?.error || "Failed to save policy";
+        toast.error(errorMessage);
+      } else {
+        toast.error(err instanceof Error ? err.message : "Failed to save policy");
       }
     }
   };
-
+  
   const handleDeletePolicies = async (guids: string[]) => {
     try {
-      // Using the updated API format with IDs in the request body
-      await axios.delete(`${API_BASE_URL}/policy`, { 
-        headers: getAuthHeaders(),
-        data: {
-          ids: guids
-        }
-      });
-      
-      toast.success(`${guids.length} ${guids.length === 1 ? 'policy' : 'policies'} deleted successfully`);
-      
+      await apiClient.delete(`/policy`, { data: { ids: guids } });
+      toast.success(`${guids.length} ${guids.length === 1 ? "policy" : "policies"} deleted successfully`);
       fetchPolicies();
     } catch (err) {
-      console.error('Error deleting policies:', err);
-      toast.error(err.response?.data.message.split(':')[0] || "Failed to delete policies");
-      if (axios.isAxiosError(err)) {
-        console.error('Error details:', {
-          status: err.response?.status,
-          data: err.response?.data,
-          message: err.message
-        });
-      }
+      console.error("Error deleting policies:", err);
+      toast.error("Failed to delete policies");
     }
-  }
+  };
 
   useEffect(() => {
     const getOverviewStats = async () => {
@@ -333,12 +296,11 @@ export default function PoliciesPage() {
         setTotalPages(Math.max(1, Math.ceil(stats.policies / limit)));
       }
     };
-    
     getOverviewStats();
   }, []);
 
   if (loading && policies.length === 0) {
-    return <div className="flex justify-center items-center h-64">Loading policies...</div>
+    return <div className="flex justify-center items-center h-64">Loading policies...</div>;
   }
 
   const handleCancelPolicyForm = () => {
@@ -379,5 +341,5 @@ export default function PoliciesPage() {
         />
       )}
     </div>
-  )
+  );
 }
