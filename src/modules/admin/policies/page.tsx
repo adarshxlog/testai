@@ -171,8 +171,7 @@ export default function PoliciesPage() {
     }
   };
 
-  // ✅ Corrected backend-compatible version
-  // ✅ Correct backend-compatible handleSavePolicy
+
   const handleSavePolicy = async (data: { 
     name: string; 
     rules: ExpressionRule[];
@@ -194,13 +193,13 @@ export default function PoliciesPage() {
         return uuid || nameOrId;
       });
   
-      // ✅ Base structure
+
       const policyData: any = {
         name: data.name.trim(),
         allowedModules,
       };
   
-      // ✅ Build rules payload per backend DTO: { [tableName]: { filters: [...] } }
+     
       if (data.rules && data.rules.length > 0) {
         const operatorMap: { [key: string]: string } = {
           IN: "in",
