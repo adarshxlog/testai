@@ -1129,26 +1129,58 @@ const executeQueryAndPrepareChart = useCallback(async (sql: string, messageId: n
         return <div className="text-gray-700">The Data is not available</div>;
       }
       
-      const numericFields = Object.entries(firstRow).filter(([_, value]) => {
-        if (value === null || value === undefined) return false;
+      const importantFieldPattern = /(amount|total|sum|count|balance|revenue|inflow|outflow|cash|position|value|net|profit|loss|expense|income)/i;
+      const fieldsToDisplay = Object.entries(firstRow).filter(([key, value]) => {
+        if (value === null || value === undefined) {
+          return importantFieldPattern.test(key);
+        }
         if (typeof value === 'number') return true;
-        if (typeof value === 'string' && !isNaN(parseFloat(value)) && isFinite(parseFloat(value))) return true;
+        if (typeof value === 'string') {
+          const trimmedValue = value.trim();
+          if (trimmedValue === '') return false;
+          return !isNaN(Number(trimmedValue)) && isFinite(Number(trimmedValue));
+        }
         return false;
       });
 
-      // If there are numeric fields and the text doesn't already contain formatted values
-      if (numericFields.length > 0) {
-        numericFields.forEach(([key, value]) => {
-          // Skip null values
-          if (value === null || value === undefined) return;
-          
-          // Use the exact value from API response without formatting
-          const exactValue = typeof value === 'number' ? value.toString() : value.toString();
-          
-          // Check if this value is already displayed in the text
-          if (!processedText.includes(exactValue)) {
-            const fieldName = key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
-            processedText += `\n\n${fieldName}: ${exactValue}`;
+      const formatInlineValue = (value: unknown): string => {
+        if (value === null || value === undefined) {
+          return 'Not available';
+        }
+        if (typeof value === 'number') {
+          return Number.isInteger(value)
+            ? value.toLocaleString('en-US', { maximumFractionDigits: 0 })
+            : value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+        if (typeof value === 'string') {
+          const trimmedValue = value.trim();
+          if (trimmedValue === '') {
+            return 'Not available';
+          }
+          const numericValue = Number(trimmedValue);
+          if (!isNaN(numericValue) && isFinite(numericValue)) {
+            return Number.isInteger(numericValue)
+              ? numericValue.toLocaleString('en-US', { maximumFractionDigits: 0 })
+              : numericValue.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+          }
+          return value;
+        }
+        return String(value);
+      };
+
+      if (fieldsToDisplay.length > 0) {
+        fieldsToDisplay.forEach(([key, value]) => {
+          const fieldName = key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+          const rawValue =
+            value === null || value === undefined ? '' : value.toString().toLowerCase();
+          const normalizedText = processedText.toLowerCase();
+          const alreadyMentioned =
+            normalizedText.includes(fieldName.toLowerCase()) &&
+            (rawValue ? normalizedText.includes(rawValue) : false);
+
+          if (!alreadyMentioned) {
+            const formattedValue = formatInlineValue(value);
+            processedText += `\n\n${fieldName}: ${formattedValue}`;
           }
         });
       }
