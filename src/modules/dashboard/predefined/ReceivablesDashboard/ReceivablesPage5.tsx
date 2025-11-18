@@ -197,7 +197,7 @@ export default function ReceivablesPage5() {
       />
       {/* Receivables Due in Next 30 Days */}
       <Card className="p-4">
-        <div className="bg-purple-700 text-white p-3 rounded-t-lg -m-4 mb-4">
+        <div className="gradient-primary text-white p-3 rounded-t-lg -m-4 mb-4">
           <div className="flex items-center justify-center gap-2">
             <Calendar className="h-5 w-5" />
             <h3 className="text-lg font-semibold text-center">Receivables Due in Next 30 Days</h3>
@@ -260,7 +260,7 @@ export default function ReceivablesPage5() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Receivables Due in Upcoming Months */}
         <Card className="p-4">
-          <div className="bg-purple-700 text-white p-3 rounded-t-lg -m-4 mb-4">
+          <div className="gradient-primary text-white p-3 rounded-t-lg -m-4 mb-4">
             <div className="flex items-center justify-center gap-2">
               <TrendingDown className="h-5 w-5" />
               <h3 className="text-lg font-semibold text-center">Receivables Due in Upcoming Months</h3>
@@ -300,7 +300,7 @@ export default function ReceivablesPage5() {
 
         {/* Receivables Due in Upcoming Months by Customers */}
         <Card className="p-4">
-          <div className="bg-purple-700 text-white p-3 rounded-t-lg -m-4 mb-4">
+          <div className="gradient-primary text-white p-3 rounded-t-lg -m-4 mb-4">
             <div className="flex items-center justify-center gap-2">
               <Users className="h-5 w-5" />
               <h3 className="text-lg font-semibold text-center">Receivables Due in Upcoming Months by Customers</h3>

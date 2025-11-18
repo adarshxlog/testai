@@ -262,12 +262,15 @@ export default function SalesPage1() {
 
   // Define colors for pie chart
   const COLORS = [
-    "#7B2D8E",
-    "#9C4AA8",
-    "#B968C7",
-    "#D687E6",
-    "#E1BEE7",
-    "#F3E5F5",
+    "#DB2777",
+    "#F97316",
+    "#FACC15",
+    "#34D399",
+    "#14B8A6",
+    "#0EA5E9",
+    "#6366F1",
+    "#F43F5E",
+    "#A855F7",
   ];
 
   // Custom label for pie chart with outer positioning
@@ -332,7 +335,7 @@ export default function SalesPage1() {
       <text
         x={x}
         y={y + yOffset}
-        fill={dataKey === "current" ? "#000000" : "#7B2D8E"}
+        fill={dataKey === "current" ? "#000000" : "#7C3AED"}
         fontSize="10px"
         fontWeight={dataKey === "current" ? "700" : "500"}
         textAnchor="middle"
@@ -350,7 +353,7 @@ export default function SalesPage1() {
           <div className="w-full lg:col-span-6 flex flex-col gap-4">
             {/* Monthly Sales Trend */}
             <div className="lg:col-span-6 bg-white rounded-lg border border-gray-200 p-4">
-              <div className="bg-purple-700 text-white text-center py-2 px-4 rounded-t-lg -mx-4 -mt-4 mb-4 flex justify-between items-center">
+              <div className="gradient-primary text-white text-center py-2 px-4 rounded-t-lg -mx-4 -mt-4 mb-4 flex justify-between items-center">
                 <h2 className="font-semibold text-sm">Monthly Sales Trend</h2>
                 <ZoomControls
                   onZoomIn={zoomInMonthlySales}
@@ -437,7 +440,7 @@ export default function SalesPage1() {
 
             {/* Revenue Comparison */}
             <div className="lg:col-span-6 bg-white rounded-lg border border-gray-200 p-4">
-              <div className="bg-purple-700 text-white text-center py-2 px-4 rounded-t-lg -mx-4 -mt-4 mb-4 flex justify-between items-center">
+              <div className="gradient-primary text-white text-center py-2 px-4 rounded-t-lg -mx-4 -mt-4 mb-4 flex justify-between items-center">
                 <h2 className="font-semibold text-sm">
                   Revenue Comparison: This Year vs Last Year
                 </h2>
@@ -566,7 +569,7 @@ export default function SalesPage1() {
             <div className="flex flex-col lg:grid lg:grid-cols-6 gap-2">
               {/* Sales by Region - PIE CHART */}
               <div className="lg:col-span-4 bg-white rounded-lg border border-gray-200 p-4 ">
-                <div className="bg-purple-700 text-white text-center py-2 px-4 rounded-t-lg -mx-4 -mt-4 mb-4">
+                <div className="gradient-primary text-white text-center py-2 px-4 rounded-t-lg -mx-4 -mt-4 mb-4">
                   <h2 className="font-semibold text-sm">Sales by Region</h2>
                 </div>
                 <div className="h-72 ">
@@ -644,7 +647,7 @@ export default function SalesPage1() {
               <div className="lg:col-span-2 space-y-2">
                 {/* YTD Sales */}
                 <div className="bg-white rounded-lg border border-gray-200">
-                  <div className="bg-purple-700 text-white text-center py-2 px-4 rounded-t-lg">
+                  <div className="gradient-primary text-white text-center py-2 px-4 rounded-t-lg">
                     <h3 className="font-semibold text-sm">YTD Sales</h3>
                   </div>
                   <div className="p-3 text-center">
@@ -656,7 +659,7 @@ export default function SalesPage1() {
 
                 {/* MTD Sales */}
                 <div className="bg-white rounded-lg border border-gray-200">
-                  <div className="bg-purple-700 text-white text-center py-2 px-4 rounded-t-lg">
+                  <div className="gradient-primary text-white text-center py-2 px-4 rounded-t-lg">
                     <h3 className="font-semibold text-sm">MTD Sales</h3>
                   </div>
                   <div className="p-5 text-center">
@@ -670,7 +673,7 @@ export default function SalesPage1() {
 
                 {/* Previous Day Sales */}
                 <div className="bg-white rounded-lg border border-gray-200">
-                  <div className="bg-purple-700 text-white text-center py-2 px-4 rounded-t-lg">
+                  <div className="gradient-primary text-white text-center py-2 px-4 rounded-t-lg">
                     <h3 className="font-semibold text-sm">
                       Previous Day Sales
                     </h3>
@@ -688,7 +691,7 @@ export default function SalesPage1() {
 
                 {/* Current Day Sales */}
                 <div className="bg-white rounded-lg border border-gray-200">
-                  <div className="bg-purple-700 text-white text-center py-2 px-4 rounded-t-lg">
+                  <div className="gradient-primary text-white text-center py-2 px-4 rounded-t-lg">
                     <h3 className="font-semibold text-sm">Current Day Sales</h3>
                   </div>
                   <div className="p-5 text-center">
@@ -704,7 +707,7 @@ export default function SalesPage1() {
 
         {/* Bottom Row - Daily Sales Trend */}
         <div className="bg-white rounded-lg border border-gray-200 p-4">
-          <div className="bg-purple-700 text-white text-center py-2 px-4 rounded-t-lg -mx-4 -mt-4 mb-4 flex justify-between items-center">
+          <div className="gradient-primary text-white text-center py-2 px-4 rounded-t-lg -mx-4 -mt-4 mb-4 flex justify-between items-center">
             <h2 className="font-semibold text-sm">Daily Sales Trend</h2>
             <ZoomControls
               onZoomIn={zoomInDailySales}

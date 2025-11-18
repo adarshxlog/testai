@@ -175,7 +175,7 @@ export default function SalesPage6() {
         
         {/* Customer Revenue Comparison Table */}
         <div className="w-full overflow-hidden bg-white rounded-lg shadow-sm border border-gray-200">
-          <div className="bg-purple-700 text-white p-4">
+          <div className="gradient-primary text-white p-4">
             <h2 className="text-lg font-semibold text-center">
               Customer Revenue Comparison : Current Month vs Previous Month
             </h2>

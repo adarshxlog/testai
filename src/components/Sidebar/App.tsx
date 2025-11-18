@@ -23,6 +23,7 @@ import {
 import { useFeatureAccess } from '@/contexts/FeatureAccessContext';
 import { userProfileAPI, UserProfile, UpdateProfileData } from '@/services/userProfile.api';
 import { toast } from 'react-toastify';
+import { Button } from '@/components/ui/button';
 
 const Sidebar = () => {
   const navigate = useNavigate();
@@ -442,21 +443,23 @@ const Sidebar = () => {
 
   return (
     <div
-      className={`h-screen flex flex-col transition-all duration-300 ease-in-out border-r border-gray-200 bg-white
+      className={`h-screen flex flex-col bg-card text-foreground border-r border-border transition-all duration-300 ease-in-out
         ${collapsed ? "w-16" : "w-60"}`}
     >
       {/* Header */}
-      <div className="flex items-center justify-center p-4 border-b border-gray-200">
+      <div className="flex items-center justify-center p-4 border-b border-border">
         <div
           className={`transition-all duration-300 ease-in-out overflow-hidden ${
             collapsed ? "w-1" : "w-36"
           }`}
         >
-          <h1 className="text-xl font-semibold whitespace-nowrap">Dashboard</h1>
+          <h1 className="text-xl font-semibold whitespace-nowrap bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">
+            Dashboard
+          </h1>
         </div>
         <button
           onClick={() => setCollapsed(!collapsed)}
-          className="px-2 py-2 rounded-lg hover:bg-gray-100  transition-colors text-gray-600"
+          className="px-2 py-2 rounded-lg hover:bg-muted transition-all text-muted-foreground"
         >
           {collapsed ? <MenuIcon size={16} /> : <ChevronLeft size={16} />}
         </button>
@@ -467,42 +470,66 @@ const Sidebar = () => {
         <div className={`${collapsed ? "p-1" : "p-2"}`}>
           <button
             onClick={() => setIsUploadModalOpen(true)}
-            className={`flex items-center w-full rounded-lg hover:bg-gray-100 bg-teal-200 transition-colors group text-gray-600 ${
+            className={`flex items-center w-full rounded-lg border border-border bg-muted/70 text-foreground transition-all group ${
               collapsed ? "justify-center p-2" : "p-2"
             } mb-2`}
           >
-            <Upload size={20} className={`min-w-[20px] ${collapsed ? "ml-2" : ""}`} />
+            <Upload
+              size={20}
+              className={`min-w-[20px] ${collapsed ? "ml-2" : ""}`}
+            />
             <span
               className={`ml-3 transition-all duration-300 ease-in-out overflow-hidden whitespace-nowrap
               ${
-                collapsed ? "w-0 opacity-0" : "w-32 opacity-100 font-extrabold"
+                collapsed ? "w-0 opacity-0" : "w-32 opacity-100 font-semibold"
               }`}
             >
               Upload
             </span>
           </button>
 
-          {navigationItems.map((item) => (
-            <Link
-              key={item.path}
-              to={item.path}
-              className={`flex items-center w-full rounded-lg mb-1 transition-all duration-200 group text-gray-600 ${
-                collapsed ? "justify-center p-2" : "p-2"
-              } ${
-                location.pathname === item.path
-                  ? "bg-blue-50 text-blue-600"
-                  : "hover:bg-gray-100"
-              }`}
-            >
-              <item.icon size={20} className={`min-w-[20px] ${collapsed ? "ml-2" : ""}`} />
-              <span
-                className={`ml-3 transition-all duration-300 ease-in-out overflow-hidden whitespace-nowrap
-                ${collapsed ? "w-0 opacity-0" : "w-32 opacity-100"}`}
+          {navigationItems.map((item) => {
+            const isActive = location.pathname === item.path;
+            return (
+              <Button
+                key={item.path}
+                asChild
+                variant={isActive ? "default" : "ghost"}
+                className={`w-full mb-1 flex items-center rounded-lg transition-all duration-300
+                  ${
+                    collapsed
+                      ? "justify-center px-0 py-2"
+                      : "justify-start px-3 py-2"
+                  }
+                  ${
+                    isActive
+                      ? "gradient-primary shadow-lg shadow-primary/25"
+                      : "text-muted-foreground"
+                  }`}
               >
-                {item.label}
-              </span>
-            </Link>
-          ))}
+                <Link to={item.path} className="flex items-center w-full gap-3">
+                  <item.icon
+                    size={20}
+                    className={`min-w-[20px] text-current ${
+                      isActive ? "text-white" : ""
+                    }`}
+                  />
+                  {collapsed ? null : (
+                    <span
+                      className={`transition-all duration-300 ease-in-out overflow-hidden whitespace-nowrap
+                    ${
+                      isActive
+                        ? "text-white"
+                        : "flex-1 text-sm font-medium"
+                    }`}
+                    >
+                      {item.label}
+                    </span>
+                  )}
+                </Link>
+              </Button>
+            );
+          })}
         </div>
 
         {/* Recent Chats - Updated to use database chats */}
@@ -514,32 +541,37 @@ const Sidebar = () => {
               : "max-h-0"
           }`}
         >
-          <div className="p-4 border-t border-gray-200">
+          <div className="p-4 border-t border-border">
             <button
               onClick={handleNewChat}
               disabled={isCreatingChat}
-              className={`flex items-center w-full mb-4 text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
+              className={`flex items-center w-full mb-4 gradient-primary text-sm rounded-lg hover:bg-primary/90 transition-all disabled:opacity-50 disabled:cursor-not-allowed ${
                 collapsed ? "justify-center p-2" : "p-2"
               }`}
             >
-              <MessageSquarePlus size={20} className={`min-w-[20px] ${collapsed ? "ml-1" : ""}`} />
-              <span className={`ml-2 whitespace-nowrap ${
-                collapsed ? "hidden" : ""
-              }`}>
-                {isCreatingChat ? 'Creating...' : 'New Chat'}
+              <MessageSquarePlus
+                size={20}
+                className={`min-w-[20px] ${collapsed ? "ml-1" : ""}`}
+              />
+              <span
+                className={`ml-2 whitespace-nowrap ${
+                  collapsed ? "hidden" : ""
+                }`}
+              >
+                {isCreatingChat ? "Creating..." : "New Chat"}
               </span>
             </button>
 
-            <h2 className="mb-2 font-semibold text-gray-700">Recent Chats</h2>
+            <h2 className="mb-2 font-semibold text-foreground">Recent Chats</h2>
             <div className="space-y-1 h-[300px] overflow-y-auto">
               {chats.map((chat) => (
                 <div
                   key={chat.guid}
-                  className={`flex items-center justify-between w-full p-2 rounded-lg transition-colors text-gray-600
+                  className={`flex items-center justify-between w-full p-2 rounded-lg transition-all text-muted-foreground
                     ${
                       currentChatId === chat.guid
-                        ? "bg-gray-100"
-                        : "hover:bg-gray-50"
+                        ? "bg-muted text-foreground"
+                        : "hover:bg-muted/70"
                     }`}
                 >
                   {isRenamingChat === chat.guid ? (
@@ -557,7 +589,7 @@ const Sidebar = () => {
                         type="text"
                         value={newChatTitle}
                         onChange={(e) => setNewChatTitle(e.target.value)}
-                        className="flex-1 p-1 text-sm border w-40 border-gray-300 rounded-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
+                        className="flex-1 p-1 text-sm border w-40 border-border rounded-sm focus:outline-none focus:ring-1 focus:ring-primary"
                         autoFocus
                         onKeyDown={(e) => {
                           if (e.key === "Escape") {
@@ -567,10 +599,10 @@ const Sidebar = () => {
                       />
                       <button
                         type="submit"
-                        className="text-white p-1 rounded-md focus:outline-none flex items-center justify-center"
+                        className="text-primary-foreground bg-primary p-1 rounded-md focus:outline-none flex items-center justify-center"
                         disabled={!newChatTitle.trim()}
                       >
-                        <SaveIcon size={16} className="text-black" />
+                        <SaveIcon size={16} />
                       </button>
                     </form>
                   ) : (
@@ -585,7 +617,7 @@ const Sidebar = () => {
                   <div className="relative">
                     <button
                       onClick={(e) => toggleChatMenu(e, chat.guid)}
-                      className="p-1 rounded-md hover:bg-gray-200"
+                      className="p-1 rounded-md hover:bg-muted transition-all text-muted-foreground"
                     >
                       <MoreVertical size={16} />
                     </button>
@@ -593,18 +625,20 @@ const Sidebar = () => {
                     {openMenuId === chat.guid && (
                       <div
                         ref={chatMenuRef}
-                        className="absolute right-0 mt-1 w-32 bg-white border border-gray-200 rounded-md shadow-lg z-10"
+                        className="absolute right-0 mt-1 w-32 bg-card border border-border rounded-md shadow-lg z-10"
                       >
                         <button
-                          onClick={(e) => handleStartRenameChat(e, chat.guid, chat.title)}
-                          className="flex items-center w-full px-3 py-2 text-left text-sm hover:bg-gray-100"
+                          onClick={(e) =>
+                            handleStartRenameChat(e, chat.guid, chat.title)
+                          }
+                          className="flex items-center w-full px-3 py-2 text-left text-sm text-foreground hover:bg-muted transition-all"
                         >
                           <EditIcon size={14} className="mr-2" />
                           Rename
                         </button>
                         <button
                           onClick={(e) => handleDeleteChat(e, chat.guid)}
-                          className="flex items-center w-full px-3 py-2 text-left text-sm text-red-600 hover:bg-gray-100"
+                          className="flex items-center w-full px-3 py-2 text-left text-sm text-destructive hover:bg-muted transition-all"
                         >
                           <Trash2 size={14} className="mr-2" />
                           Delete
@@ -620,24 +654,28 @@ const Sidebar = () => {
       </div>
 
       {/* Modified User Profile Section */}
-      <div className="relative p-4 border-t border-gray-200">
+      <div className="relative p-4 border-t border-border">
         <button
-          className={`profile-menu flex items-center w-full rounded-lg hover:bg-gray-100 transition-colors ${
+          className={`profile-menu flex items-center w-full rounded-lg bg-muted border border-border transition-all ${
             collapsed ? "justify-center p-3" : "p-2"
           }`}
           onClick={handleProfileClick}
         >
-          <div className={`flex items-center justify-center w-8 h-8 bg-gray-200 rounded-full min-w-[32px] ${collapsed ? "ml-2" : ""}`}>
-            <User size={16} className="text-gray-600" />
+          <div
+            className={`flex items-center justify-center w-8 h-8 bg-gradient-to-br from-primary to-accent text-primary-foreground rounded-full min-w-[32px] ${
+              collapsed ? "ml-2" : ""
+            }`}
+          >
+            <User size={16} />
           </div>
           <div
             className={`ml-3 transition-all duration-300 ease-in-out overflow-hidden
             ${collapsed ? "w-0 opacity-0" : "w-32 opacity-100"}`}
           >
-            <div className="font-medium whitespace-nowrap text-gray-700">
-              {userProfile.fullName || 'User'}
+            <div className="font-medium whitespace-nowrap text-foreground">
+              {userProfile.fullName || "User"}
             </div>
-            <div className="text-sm text-gray-500 whitespace-nowrap">
+            <div className="text-sm text-muted-foreground whitespace-nowrap">
               {userProfile.role}
             </div>
           </div>
@@ -645,17 +683,17 @@ const Sidebar = () => {
 
         {/* Profile Dropdown Menu */}
         {isProfileOpen && !collapsed && (
-          <div className="absolute bottom-full left-8 mb-2 w-48 bg-white rounded-lg shadow-lg border border-gray-200 py-1">
+          <div className="absolute bottom-full left-8 mb-2 w-48 bg-card rounded-lg shadow-lg border border-border py-1">
             <button
-              className="w-full px-4 py-2 text-left text-gray-700 hover:bg-gray-100 flex items-center"
+              className="w-full px-4 py-2 text-left text-foreground hover:bg-muted flex items-center transition-all"
               onClick={handleViewProfile}
             >
               <User size={16} className="mr-2" />
               View Profile
             </button>
-            <div className="border-t border-gray-200 my-1"></div>
+            <div className="border-t border-border my-1"></div>
             <button
-              className="w-full px-4 py-2 text-left text-red-600 hover:bg-gray-100 flex items-center"
+              className="w-full px-4 py-2 text-left text-destructive hover:bg-muted flex items-center transition-all"
               onClick={userLogOut}
             >
               <LogOut size={16} className="mr-2" />
@@ -690,9 +728,11 @@ const Sidebar = () => {
                     <User size={48} className="text-blue-600" />
                   </div>
                   <h3 className="text-2xl font-bold text-white mb-2">
-                    {userProfile.fullName || 'User'}
+                    {userProfile.fullName || "User"}
                   </h3>
-                  <p className="text-blue-100 text-sm mb-1">{userProfile.email}</p>
+                  <p className="text-blue-100 text-sm mb-1">
+                    {userProfile.email}
+                  </p>
                   <div className="flex items-center text-blue-100 text-xs">
                     <Shield size={12} className="ml-1" />
                     {userProfile.role}
@@ -704,7 +744,7 @@ const Sidebar = () => {
                     className="mt-6 px-6 py-2 bg-white/20 hover:bg-white/30 rounded-lg text-white text-sm font-medium transition-colors flex items-center disabled:opacity-50"
                   >
                     {loading ? (
-                      'Saving...'
+                      "Saving..."
                     ) : !isEditing ? (
                       <>
                         <EditIcon size={16} className="mr-2" />
@@ -751,11 +791,13 @@ const Sidebar = () => {
                     <div className="bg-gray-50 rounded-xl p-5">
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                         <div>
-                          <p className="text-xs text-gray-500 mb-1">Full Name</p>
+                          <p className="text-xs text-gray-500 mb-1">
+                            Full Name
+                          </p>
                           {isEditing ? (
                             <input
                               type="text"
-                              value={editedProfile.fullName || ''}
+                              value={editedProfile.fullName || ""}
                               onChange={(e) =>
                                 handleProfileChange("fullName", e.target.value)
                               }
@@ -764,7 +806,7 @@ const Sidebar = () => {
                             />
                           ) : (
                             <p className="font-medium text-gray-800">
-                              {userProfile.fullName || 'Not set'}
+                              {userProfile.fullName || "Not set"}
                             </p>
                           )}
                         </div>
@@ -775,25 +817,32 @@ const Sidebar = () => {
                           </p>
                         </div>
                         <div>
-                          <p className="text-xs text-gray-500 mb-1">Department</p>
+                          <p className="text-xs text-gray-500 mb-1">
+                            Department
+                          </p>
                           {isEditing ? (
                             <input
                               type="text"
-                              value={editedProfile.department || ''}
+                              value={editedProfile.department || ""}
                               onChange={(e) =>
-                                handleProfileChange("department", e.target.value)
+                                handleProfileChange(
+                                  "department",
+                                  e.target.value
+                                )
                               }
                               placeholder="Enter your department"
                               className="w-full p-2 border border-gray-300 rounded-md text-gray-800 font-medium focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
                             />
                           ) : (
                             <p className="font-medium text-gray-800">
-                              {userProfile.department || 'Not set'}
+                              {userProfile.department || "Not set"}
                             </p>
                           )}
                         </div>
                         <div>
-                          <p className="text-xs text-gray-500 mb-1">Member Since</p>
+                          <p className="text-xs text-gray-500 mb-1">
+                            Member Since
+                          </p>
                           <p className="font-medium text-gray-800">
                             {formatDate(userProfile.createdAt)}
                           </p>
@@ -821,14 +870,16 @@ const Sidebar = () => {
                               Change
                             </button>
                           </div>
-                          <p className="font-medium text-gray-800">{userProfile.email}</p>
+                          <p className="font-medium text-gray-800">
+                            {userProfile.email}
+                          </p>
                         </div>
                         <div>
                           <p className="text-xs text-gray-500 mb-1">Phone</p>
                           {isEditing ? (
                             <input
                               type="text"
-                              value={editedProfile.phone || ''}
+                              value={editedProfile.phone || ""}
                               onChange={(e) =>
                                 handleProfileChange("phone", e.target.value)
                               }
@@ -837,7 +888,7 @@ const Sidebar = () => {
                             />
                           ) : (
                             <p className="font-medium text-gray-800">
-                              {userProfile.phone || 'Not set'}
+                              {userProfile.phone || "Not set"}
                             </p>
                           )}
                         </div>
@@ -854,19 +905,25 @@ const Sidebar = () => {
                     <div className="bg-red-50 rounded-xl p-5">
                       <div className="flex items-center justify-between">
                         <div>
-                          <p className="font-medium text-gray-800">Delete Account</p>
-                          <p className="text-sm text-gray-600">Permanently delete your account and all data</p>
+                          <p className="font-medium text-gray-800">
+                            Delete Account
+                          </p>
+                          <p className="text-sm text-gray-600">
+                            Permanently delete your account and all data
+                          </p>
                         </div>
                         <button
                           onClick={() => setShowDeleteConfirm(true)}
-                          disabled={userProfile.role === 'ADMIN'}
+                          disabled={userProfile.role === "ADMIN"}
                           className="px-4 py-2 bg-red-600 hover:bg-red-700 disabled:bg-gray-400 disabled:cursor-not-allowed text-white rounded-lg transition-colors text-sm font-medium"
                         >
                           Delete Account
                         </button>
                       </div>
-                      {userProfile.role === 'ADMIN' && (
-                        <p className="text-xs text-gray-500 mt-2">Admin accounts cannot be deleted</p>
+                      {userProfile.role === "ADMIN" && (
+                        <p className="text-xs text-gray-500 mt-2">
+                          Admin accounts cannot be deleted
+                        </p>
                       )}
                     </div>
                   </div>
@@ -881,7 +938,7 @@ const Sidebar = () => {
                         setEditedProfile({
                           fullName: userProfile.fullName,
                           phone: userProfile.phone,
-                          department: userProfile.department
+                          department: userProfile.department,
                         });
                       }}
                       className="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors font-medium"
@@ -900,7 +957,9 @@ const Sidebar = () => {
       {showEmailModal && (
         <div className="fixed inset-0 z-60 flex items-center justify-center bg-black bg-opacity-50">
           <div className="w-full max-w-md bg-white rounded-lg shadow-xl p-6">
-            <h3 className="text-lg font-bold text-gray-800 mb-4">Update Email Address</h3>
+            <h3 className="text-lg font-bold text-gray-800 mb-4">
+              Update Email Address
+            </h3>
             <div className="space-y-4">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">
@@ -909,7 +968,9 @@ const Sidebar = () => {
                 <input
                   type="email"
                   value={emailForm.email}
-                  onChange={(e) => setEmailForm(prev => ({ ...prev, email: e.target.value }))}
+                  onChange={(e) =>
+                    setEmailForm((prev) => ({ ...prev, email: e.target.value }))
+                  }
                   className="w-full p-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
                   placeholder="Enter new email address"
                 />
@@ -921,7 +982,12 @@ const Sidebar = () => {
                 <input
                   type="password"
                   value={emailForm.currentPassword}
-                  onChange={(e) => setEmailForm(prev => ({ ...prev, currentPassword: e.target.value }))}
+                  onChange={(e) =>
+                    setEmailForm((prev) => ({
+                      ...prev,
+                      currentPassword: e.target.value,
+                    }))
+                  }
                   className="w-full p-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
                   placeholder="Enter current password"
                 />
@@ -931,7 +997,10 @@ const Sidebar = () => {
               <button
                 onClick={() => {
                   setShowEmailModal(false);
-                  setEmailForm({ email: userProfile.email, currentPassword: '' });
+                  setEmailForm({
+                    email: userProfile.email,
+                    currentPassword: "",
+                  });
                 }}
                 className="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors"
               >
@@ -942,7 +1011,7 @@ const Sidebar = () => {
                 disabled={loading}
                 className="px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white rounded-lg transition-colors"
               >
-                {loading ? 'Updating...' : 'Update Email'}
+                {loading ? "Updating..." : "Update Email"}
               </button>
             </div>
           </div>
@@ -953,9 +1022,12 @@ const Sidebar = () => {
       {showDeleteConfirm && (
         <div className="fixed inset-0 z-60 flex items-center justify-center bg-black bg-opacity-50">
           <div className="w-full max-w-md bg-white rounded-lg shadow-xl p-6">
-            <h3 className="text-lg font-bold text-red-600 mb-4">Delete Account</h3>
+            <h3 className="text-lg font-bold text-red-600 mb-4">
+              Delete Account
+            </h3>
             <p className="text-gray-600 mb-4">
-              This action cannot be undone. All your data will be permanently deleted.
+              This action cannot be undone. All your data will be permanently
+              deleted.
             </p>
             <div className="mb-4">
               <label className="block text-sm font-medium text-gray-700 mb-1">
@@ -973,7 +1045,7 @@ const Sidebar = () => {
               <button
                 onClick={() => {
                   setShowDeleteConfirm(false);
-                  setDeletePassword('');
+                  setDeletePassword("");
                 }}
                 className="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors"
               >
@@ -984,7 +1056,7 @@ const Sidebar = () => {
                 disabled={loading}
                 className="px-4 py-2 bg-red-600 hover:bg-red-700 disabled:bg-red-400 text-white rounded-lg transition-colors"
               >
-                {loading ? 'Deleting...' : 'Delete Account'}
+                {loading ? "Deleting..." : "Delete Account"}
               </button>
             </div>
           </div>

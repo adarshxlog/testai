@@ -171,7 +171,7 @@ export default function CollectionsPage1() {
 
         {/* Top KPI Cards */}
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-          <Card className="bg-purple-700 text-white max-h-22">
+          <Card className="gradient-primary text-white max-h-22">
             <CardHeader className="pb-2">
               <CardTitle className="text-sm font-medium">Collections - MTD</CardTitle>
             </CardHeader>
@@ -193,7 +193,7 @@ export default function CollectionsPage1() {
             </CardContent>
           </Card>
 
-          <Card className="bg-purple-700 text-white max-h-28">
+          <Card className="gradient-primary text-white max-h-28">
             <CardHeader className="pb-2">
               <CardTitle className="text-sm font-medium">Avg Velocity Days</CardTitle>
             </CardHeader>
@@ -204,7 +204,7 @@ export default function CollectionsPage1() {
             </CardContent>
           </Card>
 
-          <Card className="bg-purple-700 text-white max-h-28">
+          <Card className="gradient-primary text-white max-h-28">
             <CardHeader className="pb-2">
               <CardTitle className="text-sm font-medium">Sales to Collection %</CardTitle>
             </CardHeader>
@@ -220,7 +220,7 @@ export default function CollectionsPage1() {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
           {/* Monthly Collection Trend */}
           <Card className="min-h-[20rem] lg:min-h-[24rem]">
-            <CardHeader className="bg-purple-700 text-white py-2 flex flex-row items-center justify-between z-10 relative">
+            <CardHeader className="gradient-primary text-white py-2 flex flex-row items-center justify-between z-10 relative">
               <CardTitle className="text-sm lg-text-base">Monthly Collection Trend</CardTitle>
               <ZoomControls onZoomIn={zoomInMonthlyTrend} onZoomOut={zoomOutMonthlyTrend} onReset={resetZoomMonthlyTrend} />
             </CardHeader>
@@ -285,7 +285,7 @@ export default function CollectionsPage1() {
 
           {/* Monthly Sales vs Collection */}
           <Card className="min-h-[20rem] lg:min-h-[24rem]">
-            <CardHeader className="bg-purple-700 text-white py-2 flex flex-row items-center justify-between z-10 relative">
+            <CardHeader className="gradient-primary text-white py-2 flex flex-row items-center justify-between z-10 relative">
               <CardTitle className="text-center text-sm lg:text-base">Monthly Sales vs Collection</CardTitle>
               <ZoomControls onZoomIn={zoomInSalesVsCollection} onZoomOut={zoomOutSalesVsCollection} onReset={resetZoomSalesVsCollection} />
             </CardHeader>
@@ -361,7 +361,7 @@ export default function CollectionsPage1() {
 
         {/* Daily Collection Trend */}
         <Card>
-          <CardHeader className="bg-purple-700 text-white py-2 flex flex-row items-center justify-between z-10 relative">
+          <CardHeader className="gradient-primary text-white py-2 flex flex-row items-center justify-between z-10 relative">
             <CardTitle className="text-center">Daily Collection Trend</CardTitle>
             <ZoomControls onZoomIn={zoomInDailyTrend} onZoomOut={zoomOutDailyTrend} onReset={resetZoomDailyTrend} />
           </CardHeader>

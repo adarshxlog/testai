@@ -134,7 +134,7 @@ export default function ReceivablesPage2() {
       />
       {/* Receivables by Salesperson Chart */}
       <Card className="p-3">
-        <div className="bg-purple-700 text-white p-2 rounded-t-lg -m-3 mb-3 flex items-center justify-between px-3">
+        <div className="gradient-primary text-white p-2 rounded-t-lg -m-3 mb-3 flex items-center justify-between px-3">
           <h3 className="text-base font-semibold text-center">Receivables by Salesperson</h3>
           <ZoomControls
             onZoomIn={zoomInSalesperson}
@@ -189,7 +189,7 @@ export default function ReceivablesPage2() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         {/* Customer Wise Outstanding List */}
         <Card className="p-3">
-          <div className="bg-purple-700 text-white p-2 rounded-t-lg -m-3 mb-3">
+          <div className="gradient-primary text-white p-2 rounded-t-lg -m-3 mb-3">
             <h3 className="text-base font-semibold text-center">CUSTOMER WISE - %OUTSTANDING</h3>
           </div>
           <div className="h-64 overflow-y-auto">
@@ -235,7 +235,7 @@ export default function ReceivablesPage2() {
 
         {/* Salesperson Wise Outstanding List */}
         <Card className="p-3">
-          <div className="bg-purple-700 text-white p-2 rounded-t-lg -m-3 mb-3">
+          <div className="gradient-primary text-white p-2 rounded-t-lg -m-3 mb-3">
             <h3 className="text-base font-semibold text-center">SALESPERSON WISE - % OUTSTANDING</h3>
           </div>
           <div className="h-64 overflow-y-auto">

@@ -402,7 +402,7 @@ export default function ReceivablesPage4() {
           ]}
           title="DETAILED RECEIVABLES TABLE"
           icon={FileText}
-          colorTheme="purple"
+          colorTheme="green"
           maxChildItems={10}
           maxHeight="calc(80vh - 12rem)"
           maxItems={50}

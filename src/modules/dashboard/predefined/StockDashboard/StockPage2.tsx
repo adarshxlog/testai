@@ -184,7 +184,7 @@ export default function StockPage2() {
           ]}
           title="Detailed Inventory - Item Wise Breakdown"
           icon={FileText}
-          colorTheme="purple"
+          colorTheme="blue"
           maxHeight="calc(80vh - 8rem)"
           maxItems={50}
           emptyMessage="No inventory records found"
