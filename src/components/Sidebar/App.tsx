@@ -545,7 +545,7 @@ const Sidebar = () => {
             <button
               onClick={handleNewChat}
               disabled={isCreatingChat}
-              className={`flex items-center w-full mb-4 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-all disabled:opacity-50 disabled:cursor-not-allowed ${
+              className={`flex items-center w-full mb-4 gradient-primary text-sm rounded-lg hover:bg-primary/90 transition-all disabled:opacity-50 disabled:cursor-not-allowed ${
                 collapsed ? "justify-center p-2" : "p-2"
               }`}
             >

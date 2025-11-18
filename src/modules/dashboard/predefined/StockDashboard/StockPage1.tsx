@@ -181,7 +181,7 @@ export default function StockPage1() {
         <div className="grid grid-cols-2 gap-4">
           {/* Top Items by Closing QTY */}
           <Card className="p-0 overflow-hidden rounded-lg">
-            <div className="bg-purple-800 text-white p-3 text-center flex justify-between items-center">
+            <div className="gradient-primary text-white p-3 text-center flex justify-between items-center">
               <h3 className="font-bold text-base flex-1">
                 TOP {topQtyCount} ITEMS - BY Closing QTY
               </h3>
@@ -220,7 +220,7 @@ export default function StockPage1() {
                       <div className="flex-1 relative">
                         <div className="bg-gray-300 h-5 rounded">
                           <div
-                            className="bg-purple-600 h-5 rounded"
+                            className="gradient-primary h-5 rounded"
                             style={{
                               width: `${Math.min(
                                 (Math.abs(item.closingQty) /
@@ -256,7 +256,7 @@ export default function StockPage1() {
 
           {/* Top Items by Closing Value */}
           <Card className="p-0 overflow-hidden rounded-lg">
-            <div className="bg-purple-800 text-white p-3 text-center flex justify-between items-center">
+            <div className="gradient-primary text-white p-3 text-center flex justify-between items-center">
               <h3 className="font-bold text-base flex-1">
                 TOP {topValueCount} ITEMS - BY Closing Value
               </h3>
@@ -295,7 +295,7 @@ export default function StockPage1() {
                       <div className="flex-1 relative">
                         <div className="bg-gray-300 h-5 rounded">
                           <div
-                            className="bg-purple-600 h-5 rounded"
+                            className="gradient-primary h-5 rounded"
                             style={{
                               width: `${Math.min(
                                 (Math.abs(item.closingValue) /

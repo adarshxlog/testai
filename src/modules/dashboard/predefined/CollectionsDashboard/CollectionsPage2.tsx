@@ -269,7 +269,7 @@ export default function CollectionsPage() {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-2">
           {/* --- Collection Rate (%) - Trend Chart --- */}
           <div className="bg-white rounded-xl shadow-lg overflow-hidden">
-            <div className="bg-gradient-to-r from-purple-600 to-purple-700 text-white px-3 py-2 flex justify-between items-center">
+            <div className="gradient-primary text-white px-3 py-2 flex justify-between items-center">
               <h2 className="text-sm font-semibold flex items-center gap-2">
                 <TrendingUp className="h-3 w-3" />
                 Collection Rate (%) - Trend
@@ -327,7 +327,7 @@ export default function CollectionsPage() {
                                   {formatNumber(item.value, true)}
                                 </div>
                                 <div
-                                  className="bg-purple-600 w-full rounded-t transition-all duration-200 hover:opacity-90"
+                                  className="gradient-primary w-full rounded-t transition-all duration-200 hover:opacity-90"
                                   style={{
                                     height: `${Math.max(
                                       (item.value / maxScaleTrend) * 160,
@@ -374,7 +374,7 @@ export default function CollectionsPage() {
 
           {/* --- Collections for Current Month by Customers Chart --- */}
           <div className="bg-white rounded-xl shadow-lg overflow-hidden">
-            <div className="bg-gradient-to-r from-purple-600 to-purple-700 text-white px-3 py-2 flex justify-between items-center">
+            <div className="gradient-primary text-white px-3 py-2 flex justify-between items-center">
               <h2 className="text-sm font-semibold flex items-center gap-2">
                 <TrendingUp className="h-3 w-3" />
                 Collections for Current Month by Customers
@@ -436,7 +436,7 @@ export default function CollectionsPage() {
                                     {formatNumber(scaledValue, false)}
                                   </div>
                                   <div
-                                    className="bg-purple-600 w-full rounded-t transition-all duration-200 hover:opacity-90"
+                                    className="gradient-primary w-full rounded-t transition-all duration-200 hover:opacity-90"
                                     style={{
                                       height: `${Math.max(
                                         (scaledValue / maxScaleCustomer) * 160,
@@ -485,7 +485,7 @@ export default function CollectionsPage() {
         </div>
 
         <div className="bg-white rounded-xl shadow-lg overflow-hidden">
-          <div className="bg-purple-600 text-white px-3 py-2">
+          <div className="gradient-primary text-white px-3 py-2">
             <h2 className="text-sm font-semibold">
               Detailed Collections Summary for Current Month
             </h2>

@@ -214,7 +214,7 @@ export default function ReceivablesPage3() {
       {/* Summary Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
         <Card className="p-3 bg-gradient-to-r from-red-50 to-red-100 border-red-200">
-          <div className="bg-red-600 text-white p-2 rounded-t-lg -m-3 mb-3">
+          <div className="gradient-primary text-white p-2 rounded-t-lg -m-3 mb-3">
             <h3 className="text-xs font-semibold text-center flex items-center justify-center gap-1">
               <TrendingDown className="h-3 w-3" />
               Long Due OS (&gt; 90 Days)
@@ -262,7 +262,7 @@ export default function ReceivablesPage3() {
 
       {/* Customers Receivables Chart */}
       <Card className="p-3">
-        <div className="bg-purple-700 text-white p-2 rounded-t-lg -m-3 mb-3 flex items-center justify-between px-3">
+        <div className="gradient-primary text-white p-2 rounded-t-lg -m-3 mb-3 flex items-center justify-between px-3">
           <h3 className="text-base font-semibold flex justify-center">
             Customers Receivables with Outstanding &gt; 90 Days
             <p className="text-purple-100 text-xs text-center items-baseline my-auto px-1">
@@ -408,7 +408,7 @@ export default function ReceivablesPage3() {
         ]}
         title="Top Customers with Outstanding > 90 Days"
         icon={FileText}
-        colorTheme="purple"
+        colorTheme="blue"
         maxHeight="180px"
         maxItems={10}
         emptyMessage="No overdue receivables data available"

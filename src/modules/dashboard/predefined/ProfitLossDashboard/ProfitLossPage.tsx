@@ -375,7 +375,7 @@ export default function ProfitLossPage() {
         
         {/* Header */}
         <div className="mb-6 bg-white rounded-lg shadow-lg overflow-hidden mt-4">
-          <div className="bg-purple-600 text-white p-4">
+          <div className="gradient-primary text-white p-4">
             <h1 className="text-2xl font-bold text-center">Profit & Loss Statement</h1>
           </div>
         </div>

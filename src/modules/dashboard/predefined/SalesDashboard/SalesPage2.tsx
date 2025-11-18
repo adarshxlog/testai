@@ -18,6 +18,14 @@ import DashboardFilters, {
   CurrencyFormat,
   formatCurrency,
 } from "../components/DashboardFilters";
+import {
+  getChartColor,
+  getChartFill,
+  getChartGradient,
+  CHART_TEXT_MUTED,
+  CHART_TEXT_SUBTLE,
+  CHART_GRID_STROKE,
+} from "../../theme/colors";
 
 interface CustomerGrowth {
   name: string;
@@ -56,7 +64,7 @@ const CustomXAxisTick = ({ x, y, payload }) => {
     <g transform={`translate(${x},${y})`}>
       <text
         textAnchor="middle"
-        fill="#666"
+        fill={CHART_TEXT_SUBTLE}
         fontSize={10}
         style={{ whiteSpace: "pre-line" }}
       >
@@ -188,6 +196,18 @@ export default function SalesPage2() {
     .sort((a, b) => b.value - a.value)
     .slice(0, 10);
 
+  const headerGradient = getChartGradient(0, 2);
+  const secondaryHeaderGradient = getChartGradient(2, 4);
+  const currentYearColor = getChartColor(0);
+  const currentYearLabelColor = getChartColor(1);
+  const previousYearColor = getChartColor(6);
+  const previousYearLabelColor = getChartColor(7);
+  const percentagePositiveColor = getChartColor(4);
+  const percentageNegativeColor = getChartColor(8);
+  const percentagePositiveBg = getChartFill(4, 0.2);
+  const percentageNegativeBg = getChartFill(8, 0.2);
+  const averageSalesBar = getChartColor(3);
+
   return (
     <div className="p-4 bg-gray-100 min-h-screen">
       {/* Dashboard Filters */}
@@ -207,7 +227,7 @@ export default function SalesPage2() {
         {/* Customer Sales Growth Chart */}
         <div className="bg-white rounded-lg shadow-sm border">
           <div
-            style={{ backgroundColor: "#7E22CF" }}
+            style={{ background: headerGradient }}
             className="py-3 rounded-t-lg"
           >
             <h3 className="text-white text-center text-base font-medium underline">
@@ -227,7 +247,7 @@ export default function SalesPage2() {
                       <CartesianGrid
                         strokeDasharray="3 3"
                         vertical={false}
-                        stroke="#e0e0e0"
+                        stroke={CHART_GRID_STROKE}
                       />
 
                       <XAxis
@@ -241,7 +261,7 @@ export default function SalesPage2() {
                           value: "Customer Name",
                           position: "insideBottom",
                           offset: 10,
-                          style: { fill: "#666", fontSize: 14 },
+                          style: { fill: CHART_TEXT_MUTED, fontSize: 14 },
                         }}
                       />
 
@@ -251,7 +271,7 @@ export default function SalesPage2() {
                         }
                         width={80}
                         tick={{ fontSize: 12 }}
-                        stroke="#666"
+                        stroke={CHART_TEXT_MUTED}
                         allowDecimals={false}
                         tickCount={5}
                         domain={["auto", "auto"]}
@@ -260,13 +280,13 @@ export default function SalesPage2() {
                           angle: -90,
                           position: "insideLeft",
                           textAnchor: "middle",
-                          style: { fill: "#666", fontSize: 12 },
+                          style: { fill: CHART_TEXT_SUBTLE, fontSize: 12 },
                         }}
                       />
 
                       <Bar
                         dataKey="currentYear"
-                        fill="#6d28d9"
+                        fill={currentYearColor}
                         name="Current Year"
                         radius={[4, 4, 0, 0]}
                         maxBarSize={40}
@@ -284,7 +304,7 @@ export default function SalesPage2() {
                           }}
                           style={{
                             fontSize: "10px",
-                            fill: "#6d28d9",
+                            fill: currentYearLabelColor,
                             fontWeight: "bold",
                           }}
                         />
@@ -292,7 +312,7 @@ export default function SalesPage2() {
 
                       <Bar
                         dataKey="previousYear"
-                        fill="#c4b5fd"
+                        fill={previousYearColor}
                         name="Previous Year"
                         radius={[4, 4, 0, 0]}
                         maxBarSize={40}
@@ -310,7 +330,7 @@ export default function SalesPage2() {
                           }}
                           style={{
                             fontSize: "10px",
-                            fill: "#8b5cf6",
+                            fill: previousYearLabelColor,
                             fontWeight: "bold",
                           }}
                         />
@@ -325,8 +345,12 @@ export default function SalesPage2() {
                             }
 
                             const isPositive = value >= 0;
-                            const color = isPositive ? "#16a34a" : "#dc2626";
-                            const bgColor = isPositive ? "#dcfce7" : "#fef2f2";
+                            const color = isPositive
+                              ? percentagePositiveColor
+                              : percentageNegativeColor;
+                            const bgColor = isPositive
+                              ? percentagePositiveBg
+                              : percentageNegativeBg;
 
                             const labelX = x + width / 2;
                             const labelY = y - 8;
@@ -376,13 +400,19 @@ export default function SalesPage2() {
 
             <div className="flex justify-center -mt-12 space-x-8 border-t pt-4">
               <div className="flex items-center">
-                <div className="w-4 h-4 bg-[#6d28d9] rounded mr-2 "></div>
+                <div
+                  className="w-4 h-4 rounded mr-2"
+                  style={{ background: currentYearColor }}
+                ></div>
                 <span className="text-sm font-medium text-gray-700 ">
                   Current Year
                 </span>
               </div>
               <div className="flex items-center">
-                <div className="w-4 h-4 bg-[#c4b5fd] rounded mr-2"></div>
+                <div
+                  className="w-4 h-4 rounded mr-2"
+                  style={{ background: previousYearColor }}
+                ></div>
                 <span className="text-sm font-medium text-gray-700">
                   Previous Year
                 </span>
@@ -394,7 +424,7 @@ export default function SalesPage2() {
         {/* Average Sales by Customer */}
         <div className="bg-white rounded-lg shadow-sm border max-h-[29rem]">
           <div
-            style={{ backgroundColor: "#7E22CF" }}
+            style={{ background: secondaryHeaderGradient }}
             className="py-2 px-4 rounded-t-lg flex justify-between items-center"
           >
             <h3 className="text-white text-center text-base font-medium">
@@ -417,7 +447,11 @@ export default function SalesPage2() {
                       barGap={0}
                       barCategoryGap={30}
                     >
-                      <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                      <CartesianGrid
+                        strokeDasharray="3 3"
+                        vertical={false}
+                        stroke={CHART_GRID_STROKE}
+                      />
 
                       <XAxis
                         dataKey="name"
@@ -447,7 +481,7 @@ export default function SalesPage2() {
 
                       <Bar
                         dataKey="value"
-                        fill="#7c3aed"
+                        fill={averageSalesBar}
                         radius={[4, 4, 0, 0]}
                         maxBarSize={50}
                       >
@@ -457,7 +491,7 @@ export default function SalesPage2() {
                           formatter={(value: number) =>
                             formatCurrency(value, currencyFormat)
                           }
-                          style={{ fontSize: "11px", fill: "#666" }}
+                          style={{ fontSize: "11px", fill: CHART_TEXT_MUTED }}
                         />
                       </Bar>
                     </BarChart>

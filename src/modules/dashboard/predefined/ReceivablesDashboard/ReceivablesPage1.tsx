@@ -113,7 +113,7 @@ export default function ReceivablesPage1() {
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
                 {/* Aging Bucket Table (Now uses dynamic formatter) */}
                 <Card className="p-3">
-                    <div className="bg-purple-700 text-white p-2 rounded-t-lg -m-3 mb-3"><h3 className="text-base font-semibold text-center">Receivables Aging Bucket</h3></div>
+                    <div className="gradient-primary text-white p-2 rounded-t-lg -m-3 mb-3"><h3 className="text-base font-semibold text-center">Receivables Aging Bucket</h3></div>
                     {!dashboardData.agingBucket || dashboardData.agingBucket.length === 0 ? (
                         <div className="flex items-center justify-center h-32 text-gray-500 text-sm">No data available</div>
                     ) : (
@@ -189,7 +189,7 @@ export default function ReceivablesPage1() {
                 
                 {/* Top Customers CARD  */}
                 <Card className="p-0 overflow-hidden rounded-lg flex flex-col h-[450px]">
-                    <div className="bg-purple-800 text-white p-2 text-center">
+                    <div className="gradient-primary text-white p-2 text-center">
                         <div className="flex justify-between items-center">
                             <h3 className="font-bold text-base text-center flex-1 ml-24">Top {topCustomerCount} Customers by Outstanding</h3>
                              <div className="flex items-center gap-2">
@@ -217,7 +217,7 @@ export default function ReceivablesPage1() {
                                         </div>
                                         <div className="flex-1 relative">
                                             <div className="bg-gray-300 h-5 rounded">
-                                                <div className="bg-purple-600 h-5 rounded" style={{ width: `${(Math.abs(item.value) / maxTopCustomerValue) * 100}%` }}/>
+                                                <div className="gradient-primary h-5 rounded" style={{ width: `${(Math.abs(item.value) / maxTopCustomerValue) * 100}%` }}/>
                                             </div>
                                         </div>
                                         <div className="w-20 text-xs font-bold text-right" title={`₹${item.value.toLocaleString()}`}>
@@ -232,7 +232,7 @@ export default function ReceivablesPage1() {
 
                 {/* Top Invoices */}
                 <Card className="p-0 overflow-hidden rounded-lg flex flex-col h-[450px]">
-                    <div className="bg-purple-800 text-white p-2 text-center">
+                    <div className="gradient-primary text-white p-2 text-center">
                          <div className="flex justify-between items-center">
                             <h3 className="font-bold text-base text-center flex-1 ml-24">Top {topInvoiceCount} Invoices by Outstanding</h3>
                              <div className="flex items-center gap-2">
@@ -261,7 +261,7 @@ export default function ReceivablesPage1() {
                                         </div>
                                         <div className="flex-1 relative">
                                             <div className="bg-gray-300 h-5 rounded">
-                                                <div className="bg-purple-600 h-5 rounded" style={{ width: `${(Math.abs(item.value) / maxTopInvoiceValue) * 100}%` }}/>
+                                                <div className="gradient-primary h-5 rounded" style={{ width: `${(Math.abs(item.value) / maxTopInvoiceValue) * 100}%` }}/>
                                             </div>
                                         </div>
                                         <div className="w-20 text-xs font-bold text-right" title={`₹${item.value.toLocaleString()}`}>

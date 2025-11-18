@@ -495,11 +495,11 @@ export function Dashboard() {
   const isCustomDashboard = currentDashboard?.type !== "predefined"
 
   return (
-    <div className="min-h-screen bg-background flex flex-col">
-      <header className="border-b">
-        <div className="container mx-auto py-4 px-6 flex justify-between items-center">
+    <div className="min-h-screen bg-gradient-to-br from-background via-card/40 to-muted/80 flex flex-col">
+      <header className="border-b bg-gradient-to-r from-card via-background to-orange-600 shadow-md">
+        <div className="container mx-auto py-5 px-6 flex justify-between items-center text-foreground">
           <div>
-            <h1 className="text-2xl font-bold">Welcome, {userEmail}</h1>
+            <h1 className="text-2xl font-bold tracking-tight">Welcome, {userEmail}</h1>
             <p className="text-sm text-muted-foreground">{currentDate.toLocaleString()}</p>
           </div>
           <div className="flex items-center space-x-4">

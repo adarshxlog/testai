@@ -117,7 +117,7 @@ export default function CollectionsPage3() {
 
   const renderChart = (data: typeof salespersonData, title: string) => (
     <div className="border border-gray-400 bg-white mb-4">
-      <div className="bg-purple-700 text-white text-center py-2">
+      <div className="gradient-primary text-white text-center py-2">
         <h2 className="text-lg font-semibold underline">{title}</h2>
       </div>
       <div className="p-4">
@@ -143,7 +143,7 @@ export default function CollectionsPage3() {
                       </div>
                       {/* Bar with calculated height */}
                       <div
-                        className="bg-purple-700 w-full"
+                        className="gradient-primary w-full"
                         style={{
                           height: `${Math.max((item.value / maxScale) * 140, 6)}px`,
                         }}
@@ -204,7 +204,7 @@ export default function CollectionsPage3() {
 
         {/* Velocity Days by Salesperson Chart */}
         <div className="border border-gray-400 bg-white rounded-xl">
-          <div className="bg-purple-700 text-white py-2 flex justify-between items-center px-4 rounded-xl">
+          <div className="gradient-primary text-white py-2 flex justify-between items-center px-4 rounded-xl">
             <h2 className="text-lg font-semibold underline">Velocity Days by Salesperson</h2>
             <ZoomControls
               onZoomIn={zoomInSalesperson}
@@ -227,7 +227,7 @@ export default function CollectionsPage3() {
                         <div key={index} className="flex flex-col items-center h-full" style={{ minWidth: '70px' }}>
                           <div className="relative w-full flex flex-col justify-end h-full">
                             <div className="text-xs font-medium mb-1 text-gray-800 text-center">{formatNumber(item.value)}</div>
-                            <div className="bg-purple-700 w-full" style={{ height: `${Math.max((item.value / maxScale) * 140, 6)}px` }} />
+                            <div className="gradient-primary w-full" style={{ height: `${Math.max((item.value / maxScale) * 140, 6)}px` }} />
                           </div>
                           <div className="h-12 flex items-start justify-center mt-1">
                             <div className="text-xs text-center text-gray-800 leading-tight w-12" title={item.fullName || item.name}>{truncateName(item.name, 8)}</div>
@@ -249,7 +249,7 @@ export default function CollectionsPage3() {
 
         {/* Velocity Days by Customer Chart */}
         <div className="border border-gray-400 bg-white rounded-xl">
-          <div className="bg-purple-700 text-white py-2 flex justify-between items-center px-4 rounded-xl">
+          <div className="gradient-primary text-white py-2 flex justify-between items-center px-4 rounded-xl">
             <h2 className="text-lg font-semibold underline">Velocity Days by Customer</h2>
             <ZoomControls
               onZoomIn={zoomInCustomer}
@@ -272,7 +272,7 @@ export default function CollectionsPage3() {
                         <div key={index} className="flex flex-col items-center h-full" style={{ minWidth: '70px' }}>
                           <div className="relative w-full flex flex-col justify-end h-full">
                             <div className="text-xs font-medium mb-1 text-gray-800 text-center">{formatNumber(item.value)}</div>
-                            <div className="bg-purple-700 w-full" style={{ height: `${Math.max((item.value / maxScale) * 140, 6)}px` }} />
+                            <div className="gradient-primary w-full" style={{ height: `${Math.max((item.value / maxScale) * 140, 6)}px` }} />
                           </div>
                           <div className="h-12 flex items-start justify-center mt-1">
                             <div className="text-xs text-center text-gray-800 leading-tight w-12" title={item.fullName || item.name}>{truncateName(item.name, 8)}</div>

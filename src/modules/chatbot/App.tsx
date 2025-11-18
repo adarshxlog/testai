@@ -2196,7 +2196,7 @@ const executeQueryAndPrepareChart = useCallback(async (sql: string, messageId: n
           />
           <Button
             onClick={handleSend}
-            className="whitespace-nowrap"
+            className="whitespace-nowrap gradient-primary"
             disabled={isLoading}
           >
             {isLoading ? (

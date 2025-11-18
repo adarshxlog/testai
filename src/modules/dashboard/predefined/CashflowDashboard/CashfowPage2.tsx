@@ -351,7 +351,7 @@ export default function CashflowPage2() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* MoM Receipts Chart */}
         <div className="bg-white rounded-lg border shadow">
-          <div className="bg-purple-700 text-white p-2 rounded-t-lg flex justify-between items-center">
+          <div className="bg-purple-400 text-white p-2 rounded-t-lg flex justify-between items-center">
             <h2 className="text-lg font-semibold">
               MoM Receipts by Ledger Group
             </h2>
