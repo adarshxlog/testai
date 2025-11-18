@@ -278,7 +278,7 @@ const CreditNotesPage: React.FC = () => {
       
       {/* Main Table Section */}
       <div className="bg-white rounded-lg shadow-md overflow-hidden mb-5">
-        <div className="bg-purple-800 text-white p-3 text-center font-semibold text-lg">
+        <div className="gradient-primary text-white p-3 text-center font-semibold text-lg">
           Credit Notes for Current Month
         </div>
         <div className="overflow-x-auto">
@@ -323,7 +323,7 @@ const CreditNotesPage: React.FC = () => {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
         {/* CN Summary by Customer Chart */}
         <div className="flex-1 bg-white rounded-lg p-5 shadow-md">
-          <div className="bg-purple-800 text-white p-3 rounded mb-4 flex items-center justify-between">
+          <div className="gradient-primary text-white p-3 rounded mb-4 flex items-center justify-between">
             <span className="font-semibold">CN Summary by Customer</span>
             <ZoomControls
               onZoomIn={zoomInCustomerChart}
@@ -347,7 +347,7 @@ const CreditNotesPage: React.FC = () => {
 
         {/* CN Summary by Salesperson Chart */}
         <div className="flex-1 bg-white rounded-lg p-5 shadow-md">
-          <div className="bg-purple-800 text-white p-3 rounded mb-4 flex items-center justify-between">
+          <div className="gradient-primary text-white p-3 rounded mb-4 flex items-center justify-between">
             <span className="font-semibold">CN Summary by Salesperson</span>
             <ZoomControls
               onZoomIn={zoomInSalespersonChart}

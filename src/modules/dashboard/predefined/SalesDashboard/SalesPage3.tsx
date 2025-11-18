@@ -189,7 +189,7 @@ export default function SalesPage3() {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-2">
           {/* Top Customers Card */}
           <Card className="bg-white border border-gray-200">
-            <CardHeader className="bg-purple-700 text-white py-3">
+            <CardHeader className="gradient-primary text-white py-3">
               <div className="flex items-center justify-between">
                 <CardTitle className="text-lg font-medium">Top Customers (Sales)</CardTitle>
                 <div className="flex items-center gap-2">
@@ -219,7 +219,7 @@ export default function SalesPage3() {
 
           {/* Bottom Customers Card */}
           <Card className="bg-white border border-gray-200 overflow-x-hidden">
-            <CardHeader className="bg-purple-700 text-white py-3">
+            <CardHeader className="gradient-primary text-white py-3">
               <div className="flex items-center justify-between">
                 <CardTitle className="text-lg font-medium">Bottom Customers (Sales)</CardTitle>
                 <div className="flex items-center gap-2">
@@ -252,7 +252,7 @@ export default function SalesPage3() {
 
         {/* Bottom Row - Line Chart */}
         <Card className="bg-white border border-gray-200">
-          <CardHeader className="bg-purple-700 text-white py-2 flex flex-row items-center justify-between z-10 relative">
+          <CardHeader className="gradient-primary text-white py-2 flex flex-row items-center justify-between z-10 relative">
             <CardTitle className="text-center">Top Sales Types</CardTitle>
            
              <ZoomControls
