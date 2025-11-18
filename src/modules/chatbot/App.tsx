@@ -27,7 +27,8 @@ import {
   Settings,
   Edit3,
   ArrowDownCircle,
-  Download
+  Download,
+  Maximize2,
 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
@@ -39,6 +40,7 @@ import FeedbackDialog from "@/components/FeedbackDialog";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 // import { useToast } from "@/components/ui/use-toast";
 import { useToast } from "@/hooks/use-toast";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 const SUPPORTED_CHART_TYPES = new Set([
   "bar",
@@ -153,6 +155,7 @@ const ChatbotPage: React.FC = () => {
     const saved = localStorage.getItem('messageFeedback');
     return saved ? JSON.parse(saved) : {};
   });
+  const [maximizedMessageId, setMaximizedMessageId] = useState<number | null>(null);
   const toast = useToast();
   
   const messages = currentMessages;
@@ -1191,33 +1194,54 @@ const executeQueryAndPrepareChart = useCallback(async (sql: string, messageId: n
           <div className="mt-3 border border-gray-200 rounded-md overflow-hidden">
             {shouldShowChart && chartData[messageId].showChart ? (
               // Render chart when showChart is true
-              <div 
-                className="relative pdf-chart" 
-                style={{ height: '450px' }}
-                ref={(el) => {
-                  if (el) {
-                    chartContainerRefs.current.set(messageId, el);
-                  }
-                }}
-              >
-                <ElementRenderer 
-                  key={chartData[messageId].id}
-                  element={{
-                    id: chartData[messageId].id,
-                    type: chartData[messageId].type,
-                    chartData: chartData[messageId].data,
-                    axisInfo: {
-                       xAxisColumn: chartData[messageId].xAxisColumn,
-                       yAxisColumns: chartData[messageId].yAxisColumns,
-                       isDateAxis: chartData[messageId].isDateAxis,
-                    },
-                    size: { width: '100%', height: '100%' },
-                    isChatbotChart: true
-                  }} 
-                  onUpdate={() => {}}
-                  onDownloadChart={() => handleDownloadChart(messageId)} // Pass the download function
-                  
-                />
+              <div className="relative">
+                <div className="absolute top-0 right-0 z-10">
+                  <TooltipProvider>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Button
+                          variant="secondary"
+                          size="icon"
+                          className="h-8 w-8 bg-white/90 hover:bg-white shadow-sm"
+                          onClick={() => setMaximizedMessageId(messageId)}
+                        >
+                          <Maximize2 className="h-4 w-4" />
+                        </Button>
+                      </TooltipTrigger>
+                      <TooltipContent>
+                        <p>Maximize chart</p>
+                      </TooltipContent>
+                    </Tooltip>
+                  </TooltipProvider>
+                </div>
+                <div 
+                  className="relative pdf-chart" 
+                  style={{ height: '450px' }}
+                  ref={(el) => {
+                    if (el) {
+                      chartContainerRefs.current.set(messageId, el);
+                    }
+                  }}
+                >
+                  <ElementRenderer 
+                    key={chartData[messageId].id}
+                    element={{
+                      id: chartData[messageId].id,
+                      type: chartData[messageId].type,
+                      chartData: chartData[messageId].data,
+                      axisInfo: {
+                         xAxisColumn: chartData[messageId].xAxisColumn,
+                         yAxisColumns: chartData[messageId].yAxisColumns,
+                         isDateAxis: chartData[messageId].isDateAxis,
+                      },
+                      size: { width: '100%', height: '100%' },
+                      isChatbotChart: true
+                    }} 
+                    onUpdate={() => {}}
+                    onDownloadChart={() => handleDownloadChart(messageId)} // Pass the download function
+                    
+                  />
+                </div>
               </div>
             ) : (
               // Render table when showChart is false
@@ -1229,25 +1253,44 @@ const executeQueryAndPrepareChart = useCallback(async (sql: string, messageId: n
                       : `Here's your requested Data`
                     }
                   </h4>
-                  <Button variant="outline" size="sm" onClick={() => {
-                    const fullData = convertTableToTSV(chartData[messageId].rawData);
-                    navigator.clipboard.writeText(fullData).then(() => {
-                      setCopiedMessageId(messageId); 
-                      toast.toast({
-                        title: "Full Dataset Copied",
-                        description: `Copied ${chartData[messageId].rawData.length} rows to clipboard.`
-                      });
-                      setTimeout(() => {
-                         setCopiedMessageId(null);
-                        }, 2000);});
-                      }}
-                      className="text-xs">
-                        {copiedMessageId === messageId ? (
-                          <>✓ Copied</>) : (
-                          <><Copy className="h-3 w-3 mr-1" />
-                          Copy All Data</>
-                        )}
-                    </Button>
+                  <div className="flex gap-2">
+                    <TooltipProvider>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Button
+                            variant="outline"
+                            size="icon"
+                            className="h-8 w-8"
+                            onClick={() => setMaximizedMessageId(messageId)}
+                          >
+                            <Maximize2 className="h-4 w-4" />
+                          </Button>
+                        </TooltipTrigger>
+                        <TooltipContent>
+                          <p>Maximize table</p>
+                        </TooltipContent>
+                      </Tooltip>
+                    </TooltipProvider>
+                    <Button variant="outline" size="sm" onClick={() => {
+                      const fullData = convertTableToTSV(chartData[messageId].rawData);
+                      navigator.clipboard.writeText(fullData).then(() => {
+                        setCopiedMessageId(messageId); 
+                        toast.toast({
+                          title: "Full Dataset Copied",
+                          description: `Copied ${chartData[messageId].rawData.length} rows to clipboard.`
+                        });
+                        setTimeout(() => {
+                           setCopiedMessageId(null);
+                          }, 2000);});
+                        }}
+                        className="text-xs">
+                          {copiedMessageId === messageId ? (
+                            <>✓ Copied</>) : (
+                            <><Copy className="h-3 w-3 mr-1" />
+                            Copy All Data</>
+                          )}
+                      </Button>
+                  </div>
                 </div>
                 <div className="overflow-x-auto">
                   <table className="min-w-full divide-y divide-gray-200">
@@ -2141,7 +2184,7 @@ const executeQueryAndPrepareChart = useCallback(async (sql: string, messageId: n
       {/* Chat Input Section */}
       {currentChatId && (
       <div className="p-4 border-t bg-white">
-        <div className="flex gap-2 mx-96">
+        <div className="flex gap-2 mx-[20%]">
           <Input
             ref={inputRef}
             value={input}
@@ -2176,6 +2219,122 @@ const executeQueryAndPrepareChart = useCallback(async (sql: string, messageId: n
         onSubmit={handleFeedbackSubmit}
         messageId={feedbackMessageId}
       />
+
+      {/* Maximized Chart/Table Dialog */}
+      {maximizedMessageId !== null && chartData[maximizedMessageId] && chartData[maximizedMessageId] !== null && (
+        <Dialog open={maximizedMessageId !== null} onOpenChange={(open) => !open && setMaximizedMessageId(null)} >
+          <DialogContent className="max-w-[95vw] max-h-[95vh] w-[95vw] h-[95vh] p-0 translate-x-[-50%] translate-y-[-50%] left-[50%] top-[50%] flex flex-col">
+            <DialogHeader className="px-6 py-4 border-b flex flex-row items-center justify-between flex-shrink-0">
+              <DialogTitle className="m-0">
+                {chartData[maximizedMessageId].showChart ? 'Chart View' : 'Table View'}
+              </DialogTitle>
+              <div className="flex gap-2 pr-4">
+                {chartData[maximizedMessageId].showChart && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => handleDownloadChart(maximizedMessageId)}
+                  >
+                    <Download className="h-4 w-4 mr-2" />
+                    Download
+                  </Button>
+                )}
+                {!chartData[maximizedMessageId].showChart && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      const fullData = convertTableToTSV(chartData[maximizedMessageId].rawData);
+                      navigator.clipboard.writeText(fullData).then(() => {
+                        toast.toast({
+                          title: "Full Dataset Copied",
+                          description: `Copied ${chartData[maximizedMessageId].rawData.length} rows to clipboard.`
+                        });
+                      });
+                    }}
+                  >
+                    <Copy className="h-4 w-4 mr-2" />
+                    Copy All Data
+                  </Button>
+                )}
+              </div>
+            </DialogHeader>
+            <div className="flex-1 overflow-auto p-6 min-h-0 flex flex-col">
+              {chartData[maximizedMessageId].showChart ? (
+                <div 
+                  className="relative pdf-chart w-full flex-1" 
+                  style={{ minHeight: '600px', height: '100%' }}
+                  ref={(el) => {
+                    if (el) {
+                      chartContainerRefs.current.set(maximizedMessageId, el);
+                    }
+                  }}
+                >
+                  <ElementRenderer 
+                    key={`maximized-${chartData[maximizedMessageId].id}`}
+                    element={{
+                      id: chartData[maximizedMessageId].id,
+                      type: chartData[maximizedMessageId].type,
+                      chartData: chartData[maximizedMessageId].data,
+                      axisInfo: {
+                         xAxisColumn: chartData[maximizedMessageId].xAxisColumn,
+                         yAxisColumns: chartData[maximizedMessageId].yAxisColumns,
+                         isDateAxis: chartData[maximizedMessageId].isDateAxis,
+                      },
+                      size: { width: '100%', height: '100%' },
+                      isChatbotChart: true
+                    }} 
+                    onUpdate={() => {}}
+                    onDownloadChart={() => handleDownloadChart(maximizedMessageId)}
+                  />
+                </div>
+              ) : (
+                <div className="bg-white rounded-lg border border-gray-200 overflow-hidden flex flex-col h-full">
+                  <div className="p-4 bg-gray-50 border-b flex-shrink-0">
+                    <h4 className="text-sm font-medium text-gray-700">
+                      Here's your requested Data ({chartData[maximizedMessageId].rawData?.length} rows)
+                    </h4>
+                  </div>
+                  <div className="overflow-auto flex-1 min-h-0">
+                    <table className="min-w-full divide-y divide-gray-200">
+                      <thead className="bg-gray-50 sticky top-0">
+                        <tr>
+                          {chartData[maximizedMessageId].rawData?.length > 0 && 
+                            Object.keys(chartData[maximizedMessageId].rawData[0]).map((column) => (
+                              <th
+                                key={column}
+                                className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
+                              >
+                                {column}
+                              </th>
+                            ))
+                          }
+                        </tr>
+                      </thead>
+                      <tbody className="bg-white divide-y divide-gray-200">
+                        {chartData[maximizedMessageId].rawData?.map((row, index) => (
+                          <tr key={index} className={index % 2 === 0 ? 'bg-white' : 'bg-gray-50'}>
+                            {Object.entries(row).map(([key, value]) => (
+                              <td
+                                key={key}
+                                className="px-4 py-3 text-sm text-gray-900 whitespace-nowrap"
+                              > 
+                                {key.toUpperCase() === 'MONTH' && typeof value === 'string' && /^\d{4}-\d{2}$/.test(value)
+                                  ? new Date(`${value}-02`).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
+                                  : formatTableValue(value)}
+                              </td>
+                            ))}
+                          </tr>
+                        )) || []}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+            </div>
+          </DialogContent>
+        </Dialog>
+      )}
     </div>
   );
 };
