@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/ban-ts-comment */
 //@ts-nocheck
 import React, { useState, useRef, useEffect, useCallback, useContext, useLayoutEffect } from "react";
 import { sendChatMessage, ChatbotResponse } from "../../api/chatbot";
@@ -39,6 +40,80 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 // import { useToast } from "@/components/ui/use-toast";
 import { useToast } from "@/hooks/use-toast";
 
+const SUPPORTED_CHART_TYPES = new Set([
+  "bar",
+  "stackedBar",
+  "stackedColumn",
+  "stripedBar",
+  "line",
+  "lineWithValues",
+  "area",
+  "pie",
+  "halfPie",
+  "hollowPie",
+  "barLine",
+  "table",
+  "pivotTable"
+]);
+
+const normalizeChartType = (chartType?: string | null) => {
+  if (!chartType) return "bar";
+
+  const cleanType = chartType
+    .toString()
+    .trim()
+    .toLowerCase()
+    .replace(/[\s_-]/g, "");
+
+  switch (cleanType) {
+    case "stackedcolumn":
+    case "stackedcolumns":
+    case "stackedcolumnchart":
+    case "stackedcolumnchartwithlabels":
+    case "stackedcolumnchartlabels":
+      return "stackedColumn";
+    case "stackedbar":
+    case "stackedbars":
+    case "stackedbarchart":
+      return "stackedBar";
+    case "stripedbar":
+    case "stripedcolumn":
+    case "stripedchart":
+      return "stripedBar";
+    case "line":
+    case "linechart":
+    case "multiline":
+    case "trendline":
+      return "line";
+    case "linewithvalues":
+    case "linevalues":
+      return "lineWithValues";
+    case "area":
+    case "areachart":
+    case "stackedarea":
+      return "area";
+    case "pie":
+    case "piechart":
+      return "pie";
+    case "halfpies":
+    case "halfpie":
+    case "semipie":
+    case "semicirclepie":
+      return "halfPie";
+    case "hollowpie":
+    case "donut":
+    case "doughnut":
+      return "hollowPie";
+    case "barline":
+    case "combination":
+    case "combochart":
+      return "barLine";
+    default: {
+      return SUPPORTED_CHART_TYPES.has(chartType) ? chartType : "bar";
+    }
+  }
+};
+
 const ChatbotPage: React.FC = () => {
   const { 
     chats,
@@ -67,14 +142,14 @@ const ChatbotPage: React.FC = () => {
   const inputRef = useRef<HTMLInputElement>(null);
   const [showDbLoader, setShowDbLoader] = useState<boolean>(false);
   const [dbLoadingMessageId, setDbLoadingMessageId] = useState<number | null>(null);
-  const [chartData, setChartData] = useState<Record<number, any>>({});
+  const [chartData, setChartData] = useState<Record<number, unknown>>({});
   const [fetchingChartData, setFetchingChartData] = useState<Record<number, boolean>>({});
   const chatContentRef = useRef<HTMLDivElement>(null);
   const chartContainerRefs = useRef<Map<number, HTMLDivElement>>(new Map());
   const [feedbackOpen, setFeedbackOpen] = useState<boolean>(false);
   const [showFavorites, setShowFavorites] = useState<boolean>(false);
   const [feedbackMessageId, setFeedbackMessageId] = useState<number | null>(null);
-  const [messageFeedback, setMessageFeedback] = useState<Record<string, any>>(() => {
+  const [messageFeedback, setMessageFeedback] = useState<Record<string, unknown>>(() => {
     const saved = localStorage.getItem('messageFeedback');
     return saved ? JSON.parse(saved) : {};
   });
@@ -377,7 +452,7 @@ const handleSend = useCallback(async () => {
   }, [handleSend]);
 
   // Add this helper function to convert table data to CSV format
-  const convertTableToCSV = (data: any[]): string => {
+  const convertTableToCSV = (data: unknown[]): string => {
     if (!data || data.length === 0) return '';
     
     const headers = Object.keys(data[0]);
@@ -398,7 +473,7 @@ const handleSend = useCallback(async () => {
   };
 
   // Add this helper function to convert table data to tab-separated format (better for Excel)
-  const convertTableToTSV = (data: any[]): string => {
+  const convertTableToTSV = (data: unknown[]): string => {
     if (!data || data.length === 0) return '';
     
     const headers = Object.keys(data[0]);
@@ -685,7 +760,6 @@ const handleSend = useCallback(async () => {
         description: "Your positive feedback has been recorded."
       });
     } catch (error) {
-      console.error("Error submitting positive feedback:", error);
       toast.toast({
         variant: "destructive",
         title: "Error",
@@ -701,13 +775,11 @@ const executeQueryAndPrepareChart = useCallback(async (sql: string, messageId: n
 
     const requestId = `${messageId}-${Date.now()}`;
     if (fetchingChartData[messageId]) {
-        console.log(`Already fetching chart data for message ${messageId}, skipping`);
         return;
     }
 
     const message = messages[messageId];
     if (!message) {
-        console.log(`Message ${messageId} not found, skipping chart processing`);
         return;
     }
 
@@ -725,7 +797,7 @@ const executeQueryAndPrepareChart = useCallback(async (sql: string, messageId: n
         }
     }
     
-    console.log(`[${requestId}] Starting to fetch data for message ${messageId}, showChart: ${showChart}`);
+
     setFetchingChartData(prev => ({ ...prev, [messageId]: true }));
     
     try {
@@ -737,19 +809,15 @@ const executeQueryAndPrepareChart = useCallback(async (sql: string, messageId: n
 
         const currentMessage = messages[messageId];
         if (!currentMessage || currentMessage.guid !== message.guid) {
-            console.log(`[${requestId}] Message changed during processing, discarding result`);
+
             return;
         }
 
-        let data = response.data?.data;
+        const data = response.data?.data;
         if (!data || !Array.isArray(data) || data.length === 0) {
-            console.log(`[${requestId}] No data returned for message ${messageId}`);
             setChartData(prev => ({ ...prev, [messageId]: null }));
             return;
         }
-
-        console.log(`[${requestId}] Data received for message ${messageId}:`, data.length, "rows");
-      
         const processedData = {
             id: `data-${messageId}-${Date.now()}`,
             rawData: data,
@@ -761,42 +829,85 @@ const executeQueryAndPrepareChart = useCallback(async (sql: string, messageId: n
         };
 
         if (showChart) {
-            const { metadata } = message;
+            const metadata = message?.metadata || {};
 
             let chartDataForProcessing = data;
-            const { xAxis, yAxis, series, chartType, has_explicit_limit } = metadata;
-            const yAxisColumns = Array.isArray(yAxis) ? yAxis : [yAxis];
-            const seriesColumn = series ? series[0] : null;
+            const {
+                xAxis,
+                yAxis,
+                series,
+                chartType: rawChartType,
+                has_explicit_limit
+            } = metadata;
 
-            if (has_explicit_limit === false && chartType !== 'line') {
-                const totals = chartDataForProcessing.reduce((acc, row) => {
-                    acc[row[xAxis]] = (acc[row[xAxis]] || 0) + (parseFloat(row[yAxisColumns[0]]) || 0);
-                    return acc;
-                }, {});
-                const top25Keys = Object.keys(totals).sort((a, b) => totals[b] - totals[a]).slice(0, 25);
-                chartDataForProcessing = chartDataForProcessing.filter(row => top25Keys.includes(row[xAxis]));
+            let xAxisField = Array.isArray(xAxis) && xAxis.length > 0 ? xAxis[0] : xAxis || null;
+            const sampleRow = chartDataForProcessing[0] || {};
+
+            if (!xAxisField) {
+                xAxisField =
+                    Object.keys(sampleRow).find((key) => typeof sampleRow[key] === 'string') ||
+                    Object.keys(sampleRow)[0] ||
+                    'category';
             }
 
-            if (chartType === 'stackedBar' && seriesColumn) {
-                const labels = [...new Set(chartDataForProcessing.map(row => row[xAxis]))].sort();
-                const seriesValues = [...new Set(chartDataForProcessing.map(row => row[seriesColumn]))].sort();
+            if (xAxisField === 'category') {
+                chartDataForProcessing = chartDataForProcessing.map((row, idx) => ({
+                    ...row,
+                    category: row.category ?? `Item ${idx + 1}`,
+                }));
+            }
+
+            let yAxisColumns =
+                Array.isArray(yAxis) && yAxis.length > 0
+                    ? yAxis.filter(Boolean)
+                    : yAxis
+                        ? [yAxis]
+                        : [];
+
+            if (!yAxisColumns.length && sampleRow) {
+                yAxisColumns = Object.keys(sampleRow).filter((key) => {
+                    if (key === xAxisField) return false;
+                    const value = sampleRow[key];
+                    return typeof value === 'number' || (!isNaN(parseFloat(value)) && isFinite(parseFloat(value)));
+                });
+            }
+
+            const seriesColumn = Array.isArray(series) && series.length > 0 ? series[0] : series || null;
+            const chartType = normalizeChartType(rawChartType);
+
+            if (has_explicit_limit === false && chartType !== 'line' && xAxisField && yAxisColumns.length > 0) {
+                const totals = chartDataForProcessing.reduce((acc, row) => {
+                    const key = row[xAxisField];
+                    acc[key] = (acc[key] || 0) + (parseFloat(row[yAxisColumns[0]]) || 0);
+                    return acc;
+                }, {});
+                const top25Keys = Object.keys(totals)
+                    .sort((a, b) => totals[b] - totals[a])
+                    .slice(0, 25);
+                chartDataForProcessing = chartDataForProcessing.filter((row) => top25Keys.includes(row[xAxisField]));
+            }
+
+            if (chartType === 'stackedBar' && seriesColumn && xAxisField && yAxisColumns.length > 0) {
+                const labels = [...new Set(chartDataForProcessing.map((row) => row[xAxisField]))].sort();
+                const seriesValues = [...new Set(chartDataForProcessing.map((row) => row[seriesColumn]))].sort();
                 processedData.data = {
                     labels,
                     datasets: seriesValues.map((seriesName, index) => ({
                         label: seriesName,
-                        data: labels.map(label => {
-                            const row = chartDataForProcessing.find(r => r[xAxis] === label && r[seriesColumn] === seriesName);
+                        data: labels.map((label) => {
+                            const row = chartDataForProcessing.find(
+                                (r) => r[xAxisField] === label && r[seriesColumn] === seriesName
+                            );
                             return row ? parseFloat(row[yAxisColumns[0]]) || 0 : 0;
                         }),
                         backgroundColor: getChartColor(index, 0.8),
-                        stack: 'stack1'
+                        stack: 'stack1',
                     })),
                 };
-            } else {
-                // This is your trusted logic, now powered by explicit axes
+            } else if (xAxisField && yAxisColumns.length > 0) {
                 processedData.data = {
-                    labels: chartDataForProcessing.map(row => {
-                        const value = row[xAxis];
+                    labels: chartDataForProcessing.map((row) => {
+                        const value = row[xAxisField];
                         const sampleXValue = String(value);
                         if (/^\d{4}-\d{2}-\d{2}/.test(sampleXValue)) {
                             try {
@@ -805,26 +916,28 @@ const executeQueryAndPrepareChart = useCallback(async (sql: string, messageId: n
                                 const month = String(date.getMonth() + 1).padStart(2, '0');
                                 const year = String(date.getFullYear()).slice(-2);
                                 return `${day}/${month}/${year}`;
-                            } catch (e) { return value; }
+                            } catch (e) {
+                                return value;
+                            }
                         }
                         return value;
                     }),
                     datasets: yAxisColumns.map((col, idx) => ({
                         label: col,
-                        data: chartDataForProcessing.map(row => parseFloat(row[col]) || 0),
+                        data: chartDataForProcessing.map((row) => parseFloat(row[col]) || 0),
                         backgroundColor: getChartColor(idx, 0.7),
                         borderColor: getChartColor(idx, 1),
                         borderWidth: 1,
-                        
-                    }))
+                    })),
                 };
             }
-            
-            processedData.type = chartType;
-            processedData.xAxisColumn = xAxis;
+
+            processedData.type = chartType || 'bar';
+            processedData.xAxisColumn = xAxisField;
             processedData.yAxisColumns = yAxisColumns;
-            
-            const sampleXValue = chartDataForProcessing[0] ? String(chartDataForProcessing[0][xAxis]) : '';
+
+            const sampleXValue =
+                xAxisField && chartDataForProcessing[0] ? String(chartDataForProcessing[0][xAxisField]) : '';
             processedData.isDateAxis = /^\d{4}-\d{2}-\d{2}/.test(sampleXValue);
 
           
@@ -832,7 +945,6 @@ const executeQueryAndPrepareChart = useCallback(async (sql: string, messageId: n
          // Final check before setting data
         const finalMessage = messages[messageId];
         if (!finalMessage || finalMessage.guid !== message.guid) {
-            console.log(`[${requestId}] Message changed during processing, discarding result`);
             return;
         }
       
@@ -840,10 +952,8 @@ const executeQueryAndPrepareChart = useCallback(async (sql: string, messageId: n
         ...prev, 
         [messageId]: processedData
       }));
-        console.log(`[${requestId}] Data processed for message ${messageId} with ${data.length} rows, showChart: ${showChart}`);
       
     } catch (error) {
-      console.error(`[${requestId}] Error executing SQL query for message ${messageId}:`, error);
       setChartData(prev => ({ ...prev, [messageId]: null }));
     } finally {
       setFetchingChartData(prev => ({ ...prev, [messageId]: false }));
@@ -906,7 +1016,6 @@ const executeQueryAndPrepareChart = useCallback(async (sql: string, messageId: n
         
         if (sqlQuery) {
           processedThisCycle.add(message.guid);
-          console.log(`Processing SQL for message ${index} (${message.guid}):`, sqlQuery.substring(0, 50) + "...");
           executeQueryAndPrepareChart(sqlQuery, index);
         }
       }
@@ -914,6 +1023,7 @@ const executeQueryAndPrepareChart = useCallback(async (sql: string, messageId: n
   }, [messages, chartData, fetchingChartData, executeQueryAndPrepareChart]);
 
   const renderMessageContent = (text: string, messageId: number) => {
+
     if (!text) {
       return <div className="text-red-500">Something went wrong. Please try again!</div>;
     }
@@ -935,13 +1045,11 @@ const executeQueryAndPrepareChart = useCallback(async (sql: string, messageId: n
     const shouldShowChart = message?.metadata?.showChart !== false; // Default to true if not specified
 
     // --- START OF CORRECTED LOGIC ---
-
     const result = chartData[messageId];
     const resultData = result?.rawData;
     let processedText = text; // We create a single variable to modify
-
     // This block fills in the {month} and {total_revenue} placeholders
-   if (resultData && resultData.length > 0 && text.includes('{')) {
+    if (resultData && resultData.length > 0 && text.includes('{')) {
       const firstRow = resultData[0];
       processedText = text.replace(/\{([^}]+)\}/g, (match, placeholder) => {
         const [key, format] = placeholder.split(':');
@@ -991,19 +1099,57 @@ const executeQueryAndPrepareChart = useCallback(async (sql: string, messageId: n
         return match;
       });
     }
-    
+
     // Now, we continue cleaning the same 'processedText' variable
+
     if (sqlQuery) {
       const sqlBlockRegex = /\[Executing Database Call\]\n```sql\n[\s\S]*?\n```/;
       processedText = processedText.replace(sqlBlockRegex, '');
     }
-    
     const chartInfoRegex = /\[Chart Type:.*?\]/g;
     processedText = processedText.replace(chartInfoRegex, '');
     const periodInfoRegex = /\[Period:.*?\]/g;
     processedText = processedText.replace(periodInfoRegex, '');
     const isSingleValueResult = resultData && resultData.length === 1;
     processedText = processedText.trim();
+    
+    // Auto-extract and display single numeric values from result data
+    if (isSingleValueResult && resultData && resultData.length === 1) {
+      const firstRow = resultData[0];
+      
+      // Check if all values in the result are null
+      const allValues = Object.values(firstRow);
+      const allNull = allValues.every(value => value === null || value === undefined);
+      
+      // If all values are null, show "The Data is not available"
+      if (allNull) {
+        return <div className="text-gray-700">The Data is not available</div>;
+      }
+      
+      const numericFields = Object.entries(firstRow).filter(([_, value]) => {
+        if (value === null || value === undefined) return false;
+        if (typeof value === 'number') return true;
+        if (typeof value === 'string' && !isNaN(parseFloat(value)) && isFinite(parseFloat(value))) return true;
+        return false;
+      });
+
+      // If there are numeric fields and the text doesn't already contain formatted values
+      if (numericFields.length > 0) {
+        numericFields.forEach(([key, value]) => {
+          // Skip null values
+          if (value === null || value === undefined) return;
+          
+          // Use the exact value from API response without formatting
+          const exactValue = typeof value === 'number' ? value.toString() : value.toString();
+          
+          // Check if this value is already displayed in the text
+          if (!processedText.includes(exactValue)) {
+            const fieldName = key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+            processedText += `\n\n${fieldName}: ${exactValue}`;
+          }
+        });
+      }
+    }
     
     // If it's a single value, we render the text and STOP.
    if (isSingleValueResult && !shouldShowChart) {
@@ -1154,7 +1300,7 @@ const executeQueryAndPrepareChart = useCallback(async (sql: string, messageId: n
   };
 
   // Helper function to format table values
-  const formatTableValue = (value: any): string => {
+  const formatTableValue = (value: unknown): string => {
     if (value === null || value === undefined) {
       return '';
     }
