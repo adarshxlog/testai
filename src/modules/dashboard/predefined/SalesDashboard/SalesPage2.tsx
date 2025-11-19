@@ -227,10 +227,10 @@ export default function SalesPage2() {
         {/* Customer Sales Growth Chart */}
         <div className="bg-white rounded-lg shadow-sm border">
           <div
-            style={{ background: headerGradient }}
             className="py-3 rounded-t-lg"
+            style={{ background: headerGradient }}
           >
-            <h3 className="text-white text-center text-base font-medium underline">
+            <h3 className="text-white text-center text-base font-medium">
               Customer Sales Growth: Current vs Previous Year
             </h3>
           </div>

@@ -308,7 +308,7 @@ export default function ReceivablesPage3() {
                   }
                   fontSize={9}
                 />
-                <Bar dataKey="value" fill="#a855f7" radius={[3, 3, 0, 0]}>
+                <Bar dataKey="value" fill="#20a7db" radius={[3, 3, 0, 0]}>
                   <LabelList
                     dataKey="value"
                     position="top"

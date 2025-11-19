@@ -453,7 +453,7 @@ const Sidebar = () => {
             collapsed ? "w-1" : "w-36"
           }`}
         >
-          <h1 className="text-xl font-semibold whitespace-nowrap bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">
+          <h1 className="text-xl font-semibold whitespace-nowrap text-[#20a7db]">
             Dashboard
           </h1>
         </div>
@@ -504,7 +504,7 @@ const Sidebar = () => {
                   ${
                     isActive
                       ? "gradient-primary shadow-lg shadow-primary/25"
-                      : "text-muted-foreground"
+                      : "hover-gradient-primary"
                   }`}
               >
                 <Link to={item.path} className="flex items-center w-full gap-3">
@@ -662,7 +662,7 @@ const Sidebar = () => {
           onClick={handleProfileClick}
         >
           <div
-            className={`flex items-center justify-center w-8 h-8 bg-gradient-to-br from-primary to-accent text-primary-foreground rounded-full min-w-[32px] ${
+            className={`flex items-center justify-center w-8 h-8 gradient-primary rounded-full min-w-[32px] ${
               collapsed ? "ml-2" : ""
             }`}
           >
@@ -712,7 +712,7 @@ const Sidebar = () => {
           >
             <div className="flex flex-col lg:flex-row">
               {/* Left side with user info and avatar */}
-              <div className="bg-gradient-to-r from-teal-400 to-teal-300 p-8 lg:w-1/3">
+              <div className="bg-gradient-to-r from-[#62c1e5] to-[#2ec0f5] p-8 lg:w-1/3">
                 <button
                   onClick={() => {
                     setShowProfileModal(false);
@@ -725,15 +725,15 @@ const Sidebar = () => {
 
                 <div className="flex flex-col items-center justify-center h-full">
                   <div className="w-28 h-28 bg-white rounded-full flex items-center justify-center mb-5 ring-4 ring-white/30 shadow-lg">
-                    <User size={48} className="text-blue-600" />
+                    <User size={48} className="text-[#1c96c5]" />
                   </div>
                   <h3 className="text-2xl font-bold text-white mb-2">
                     {userProfile.fullName || "User"}
                   </h3>
-                  <p className="text-blue-100 text-sm mb-1">
+                  <p className="text-white/90 text-sm mb-1">
                     {userProfile.email}
                   </p>
-                  <div className="flex items-center text-blue-100 text-xs">
+                  <div className="flex items-center text-white/90 text-xs">
                     <Shield size={12} className="ml-1" />
                     {userProfile.role}
                   </div>
@@ -775,7 +775,7 @@ const Sidebar = () => {
                 <h2 className="text-2xl font-bold text-gray-800 mb-6">
                   User Profile
                   {isEditing && (
-                    <span className="ml-2 text-sm font-medium text-blue-600">
+                    <span className="ml-2 text-sm font-medium text-[#20a7db]">
                       (Editing)
                     </span>
                   )}
@@ -785,7 +785,7 @@ const Sidebar = () => {
                   {/* Account Details */}
                   <div>
                     <h4 className="text-sm font-bold text-gray-500 uppercase tracking-wider mb-4 flex items-center">
-                      <span className="w-1 h-6 bg-blue-500 rounded-full mr-2.5"></span>
+                      <span className="w-1 h-6 bg-[#20a7db] rounded-full mr-2.5"></span>
                       Account Details
                     </h4>
                     <div className="bg-gray-50 rounded-xl p-5">
@@ -802,7 +802,7 @@ const Sidebar = () => {
                                 handleProfileChange("fullName", e.target.value)
                               }
                               placeholder="Enter your full name"
-                              className="w-full p-2 border border-gray-300 rounded-md text-gray-800 font-medium focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
+                              className="w-full p-2 border border-gray-300 rounded-md text-gray-800 font-medium focus:ring-2 focus:ring-[#20a7db] focus:border-[#20a7db] outline-none transition-all"
                             />
                           ) : (
                             <p className="font-medium text-gray-800">
@@ -831,7 +831,7 @@ const Sidebar = () => {
                                 )
                               }
                               placeholder="Enter your department"
-                              className="w-full p-2 border border-gray-300 rounded-md text-gray-800 font-medium focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
+                              className="w-full p-2 border border-gray-300 rounded-md text-gray-800 font-medium focus:ring-2 focus:ring-[#20a7db] focus:border-[#20a7db] outline-none transition-all"
                             />
                           ) : (
                             <p className="font-medium text-gray-800">
@@ -854,7 +854,7 @@ const Sidebar = () => {
                   {/* Contact Information */}
                   <div>
                     <h4 className="text-sm font-bold text-gray-500 uppercase tracking-wider mb-4 flex items-center">
-                      <span className="w-1 h-6 bg-blue-500 rounded-full mr-2.5"></span>
+                      <span className="w-1 h-6 bg-[#20a7db] rounded-full mr-2.5"></span>
                       Contact Information
                     </h4>
                     <div className="bg-gray-50 rounded-xl p-5">
@@ -864,7 +864,7 @@ const Sidebar = () => {
                             <p className="text-xs text-gray-500">Email</p>
                             <button
                               onClick={() => setShowEmailModal(true)}
-                              className="text-xs text-blue-600 hover:text-blue-700 flex items-center"
+                              className="text-xs text-[#20a7db] hover:text-[#1c96c5] flex items-center"
                             >
                               <Mail size={12} className="mr-1" />
                               Change
@@ -884,7 +884,7 @@ const Sidebar = () => {
                                 handleProfileChange("phone", e.target.value)
                               }
                               placeholder="Enter your phone number"
-                              className="w-full p-2 border border-gray-300 rounded-md text-gray-800 font-medium focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
+                              className="w-full p-2 border border-gray-300 rounded-md text-gray-800 font-medium focus:ring-2 focus:ring-[#20a7db] focus:border-[#20a7db] outline-none transition-all"
                             />
                           ) : (
                             <p className="font-medium text-gray-800">
@@ -971,7 +971,7 @@ const Sidebar = () => {
                   onChange={(e) =>
                     setEmailForm((prev) => ({ ...prev, email: e.target.value }))
                   }
-                  className="w-full p-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+                  className="w-full p-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-[#20a7db] focus:border-[#20a7db] outline-none"
                   placeholder="Enter new email address"
                 />
               </div>
@@ -988,7 +988,7 @@ const Sidebar = () => {
                       currentPassword: e.target.value,
                     }))
                   }
-                  className="w-full p-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+                  className="w-full p-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-[#20a7db] focus:border-[#20a7db] outline-none"
                   placeholder="Enter current password"
                 />
               </div>
@@ -1009,7 +1009,7 @@ const Sidebar = () => {
               <button
                 onClick={handleEmailUpdate}
                 disabled={loading}
-                className="px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white rounded-lg transition-colors"
+                className="px-4 py-2 bg-[#20a7db] hover:bg-[#1c96c5] disabled:bg-[#62c1e5] text-white rounded-lg transition-colors"
               >
                 {loading ? "Updating..." : "Update Email"}
               </button>
@@ -1091,7 +1091,7 @@ const Sidebar = () => {
               <select
                 value={selectedDataSource}
                 onChange={(e) => setSelectedDataSource(e.target.value)}
-                className="p-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
+                className="p-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-[#20a7db] focus:border-[#20a7db] outline-none transition-all"
               >
                 <option value="Zoho Data">Zoho Data</option>
                 <option value="Ainsyt Data">Ainsyt Data</option>
@@ -1099,7 +1099,7 @@ const Sidebar = () => {
             </div>
 
             <div
-              className="relative p-8 text-center border-2 border-dashed border-gray-300 rounded-lg transition-colors hover:border-blue-400 cursor-pointer bg-gray-50"
+              className="relative p-8 text-center border-2 border-dashed border-gray-300 rounded-lg transition-colors hover:border-[#62c1e5] cursor-pointer bg-gray-50"
               onClick={handleUploadClick}
               onDragOver={handleDragOver}
               onDrop={handleDrop}
@@ -1112,7 +1112,7 @@ const Sidebar = () => {
                 multiple
                 accept=".xlsx,.xls,.csv"
               />
-              <Upload size={24} className="mx-auto mb-4 text-blue-500" />
+              <Upload size={24} className="mx-auto mb-4 text-[#20a7db]" />
               <p className="mb-2 font-medium text-gray-700">
                 Click or drag files here to upload
               </p>
@@ -1142,7 +1142,7 @@ const Sidebar = () => {
                         <div className="overflow-hidden h-2 text-xs flex rounded bg-gray-200">
                           <div
                             style={{ width: `${progress}%` }}
-                            className="shadow-none flex flex-col text-center whitespace-nowrap text-white justify-center bg-blue-500 transition-all duration-300"
+                            className="shadow-none flex flex-col text-center whitespace-nowrap text-white justify-center bg-[#20a7db] transition-all duration-300"
                           />
                         </div>
                       </div>

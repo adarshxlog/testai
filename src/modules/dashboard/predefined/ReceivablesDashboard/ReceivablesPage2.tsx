@@ -162,7 +162,7 @@ export default function ReceivablesPage2() {
                   tickFormatter={(value) => `${(value * 100).toFixed(0)}%`} 
                   fontSize={9} 
                 />
-                 <Bar dataKey="value" fill="#7c3aed">
+                 <Bar dataKey="value" fill="#20a7db" >
                   {/* --- ADDITION --- This will add the label above each bar */}
                   <LabelList
                     dataKey="percentage"

@@ -351,7 +351,7 @@ const FeatureManagement: React.FC = () => {
                       //   user.role === "USER" ? "default" : "secondary"
                       // }
                       className={`${
-                        user.role === "ADMIN" ? "bg-teal-200 text-black hover:bg-teal-200 " :
+                        user.role === "ADMIN" ? "bg-[#62c1e5]/30 text-black hover:bg-[#62c1e5]/40 " :
                         user.role === "USER" ? "bg-violet-200 text-black hover:bg-violet-300" :
                         "bg-purple-100 text-red-500"
                       } inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium`}

@@ -41,11 +41,11 @@ export interface DrillDownTableProps {
 
 const colorThemes = {
   blue: {
-    header: "from-blue-600 to-blue-700",
-    hover: "hover:bg-blue-50",
-    button: "border-blue-300 hover:bg-blue-100",
-    icon: "text-blue-600",
-    badge: "bg-blue-100 text-blue-800",
+    header: "from-[#20a7db] to-[#1c96c5]",
+    hover: "hover:bg-[#62c1e5]/10",
+    button: "border-[#62c1e5] hover:bg-[#62c1e5]/20",
+    icon: "text-[#20a7db]",
+    badge: "bg-[#62c1e5]/20 text-[#1c96c5]",
   },
   green: {
     header: "from-green-600 to-green-700",

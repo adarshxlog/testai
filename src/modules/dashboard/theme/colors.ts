@@ -1,17 +1,16 @@
 const CHART_COLORS = [
-  "#7C3AED",
-  "#DB2777",
-  "#F97316",
-  "#FACC15",
-  "#34D399",
-  "#14B8A6",
-  "#0EA5E9",
-  "#6366F1",
-  "#F43F5E",
-  "#A855F7",
+  "#06c9bc",
+  "#2ec0f5",
+  "#1dbbf9",
+  "#62c1e5",
+  "#20a7db",
+  "#1c96c5",
+  "#0dd3c9",
+  "#49faf1",
+  "#2cc5bd",
 ];
 
-export const CHART_TEXT_MUTED = "#475569";
+export const CHART_TEXT_MUTED = "#0779f2";
 export const CHART_TEXT_SUBTLE = "#64748B";
 export const CHART_GRID_STROKE = "rgba(148, 163, 184, 0.35)";
 
