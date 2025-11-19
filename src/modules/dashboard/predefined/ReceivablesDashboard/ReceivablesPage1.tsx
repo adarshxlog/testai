@@ -195,7 +195,7 @@ export default function ReceivablesPage1() {
                              <div className="flex items-center gap-2">
                                 <label className="text-xs">Show:</label>
                                 <Select value={topCustomerCount.toString()} onValueChange={(val) => setTopCustomerCount(parseInt(val))}>
-                                    <SelectTrigger className="h-7 w-20 text-xs bg-purple-700 border-purple-600"/>
+                                    <SelectTrigger className="h-7 w-20 text-xs bg-white text-black"/>
                                     <SelectContent>
                                         {generateDropdownOptions(dashboardData.topCustomers.length).map(opt => (
                                             <SelectItem key={opt} value={opt.toString()}>{opt}</SelectItem>
@@ -238,7 +238,7 @@ export default function ReceivablesPage1() {
                              <div className="flex items-center gap-2">
                                 <label className="text-xs">Show:</label>
                                 <Select value={topInvoiceCount.toString()} onValueChange={(val) => setTopInvoiceCount(parseInt(val))}>
-                                    <SelectTrigger className="h-7 w-20 text-xs bg-purple-700 border-purple-600"/>
+                                    <SelectTrigger className="h-7 w-20 text-xs bg-white text-black"/>
                                     <SelectContent>
                                         {generateDropdownOptions(dashboardData.topInvoices.length).map(opt => (
                                             <SelectItem key={opt} value={opt.toString()}>{opt}</SelectItem>

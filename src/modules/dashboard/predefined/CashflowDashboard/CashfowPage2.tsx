@@ -218,24 +218,24 @@ export default function CashflowPage2() {
   }
 
   const receiptsConfig = {
-    "Current Assets": { label: "Current Assets", color: "#f97316" },
-    "Current Liabilities": { label: "Current Liabilities", color: "#7c3aed" },
-    "Branch / Divisions": { label: "Branch / Divisions", color: "#3b82f6" },
-    "Indirect Expenses": { label: "Indirect Expenses", color: "#ec4899" },
-    "Indirect Incomes": { label: "Indirect Incomes", color: "#ef4444" },
-    "Suspense A/c": { label: "Suspense A/c", color: "#06b6d4" },
+    "Current Assets": { label: "Current Assets", color: "#2ec0f5" },
+    "Current Liabilities": { label: "Current Liabilities", color: "#62c1e5" },
+    "Branch / Divisions": { label: "Branch / Divisions", color: "#20a7db" },
+    "Indirect Expenses": { label: "Indirect Expenses", color: "#1dbbf9" },
+    "Indirect Incomes": { label: "Indirect Incomes", color: "#1c96c5" },
+    "Suspense A/c": { label: "Suspense A/c", color: "#06c9bc" },
   };
 
   const paymentsConfig = {
-    "Current Liabilities": { label: "Current Liabilities", color: "#7c3aed" },
-    "Capital Account": { label: "Capital Account", color: "#1e40af" },
-    "Branch / Divisions": { label: "Branch / Divisions", color: "#3b82f6" },
-    "Current Assets": { label: "Current Assets", color: "#f97316" },
-    "Indirect Expenses": { label: "Indirect Expenses", color: "#ec4899" },
-    Investments: { label: "Investments", color: "#8b5cf6" },
-    "Loans (Liability)": { label: "Loans (Liability)", color: "#eab308" },
-    "Suspense A/c": { label: "Suspense A/c", color: "#06b6d4" },
-    "Indirect Incomes": { label: "Indirect Incomes", color: "#ef4444" },
+    "Current Liabilities": { label: "Current Liabilities", color: "#62c1e5" },
+    "Capital Account": { label: "Capital Account", color: "#20a7db" },
+    "Branch / Divisions": { label: "Branch / Divisions", color: "#1dbbf9" },
+    "Current Assets": { label: "Current Assets", color: "#2ec0f5" },
+    "Indirect Expenses": { label: "Indirect Expenses", color: "#1c96c5" },
+    Investments: { label: "Investments", color: "#06c9bc" },
+    "Loans (Liability)": { label: "Loans (Liability)", color: "#0dd3c9" },
+    "Suspense A/c": { label: "Suspense A/c", color: "#49faf1" },
+    "Indirect Incomes": { label: "Indirect Incomes", color: "#2cc5bd" },
   };
 
   // Process receipts data for MoM chart
@@ -312,7 +312,7 @@ export default function CashflowPage2() {
             : item.ledgerSecondaryGroup,
         value: item.totalValue,
         type: item.totalValue >= 0 ? "increase" : "decrease",
-        color: item.totalValue >= 0 ? "#22c55e" : "#ef4444",
+        color: item.totalValue >= 0 ? "#02f771" : "#f05011",
       }))
       .concat([
         {
@@ -322,7 +322,7 @@ export default function CashflowPage2() {
               (item) => item.ledgerSecondaryGroup === "Total"
             )?.totalValue || 0,
           type: "total",
-          color: "#3b82f6",
+          color: "#20a7db",
         },
       ]);
   };
@@ -351,7 +351,7 @@ export default function CashflowPage2() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* MoM Receipts Chart */}
         <div className="bg-white rounded-lg border shadow">
-          <div className="bg-purple-400 text-white p-2 rounded-t-lg flex justify-between items-center">
+          <div className="gradient-primary text-white p-2 rounded-t-lg flex justify-between items-center">
             <h2 className="text-lg font-semibold">
               MoM Receipts by Ledger Group
             </h2>
@@ -364,7 +364,7 @@ export default function CashflowPage2() {
           </div>
           <div className="p-4 flex">
             <div className="flex-1">
-              <ChartContainer config={receiptsConfig} className="h-[300px]">
+              <ChartContainer config={receiptsConfig} className="h-[300px] -ml-8">
                 {receiptsData.length === 0 ? (
                   <div className="flex flex-col items-center justify-center w-full h-full text-gray-400 text-lg font-medium">
                     <svg
@@ -379,17 +379,17 @@ export default function CashflowPage2() {
                         cx="24"
                         cy="24"
                         r="22"
-                        stroke="#cbd5e1"
+                        stroke="#02f771"
                         strokeWidth="2"
                       />
                       <path
                         d="M24 16v8l5 5"
-                        stroke="#cbd5e1"
+                        stroke="#02f771"
                         strokeWidth="2"
                         strokeLinecap="round"
                         strokeLinejoin="round"
                       />
-                      <circle cx="24" cy="32" r="1.5" fill="#cbd5e1" />
+                      <circle cx="24" cy="32" r="1.5" fill="#02f771" />
                     </svg>
                     No data available
                   </div>
@@ -449,7 +449,7 @@ export default function CashflowPage2() {
                             value: "Amount",
                             angle: -90,
                             position: "insideLeft",
-                            offset: -35,
+                            offset: -15,
                             fontSize: 12,
                           }}
                         />
@@ -493,7 +493,7 @@ export default function CashflowPage2() {
               </ChartContainer>
             </div>
             {/* Legend on the right */}
-            <div className="ml-4 text-sm flex flex-col justify-center">
+            <div className="-ml-4 text-sm flex flex-col justify-center">
               <div className="font-medium text-gray-600 mb-3">
                 Ledger Secondary Group
               </div>
@@ -514,7 +514,7 @@ export default function CashflowPage2() {
 
         {/* MoM Payments Chart - SHOWING CURRENT ASSETS VALUES INSIDE BARS */}
         <div className="bg-white rounded-lg border shadow">
-          <div className="bg-purple-700 text-white p-2 rounded-t-lg flex justify-between items-center">
+          <div className="gradient-primary text-white p-2 rounded-t-lg flex justify-between items-center">
             <h2 className="text-lg font-semibold">
               MoM Payments by Ledger Group
             </h2>
@@ -527,7 +527,7 @@ export default function CashflowPage2() {
           </div>
           <div className="p-4 flex">
             <div className="flex-1">
-              <ChartContainer config={paymentsConfig} className="h-[300px]">
+              <ChartContainer config={paymentsConfig} className="h-[300px] -ml-8">
                 {paymentsData.length === 0 ? (
                   <div className="flex flex-col items-center justify-center w-full h-full text-gray-400 text-lg font-medium">
                     <svg
@@ -542,17 +542,17 @@ export default function CashflowPage2() {
                         cx="24"
                         cy="24"
                         r="22"
-                        stroke="#cbd5e1"
+                        stroke="#02f771"
                         strokeWidth="2"
                       />
                       <path
                         d="M24 16v8l5 5"
-                        stroke="#cbd5e1"
+                        stroke="#02f771"
                         strokeWidth="2"
                         strokeLinecap="round"
                         strokeLinejoin="round"
                       />
-                      <circle cx="24" cy="32" r="1.5" fill="#cbd5e1" />
+                      <circle cx="24" cy="32" r="1.5" fill="#02f771" />
                     </svg>
                     No data available
                   </div>
@@ -612,7 +612,7 @@ export default function CashflowPage2() {
                             value: "Amount",
                             angle: -90,
                             position: "insideLeft",
-                            offset: -30,
+                            offset: -15,
                             fontSize: 12,
                           }}
                         />
@@ -656,7 +656,7 @@ export default function CashflowPage2() {
               </ChartContainer>
             </div>
             {/* Legend on the right */}
-            <div className="ml-4 text-sm flex flex-col justify-center">
+            <div className="-ml-4 text-sm flex flex-col justify-center">
               <div className="font-medium text-gray-600 mb-3">
                 Ledger Secondary Group
               </div>
@@ -678,7 +678,7 @@ export default function CashflowPage2() {
 
       {/* Bottom Row - Waterfall Chart */}
       <div className="bg-white rounded-lg border shadow">
-        <div className="bg-purple-700 text-white p-2 rounded-t-lg flex justify-between items-center px-4">
+        <div className="gradient-primary text-white p-2 rounded-t-lg flex justify-between items-center px-4">
           <h2 className="text-lg font-semibold text-center">
             Cashflow Summary
           </h2>
@@ -705,17 +705,17 @@ export default function CashflowPage2() {
                       cx="24"
                       cy="24"
                       r="22"
-                      stroke="#cbd5e1"
+                      stroke="#02f771"
                       strokeWidth="2"
                     />
                     <path
                       d="M24 16v8l5 5"
-                      stroke="#cbd5e1"
+                      stroke="#02f771"
                       strokeWidth="2"
                       strokeLinecap="round"
                       strokeLinejoin="round"
                     />
-                    <circle cx="24" cy="32" r="1.5" fill="#cbd5e1" />
+                    <circle cx="24" cy="32" r="1.5" fill="#02f771" />
                   </svg>
                   No data available
                 </div>
@@ -772,7 +772,7 @@ export default function CashflowPage2() {
               <span>Decrease</span>
             </div>
             <div className="flex items-center gap-2">
-              <div className="w-3 h-3 rounded-full bg-blue-500"></div>
+              <div className="w-3 h-3 rounded-full bg-sky-500"></div>
               <span>Total</span>
             </div>
           </div>

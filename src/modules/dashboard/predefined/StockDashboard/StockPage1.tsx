@@ -191,7 +191,7 @@ export default function StockPage1() {
                   value={topQtyCount.toString()}
                   onValueChange={(val) => setTopQtyCount(parseInt(val))}
                 >
-                  <SelectTrigger className="h-7 w-20 text-xs bg-purple-700 border-purple-600" />
+                  <SelectTrigger className="h-7 w-20 text-xs bg-white text-black" />
                   <SelectContent>
                     {generateDropdownOptions(topItemsByClosingQty.length).map(
                       (opt) => (
@@ -266,7 +266,7 @@ export default function StockPage1() {
                   value={topValueCount.toString()}
                   onValueChange={(val) => setTopValueCount(parseInt(val))}
                 >
-                  <SelectTrigger className="h-7 w-20 text-xs bg-purple-700 border-purple-600" />
+                  <SelectTrigger className="h-7 w-20 text-xs bg-white text-black" />
                   <SelectContent>
                     {generateDropdownOptions(topItemsByClosingValue.length).map(
                       (opt) => (

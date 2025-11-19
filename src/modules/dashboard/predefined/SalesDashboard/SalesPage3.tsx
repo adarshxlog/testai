@@ -195,7 +195,7 @@ export default function SalesPage3() {
                 <div className="flex items-center gap-2">
                   <span className="text-sm">Show:</span>
                   <Select value={topCustomerCount.toString()} onValueChange={(val) => setTopCustomerCount(parseInt(val))}>
-                    <SelectTrigger className="h-8 w-20 bg-purple-600 border-purple-500" />
+                    <SelectTrigger className="h-8 w-20 bg-white text-black" />
                     <SelectContent>
                       <SelectItem value="5">5</SelectItem>
                       <SelectItem value="10">10</SelectItem>
@@ -225,7 +225,7 @@ export default function SalesPage3() {
                 <div className="flex items-center gap-2">
                   <span className="text-sm">Show:</span>
                   <Select value={bottomCustomerCount.toString()} onValueChange={(val) => setBottomCustomerCount(parseInt(val))}>
-                    <SelectTrigger className="h-8 w-20 bg-purple-600 border-purple-500" />
+                    <SelectTrigger className="h-8 w-20 bg-white text-black" />
                     <SelectContent>
                       <SelectItem value="5">5</SelectItem>
                       <SelectItem value="10">10</SelectItem>
@@ -296,7 +296,7 @@ export default function SalesPage3() {
                   <Line 
                     type="monotone" 
                     dataKey="value" 
-                    stroke="#8b5cf6" 
+                    stroke="#02f771" 
                     strokeWidth={2} 
                     dot={{ stroke: "#6b7280", strokeWidth: 2, r: 4 }}
                     activeDot={{ stroke: "#4f46e5", strokeWidth: 2, r: 6 }}

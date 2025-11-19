@@ -206,26 +206,26 @@ export default function PayablesPage() {
       name: "0-30 Days",
       value: dashboardData.agingBucket.days0To30,
       percentage: (dashboardData.agingBucket.days0To30 / totalPayables) * 100,
-      color: "#10b981",
+      color: "#2ec0f5",
     },
     {
       name: "30-60 Days",
       value: dashboardData.agingBucket.days30To60,
       percentage: (dashboardData.agingBucket.days30To60 / totalPayables) * 100,
-      color: "#f59e0b",
+      color: "#62c1e5",
     },
     {
       name: "60-90 Days",
       value: dashboardData.agingBucket.days60To90,
       percentage: (dashboardData.agingBucket.days60To90 / totalPayables) * 100,
-      color: "#502be5ff",
+      color: "#20a7db",
     },
     {
       name: "> 90 Days",
       value: dashboardData.agingBucket.moreThan90Days,
       percentage:
         (dashboardData.agingBucket.moreThan90Days / totalPayables) * 100,
-      color: "#dc2626",
+      color: "#1c96c5",
     },
   ];
 
@@ -421,7 +421,7 @@ export default function PayablesPage() {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           {/* Top Vendors Card with Dropdown */}
           <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
-            <div className="bg-gradient-to-r from-purple-600 to-purple-700 text-white p-3 flex justify-between items-center">
+            <div className="gradient-primary text-white p-3 flex justify-between items-center">
               <h2 className="font-semibold text-lg">
                 Top {topVendorCount} Vendors by Outstanding
               </h2>
@@ -431,7 +431,7 @@ export default function PayablesPage() {
                   value={topVendorCount.toString()}
                   onValueChange={(val) => setTopVendorCount(parseInt(val))}
                 >
-                  <SelectTrigger className="h-7 w-20 text-xs bg-purple-700 border-purple-600" />
+                  <SelectTrigger className="h-7 w-20 text-xs bg-white text-black" />
                   <SelectContent>
                     {generateDropdownOptions(
                       dashboardData.topVendors.length
@@ -470,7 +470,7 @@ export default function PayablesPage() {
                       <div className="flex-1 relative">
                         <div className="bg-slate-100 h-5 rounded-full overflow-hidden">
                           <div
-                            className="bg-gradient-to-r from-purple-500 to-purple-600 h-full rounded-full transition-all duration-300"
+                            className="gradient-primary h-full rounded-full transition-all duration-300"
                             style={{
                               width: `${
                                 (vendor.amount / maxVendorAmount) * 100
@@ -497,7 +497,7 @@ export default function PayablesPage() {
 
           {/* Top Invoices Card with Dropdown */}
           <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
-            <div className="bg-gradient-to-r from-purple-600 to-purple-700 text-white p-3 flex justify-between items-center">
+            <div className="gradient-primary text-white p-3 flex justify-between items-center">
               <h2 className="font-semibold text-lg">
                 Top {topInvoiceCount} Invoices by Outstanding
               </h2>
@@ -507,7 +507,7 @@ export default function PayablesPage() {
                   value={topInvoiceCount.toString()}
                   onValueChange={(val) => setTopInvoiceCount(parseInt(val))}
                 >
-                  <SelectTrigger className="h-7 w-20 text-xs bg-purple-700 border-purple-600" />
+                  <SelectTrigger className="h-7 w-20 text-xs bg-white text-black" />
                   <SelectContent>
                     {generateDropdownOptions(
                       dashboardData.topInvoices.length
@@ -534,7 +534,7 @@ export default function PayablesPage() {
                         <div className="flex-1 relative">
                           <div className="bg-slate-100 h-5 rounded-full overflow-hidden">
                             <div
-                              className="bg-gradient-to-r from-purple-500 to-purple-600 h-full rounded-full transition-all duration-300"
+                              className="gradient-primary h-full rounded-full transition-all duration-300"
                               style={{ width: `${(invoice.amount / maxInvoiceAmount) * 100}%`, minWidth: "8px" }}
                             />
                           </div>

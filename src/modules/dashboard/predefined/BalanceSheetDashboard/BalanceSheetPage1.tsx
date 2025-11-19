@@ -425,7 +425,7 @@ export default function BalanceSheetPage() {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* Assets Table */}
           <div className="bg-white rounded-lg shadow-lg overflow-hidden">
-            <div className="bg-blue-600 text-white p-4 text-center">
+            <div className="bg-gradient-to-br from-green-300 to-sky-500 text-white p-4 text-center">
               <h2 className="text-xl font-bold">Asset</h2>
             </div>
             {/* Assets Table Header */}
@@ -472,7 +472,7 @@ export default function BalanceSheetPage() {
 
           {/* Liabilities Table */}
           <div className="bg-white rounded-lg shadow-lg overflow-hidden">
-            <div className="bg-red-600 text-white p-4 text-center">
+              <div className="bg-gradient-to-br from-blue-300 to-blue-500 text-white p-4 text-center">
               <h2 className="text-xl font-bold">Liability</h2>
             </div>
             {/* Liabilities Table Header */}

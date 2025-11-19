@@ -134,7 +134,12 @@ export default function SalesPage1() {
 
   // Process monthly sales data
   const processMonthlyData = () => {
-    return dashboardData.monthlySalesTrend.map((item) => {
+    // Sort by month in ascending order (oldest to newest)
+    const sortedData = [...dashboardData.monthlySalesTrend].sort((a, b) => {
+      return a.month.localeCompare(b.month);
+    });
+    
+    return sortedData.map((item) => {
       const [year, month] = item.month.split("-");
       const monthNames = [
         "Jan",
@@ -262,15 +267,11 @@ export default function SalesPage1() {
 
   // Define colors for pie chart
   const COLORS = [
-    "#DB2777",
-    "#F97316",
-    "#FACC15",
-    "#34D399",
-    "#14B8A6",
-    "#0EA5E9",
-    "#6366F1",
-    "#F43F5E",
-    "#A855F7",
+    "#02f771",
+    "#f05011",
+    "#3f2cf2",
+    "#FACF0F",
+    "#0716ed",
   ];
 
   // Custom label for pie chart with outer positioning
@@ -415,7 +416,7 @@ export default function SalesPage1() {
 
                         <Bar
                           dataKey="value"
-                          fill="#7B2D8E"
+                          fill="#07ed7a"
                           radius={[2, 2, 0, 0]}
                         >
                           <LabelList

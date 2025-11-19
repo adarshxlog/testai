@@ -776,7 +776,7 @@ const UserManagementPage: React.FC = () => {
             )}
             <div className="flex justify-end space-x-2 mt-4">
               <Button
-                className="bg-teal-400 text-white p-2 rounded"
+                className="bg-[#62c1e5] text-white p-2 rounded"
                 onClick={handleAssignRoles}
                 disabled={selectedRoleIds.length === 0 || isFetchingRoles}
               >

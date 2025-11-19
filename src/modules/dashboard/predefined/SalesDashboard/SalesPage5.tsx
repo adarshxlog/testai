@@ -131,8 +131,8 @@ const CreditNotesPage: React.FC = () => {
       {
         label: 'Credit Notes (INR)',
         data: customerSummaryData.map((item) => item.totalCnAmount),
-        backgroundColor: '#9D6BB3',
-        borderColor: '#7B2D8E',
+        backgroundColor: '#62c1e5',
+        borderColor: '#20a7db',
         borderWidth: 2,
         barThickness: 40,
       },
@@ -147,8 +147,8 @@ const CreditNotesPage: React.FC = () => {
       {
         label: 'Credit Notes (INR)',
         data: salespersonSummaryData.map((item) => item.cnTotalAmount),
-        backgroundColor: '#9D6BB3',
-        borderColor: '#7B2D8E',
+        backgroundColor: '#62c1e5',
+        borderColor: '#20a7db',
         borderWidth: 2,
         barThickness: 60,
       },
@@ -179,7 +179,7 @@ const CreditNotesPage: React.FC = () => {
         max: 0,
         ticks: {
           callback: (value: number) => formatCurrency(Math.abs(value), currencyFormat),
-          color: '#666',
+          color: '#000000',
           font: { size: 12 },
         },
         grid: {
