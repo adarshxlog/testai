@@ -1130,15 +1130,23 @@ const executeQueryAndPrepareChart = useCallback(async (sql: string, messageId: n
       }
       
       const importantFieldPattern = /(amount|total|sum|count|balance|revenue|inflow|outflow|cash|position|value|net|profit|loss|expense|income)/i;
+      const importantNamePattern = /(name|person|customer|vendor|product|item|category|type|description|title|label|state|region|city|country|location|area|zone|district)/i;
       const fieldsToDisplay = Object.entries(firstRow).filter(([key, value]) => {
         if (value === null || value === undefined) {
-          return importantFieldPattern.test(key);
+          return importantFieldPattern.test(key) || importantNamePattern.test(key);
         }
         if (typeof value === 'number') return true;
         if (typeof value === 'string') {
           const trimmedValue = value.trim();
           if (trimmedValue === '') return false;
-          return !isNaN(Number(trimmedValue)) && isFinite(Number(trimmedValue));
+          // Include if it's a numeric string OR if it's an important name/identifier field
+          if (!isNaN(Number(trimmedValue)) && isFinite(Number(trimmedValue))) {
+            return true;
+          }
+          // Include important name/identifier fields even if they're not numeric
+          if (importantNamePattern.test(key)) {
+            return true;
+          }
         }
         return false;
       });
@@ -1163,7 +1171,8 @@ const executeQueryAndPrepareChart = useCallback(async (sql: string, messageId: n
               ? numericValue.toLocaleString('en-US', { maximumFractionDigits: 0 })
               : numericValue.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
           }
-          return value;
+          // Return the string value as-is for non-numeric strings (like names)
+          return trimmedValue;
         }
         return String(value);
       };
