@@ -166,6 +166,9 @@ const ChatbotPage: React.FC = () => {
   // Add this state for tracking likes
   const [likedMessages, setLikedMessages] = useState<Record<string, boolean>>({});
 
+  // Add state for tracking favorite toggle loading
+  const [togglingFavoriteIndex, setTogglingFavoriteIndex] = useState<number | null>(null);
+
   useEffect(() => {
     localStorage.setItem('favoriteMessages', JSON.stringify(favoriteMessages));
   }, [favoriteMessages]);
@@ -206,10 +209,11 @@ const ChatbotPage: React.FC = () => {
   }, [currentChatId]);
   
   useEffect(() => {
+    console.log(currentMessages)
     const loadFavorites = () => {
       const favorites: Record<string, boolean> = {};
       currentMessages.forEach(message => {
-        if (message.favorites && message.favorites.length > 0) {
+        if ((message?.userFavorites?.length > 0) ||( message?.botFavorites?.length > 0)) {
           favorites[message.guid] = true;
         }
       });
@@ -317,6 +321,9 @@ const ChatbotPage: React.FC = () => {
     const userMessage = currentMessages[userMessageIndex];
     const botMessage = currentMessages[botMessageIndex];
 
+    // Set loading state
+    setTogglingFavoriteIndex(botMessageIndex);
+
     try {
       const response = await chatAPI.toggleConversationFavorite(userMessage.guid, botMessage.guid);
       const conversationKey = `${userMessage.guid}-${botMessage.guid}`;
@@ -339,6 +346,9 @@ const ChatbotPage: React.FC = () => {
         title: "Error",
         description: "Failed to update favorites. Please try again."
       });
+    } finally {
+      // Clear loading state
+      setTogglingFavoriteIndex(null);
     }
   }, [currentMessages, toast]);
 
@@ -2016,14 +2026,17 @@ const executeQueryAndPrepareChart = useCallback(async (sql: string, messageId: n
           </div>
         ) : (
           displayedMessages.map((message, index) => {
+            const messageIndex = showFavorites ? currentMessages.findIndex(m => m.guid === message.guid) : index;
+            const actualIndex = messageIndex === -1 ? index : messageIndex;
+            
             return (
               <div key={message.guid} className={cn("flex", message.sender === "user" ? "justify-end" : "justify-start")}>
-                <div className={cn("max-w-[85%] group", message.sender === "user" ? "sm:max-w-[70%]" : "sm:max-w-[75%]",{'min-w-[35rem]': message.sender === 'bot' && chartData[index] && chartData[index].showChart === true})}>
+                <div className={cn("max-w-[85%] group", message.sender === "user" ? "sm:max-w-[70%]" : "sm:max-w-[75%]",{'min-w-[35rem]': message.sender === 'bot' && chartData[actualIndex] && chartData[actualIndex].showChart === true})}>
                   <Card className={cn("p-4 shadow-sm", message.sender === "user" ? "bg-slate-100 text-primary-foreground rounded-tr-none rounded-br-3xl rounded-l-3xl text-black" : "bg-gray-100 rounded-tl-none rounded-bl-3xl rounded-r-3xl")}>
                     {/* Message content */}
                     {message.sender === "bot" 
-                      ? renderMessageContent(message.content, index)
-                      : editingMessageId === index ? (
+                      ? renderMessageContent(message.content, actualIndex)
+                      : editingMessageId === actualIndex ? (
                           <div className="space-y-3">
                             <EditingChatTextarea
                               value={editText}
@@ -2063,7 +2076,7 @@ const executeQueryAndPrepareChart = useCallback(async (sql: string, messageId: n
                         variant="ghost" 
                         size="icon" 
                         className="h-7 w-7 rounded-full bg-gray-50 hover:bg-gray-200" 
-                        onClick={() => handleStartEdit(index, message.content)}
+                        onClick={() => handleStartEdit(actualIndex, message.content)}
                         disabled={isLoading || editingMessageId !== null || regeneratingMessageIndex !== null}
                         title={editingMessageId !== null ? "Already editing a message" : "Edit message"}
                       >
@@ -2074,10 +2087,10 @@ const executeQueryAndPrepareChart = useCallback(async (sql: string, messageId: n
                         variant="ghost" 
                         size="icon" 
                         className="h-7 w-7 rounded-full bg-gray-50 hover:bg-gray-200" 
-                        onClick={() => handleCopyText(index, message.content)}
+                        onClick={() => handleCopyText(actualIndex, message.content)}
                         disabled={regeneratingMessageIndex !== null}
                       >
-                        {copiedMessageId === index ? <Check size={14} /> : <Copy size={14} />}
+                        {copiedMessageId === actualIndex ? <Check size={14} /> : <Copy size={14} />}
                         <span className="sr-only">
                           {chartData[index] && chartData[index] !== null && chartData[index].rawData 
                             ? "Copy Table Data" 
@@ -2095,15 +2108,17 @@ const executeQueryAndPrepareChart = useCallback(async (sql: string, messageId: n
                         variant="ghost" 
                         size="icon" 
                         className="h-7 w-7 rounded-full bg-gray-50 hover:bg-gray-200" 
-                        onClick={() => handleToggleConversationFavorite(index)}
-                        disabled={regeneratingMessageIndex === index}
+                        onClick={() => handleToggleConversationFavorite(actualIndex)}
+                        disabled={regeneratingMessageIndex === actualIndex || fetchingChartData[actualIndex] || togglingFavoriteIndex === actualIndex}
                       >
-                        {isConversationFavorited(index) ? 
+                        {togglingFavoriteIndex === actualIndex || fetchingChartData[actualIndex] ? (
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                        ) : isConversationFavorited(actualIndex) ? 
                           <Star className="h-4 w-4 text-yellow-500 fill-yellow-500" /> : 
                           <StarOff className="h-4 w-4" />
                         }
                         <span className="sr-only">
-                          {isConversationFavorited(index) ? "Unfavorite Conversation" : "Favorite Conversation"}
+                          {togglingFavoriteIndex === actualIndex ? "Updating favorite..." : fetchingChartData[actualIndex] ? "Loading..." : isConversationFavorited(actualIndex) ? "Unfavorite Conversation" : "Favorite Conversation"}
                         </span>
                       </Button>
                       
@@ -2112,15 +2127,19 @@ const executeQueryAndPrepareChart = useCallback(async (sql: string, messageId: n
                         variant="ghost" 
                         size="icon" 
                         className="h-7 w-7 rounded-full bg-gray-50 hover:bg-gray-200" 
-                        onClick={() => handleRegenerateResponse(index)}
-                        disabled={isLoading || regeneratingMessageIndex !== null}
+                        onClick={() => handleRegenerateResponse(actualIndex)}
+                        disabled={isLoading || regeneratingMessageIndex !== null || fetchingChartData[actualIndex]}
                       >
-                        <RefreshCw 
-                          size={14} 
-                          className={`${regeneratingMessageIndex === index ? 'animate-spin' : ''}`}
-                        />
+                        {fetchingChartData[actualIndex] ? (
+                          <Loader2 size={14} className="animate-spin" />
+                        ) : (
+                          <RefreshCw 
+                            size={14} 
+                            className={`${regeneratingMessageIndex === actualIndex ? 'animate-spin' : ''}`}
+                          />
+                        )}
                         <span className="sr-only">
-                          {regeneratingMessageIndex === index ? "Regenerating..." : "Regenerate Response"}
+                          {fetchingChartData[actualIndex] ? "Loading..." : regeneratingMessageIndex === actualIndex ? "Regenerating..." : "Regenerate Response"}
                         </span>
                       </Button>
                       
@@ -2128,12 +2147,18 @@ const executeQueryAndPrepareChart = useCallback(async (sql: string, messageId: n
                         variant="ghost" 
                         size="icon" 
                         className="h-7 w-7 rounded-full bg-gray-50 hover:bg-gray-200" 
-                        onClick={() => handleCopyText(index, message.content)}
-                        disabled={regeneratingMessageIndex === index}
+                        onClick={() => handleCopyText(actualIndex, message.content)}
+                        disabled={regeneratingMessageIndex === actualIndex || fetchingChartData[actualIndex]}
                       >
-                        {copiedMessageId === index ? <Check size={14} /> : <Copy size={14} />}
+                        {fetchingChartData[actualIndex] ? (
+                          <Loader2 size={14} className="animate-spin" />
+                        ) : copiedMessageId === actualIndex ? (
+                          <Check size={14} />
+                        ) : (
+                          <Copy size={14} />
+                        )}
                         <span className="sr-only">
-                          {chartData[index] && chartData[index] !== null && chartData[index].rawData 
+                          {fetchingChartData[actualIndex] ? "Loading..." : chartData[actualIndex] && chartData[actualIndex] !== null && chartData[actualIndex].rawData 
                             ? "Copy Table Data" 
                             : "Copy Text"
                         }
@@ -2141,17 +2166,23 @@ const executeQueryAndPrepareChart = useCallback(async (sql: string, messageId: n
                       </Button>
 
                       {/* Add Download Chart button - only show if there's chart data */}
-                      {chartData[index] && chartData[index] !== null && chartData[index].showChart && (
+                      {chartData[actualIndex] && chartData[actualIndex] !== null && chartData[actualIndex].showChart && (
                         <Button 
                           variant="ghost" 
                           size="icon" 
                           className="h-7 w-7 rounded-full bg-gray-50 hover:bg-gray-200" 
-                          onClick={() => handleDownloadChart(index)}
-                          disabled={regeneratingMessageIndex === index}
+                          onClick={() => handleDownloadChart(actualIndex)}
+                          disabled={regeneratingMessageIndex === actualIndex || fetchingChartData[actualIndex]}
                           title="Download Chart as Image"
                         >
-                          <Download size={14} />
-                          <span className="sr-only">Download Chart</span>
+                          {fetchingChartData[actualIndex] ? (
+                            <Loader2 size={14} className="animate-spin" />
+                          ) : (
+                            <Download size={14} />
+                          )}
+                          <span className="sr-only">
+                            {fetchingChartData[actualIndex] ? "Loading..." : "Download Chart"}
+                          </span>
                         </Button>
                       )}
                       
@@ -2160,16 +2191,20 @@ const executeQueryAndPrepareChart = useCallback(async (sql: string, messageId: n
                         size="icon" 
                         className="h-7 w-7 rounded-full bg-gray-50 hover:bg-gray-200" 
                         onClick={() => handleThumbsUp(message.guid)}
-                        disabled={regeneratingMessageIndex === index || likedMessages[message.guid]}
+                        disabled={regeneratingMessageIndex === actualIndex || likedMessages[message.guid] || fetchingChartData[actualIndex]}
                       >
-                        <ThumbsUpIcon 
-                          size={14} 
-                          className={cn(
-                            likedMessages[message.guid] ? "text-green-600 fill-green-600" : "text-gray-600"
-                          )}
-                        />
+                        {fetchingChartData[actualIndex] ? (
+                          <Loader2 size={14} className="animate-spin" />
+                        ) : (
+                          <ThumbsUpIcon 
+                            size={14} 
+                            className={cn(
+                              likedMessages[message.guid] ? "text-green-600 fill-green-600" : "text-gray-600"
+                            )}
+                          />
+                        )}
                         <span className="sr-only">
-                          {likedMessages[message.guid] ? "Already Liked" : "Thumbs Up"}
+                          {fetchingChartData[index] ? "Loading..." : likedMessages[message.guid] ? "Already Liked" : "Thumbs Up"}
                         </span>
                       </Button>
                       
@@ -2181,10 +2216,16 @@ const executeQueryAndPrepareChart = useCallback(async (sql: string, messageId: n
                           setFeedbackMessageId(message.guid);
                           setFeedbackOpen(true);
                         }}
-                        disabled={regeneratingMessageIndex === index}
+                        disabled={regeneratingMessageIndex === actualIndex || fetchingChartData[actualIndex]}
                       >
-                        <ThumbsDownIcon size={14} />
-                        <span className="sr-only">Thumbs Down</span>
+                        {fetchingChartData[actualIndex] ? (
+                          <Loader2 size={14} className="animate-spin" />
+                        ) : (
+                          <ThumbsDownIcon size={14} />
+                        )}
+                        <span className="sr-only">
+                          {fetchingChartData[index] ? "Loading..." : "Thumbs Down"}
+                        </span>
                       </Button>
                     </div>
                   )}
