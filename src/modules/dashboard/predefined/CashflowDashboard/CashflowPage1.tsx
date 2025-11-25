@@ -12,22 +12,22 @@ export default function CashflowPage() {
   const [error, setError] = useState<string | null>(null)
   const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set())
   const [currencyFormat, setCurrencyFormat] = useState<CurrencyFormat>("lakhs")
-  const [selectedMonth, setSelectedMonth] = useState<number>(0); // Current month
-  const [selectedYear, setSelectedYear] = useState<number>(0);
+  const [selectedMonths, setSelectedMonths] = useState<number[]>([0]);; // Current month
+   const [selectedYears, setSelectedYears] = useState<number[]>([0]); // 0 means "All"
+
 
  
 
   useEffect(() => {
     fetchDashboardData()
-  }, [selectedMonth,selectedYear])
+  }, [selectedMonths,selectedYears])
 
   const fetchDashboardData = async () => {
     try {
       setLoading(true)
       setError(null)
-      const month = selectedMonth === 0 ? undefined : selectedMonth
-      const year = selectedYear === 0 ? undefined : selectedYear
-      const response = await dashboardAPI.getCashflowDashboard(month,year)
+     
+      const response = await dashboardAPI.getCashflowDashboard(selectedMonths,selectedYears)
       setDashboardData(response.data)
       
       // Auto-expand all groups initially
@@ -173,12 +173,12 @@ export default function CashflowPage() {
     <div className="bg-gray-50 min-h-screen">
       {/* Dashboard Filters */}
       <div className="p-4">
-        <DashboardFilters
-          selectedYear={selectedYear}
-          selectedMonth={selectedMonth}
-          currencyFormat={currencyFormat}
-          onYearChange={setSelectedYear}
-          onMonthChange={setSelectedMonth}
+       <DashboardFilters
+        selectedYears={selectedYears}
+        selectedMonths={selectedMonths}
+        currencyFormat={currencyFormat}
+        onYearsChange={setSelectedYears}
+        onMonthsChange={setSelectedMonths}
           onCurrencyFormatChange={setCurrencyFormat}
           onRefresh={fetchDashboardData}
           loading={loading}

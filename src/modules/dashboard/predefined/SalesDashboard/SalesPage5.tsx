@@ -57,15 +57,18 @@ const CreditNotesPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [currencyFormat, setCurrencyFormat] = useState<"none" | "thousands" | "lakhs" | "crores">("thousands");
-  const [selectedMonth, setSelectedMonth] = useState<number>(0); // 0 means "All"
-  const [selectedYear, setSelectedYear] = useState<number>(0); // 0 means "All"
+  const [selectedMonths, setSelectedMonths] = useState<number[]>([0]);; // 0 means "All"
+   const [selectedYears, setSelectedYears] = useState<number[]>([0]); // 0 means "All"
+ // 0 means "All"
   const [lastUpdated, setLastUpdated] = useState<Date>(new Date());
   const [customerChartZoom, setCustomerChartZoom] = useState(1);
   const [salespersonChartZoom, setSalespersonChartZoom] = useState(1);
 
   useEffect(() => {
-    fetchDashboardData();
-  }, [selectedMonth,selectedYear]);
+    fetchDashboardData()
+  }, [selectedMonths, selectedYears])
+
+
 
   useEffect(() => {
     // Force chart re-render when currency format changes
@@ -84,12 +87,11 @@ const CreditNotesPage: React.FC = () => {
     try {
       setLoading(true);
       setError(null);
+ 
       
-      // If "All" is selected, don't pass month/year parameters
-      const month = selectedMonth === 0 ? undefined : selectedMonth;
-      const year = selectedYear === 0 ? undefined : selectedYear;
-      
-      const response = await dashboardAPI.getSalesDashboard(month, year);
+      const response = await dashboardAPI.getSalesDashboard(selectedMonths, selectedYears)
+
+
       setDashboardData(response.data);
       setLastUpdated(new Date());
       
@@ -265,16 +267,17 @@ const CreditNotesPage: React.FC = () => {
   return (
     <div className="p-5 bg-gray-100 min-h-screen overflow-y-auto">
       <DashboardFilters
-        selectedMonth={selectedMonth}
-        selectedYear={selectedYear}
+        selectedMonths={selectedMonths}
+        selectedYears={selectedYears}
         currencyFormat={currencyFormat}
         loading={loading}
-        onMonthChange={setSelectedMonth}
-        onYearChange={setSelectedYear}
+        onMonthsChange={setSelectedMonths}
+        onYearsChange={setSelectedYears}
         onCurrencyFormatChange={setCurrencyFormat}
         onRefresh={handleRefresh}
         dashboardType="sales"
       />
+
       
       {/* Main Table Section */}
       <div className="bg-white rounded-lg shadow-md overflow-hidden mb-5">

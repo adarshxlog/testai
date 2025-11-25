@@ -24,13 +24,14 @@ export default function StockPage1() {
   const [topValueCount, setTopValueCount] = useState(10);
 
   const [currencyFormat, setCurrencyFormat] = useState<CurrencyFormat>("lakhs");
-  const [selectedMonth, setSelectedMonth] = useState<number>(0); // Current month
+  const [selectedMonths, setSelectedMonths] = useState<number[]>([0]);; // Current month
 
-  const [selectedYear, setSelectedYear] = useState<number>(0);
+   const [selectedYears, setSelectedYears] = useState<number[]>([0]); // 0 means "All"
+
 
   useEffect(() => {
     fetchDashboardData();
-  }, [selectedMonth, selectedYear]);
+  }, [selectedMonths, selectedYears]);
 
   const filteredTopItemsByClosingQty = useMemo(() => {
     if (!dashboardData?.topItemsByClosingQty) return [];
@@ -47,8 +48,8 @@ export default function StockPage1() {
       setLoading(true);
       setError(null);
       const response = await dashboardAPI.getStocksDashboard(
-        selectedMonth,
-        selectedYear
+        selectedMonths,
+        selectedYears
       );
       setDashboardData(response.data);
     } catch (err: any) {
@@ -139,11 +140,11 @@ export default function StockPage1() {
   return (
     <div className="p-4 bg-gray-50 min-h-screen">
       <DashboardFilters
-        selectedYear={selectedYear}
-        selectedMonth={selectedMonth}
+        selectedYears={selectedYears}
+        selectedMonths={selectedMonths}
         currencyFormat={currencyFormat}
-        onYearChange={setSelectedYear}
-        onMonthChange={setSelectedMonth}
+        onYearsChange={setSelectedYears}
+        onMonthsChange={setSelectedMonths}
         onCurrencyFormatChange={setCurrencyFormat}
         onRefresh={fetchDashboardData}
         loading={loading}

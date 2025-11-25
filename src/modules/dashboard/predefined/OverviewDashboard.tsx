@@ -49,8 +49,8 @@ export default function OverviewDashboard() {
       setLoading(true);
       setError(null);
       const response = await dashboardAPI.getOverviewDashboard(
-        selectedMonth,
-        selectedYear
+        [selectedMonth],
+       [ selectedYear]
       );
       setDashboardData(response.data);
       setLastUpdated(new Date());

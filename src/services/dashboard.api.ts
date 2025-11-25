@@ -388,11 +388,18 @@ export interface ProfitLossData {
 }
 
 export const dashboardAPI = {
-  getOverviewDashboard: async (month?: number, year?: number): Promise<{ data: OverviewDashboardData; message: string }> => {
+  getOverviewDashboard: async (months?: number[], years?: number[]): Promise<{ data: OverviewDashboardData; message: string }> => {
     try {
       const params: string[] = [];
-      if (month) params.push(`month=${month}`);
-      if (year) params.push(`year=${year}`);
+      // Handle months - filter out 0 (All) and convert to comma-separated string with zero-padding
+      if (months && months.length > 0 && !months.includes(0)) {
+        const monthStr = months.map(m => m.toString().padStart(2, '0')).join(',');
+        params.push(`months=${monthStr}`);
+      }
+      // Handle years - filter out 0 (All) and convert to comma-separated string
+      if (years && years.length > 0 && !years.includes(0)) {
+        params.push(`years=${years.join(',')}`);
+      }
       
       const url = `/dashboards/overview${params.length ? `?${params.join('&')}` : ''}`;
       const response = await apiClient.get(url);
@@ -404,11 +411,16 @@ export const dashboardAPI = {
     }
   },
 
-  getPayablesDashboard: async (month?: number, year?: number): Promise<{ data: PayablesData; message: string }> => {
+  getPayablesDashboard: async (months?: number[], years?: number[]): Promise<{ data: PayablesData; message: string }> => {
     try {
       const params: string[] = [];
-      if (month) params.push(`month=${month}`);
-      if (year) params.push(`year=${year}`);
+      if (months && months.length > 0 && !months.includes(0)) {
+        const monthStr = months.map(m => m.toString().padStart(2, '0')).join(',');
+        params.push(`months=${monthStr}`);
+      }
+      if (years && years.length > 0 && !years.includes(0)) {
+        params.push(`years=${years.join(',')}`);
+      }
       
       const url = `/dashboards/payables${params.length ? `?${params.join('&')}` : ''}`;
       const response = await apiClient.get(url);
@@ -419,11 +431,16 @@ export const dashboardAPI = {
     }
   },
 
-  getCollectionsDashboard: async (month?: number, year?: number): Promise<{ data: CollectionsData; message: string }> => {
+  getCollectionsDashboard: async (months?: number[], years?: number[]): Promise<{ data: CollectionsData; message: string }> => {
     try {
       const params: string[] = [];
-      if (month) params.push(`month=${month}`);
-      if (year) params.push(`year=${year}`);
+      if (months && months.length > 0 && !months.includes(0)) {
+        const monthStr = months.map(m => m.toString().padStart(2, '0')).join(',');
+        params.push(`months=${monthStr}`);
+      }
+      if (years && years.length > 0 && !years.includes(0)) {
+        params.push(`years=${years.join(',')}`);
+      }
       const url = `/dashboards/collections${params.length ? `?${params.join('&')}` : ''}`;
       const response = await apiClient.get(url);
       return response.data;
@@ -433,11 +450,16 @@ export const dashboardAPI = {
     }
   },
 
-  getSalesDashboard: async (month?: number, year?: number, topCustomerCount?: number, bottomCustomerCount?: number): Promise<{ data: SalesData; message: string }> => {
+  getSalesDashboard: async (months?: number[], years?: number[], topCustomerCount?: number, bottomCustomerCount?: number): Promise<{ data: SalesData; message: string }> => {
     try {
       const params: string[] = [];
-      if (month) params.push(`month=${month}`);
-      if (year) params.push(`year=${year}`);
+      if (months && months.length > 0 && !months.includes(0)) {
+        const monthStr = months.map(m => m.toString().padStart(2, '0')).join(',');
+        params.push(`months=${monthStr}`);
+      }
+      if (years && years.length > 0 && !years.includes(0)) {
+        params.push(`years=${years.join(',')}`);
+      }
       if (topCustomerCount) params.push(`topCustomerCount=${topCustomerCount}`);
       if (bottomCustomerCount) params.push(`bottomCustomerCount=${bottomCustomerCount}`);
       
@@ -450,11 +472,16 @@ export const dashboardAPI = {
     }
   },
 
-  getCashflowDashboard: async (month?: number, year?: number): Promise<{ data: CashflowData; message: string }> => {
+  getCashflowDashboard: async (months?: number[], years?: number[]): Promise<{ data: CashflowData; message: string }> => {
     try {
       const params: string[] = [];
-      if (month) params.push(`month=${month}`);
-      if (year) params.push(`year=${year}`);
+      if (months && months.length > 0 && !months.includes(0)) {
+        const monthStr = months.map(m => m.toString().padStart(2, '0')).join(',');
+        params.push(`months=${monthStr}`);
+      }
+      if (years && years.length > 0 && !years.includes(0)) {
+        params.push(`years=${years.join(',')}`);
+      }
       const url = `/dashboards/cashflow${params.length ? `?${params.join('&')}` : ''}`;
       const response = await apiClient.get(url);
       return response.data;
@@ -464,11 +491,16 @@ export const dashboardAPI = {
     }
   },
 
-  getBalanceSheetDashboard: async (month?: number, year?: number): Promise<{ data: BalanceSheetData; message: string }> => {
+  getBalanceSheetDashboard: async (months?: number[], years?: number[]): Promise<{ data: BalanceSheetData; message: string }> => {
     try {
       const params: string[] = [];
-      if (month) params.push(`month=${month}`);
-      if (year) params.push(`year=${year}`);
+      if (months && months.length > 0 && !months.includes(0)) {
+        const monthStr = months.map(m => m.toString().padStart(2, '0')).join(',');
+        params.push(`months=${monthStr}`);
+      }
+      if (years && years.length > 0 && !years.includes(0)) {
+        params.push(`years=${years.join(',')}`);
+      }
       const url = `/dashboards/balance-sheet${params.length ? `?${params.join('&')}` : ''}`;
       const response = await apiClient.get(url);
       return response.data;
@@ -478,11 +510,16 @@ export const dashboardAPI = {
     }
   },
 
-  getStocksDashboard: async (month?: number, year?: number): Promise<{ data: StocksData; message: string }> => {
+  getStocksDashboard: async (months?: number[], years?: number[]): Promise<{ data: StocksData; message: string }> => {
     try {
       const params: string[] = [];
-      if (month) params.push(`month=${month}`);
-      if (year) params.push(`year=${year}`);
+      if (months && months.length > 0 && !months.includes(0)) {
+        const monthStr = months.map(m => m.toString().padStart(2, '0')).join(',');
+        params.push(`months=${monthStr}`);
+      }
+      if (years && years.length > 0 && !years.includes(0)) {
+        params.push(`years=${years.join(',')}`);
+      }
       const url = `/dashboards/stocks${params.length ? `?${params.join('&')}` : ''}`;
       const response = await apiClient.get(url);
       return response.data;
@@ -492,11 +529,16 @@ export const dashboardAPI = {
     }
   },
 
-  getReceivablesDashboard: async (month?: number, year?: number, page?: number, pageSize?: number): Promise<{ data: ReceivablesData; message: string }> => {
+  getReceivablesDashboard: async (months?: number[], years?: number[], page?: number, pageSize?: number): Promise<{ data: ReceivablesData; message: string }> => {
     try {
       const params: string[] = [];
-      if (month) params.push(`month=${month}`);
-      if (year) params.push(`year=${year}`);
+      if (months && months.length > 0 && !months.includes(0)) {
+        const monthStr = months.map(m => m.toString().padStart(2, '0')).join(',');
+        params.push(`months=${monthStr}`);
+      }
+      if (years && years.length > 0 && !years.includes(0)) {
+        params.push(`years=${years.join(',')}`);
+      }
       if (page) params.push(`page=${page}`);
       if (pageSize) params.push(`pageSize=${pageSize}`);
       
@@ -509,11 +551,16 @@ export const dashboardAPI = {
     }
   },
 
-  getProfitLossDashboard: async (month?: number, year?: number): Promise<{ data: ProfitLossData[]; message: string }> => {
+  getProfitLossDashboard: async (months?: number[], years?: number[]): Promise<{ data: ProfitLossData[]; message: string }> => {
     try {
       const params: string[] = [];
-      if (month) params.push(`month=${month}`);
-      if (year) params.push(`year=${year}`);
+      if (months && months.length > 0 && !months.includes(0)) {
+        const monthStr = months.map(m => m.toString().padStart(2, '0')).join(',');
+        params.push(`months=${monthStr}`);
+      }
+      if (years && years.length > 0 && !years.includes(0)) {
+        params.push(`years=${years.join(',')}`);
+      }
       
       const url = `/dashboards/profit-loss${params.length ? `?${params.join('&')}` : ''}`;
       const response = await apiClient.get(url);

@@ -33,12 +33,13 @@ export default function ReceivablesPage2() {
   const zoomOutSalesperson = () => setSalespersonZoom(prev => Math.max(prev - 0.2, 0.5));
   const resetZoomSalesperson = () => setSalespersonZoom(1);
   const [currencyFormat, setCurrencyFormat] = useState<CurrencyFormat>("lakhs")
-  const [selectedMonth, setSelectedMonth] = useState<number>(0); // Current month
-  const [selectedYear, setSelectedYear] = useState<number>(0);
+  const [selectedMonths, setSelectedMonths] = useState<number[]>([0]);; // Current month
+   const [selectedYears, setSelectedYears] = useState<number[]>([0]); // 0 means "All"
+
 
   useEffect(() => {
-    fetchDashboardData()
-  }, [selectedMonth, selectedYear])
+        fetchDashboardData()
+    }, [selectedMonths, selectedYears])
 
   useEffect(() => {
     // Trigger re-render when currency format changes
@@ -48,9 +49,8 @@ export default function ReceivablesPage2() {
     try {
       setLoading(true)
       setError(null)
-      const month = selectedMonth === 0 ? undefined : selectedMonth
-      const year = selectedYear === 0 ? undefined : selectedYear
-      const response = await dashboardAPI.getReceivablesDashboard(month, year)
+     
+      const response = await dashboardAPI.getReceivablesDashboard(selectedMonths, selectedYears)
       setDashboardData(response.data)
     } catch (err: any) {
       setError(err.message || 'Failed to load dashboard data')
@@ -122,11 +122,11 @@ export default function ReceivablesPage2() {
     <div className="space-y-5 p-3">
       {/* Dashboard Filters */}
       <DashboardFilters
-        selectedYear={selectedYear}
-        selectedMonth={selectedMonth}
+        selectedYears={selectedYears}
+        selectedMonths={selectedMonths}
         currencyFormat={currencyFormat}
-        onYearChange={setSelectedYear}
-        onMonthChange={setSelectedMonth}
+        onYearsChange={setSelectedYears}
+        onMonthsChange={setSelectedMonths}
         onCurrencyFormatChange={setCurrencyFormat}
         onRefresh={fetchDashboardData}
         loading={loading}

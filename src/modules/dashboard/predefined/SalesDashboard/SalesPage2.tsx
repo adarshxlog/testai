@@ -92,8 +92,8 @@ export default function SalesPage2() {
   const [error, setError] = useState<string | null>(null);
   const [currencyFormat, setCurrencyFormat] =
     useState<CurrencyFormat>("thousands");
-  const [selectedMonth, setSelectedMonth] = useState<number>(0); // Current month
-  const [selectedYear, setSelectedYear] = useState<number>(0); // 0 means "All"
+    const [selectedMonths, setSelectedMonths] = useState<number[]>([0]);// [0] means "All"
+    const [selectedYears, setSelectedYears] = useState<number[]>([0]); // [0] means "All"/ 0 means "All"
   const [lastUpdated, setLastUpdated] = useState<Date>(new Date());
   const [customerGrowthZoom, setCustomerGrowthZoom] = useState(1);
   const [averageSalesZoom, setAverageSalesZoom] = useState(1);
@@ -102,7 +102,7 @@ export default function SalesPage2() {
 
   useEffect(() => {
     fetchDashboardData();
-  }, [selectedMonth, selectedYear]);
+  }, [selectedMonths, selectedYears]);
 
   // Functions for Chart 1: Customer Growth
   const zoomInCustomerGrowth = () =>
@@ -122,12 +122,10 @@ export default function SalesPage2() {
       setLoading(true);
       setError(null);
 
-      // If "All" is selected, don't pass month/year parameters
-      const month = selectedMonth === 0 ? undefined : selectedMonth;
-      const year = selectedYear === 0 ? undefined : selectedYear;
+   
 
       // console.log('SalesPage2 - Fetching data with:', { month, year, selectedMonth, selectedYear })
-      const response = await dashboardAPI.getSalesDashboard(month, year);
+      const response = await dashboardAPI.getSalesDashboard(selectedMonths, selectedYears);
       console.log("SalesPage2 - Received data:", response.data);
       setDashboardData(response.data);
     } catch (err: any) {
@@ -212,11 +210,11 @@ export default function SalesPage2() {
     <div className="p-4 bg-gray-100 min-h-screen">
       {/* Dashboard Filters */}
       <DashboardFilters
-        selectedYear={selectedYear}
-        selectedMonth={selectedMonth}
+        selectedYears={selectedYears}
+        selectedMonths={selectedMonths}
         currencyFormat={currencyFormat}
-        onYearChange={setSelectedYear}
-        onMonthChange={setSelectedMonth}
+        onYearsChange={setSelectedYears}
+        onMonthsChange={setSelectedMonths}
         onCurrencyFormatChange={setCurrencyFormat}
         onRefresh={fetchDashboardData}
         loading={loading}

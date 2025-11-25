@@ -216,24 +216,22 @@ const SalesPage4: React.FC = () => {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [currencyFormat, setCurrencyFormat] = useState<"none" | "thousands" | "lakhs" | "crores">("thousands")
-  const [selectedMonth, setSelectedMonth] = useState<number>(0);
-  const [selectedYear, setSelectedYear] = useState<number>(0); // 0 means "All"
+  const [selectedMonths, setSelectedMonths] = useState<number[]>([0]);
+  const [selectedYears, setSelectedYears] = useState<number[]>([0]); // 0 means "All"
   const [lastUpdated, setLastUpdated] = useState<Date>(new Date())
 
   useEffect(() => {
     fetchDashboardData()
-  }, [selectedMonth, selectedYear])
+  }, [selectedMonths, selectedYears])
 
   const fetchDashboardData = async () => {
     try {
       setLoading(true)
       setError(null)
       
-      // If "All" is selected, don't pass month/year parameters
-      const month = selectedMonth === 0 ? undefined : selectedMonth
-      const year = selectedYear === 0 ? undefined : selectedYear
+  
       
-      const response = await dashboardAPI.getSalesDashboard(month, year)
+      const response = await dashboardAPI.getSalesDashboard(selectedMonths, selectedYears)
       setDashboardData(response.data)
       setLastUpdated(new Date())
     } catch (err: any) {
@@ -353,12 +351,12 @@ const SalesPage4: React.FC = () => {
     <div className="p-4 bg-gray-100 min-h-screen">
       {/* Header with Filters */}
       <DashboardFilters
-        selectedMonth={selectedMonth}
-        selectedYear={selectedYear}
+        selectedMonths={selectedMonths}
+        selectedYears={selectedYears}
         currencyFormat={currencyFormat}
         loading={loading}
-        onMonthChange={setSelectedMonth}
-        onYearChange={setSelectedYear}
+        onMonthsChange={setSelectedMonths}
+        onYearsChange={setSelectedYears}
         onCurrencyFormatChange={setCurrencyFormat}
         onRefresh={handleRefresh}
         dashboardType="sales"

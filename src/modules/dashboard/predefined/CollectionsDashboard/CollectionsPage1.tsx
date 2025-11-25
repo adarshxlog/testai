@@ -28,8 +28,8 @@ export default function CollectionsPage1() {
   const [error, setError] = useState<string | null>(null)
   // This state controls the currency format for all charts.
   const [currencyFormat, setCurrencyFormat] = useState<CurrencyFormat>("none")
-  const [selectedYear, setSelectedYear] = useState<number>(0)
-  const [selectedMonth, setSelectedMonth] = useState<number>(0)
+  const [selectedYears, setSelectedYears] = useState<number>(0)
+  const [selectedMonths, setSelectedMonths] = useState<number[]>([0]);
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null)
   const [monthlyTrendZoom, setMonthlyTrendZoom] = useState(1);
   const [salesVsCollectionZoom, setSalesVsCollectionZoom] = useState(1);
@@ -61,8 +61,8 @@ export default function CollectionsPage1() {
 
 
   useEffect(() => {
-    fetchDashboardData()
-  }, [selectedYear, selectedMonth])
+    fetchDashboardData();
+  }, [selectedMonths, selectedYears]);
 
   const fetchDashboardData = async () => {
     try {
@@ -71,7 +71,7 @@ export default function CollectionsPage1() {
       // Note: You may need to update your API to accept year and month parameters
       
     
-      const response = await dashboardAPI.getCollectionsDashboard(selectedMonth,selectedYear)
+      const response = await dashboardAPI.getCollectionsDashboard(selectedMonths,selectedYears)
 
       setDashboardData(response.data)
       updateLastUpdated()
@@ -156,12 +156,12 @@ export default function CollectionsPage1() {
        
 
         {/* Dashboard Filters */}
-        <DashboardFilters
-          selectedYear={selectedYear}
-          selectedMonth={selectedMonth}
-          currencyFormat={currencyFormat}
-          onYearChange={setSelectedYear}
-          onMonthChange={setSelectedMonth}
+       <DashboardFilters
+        selectedYears={selectedYears}
+        selectedMonths={selectedMonths}
+        currencyFormat={currencyFormat}
+        onYearsChange={setSelectedYears}
+        onMonthsChange={setSelectedMonths}
           onCurrencyFormatChange={setCurrencyFormat}
           onRefresh={fetchDashboardData}
           loading={loading}

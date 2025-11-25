@@ -113,8 +113,9 @@ export default function CashflowPage2() {
     return CustomLabel(props, currencyFormat);
   };
 
-  const [selectedMonth, setSelectedMonth] = useState<number>(0); // Current month
-  const [selectedYear, setSelectedYear] = useState<number>(0);
+  const [selectedMonths, setSelectedMonths] = useState<number[]>([0]);; // Current month
+   const [selectedYears, setSelectedYears] = useState<number[]>([0]); // 0 means "All"
+
   const [selectedReceiptsYear, setSelectedReceiptsYear] = useState<number>(
     new Date().getFullYear()
   );
@@ -130,7 +131,7 @@ export default function CashflowPage2() {
 
   useEffect(() => {
     fetchDashboardData()
-  }, [selectedMonth,selectedYear])
+  }, [selectedMonths,selectedYears])
 
   useEffect(() => {
     // Trigger re-render when currency format changes
@@ -158,9 +159,8 @@ export default function CashflowPage2() {
     try {
       setLoading(true)
       setError(null)
-      const month = selectedMonth === 0 ? undefined : selectedMonth
-      const year = selectedYear === 0 ? undefined : selectedYear
-      const response = await dashboardAPI.getCashflowDashboard(month,year)
+     
+      const response = await dashboardAPI.getCashflowDashboard(selectedMonths,selectedYears)
       setDashboardData(response.data)
     } catch (err: any) {
       setError(err.message || "Failed to load dashboard data");
@@ -337,11 +337,11 @@ export default function CashflowPage2() {
     <div className="p-6 space-y-6 bg-gray-50 min-h-screen">
       {/* Dashboard Filters */}
       <DashboardFilters
-        selectedYear={selectedYear}
-        selectedMonth={selectedMonth}
+        selectedYears={selectedYears}
+        selectedMonths={selectedMonths}
         currencyFormat={currencyFormat}
-        onYearChange={setSelectedYear}
-        onMonthChange={setSelectedMonth}
+        onYearsChange={setSelectedYears}
+        onMonthsChange={setSelectedMonths}
         onCurrencyFormatChange={setCurrencyFormat}
         onRefresh={fetchDashboardData}
         loading={loading}
