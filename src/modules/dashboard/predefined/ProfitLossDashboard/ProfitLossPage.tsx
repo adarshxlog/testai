@@ -36,36 +36,47 @@ export default function ProfitLossPage() {
   const [error, setError] = useState<string | null>(null)
   const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set())
   const [currencyFormat, setCurrencyFormat] = useState<CurrencyFormat>("lakhs")
-  const [selectedMonth, setSelectedMonth] = useState(new Date().getMonth() + 1)
-  const [selectedYear, setSelectedYear] = useState(new Date().getFullYear())
+  const [selectedMonths, setSelectedMonths] = useState<number[]>([0]);
+  const [selectedYears, setSelectedYears] = useState<number[]>([0]); // 0 means "All"
 
   const monthAbbrs = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
 
-  const currentMonthAbbr = monthAbbrs[selectedMonth - 1];
-  const currentShortYear = (selectedYear % 100).toString().padStart(2, "0");
-  const currentKey = currentMonthAbbr + currentShortYear;
+  const today = new Date()
+  const resolveSelection = (values: number[] | undefined, fallback: number) => {
+    if (!values || values.length === 0) return fallback
+    const concreteValues = values.filter(value => value !== 0)
+    if (concreteValues.length === 0) return fallback
+    return Math.max(...concreteValues)
+  }
 
-  const prevMonthNum = selectedMonth - 1 || 12;
-  const prevMonthYear = selectedMonth === 1 ? selectedYear - 1 : selectedYear;
-  const prevMonthAbbr = monthAbbrs[prevMonthNum - 1];
-  const prevMonthShortYear = (prevMonthYear % 100).toString().padStart(2, "0");
-  const prevMonthKey = prevMonthAbbr + prevMonthShortYear;
+  const resolvedMonth = resolveSelection(selectedMonths, today.getMonth() + 1)
+  const resolvedYear = resolveSelection(selectedYears, today.getFullYear())
 
-  const prevYearYear = selectedYear - 1;
-  const prevYearShortYear = (prevYearYear % 100).toString().padStart(2, "0");
-  const prevYearKey = currentMonthAbbr + prevYearShortYear;
+  const currentMonthAbbr = monthAbbrs[resolvedMonth - 1] || monthAbbrs[today.getMonth()]
+  const currentShortYear = (resolvedYear % 100).toString().padStart(2, "0")
+  const currentKey = currentMonthAbbr + currentShortYear
+
+  const prevMonthNum = resolvedMonth === 1 ? 12 : resolvedMonth - 1
+  const prevMonthYear = resolvedMonth === 1 ? resolvedYear - 1 : resolvedYear
+  const prevMonthAbbr = monthAbbrs[prevMonthNum - 1]
+  const prevMonthShortYear = (prevMonthYear % 100).toString().padStart(2, "0")
+  const prevMonthKey = prevMonthAbbr + prevMonthShortYear
+
+  const prevYearYear = resolvedYear - 1
+  const prevYearShortYear = (prevYearYear % 100).toString().padStart(2, "0")
+  const prevYearKey = currentMonthAbbr + prevYearShortYear
 
   const columns = [prevYearKey, prevMonthKey, currentKey, "total"];
 
   useEffect(() => {
-    fetchDashboardData()
-  }, [selectedMonth, selectedYear])
+        fetchDashboardData()
+    }, [selectedMonths, selectedYears])
 
   const fetchDashboardData = async () => {
     try {
       setLoading(true)
       setError(null)
-      const response = await dashboardAPI.getProfitLossDashboard(selectedMonth, selectedYear)
+      const response = await dashboardAPI.getProfitLossDashboard(selectedMonths, selectedYears)
       setDashboardData(response.data)
     } catch (err: any) {
       setError(err.message || 'Failed to load dashboard data')
@@ -361,12 +372,12 @@ export default function ProfitLossPage() {
     <div className="p-6 bg-gray-50 min-h-screen">
       <div className="max-w-7xl mx-auto">
         {/* Dashboard Filters */}
-        <DashboardFilters
-          selectedYear={selectedYear}
-          selectedMonth={selectedMonth}
-          currencyFormat={currencyFormat}
-          onYearChange={setSelectedYear}
-          onMonthChange={setSelectedMonth}
+       <DashboardFilters
+        selectedYears={selectedYears}
+        selectedMonths={selectedMonths}
+        currencyFormat={currencyFormat}
+        onYearsChange={setSelectedYears}
+        onMonthsChange={setSelectedMonths}
           onCurrencyFormatChange={setCurrencyFormat}
           onRefresh={fetchDashboardData}
           loading={loading}

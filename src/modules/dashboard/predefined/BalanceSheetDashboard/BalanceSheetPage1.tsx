@@ -47,22 +47,22 @@ export default function BalanceSheetPage() {
 
   // Date selection state
   const currentDate = new Date()
-  const [selectedMonth, setSelectedMonth] = useState<number>(0); // Current month
-  const [selectedYear, setSelectedYear] = useState<number>(0);
+  const [selectedMonths, setSelectedMonths] = useState<number[]>([0]); // Current month
+  const [selectedYears, setSelectedYears] = useState<number[]>([0]);
 
   const monthAbbrs = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
 
-  const currentMonthAbbr = monthAbbrs[selectedMonth - 1];
-  const currentShortYear = (selectedYear % 100).toString().padStart(2, "0");
+  const currentMonthAbbr = monthAbbrs[selectedMonths - 1];
+  const currentShortYear = (selectedYears % 100).toString().padStart(2, "0");
   const currentKey = currentMonthAbbr + currentShortYear;
 
-  const prevMonthNum = selectedMonth - 1 || 12;
-  const prevMonthYear = selectedMonth === 1 ? selectedYear - 1 : selectedYear;
+  const prevMonthNum = selectedMonths - 1 || 12;
+  const prevMonthYear = selectedMonths === 1 ? selectedYears - 1 : selectedYears;
   const prevMonthAbbr = monthAbbrs[prevMonthNum - 1];
   const prevMonthShortYear = (prevMonthYear % 100).toString().padStart(2, "0");
   const prevMonthKey = prevMonthAbbr + prevMonthShortYear;
 
-  const prevYearYear = selectedYear - 1;
+  const prevYearYear = selectedYears - 1;
   const prevYearShortYear = (prevYearYear % 100).toString().padStart(2, "0");
   const prevYearKey = currentMonthAbbr + prevYearShortYear;
 
@@ -70,13 +70,13 @@ export default function BalanceSheetPage() {
 
   useEffect(() => {
     fetchDashboardData()
-  }, [selectedMonth, selectedYear])
+  }, [selectedMonths, selectedYears])
 
   const fetchDashboardData = async () => {
     try {
       setLoading(true)
       setError(null)
-      const response = await dashboardAPI.getBalanceSheetDashboard(selectedMonth, selectedYear)
+      const response = await dashboardAPI.getBalanceSheetDashboard(selectedMonths, selectedYears)
       setDashboardData(response.data)
       updateLastUpdated()
       
@@ -396,7 +396,7 @@ export default function BalanceSheetPage() {
 
   const assetsData = processAssetsData()
   const liabilitiesData = processLiabilitiesData()
-  const selectedMonthName = months.find((m) => m.value === selectedMonth)?.label || "Unknown"
+  const selectedMonthsName = months.find((m) => m.value === selectedMonths)?.label || "Unknown"
 
   // Calculate totals
   const totalAssets = assetsData.reduce((sum, item) => sum + item.values[currentKey], 0)
@@ -409,11 +409,11 @@ export default function BalanceSheetPage() {
         <div className="mb-6">
           <h1 className="text-3xl font-bold text-gray-900 mb-4">Balance Sheet</h1>
           <DashboardFilters
-            selectedYear={selectedYear}
-            selectedMonth={selectedMonth}
+            selectedYears={selectedYears}
+            selectedMonths={selectedMonths}
             currencyFormat={currencyFormat}
-            onYearChange={setSelectedYear}
-            onMonthChange={setSelectedMonth}
+            onYearsChange={setSelectedYears}
+            onMonthsChange={setSelectedMonths}
             onCurrencyFormatChange={setCurrencyFormat}
             onRefresh={fetchDashboardData}
             loading={loading}

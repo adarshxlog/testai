@@ -13,8 +13,9 @@ export default function CollectionsPage3() {
   const [dashboardData, setDashboardData] = useState<CollectionsData | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  const [selectedMonth, setSelectedMonth] = useState<number>(0); // Current month
-  const [selectedYear, setSelectedYear] = useState<number>(0);
+  const [selectedMonths, setSelectedMonths] = useState<number[]>([0]);; // Current month
+   const [selectedYears, setSelectedYears] = useState<number[]>([0]); // 0 means "All"
+
 
   const [salespersonZoom, setSalespersonZoom] = useState(1);
   const [customerZoom, setCustomerZoom] = useState(1);
@@ -32,14 +33,14 @@ export default function CollectionsPage3() {
   const [currencyFormat, setCurrencyFormat] = useState<CurrencyFormat>("thousands")
 
   useEffect(() => {
-    fetchDashboardData()
-  }, [selectedMonth, selectedYear])
+        fetchDashboardData()
+    }, [selectedMonths, selectedYears])
 
   const fetchDashboardData = async () => {
     try {
       setLoading(true)
       setError(null)
-      const response = await dashboardAPI.getCollectionsDashboard(selectedMonth, selectedYear)
+      const response = await dashboardAPI.getCollectionsDashboard(selectedMonths, selectedYears)
       setDashboardData(response.data)
     } catch (err: any) {
       setError(err.message || "Failed to load dashboard data")
@@ -176,12 +177,12 @@ export default function CollectionsPage3() {
   return (
     <div className="min-h-full bg-gray-50 ">
       <div className="p-4 space-y-4">
-        <DashboardFilters
-          selectedYear={selectedYear}
-          selectedMonth={selectedMonth}
-          currencyFormat={currencyFormat}
-          onYearChange={setSelectedYear}
-          onMonthChange={setSelectedMonth}
+       <DashboardFilters
+        selectedYears={selectedYears}
+        selectedMonths={selectedMonths}
+        currencyFormat={currencyFormat}
+        onYearsChange={setSelectedYears}
+        onMonthsChange={setSelectedMonths}
           onCurrencyFormatChange={setCurrencyFormat}
           onRefresh={fetchDashboardData}
           loading={loading}

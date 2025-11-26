@@ -15,19 +15,20 @@ export default function PayablesPage2() {
   
   
   // Filter states
-  const [selectedMonth, setSelectedMonth] = useState<number>(0); // Current month
-  const [selectedYear, setSelectedYear] = useState<number>(0);
+  const [selectedMonths, setSelectedMonths] = useState<number[]>([0]);; // Current month
+   const [selectedYears, setSelectedYears] = useState<number[]>([0]); // 0 means "All"
+
   const [currencyFormat, setCurrencyFormat] = useState<CurrencyFormat>('thousands')
 
   useEffect(() => {
     fetchDashboardData()
-  }, [selectedYear, selectedMonth])
+  }, [selectedYears, selectedMonths])
 
   const fetchDashboardData = async () => {
     try {
       setLoading(true)
       setError(null)
-      const response = await dashboardAPI.getPayablesDashboard(selectedYear, selectedMonth)
+      const response = await dashboardAPI.getPayablesDashboard(selectedYears, selectedMonths)
       setDashboardData(response.data)
     
     } catch (err: any) {
@@ -96,11 +97,11 @@ export default function PayablesPage2() {
       <div className="max-w-7xl mx-auto space-y-6">
         {/* Dashboard Filters */}
         <DashboardFilters
-          selectedYear={selectedYear}
-          selectedMonth={selectedMonth}
+          selectedYears={selectedYears}
+          selectedMonths={selectedMonths}
           currencyFormat={currencyFormat}
-          onYearChange={setSelectedYear}
-          onMonthChange={setSelectedMonth}
+          onYearsChange={setSelectedYears}
+          onMonthsChange={setSelectedMonths}
           onCurrencyFormatChange={setCurrencyFormat}
           onRefresh={fetchDashboardData}
           loading={loading}
