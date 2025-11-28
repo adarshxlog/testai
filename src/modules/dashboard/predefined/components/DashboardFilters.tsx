@@ -73,6 +73,7 @@ interface DashboardFiltersProps {
   loading?: boolean
   dashboardType?: string
   refreshTrigger?: number
+  limitSelection?: boolean 
 }
 
 export default function DashboardFilters({
@@ -85,7 +86,9 @@ export default function DashboardFilters({
   onRefresh,
   loading = false,
   dashboardType,
-  refreshTrigger
+  limitSelection=false,
+   refreshTrigger
+  
 }: DashboardFiltersProps) {
   const [isYearDropdownOpen, setIsYearDropdownOpen] = useState(false)
   const [isMonthDropdownOpen, setIsMonthDropdownOpen] = useState(false)
@@ -128,119 +131,174 @@ export default function DashboardFilters({
     return () => document.removeEventListener('mousedown', handleClickOutside)
   }, [])
 
-  const handleYearToggle = (year: number) => {
-    // Ensure arrays are not undefined
-    const years = selectedYears || []
-    
-    if (year === 0) {
-      // "All" acts as a toggle
-      if (years.includes(0) || years.length === yearOptions.filter(y => y.value !== 0).length) {
-        // If "All" is selected or all individual years are selected, deselect all
-        onYearsChange([])
-      } else {
-        // If not all are selected, select all individual years AND "All"
-        const allYearValues = yearOptions.filter(y => y.value !== 0).map(y => y.value)
-        onYearsChange([0, ...allYearValues])
-      }
-      setIsYearDropdownOpen(false)
-      setTimeout(() => onRefresh(), 100) // Trigger refresh after state update
-    } else {
-      // Handle individual year selection
-      let newYears: number[] = [...years.filter(y => y !== 0)]
-      
-      if (newYears.includes(year)) {
-        // Remove year if already selected
-        newYears = newYears.filter(y => y !== year)
-      } else {
-        // Add year to selection
-        newYears = [...newYears, year]
-      }
-      
-      // Check if all individual years are now selected
-      const allYearValues = yearOptions.filter(y => y.value !== 0).map(y => y.value)
-      const allSelected = allYearValues.every(y => newYears.includes(y))
-      
-      if (allSelected) {
-        // If all individual years are selected, also select "All"
-        newYears = [0, ...newYears]
-      }
-      
-      onYearsChange(newYears)
-      setIsYearDropdownOpen(false)
-      setTimeout(() => onRefresh(), 100) // Trigger refresh after state update
-    }
-  }
+  const MAX_TOTAL_ENTRIES = 6;
 
-  const handleMonthToggle = (month: number) => {
-    // Ensure arrays are not undefined
-    const months = selectedMonths || []
-    
-    if (month === 0) {
-      // "All" acts as a toggle
-      if (months.includes(0) || months.length === monthOptions.filter(m => m.value !== 0).length) {
-        // If "All" is selected or all individual months are selected, deselect all
-        onMonthsChange([])
+  // Get actual selected counts (excluding "All" option which is 0)
+  const getActiveYears = () => (selectedYears || []).filter(y => y !== 0);
+  const getActiveMonths = () => (selectedMonths || []).filter(m => m !== 0);
+
+  // Calculate max allowed months based on selected years
+  const getMaxMonths = (yearCount: number) => {
+    if (yearCount === 0) return MAX_TOTAL_ENTRIES;
+    return Math.floor(MAX_TOTAL_ENTRIES / yearCount);
+  };
+
+  // Calculate max allowed years based on selected months
+  const getMaxYears = (monthCount: number) => {
+    if (monthCount === 0) return MAX_TOTAL_ENTRIES;
+    return Math.floor(MAX_TOTAL_ENTRIES / monthCount);
+  };
+
+  /** Handle Year Selection */
+  const handleYearToggle = (year: number) => {
+    const years = selectedYears || [];
+
+    if (year === 0) {
+      // "All" toggle - not allowed in limit mode
+      if (limitSelection) {
+        alert("Please select specific years. 'All' is not available in this view.");
+        return;
+      }
+      // Original "All" logic for non-limit mode
+      if (years.includes(0) || years.length === yearOptions.filter(y => y.value !== 0).length) {
+        onYearsChange([]);
       } else {
-        // If not all are selected, select all individual months AND "All"
-        const allMonthValues = monthOptions.filter(m => m.value !== 0).map(m => m.value)
-        onMonthsChange([0, ...allMonthValues])
+        const allYearValues = yearOptions.filter(y => y.value !== 0).map(y => y.value);
+        onYearsChange([0, ...allYearValues]);
       }
-      setIsMonthDropdownOpen(false)
-      setTimeout(() => onRefresh(), 100) // Trigger refresh after state update
-    } else {
-      // Handle individual month selection
-      let newMonths: number[] = [...months.filter(m => m !== 0)]
-      
-      if (newMonths.includes(month)) {
-        // Remove month if already selected
-        newMonths = newMonths.filter(m => m !== month)
-      } else {
-        // Add month to selection
-        newMonths = [...newMonths, month]
-      }
-      
-      // Check if all individual months are now selected
-      const allMonthValues = monthOptions.filter(m => m.value !== 0).map(m => m.value)
-      const allSelected = allMonthValues.every(m => newMonths.includes(m))
-      
-      if (allSelected) {
-        // If all individual months are selected, also select "All"
-        newMonths = [0, ...newMonths]
-      }
-      
-      onMonthsChange(newMonths)
-      setIsMonthDropdownOpen(false)
-      setTimeout(() => onRefresh(), 100) // Trigger refresh after state update
+      setIsYearDropdownOpen(false);
+      setTimeout(() => onRefresh(), 100);
+      return;
     }
-  }
+
+    // Individual year selection
+    let newYears = [...years.filter(y => y !== 0)];
+
+    if (newYears.includes(year)) {
+      // Remove year
+      newYears = newYears.filter(y => y !== year);
+    } else {
+      // Add year - check limit
+      if (limitSelection) {
+        const activeMonths = getActiveMonths();
+        const monthCount = activeMonths.length || 1; // At least 1 month will be shown
+        const maxYears = getMaxYears(monthCount);
+        const totalEntries = (newYears.length + 1) * monthCount;
+
+        if (totalEntries > MAX_TOTAL_ENTRIES) {
+          alert(`Cannot add more years. Maximum ${MAX_TOTAL_ENTRIES} total entries allowed.\nReduce months to ${getMaxMonths(newYears.length + 1)} or fewer to add this year.`);
+          return;
+        }
+      }
+      newYears = [...newYears, year];
+    }
+
+    // Check if all individual years are now selected (non-limit mode)
+    if (!limitSelection) {
+      const allYearValues = yearOptions.filter(y => y.value !== 0).map(y => y.value);
+      const allSelected = allYearValues.every(y => newYears.includes(y));
+      if (allSelected) {
+        newYears = [0, ...newYears];
+      }
+    }
+
+    onYearsChange(newYears);
+    setIsYearDropdownOpen(false);
+    setTimeout(() => onRefresh(), 100);
+  };
+
+  /** Handle Month Selection */
+  const handleMonthToggle = (month: number) => {
+    const months = selectedMonths || [];
+
+    if (month === 0) {
+      // "All" toggle - not allowed in limit mode
+      if (limitSelection) {
+        alert("Please select specific months. 'All' is not available in this view.");
+        return;
+      }
+      // Original "All" logic for non-limit mode
+      if (months.includes(0) || months.length === monthOptions.filter(m => m.value !== 0).length) {
+        onMonthsChange([]);
+      } else {
+        const allMonthValues = monthOptions.filter(m => m.value !== 0).map(m => m.value);
+        onMonthsChange([0, ...allMonthValues]);
+      }
+      setIsMonthDropdownOpen(false);
+      setTimeout(() => onRefresh(), 100);
+      return;
+    }
+
+    // Individual month selection
+    let newMonths = [...months.filter(m => m !== 0)];
+
+    if (newMonths.includes(month)) {
+      // Remove month
+      newMonths = newMonths.filter(m => m !== month);
+    } else {
+      // Add month - check limit
+      if (limitSelection) {
+        const activeYears = getActiveYears();
+        const yearCount = activeYears.length || 1; // At least 1 year will be shown
+        const totalEntries = yearCount * (newMonths.length + 1);
+
+        if (totalEntries > MAX_TOTAL_ENTRIES) {
+          alert(`Cannot add more months. Maximum ${MAX_TOTAL_ENTRIES} total entries allowed.\nYou can select up to ${getMaxMonths(yearCount)} months with ${yearCount} year(s).`);
+          return;
+        }
+      }
+      newMonths = [...newMonths, month];
+    }
+
+    // Check if all individual months are now selected (non-limit mode)
+    if (!limitSelection) {
+      const allMonthValues = monthOptions.filter(m => m.value !== 0).map(m => m.value);
+      const allSelected = allMonthValues.every(m => newMonths.includes(m));
+      if (allSelected) {
+        newMonths = [0, ...newMonths];
+      }
+    }
+
+    onMonthsChange(newMonths);
+    setIsMonthDropdownOpen(false);
+    setTimeout(() => onRefresh(), 100);
+  };
 
   const getYearDisplayText = () => {
-    if (!selectedYears || selectedYears.length === 0) return "All"
-    
+    const activeYears = getActiveYears();
+
+    if (!selectedYears || selectedYears.length === 0) {
+      return limitSelection ? "Select year(s)" : "All";
+    }
+
     // Check if "All" is selected or all individual years are selected
     const hasAll = selectedYears.includes(0)
     const allYearValues = yearOptions.filter(y => y.value !== 0).map(y => y.value)
     const allSelected = allYearValues.every(y => selectedYears.includes(y))
-    
-    if (hasAll || allSelected) return "All"
-    if (selectedYears.length === 1) return selectedYears[0].toString()
-    return `${selectedYears.length} selected`
+
+    if (!limitSelection && (hasAll || allSelected)) return "All"
+    if (activeYears.length === 1) return activeYears[0].toString()
+    return `${activeYears.length} selected`
   }
 
   const getMonthDisplayText = () => {
-    if (!selectedMonths || selectedMonths.length === 0) return "All"
-    
+    const activeMonths = getActiveMonths();
+
+    if (!selectedMonths || selectedMonths.length === 0) {
+      return limitSelection ? "Select month(s)" : "All";
+    }
+
     // Check if "All" is selected or all individual months are selected
     const hasAll = selectedMonths.includes(0)
     const allMonthValues = monthOptions.filter(m => m.value !== 0).map(m => m.value)
     const allSelected = allMonthValues.every(m => selectedMonths.includes(m))
-    
-    if (hasAll || allSelected) return "All"
-    if (selectedMonths.length === 1) {
-      const month = monthOptions.find(m => m.value === selectedMonths[0])
-      return month?.label || "All"
+
+    if (!limitSelection && (hasAll || allSelected)) return "All"
+    if (activeMonths.length === 1) {
+      const month = monthOptions.find(m => m.value === activeMonths[0])
+      return month?.label || "Select month(s)"
     }
-    return `${selectedMonths.length} selected`
+    return `${activeMonths.length} selected`
   }
 
   const removeYear = (year: number, e: React.MouseEvent) => {
@@ -356,20 +414,22 @@ export default function DashboardFilters({
               
               {isYearDropdownOpen && (
                 <div className="absolute z-50 w-full mt-1 bg-white border border-gray-200 rounded-md shadow-lg max-h-60 overflow-auto">
-                  {yearOptions.map((year) => (
-                    <label
-                      key={year.value}
-                      className="flex items-center px-3 py-2 hover:bg-gray-100 cursor-pointer"
-                    >
-                      <input
-                        type="checkbox"
-                        checked={(selectedYears || []).includes(year.value)}
-                        onChange={() => handleYearToggle(year.value)}
-                        className="mr-2"
-                      />
-                      <span className="text-sm">{year.label}</span>
-                    </label>
-                  ))}
+                  {yearOptions
+                    .filter((year) => !limitSelection || year.value !== 0)
+                    .map((year) => (
+                      <label
+                        key={year.value}
+                        className="flex items-center px-3 py-2 hover:bg-gray-100 cursor-pointer"
+                      >
+                        <input
+                          type="checkbox"
+                          checked={(selectedYears || []).includes(year.value)}
+                          onChange={() => handleYearToggle(year.value)}
+                          className="mr-2"
+                        />
+                        <span className="text-sm">{year.label}</span>
+                      </label>
+                    ))}
                 </div>
               )}
               
@@ -412,11 +472,13 @@ export default function DashboardFilters({
               
               {isMonthDropdownOpen && (
                 <div className="absolute z-50 w-full mt-1 bg-white border border-gray-200 rounded-md shadow-lg max-h-60 overflow-auto">
-                  {monthOptions.map((month) => (
-                    <label
-                      key={month.value}
-                      className="flex items-center px-3 py-2 hover:bg-gray-100 cursor-pointer"
-                    >
+                  {monthOptions
+                    .filter((month) => !limitSelection || month.value !== 0)
+                    .map((month) => (
+                      <label
+                        key={month.value}
+                        className="flex items-center px-3 py-2 hover:bg-gray-100 cursor-pointer"
+                      >
                       <input
                         type="checkbox"
                         checked={(selectedMonths || []).includes(month.value)}
