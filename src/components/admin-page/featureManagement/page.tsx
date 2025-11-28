@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import type { AxiosError } from "axios"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -120,7 +121,10 @@ const FeatureManagement: React.FC = () => {
       
       toast.success(`Feature ${newStatus ? 'enabled' : 'disabled'} successfully`);
     } catch (error) {
-      toast.error("Failed to update feature access");
+      const axiosError = error as AxiosError<{ message?: string }>;
+      const serverMessage =
+        axiosError?.response?.data?.message || axiosError.message;
+      toast.error(serverMessage || "You do not have access to this feature");
       console.error("Error updating feature:", error);
     }
   }
