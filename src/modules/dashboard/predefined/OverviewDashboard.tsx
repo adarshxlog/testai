@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import {
   DollarSign,
   TrendingUp,
@@ -13,6 +13,7 @@ import {
   PiggyBank,
   Receipt,
   TrendingDown,
+  X,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -26,7 +27,6 @@ import {
 
 import { dashboardAPI, OverviewDashboardData } from "@/services/dashboard.api";
 
-
 export default function OverviewDashboard() {
   const [dashboardData, setDashboardData] =
     useState<OverviewDashboardData | null>(null);
@@ -35,22 +35,31 @@ export default function OverviewDashboard() {
   const [lastUpdated, setLastUpdated] = useState<Date>(new Date());
 
   const currentDate = new Date();
-  const [selectedMonth, setSelectedMonth] = useState(
-    currentDate.getMonth() + 1
-  );
-  const [selectedYear, setSelectedYear] = useState(currentDate.getFullYear());
+  const defaultMonth = currentDate.getMonth() + 1;
+  const defaultYear = currentDate.getFullYear();
+
+  // Change to arrays for multi-select
+  const [selectedMonths, setSelectedMonths] = useState<number[]>([defaultMonth]);
+  const [selectedYears, setSelectedYears] = useState<number[]>([defaultYear]);
+
+  // For dropdown open/close
+  const [isMonthDropdownOpen, setIsMonthDropdownOpen] = useState(false);
+  const [isYearDropdownOpen, setIsYearDropdownOpen] = useState(false);
+
+  const monthDropdownRef = useRef<HTMLDivElement>(null);
+  const yearDropdownRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     fetchDashboardData();
-  }, [selectedMonth, selectedYear]);
+  }, [selectedMonths, selectedYears]);
 
   const fetchDashboardData = async () => {
     try {
       setLoading(true);
       setError(null);
       const response = await dashboardAPI.getOverviewDashboard(
-        [selectedMonth],
-       [ selectedYear]
+        selectedMonths,
+        selectedYears
       );
       setDashboardData(response.data);
       setLastUpdated(new Date());
@@ -86,13 +95,62 @@ export default function OverviewDashboard() {
     (_, i) => currentDate.getFullYear() - 5 + i
   );
 
+  // Multi-select handlers
+  const handleMonthToggle = (month: number) => {
+    setSelectedMonths((prev) =>
+      prev.includes(month)
+        ? prev.filter((m) => m !== month)
+        : [...prev, month]
+    );
+  };
+
+  const handleYearToggle = (year: number) => {
+    setSelectedYears((prev) =>
+      prev.includes(year)
+        ? prev.filter((y) => y !== year)
+        : [...prev, year]
+    );
+  };
+
+  const removeMonth = (month: number) => {
+    setSelectedMonths((prev) => prev.filter((m) => m !== month));
+  };
+
+  const removeYear = (year: number) => {
+    setSelectedYears((prev) => prev.filter((y) => y !== year));
+  };
+
+  // For display
+  const selectedMonthNames =
+    months
+      .filter((m) => selectedMonths.includes(m.value))
+      .map((m) => m.label)
+      .join(", ") || "None";
+  const selectedYearNames = selectedYears.join(", ") || "None";
+
   const handleRefresh = () => {
     fetchDashboardData();
   };
 
+  // Close dropdowns when clicking outside
   useEffect(() => {
-    fetchDashboardData();
-  }, [selectedMonth, selectedYear]);
+    const handleClickOutside = (event: MouseEvent) => {
+      if (
+        monthDropdownRef.current &&
+        !monthDropdownRef.current.contains(event.target as Node)
+      ) {
+        setIsMonthDropdownOpen(false);
+      }
+      if (
+        yearDropdownRef.current &&
+        !yearDropdownRef.current.contains(event.target as Node)
+      ) {
+        setIsYearDropdownOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
 
   if (loading) {
     return (
@@ -155,16 +213,11 @@ export default function OverviewDashboard() {
     return null;
   }
 
-  const selectedMonthName =
-    months.find((m) => m.value === selectedMonth)?.label || "Unknown";
-
   return (
     <div className="min-h-full">
       {/* Header */}
       <div className="max-w-7xl mx-auto px-6 py-8 bg-white shadow-md rounded-lg border border-gray-200">
-        
         <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
-          
           <div>
             <h1 className="text-2xl font-bold text-black tracking-tight mb-3 flex items-center gap-3">
               <div className="w-12 h-12 bg-gradient-to-br from-teal-400 to-teal-500 rounded-xl flex items-center justify-center shadow-lg">
@@ -173,69 +226,140 @@ export default function OverviewDashboard() {
               Dashboard Overview
             </h1>
             <p className="text-black text-md">
-              Monitor your business performance for {selectedMonthName}{" "}
-              {selectedYear}
+              Monitor your business performance for {selectedMonthNames}{" "}
+              {selectedYearNames}
             </p>
-            
           </div>
-          <div className="flex items-end gap-4">
-            {/* Month & Year Selectors */}
-            <div className="flex items-end gap-6">
-              {/* Month Selector */}
-              <div className="flex flex-col">
-                <label className="text-sm text-black font-bold mb-1">
-                  Month
-                </label>
-                <Select
-                  value={selectedMonth.toString()}
-                  onValueChange={(value) => setSelectedMonth(parseInt(value))}
+          <div className="flex items-start gap-4">
+            {/* Month Multi-Selector */}
+            <div className="flex flex-col" ref={monthDropdownRef}>
+              <label className="text-sm text-black font-bold mb-1">
+                Month(s)
+              </label>
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setIsMonthDropdownOpen((open) => !open)}
+                  className="w-44 h-10 bg-white rounded-md text-sm border border-gray-300 text-black shadow-sm hover:bg-gray-50 transition-all flex items-center justify-between px-3"
                 >
-                  <SelectTrigger className="w-36 h-10 bg-white/10 text-md backdrop-blur border border-gray-300 text-black shadow-sm hover:bg-white/20 transition-all">
-                    <SelectValue placeholder="Select month" />
-                  </SelectTrigger>
-                  <SelectContent>
+                  <span className="truncate">
+                    {selectedMonths.length === 0
+                      ? "Select month(s)"
+                      : selectedMonths.length === 1
+                      ? months.find((m) => m.value === selectedMonths[0])?.label
+                      : `${selectedMonths.length} months selected`}
+                  </span>
+                  <span className={`text-gray-400 text-xs transition-transform ${isMonthDropdownOpen ? "rotate-180" : ""}`}>▼</span>
+                </button>
+                {isMonthDropdownOpen && (
+                  <div className="absolute top-full left-0 z-50 w-48 mt-1 bg-white border border-gray-200 rounded-md shadow-lg max-h-60 overflow-auto">
                     {months.map((month) => (
-                      <SelectItem
+                      <label
                         key={month.value}
-                        value={month.value.toString()}
+                        className="flex items-center px-3 py-2 hover:bg-gray-100 cursor-pointer"
                       >
-                        {month.label}
-                      </SelectItem>
+                        <input
+                          type="checkbox"
+                          checked={selectedMonths.includes(month.value)}
+                          onChange={() => handleMonthToggle(month.value)}
+                          className="mr-2 accent-teal-500"
+                        />
+                        <span className="text-sm text-gray-700">{month.label}</span>
+                      </label>
                     ))}
-                  </SelectContent>
-                </Select>
+                  </div>
+                )}
               </div>
-
-              {/* Year Selector */}
-              <div className="flex flex-col">
-                <label className="text-sm text-black font-bold mb-1">
-                  Year
-                </label>
-                <Select
-                  value={selectedYear.toString()}
-                  onValueChange={(value) => setSelectedYear(parseInt(value))}
-                >
-                  <SelectTrigger className="w-28 h-10 bg-white/10 text-md backdrop-blur border border-gray-300 text-black shadow-sm hover:bg-white/20 transition-all">
-                    <SelectValue placeholder="Select year" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {years.map((year) => (
-                      <SelectItem key={year} value={year.toString()}>
-                        {year}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
+              {/* Selected Months Tags (excluding default) */}
+              {selectedMonths.filter((m) => m !== defaultMonth).length > 0 && (
+                <div className="flex flex-wrap gap-1 mt-2 max-w-52">
+                  {selectedMonths
+                    .filter((month) => month !== defaultMonth)
+                    .map((month) => {
+                      const monthLabel =
+                        months.find((m) => m.value === month)?.label || month;
+                      return (
+                        <span
+                          key={month}
+                          className="inline-flex items-center gap-1 px-2 py-0.5 bg-teal-100 text-teal-800 text-xs rounded-full"
+                        >
+                          {monthLabel}
+                          <X
+                            className="w-3 h-3 cursor-pointer hover:text-teal-600"
+                            onClick={() => removeMonth(month)}
+                          />
+                        </span>
+                      );
+                    })}
+                </div>
+              )}
             </div>
-
+            {/* Year Multi-Selector */}
+            <div className="flex flex-col" ref={yearDropdownRef}>
+              <label className="text-sm text-black font-bold mb-1">
+                Year(s)
+              </label>
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setIsYearDropdownOpen((open) => !open)}
+                  className="w-36 h-10 bg-white rounded-md text-sm border border-gray-300 text-black shadow-sm hover:bg-gray-50 transition-all flex items-center justify-between px-3"
+                >
+                  <span className="truncate">
+                    {selectedYears.length === 0
+                      ? "Select year(s)"
+                      : selectedYears.length === 1
+                      ? selectedYears[0]
+                      : `${selectedYears.length} years selected`}
+                  </span>
+                  <span className={`text-gray-400 text-xs transition-transform ${isYearDropdownOpen ? "rotate-180" : ""}`}>▼</span>
+                </button>
+                {isYearDropdownOpen && (
+                  <div className="absolute top-full left-0 z-50 w-36 mt-1 bg-white border border-gray-200 rounded-md shadow-lg max-h-60 overflow-auto">
+                    {years.map((year) => (
+                      <label
+                        key={year}
+                        className="flex items-center px-3 py-2 hover:bg-gray-100 cursor-pointer"
+                      >
+                        <input
+                          type="checkbox"
+                          checked={selectedYears.includes(year)}
+                          onChange={() => handleYearToggle(year)}
+                          className="mr-2 accent-blue-500"
+                        />
+                        <span className="text-sm text-gray-700">{year}</span>
+                      </label>
+                    ))}
+                  </div>
+                )}
+              </div>
+              {/* Selected Years Tags (excluding default) */}
+              {selectedYears.filter((y) => y !== defaultYear).length > 0 && (
+                <div className="flex flex-wrap gap-1 mt-2 max-w-36">
+                  {selectedYears
+                    .filter((year) => year !== defaultYear)
+                    .map((year) => (
+                      <span
+                        key={year}
+                        className="inline-flex items-center gap-1 px-2 py-0.5 bg-blue-100 text-blue-800 text-xs rounded-full"
+                      >
+                        {year}
+                        <X
+                          className="w-3 h-3 cursor-pointer hover:text-blue-600"
+                          onClick={() => removeYear(year)}
+                        />
+                      </span>
+                    ))}
+                </div>
+              )}
+            </div>
+            {/* Refresh Button */}
             <div className="flex flex-col">
-              <label className="invisible mb-1">Refresh</label>{" "}
-              {/* keeps alignment */}
+              <label className="text-sm font-bold mb-1 invisible">Refresh</label>
               <Button
                 onClick={handleRefresh}
                 disabled={loading}
-                className="w-28 h-10  bg-white/10 backdrop-blur border-white/20 text-black border border-gray-300 hover:bg-white/20 shadow-lg transition-all flex items-center gap-2"
+                className="h-10 px-4 bg-white rounded-md text-black border border-gray-300 hover:bg-gray-50 shadow-sm transition-all flex items-center justify-center gap-2"
               >
                 {loading ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
@@ -249,14 +373,11 @@ export default function OverviewDashboard() {
             </div>
           </div>
         </div>
-
         {/* Last Updated Section */}
-        
-          <div className="flex items-center justify-end text-sm text-gray-600">
-            <span className="mr-2">Last updated:</span>
-            <span className="font-medium">{lastUpdated.toLocaleString()}</span>
-          </div>
-        
+        <div className="flex items-center justify-end text-sm text-gray-600">
+          <span className="mr-2">Last updated:</span>
+          <span className="font-medium">{lastUpdated.toLocaleString()}</span>
+        </div>
       </div>
 
       <div className="max-w-7xl mx-auto px-6 py-8">
