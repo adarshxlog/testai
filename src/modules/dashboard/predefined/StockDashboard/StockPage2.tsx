@@ -18,12 +18,15 @@ export default function StockPage2() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [currencyFormat, setCurrencyFormat] = useState<CurrencyFormat>("lakhs");
-  const [selectedMonth, setSelectedMonth] = useState<number>(0); // Current month
-  const [selectedYear, setSelectedYear] = useState<number>(0);
+  const [selectedMonths, setSelectedMonths] = useState<number[]>([0]);; // Current month
+   const [selectedYears, setSelectedYears] = useState<number[]>([0]); // 0 means "All"
+
 
   useEffect(() => {
-    fetchDashboardData();
-  }, [selectedMonth,selectedYear]);
+    fetchDashboardData()
+  }, [selectedMonths, selectedYears])
+
+
 
   useEffect(() => {
     // Trigger re-render when currency format changes
@@ -33,9 +36,8 @@ export default function StockPage2() {
     try {
       setLoading(true);
       setError(null);
-      const month = selectedMonth === 0 ? undefined : selectedMonth
-      const year = selectedYear === 0 ? undefined : selectedYear
-      const response = await dashboardAPI.getStocksDashboard(month,year);
+     
+      const response = await dashboardAPI.getStocksDashboard(selectedMonths, selectedYears);
       setDashboardData(response.data);
     } catch (err: any) {
       setError(err.message || "Failed to load dashboard data");
@@ -112,11 +114,11 @@ export default function StockPage2() {
       {/* Dashboard Filters */}
       <div className="mb-4">
         <DashboardFilters
-          selectedYear={selectedYear}
-          selectedMonth={selectedMonth}
+          selectedYears={selectedYears}
+          selectedMonths={selectedMonths}
           currencyFormat={currencyFormat}
-          onYearChange={setSelectedYear}
-          onMonthChange={setSelectedMonth}
+          onYearsChange={setSelectedYears}
+          onMonthsChange={setSelectedMonths}
           onCurrencyFormatChange={setCurrencyFormat}
           onRefresh={fetchDashboardData}
           loading={loading}
@@ -184,7 +186,7 @@ export default function StockPage2() {
           ]}
           title="Detailed Inventory - Item Wise Breakdown"
           icon={FileText}
-          colorTheme="purple"
+          colorTheme="blue"
           maxHeight="calc(80vh - 8rem)"
           maxItems={50}
           emptyMessage="No inventory records found"

@@ -33,12 +33,13 @@ export default function ReceivablesPage2() {
   const zoomOutSalesperson = () => setSalespersonZoom(prev => Math.max(prev - 0.2, 0.5));
   const resetZoomSalesperson = () => setSalespersonZoom(1);
   const [currencyFormat, setCurrencyFormat] = useState<CurrencyFormat>("lakhs")
-  const [selectedMonth, setSelectedMonth] = useState<number>(0); // Current month
-  const [selectedYear, setSelectedYear] = useState<number>(0);
+  const [selectedMonths, setSelectedMonths] = useState<number[]>([0]);; // Current month
+   const [selectedYears, setSelectedYears] = useState<number[]>([0]); // 0 means "All"
+
 
   useEffect(() => {
-    fetchDashboardData()
-  }, [selectedMonth, selectedYear])
+        fetchDashboardData()
+    }, [selectedMonths, selectedYears])
 
   useEffect(() => {
     // Trigger re-render when currency format changes
@@ -48,9 +49,8 @@ export default function ReceivablesPage2() {
     try {
       setLoading(true)
       setError(null)
-      const month = selectedMonth === 0 ? undefined : selectedMonth
-      const year = selectedYear === 0 ? undefined : selectedYear
-      const response = await dashboardAPI.getReceivablesDashboard(month, year)
+     
+      const response = await dashboardAPI.getReceivablesDashboard(selectedMonths, selectedYears)
       setDashboardData(response.data)
     } catch (err: any) {
       setError(err.message || 'Failed to load dashboard data')
@@ -122,11 +122,11 @@ export default function ReceivablesPage2() {
     <div className="space-y-5 p-3">
       {/* Dashboard Filters */}
       <DashboardFilters
-        selectedYear={selectedYear}
-        selectedMonth={selectedMonth}
+        selectedYears={selectedYears}
+        selectedMonths={selectedMonths}
         currencyFormat={currencyFormat}
-        onYearChange={setSelectedYear}
-        onMonthChange={setSelectedMonth}
+        onYearsChange={setSelectedYears}
+        onMonthsChange={setSelectedMonths}
         onCurrencyFormatChange={setCurrencyFormat}
         onRefresh={fetchDashboardData}
         loading={loading}
@@ -134,7 +134,7 @@ export default function ReceivablesPage2() {
       />
       {/* Receivables by Salesperson Chart */}
       <Card className="p-3">
-        <div className="bg-purple-700 text-white p-2 rounded-t-lg -m-3 mb-3 flex items-center justify-between px-3">
+        <div className="gradient-primary text-white p-2 rounded-t-lg -m-3 mb-3 flex items-center justify-between px-3">
           <h3 className="text-base font-semibold text-center">Receivables by Salesperson</h3>
           <ZoomControls
             onZoomIn={zoomInSalesperson}
@@ -162,7 +162,7 @@ export default function ReceivablesPage2() {
                   tickFormatter={(value) => `${(value * 100).toFixed(0)}%`} 
                   fontSize={9} 
                 />
-                 <Bar dataKey="value" fill="#7c3aed">
+                 <Bar dataKey="value" fill="#20a7db" >
                   {/* --- ADDITION --- This will add the label above each bar */}
                   <LabelList
                     dataKey="percentage"
@@ -189,7 +189,7 @@ export default function ReceivablesPage2() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         {/* Customer Wise Outstanding List */}
         <Card className="p-3">
-          <div className="bg-purple-700 text-white p-2 rounded-t-lg -m-3 mb-3">
+          <div className="gradient-primary text-white p-2 rounded-t-lg -m-3 mb-3">
             <h3 className="text-base font-semibold text-center">CUSTOMER WISE - %OUTSTANDING</h3>
           </div>
           <div className="h-64 overflow-y-auto">
@@ -235,7 +235,7 @@ export default function ReceivablesPage2() {
 
         {/* Salesperson Wise Outstanding List */}
         <Card className="p-3">
-          <div className="bg-purple-700 text-white p-2 rounded-t-lg -m-3 mb-3">
+          <div className="gradient-primary text-white p-2 rounded-t-lg -m-3 mb-3">
             <h3 className="text-base font-semibold text-center">SALESPERSON WISE - % OUTSTANDING</h3>
           </div>
           <div className="h-64 overflow-y-auto">

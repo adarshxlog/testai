@@ -24,7 +24,7 @@ import Pagination from "@/components/common/pagination" // <-- Ensure you have t
 import ConfirmationDialog from "@/components/common/confirmation-dialog";
 import { fetchOverviewStats } from "@/utils/fetchOverviewStats";
 
-// Define interfaces based on API responses
+
 interface Policy {
   policyId: string
   policyName: string
@@ -92,7 +92,8 @@ export default function RolesPage() {
               "Content-Type": "application/json",
             },
           }),
-          fetch(`${API_BASE_URL}/policy?limit=10&offset=0`, {
+          // Increase limit to print all policies in console (temporary)
+          fetch(`${API_BASE_URL}/policy?limit=100&offset=0`, {
             method: "GET",
             headers: {
               Authorization: `${token}`,
@@ -114,7 +115,8 @@ export default function RolesPage() {
         const policiesData = await policiesResponse.json()
 
         console.log("Roles fetched:", rolesData.data.roles)
-        console.log("Policies fetched:", policiesData.data.policies)
+        console.log("Policies fetched (count):", policiesData?.data?.policies?.length ?? 0)
+        console.log("Policies fetched (full list):", policiesData?.data?.policies)
 
         setRoles(rolesData.data.roles)
         setAvailablePolicies(

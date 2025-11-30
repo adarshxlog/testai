@@ -57,15 +57,18 @@ const CreditNotesPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [currencyFormat, setCurrencyFormat] = useState<"none" | "thousands" | "lakhs" | "crores">("thousands");
-  const [selectedMonth, setSelectedMonth] = useState<number>(0); // 0 means "All"
-  const [selectedYear, setSelectedYear] = useState<number>(0); // 0 means "All"
+  const [selectedMonths, setSelectedMonths] = useState<number[]>([0]);; // 0 means "All"
+   const [selectedYears, setSelectedYears] = useState<number[]>([0]); // 0 means "All"
+ // 0 means "All"
   const [lastUpdated, setLastUpdated] = useState<Date>(new Date());
   const [customerChartZoom, setCustomerChartZoom] = useState(1);
   const [salespersonChartZoom, setSalespersonChartZoom] = useState(1);
 
   useEffect(() => {
-    fetchDashboardData();
-  }, [selectedMonth,selectedYear]);
+    fetchDashboardData()
+  }, [selectedMonths, selectedYears])
+
+
 
   useEffect(() => {
     // Force chart re-render when currency format changes
@@ -84,12 +87,11 @@ const CreditNotesPage: React.FC = () => {
     try {
       setLoading(true);
       setError(null);
+ 
       
-      // If "All" is selected, don't pass month/year parameters
-      const month = selectedMonth === 0 ? undefined : selectedMonth;
-      const year = selectedYear === 0 ? undefined : selectedYear;
-      
-      const response = await dashboardAPI.getSalesDashboard(month, year);
+      const response = await dashboardAPI.getSalesDashboard(selectedMonths, selectedYears)
+
+
       setDashboardData(response.data);
       setLastUpdated(new Date());
       
@@ -131,8 +133,8 @@ const CreditNotesPage: React.FC = () => {
       {
         label: 'Credit Notes (INR)',
         data: customerSummaryData.map((item) => item.totalCnAmount),
-        backgroundColor: '#9D6BB3',
-        borderColor: '#7B2D8E',
+        backgroundColor: '#62c1e5',
+        borderColor: '#20a7db',
         borderWidth: 2,
         barThickness: 40,
       },
@@ -147,8 +149,8 @@ const CreditNotesPage: React.FC = () => {
       {
         label: 'Credit Notes (INR)',
         data: salespersonSummaryData.map((item) => item.cnTotalAmount),
-        backgroundColor: '#9D6BB3',
-        borderColor: '#7B2D8E',
+        backgroundColor: '#62c1e5',
+        borderColor: '#20a7db',
         borderWidth: 2,
         barThickness: 60,
       },
@@ -179,7 +181,7 @@ const CreditNotesPage: React.FC = () => {
         max: 0,
         ticks: {
           callback: (value: number) => formatCurrency(Math.abs(value), currencyFormat),
-          color: '#666',
+          color: '#000000',
           font: { size: 12 },
         },
         grid: {
@@ -265,20 +267,21 @@ const CreditNotesPage: React.FC = () => {
   return (
     <div className="p-5 bg-gray-100 min-h-screen overflow-y-auto">
       <DashboardFilters
-        selectedMonth={selectedMonth}
-        selectedYear={selectedYear}
+        selectedMonths={selectedMonths}
+        selectedYears={selectedYears}
         currencyFormat={currencyFormat}
         loading={loading}
-        onMonthChange={setSelectedMonth}
-        onYearChange={setSelectedYear}
+        onMonthsChange={setSelectedMonths}
+        onYearsChange={setSelectedYears}
         onCurrencyFormatChange={setCurrencyFormat}
         onRefresh={handleRefresh}
         dashboardType="sales"
       />
+
       
       {/* Main Table Section */}
       <div className="bg-white rounded-lg shadow-md overflow-hidden mb-5">
-        <div className="bg-purple-800 text-white p-3 text-center font-semibold text-lg">
+        <div className="gradient-primary text-white p-3 text-center font-semibold text-lg">
           Credit Notes for Current Month
         </div>
         <div className="overflow-x-auto">
@@ -323,7 +326,7 @@ const CreditNotesPage: React.FC = () => {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
         {/* CN Summary by Customer Chart */}
         <div className="flex-1 bg-white rounded-lg p-5 shadow-md">
-          <div className="bg-purple-800 text-white p-3 rounded mb-4 flex items-center justify-between">
+          <div className="gradient-primary text-white p-3 rounded mb-4 flex items-center justify-between">
             <span className="font-semibold">CN Summary by Customer</span>
             <ZoomControls
               onZoomIn={zoomInCustomerChart}
@@ -347,7 +350,7 @@ const CreditNotesPage: React.FC = () => {
 
         {/* CN Summary by Salesperson Chart */}
         <div className="flex-1 bg-white rounded-lg p-5 shadow-md">
-          <div className="bg-purple-800 text-white p-3 rounded mb-4 flex items-center justify-between">
+          <div className="gradient-primary text-white p-3 rounded mb-4 flex items-center justify-between">
             <span className="font-semibold">CN Summary by Salesperson</span>
             <ZoomControls
               onZoomIn={zoomInSalespersonChart}

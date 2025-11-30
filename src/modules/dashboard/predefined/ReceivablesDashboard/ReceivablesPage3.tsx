@@ -40,8 +40,9 @@ export default function ReceivablesPage3() {
   const [error, setError] = useState<string | null>(null);
   const currentDate = new Date("2025-09-23T15:38:00Z"); // 03:38 PM IST, September 23, 2025
   const [currencyFormat, setCurrencyFormat] = useState<CurrencyFormat>("lakhs");
-  const [selectedMonth, setSelectedMonth] = useState<number>(0); // Current month
-  const [selectedYear, setSelectedYear] = useState<number>(0);
+  const [selectedMonths, setSelectedMonths] = useState<number[]>([0]);// Current month
+   const [selectedYears, setSelectedYears] = useState<number[]>([0]); // 0 means "All"
+
 
   // Format the last updated date
   const formatLastUpdated = (date: Date) => {
@@ -65,17 +66,15 @@ export default function ReceivablesPage3() {
 
   useEffect(() => {
     fetchDashboardData();
-  }, [selectedMonth, selectedYear]); // Note: Current API may not use these filters
+  }, [selectedMonths, selectedYears]); // Note: Current API may not use these filters
 
   const fetchDashboardData = async () => {
     try {
       setLoading(true);
       setError(null);
 
-      // If "All" is selected, don't pass month/year parameters
-      const month = selectedMonth === 0 ? undefined : selectedMonth;
-      const year = selectedYear === 0 ? undefined : selectedYear;
-      const response = await dashboardAPI.getReceivablesDashboard(month,year);
+    
+      const response = await dashboardAPI.getReceivablesDashboard(selectedMonths,selectedYears);
       setDashboardData(response.data);
     } catch (err: any) {
       setError(err.message || "Failed to load dashboard data");
@@ -195,11 +194,11 @@ export default function ReceivablesPage3() {
     <div className="space-y-4 p-3 h-[80vh] overflow-auto">
       {/* Dashboard Filters */}
       <DashboardFilters
-        selectedYear={selectedYear}
-        selectedMonth={selectedMonth}
+        selectedYears={selectedYears}
+        selectedMonths={selectedMonths}
         currencyFormat={currencyFormat}
-        onYearChange={setSelectedYear}
-        onMonthChange={setSelectedMonth}
+        onYearsChange={setSelectedYears}
+        onMonthsChange={setSelectedMonths}
         onCurrencyFormatChange={setCurrencyFormat}
         onRefresh={fetchDashboardData}
         loading={loading}
@@ -214,7 +213,7 @@ export default function ReceivablesPage3() {
       {/* Summary Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
         <Card className="p-3 bg-gradient-to-r from-red-50 to-red-100 border-red-200">
-          <div className="bg-red-600 text-white p-2 rounded-t-lg -m-3 mb-3">
+          <div className="gradient-primary text-white p-2 rounded-t-lg -m-3 mb-3">
             <h3 className="text-xs font-semibold text-center flex items-center justify-center gap-1">
               <TrendingDown className="h-3 w-3" />
               Long Due OS (&gt; 90 Days)
@@ -262,7 +261,7 @@ export default function ReceivablesPage3() {
 
       {/* Customers Receivables Chart */}
       <Card className="p-3">
-        <div className="bg-purple-700 text-white p-2 rounded-t-lg -m-3 mb-3 flex items-center justify-between px-3">
+        <div className="gradient-primary text-white p-2 rounded-t-lg -m-3 mb-3 flex items-center justify-between px-3">
           <h3 className="text-base font-semibold flex justify-center">
             Customers Receivables with Outstanding &gt; 90 Days
             <p className="text-purple-100 text-xs text-center items-baseline my-auto px-1">
@@ -308,7 +307,7 @@ export default function ReceivablesPage3() {
                   }
                   fontSize={9}
                 />
-                <Bar dataKey="value" fill="#a855f7" radius={[3, 3, 0, 0]}>
+                <Bar dataKey="value" fill="#20a7db" radius={[3, 3, 0, 0]}>
                   <LabelList
                     dataKey="value"
                     position="top"
@@ -408,7 +407,7 @@ export default function ReceivablesPage3() {
         ]}
         title="Top Customers with Outstanding > 90 Days"
         icon={FileText}
-        colorTheme="purple"
+        colorTheme="blue"
         maxHeight="180px"
         maxItems={10}
         emptyMessage="No overdue receivables data available"

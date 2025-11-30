@@ -24,13 +24,14 @@ export default function StockPage1() {
   const [topValueCount, setTopValueCount] = useState(10);
 
   const [currencyFormat, setCurrencyFormat] = useState<CurrencyFormat>("lakhs");
-  const [selectedMonth, setSelectedMonth] = useState<number>(0); // Current month
+  const [selectedMonths, setSelectedMonths] = useState<number[]>([0]);; // Current month
 
-  const [selectedYear, setSelectedYear] = useState<number>(0);
+   const [selectedYears, setSelectedYears] = useState<number[]>([0]); // 0 means "All"
+
 
   useEffect(() => {
     fetchDashboardData();
-  }, [selectedMonth, selectedYear]);
+  }, [selectedMonths, selectedYears]);
 
   const filteredTopItemsByClosingQty = useMemo(() => {
     if (!dashboardData?.topItemsByClosingQty) return [];
@@ -47,8 +48,8 @@ export default function StockPage1() {
       setLoading(true);
       setError(null);
       const response = await dashboardAPI.getStocksDashboard(
-        selectedMonth,
-        selectedYear
+        selectedMonths,
+        selectedYears
       );
       setDashboardData(response.data);
     } catch (err: any) {
@@ -139,11 +140,11 @@ export default function StockPage1() {
   return (
     <div className="p-4 bg-gray-50 min-h-screen">
       <DashboardFilters
-        selectedYear={selectedYear}
-        selectedMonth={selectedMonth}
+        selectedYears={selectedYears}
+        selectedMonths={selectedMonths}
         currencyFormat={currencyFormat}
-        onYearChange={setSelectedYear}
-        onMonthChange={setSelectedMonth}
+        onYearsChange={setSelectedYears}
+        onMonthsChange={setSelectedMonths}
         onCurrencyFormatChange={setCurrencyFormat}
         onRefresh={fetchDashboardData}
         loading={loading}
@@ -181,7 +182,7 @@ export default function StockPage1() {
         <div className="grid grid-cols-2 gap-4">
           {/* Top Items by Closing QTY */}
           <Card className="p-0 overflow-hidden rounded-lg">
-            <div className="bg-purple-800 text-white p-3 text-center flex justify-between items-center">
+            <div className="gradient-primary text-white p-3 text-center flex justify-between items-center">
               <h3 className="font-bold text-base flex-1">
                 TOP {topQtyCount} ITEMS - BY Closing QTY
               </h3>
@@ -191,7 +192,7 @@ export default function StockPage1() {
                   value={topQtyCount.toString()}
                   onValueChange={(val) => setTopQtyCount(parseInt(val))}
                 >
-                  <SelectTrigger className="h-7 w-20 text-xs bg-purple-700 border-purple-600" />
+                  <SelectTrigger className="h-7 w-20 text-xs bg-white text-black" />
                   <SelectContent>
                     {generateDropdownOptions(topItemsByClosingQty.length).map(
                       (opt) => (
@@ -220,7 +221,7 @@ export default function StockPage1() {
                       <div className="flex-1 relative">
                         <div className="bg-gray-300 h-5 rounded">
                           <div
-                            className="bg-purple-600 h-5 rounded"
+                            className="gradient-primary h-5 rounded"
                             style={{
                               width: `${Math.min(
                                 (Math.abs(item.closingQty) /
@@ -256,7 +257,7 @@ export default function StockPage1() {
 
           {/* Top Items by Closing Value */}
           <Card className="p-0 overflow-hidden rounded-lg">
-            <div className="bg-purple-800 text-white p-3 text-center flex justify-between items-center">
+            <div className="gradient-primary text-white p-3 text-center flex justify-between items-center">
               <h3 className="font-bold text-base flex-1">
                 TOP {topValueCount} ITEMS - BY Closing Value
               </h3>
@@ -266,7 +267,7 @@ export default function StockPage1() {
                   value={topValueCount.toString()}
                   onValueChange={(val) => setTopValueCount(parseInt(val))}
                 >
-                  <SelectTrigger className="h-7 w-20 text-xs bg-purple-700 border-purple-600" />
+                  <SelectTrigger className="h-7 w-20 text-xs bg-white text-black" />
                   <SelectContent>
                     {generateDropdownOptions(topItemsByClosingValue.length).map(
                       (opt) => (
@@ -295,7 +296,7 @@ export default function StockPage1() {
                       <div className="flex-1 relative">
                         <div className="bg-gray-300 h-5 rounded">
                           <div
-                            className="bg-purple-600 h-5 rounded"
+                            className="gradient-primary h-5 rounded"
                             style={{
                               width: `${Math.min(
                                 (Math.abs(item.closingValue) /

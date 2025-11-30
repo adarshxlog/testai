@@ -57,13 +57,14 @@ export default function SalesPage6() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [currencyFormat, setCurrencyFormat] = useState<"none" | "thousands" | "lakhs" | "crores">("thousands")
-  const [selectedMonth, setSelectedMonth] = useState<number>(0);// 0 means "All"
-  const [selectedYear, setSelectedYear] = useState<number>(0); // 0 means "All"
+  const [selectedMonths, setSelectedMonths] = useState<number[]>([0]);;// 0 means "All"
+   const [selectedYears, setSelectedYears] = useState<number[]>([0]); // 0 means "All"
+ // 0 means "All"
   const [lastUpdated, setLastUpdated] = useState<Date>(new Date())
 
   useEffect(() => {
     fetchDashboardData()
-  }, [selectedMonth, selectedYear])
+  }, [selectedMonths, selectedYears])
 
   const fetchDashboardData = async () => {
     try {
@@ -71,10 +72,10 @@ export default function SalesPage6() {
       setError(null)
       
       // If "All" is selected, don't pass month/year parameters
-      const month = selectedMonth === 0 ? undefined : selectedMonth
-      const year = selectedYear === 0 ? undefined : selectedYear
+      // const month = selectedMonth === 0 ? undefined : selectedMonth
+      // const year = selectedYear === 0 ? undefined : selectedYear
       
-      const response = await dashboardAPI.getSalesDashboard(month, year)
+      const response = await dashboardAPI.getSalesDashboard(selectedMonths, selectedYears)
       setDashboardData(response.data)
       setLastUpdated(new Date())
     } catch (err: any) {
@@ -162,12 +163,12 @@ export default function SalesPage6() {
     <div className="p-4 bg-gray-50 h-[85vh] overflow-auto">
       <div className="max-w-7xl mx-auto">
         <DashboardFilters
-          selectedMonth={selectedMonth}
-          selectedYear={selectedYear}
+          selectedMonths={selectedMonths}
+          selectedYears={selectedYears}
           currencyFormat={currencyFormat}
           loading={loading}
-          onMonthChange={setSelectedMonth}
-          onYearChange={setSelectedYear}
+          onMonthsChange={setSelectedMonths}
+          onYearsChange={setSelectedYears}
           onCurrencyFormatChange={setCurrencyFormat}
           onRefresh={handleRefresh}
           dashboardType="sales"
@@ -175,7 +176,7 @@ export default function SalesPage6() {
         
         {/* Customer Revenue Comparison Table */}
         <div className="w-full overflow-hidden bg-white rounded-lg shadow-sm border border-gray-200">
-          <div className="bg-purple-700 text-white p-4">
+          <div className="gradient-primary text-white p-4">
             <h2 className="text-lg font-semibold text-center">
               Customer Revenue Comparison : Current Month vs Previous Month
             </h2>

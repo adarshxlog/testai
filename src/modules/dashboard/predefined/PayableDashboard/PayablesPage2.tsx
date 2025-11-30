@@ -15,19 +15,20 @@ export default function PayablesPage2() {
   
   
   // Filter states
-  const [selectedMonth, setSelectedMonth] = useState<number>(0); // Current month
-  const [selectedYear, setSelectedYear] = useState<number>(0);
+  const [selectedMonths, setSelectedMonths] = useState<number[]>([0]);; // Current month
+   const [selectedYears, setSelectedYears] = useState<number[]>([0]); // 0 means "All"
+
   const [currencyFormat, setCurrencyFormat] = useState<CurrencyFormat>('thousands')
 
   useEffect(() => {
     fetchDashboardData()
-  }, [selectedYear, selectedMonth])
+  }, [selectedYears, selectedMonths])
 
   const fetchDashboardData = async () => {
     try {
       setLoading(true)
       setError(null)
-      const response = await dashboardAPI.getPayablesDashboard(selectedYear, selectedMonth)
+      const response = await dashboardAPI.getPayablesDashboard(selectedYears, selectedMonths)
       setDashboardData(response.data)
     
     } catch (err: any) {
@@ -96,11 +97,11 @@ export default function PayablesPage2() {
       <div className="max-w-7xl mx-auto space-y-6">
         {/* Dashboard Filters */}
         <DashboardFilters
-          selectedYear={selectedYear}
-          selectedMonth={selectedMonth}
+          selectedYears={selectedYears}
+          selectedMonths={selectedMonths}
           currencyFormat={currencyFormat}
-          onYearChange={setSelectedYear}
-          onMonthChange={setSelectedMonth}
+          onYearsChange={setSelectedYears}
+          onMonthsChange={setSelectedMonths}
           onCurrencyFormatChange={setCurrencyFormat}
           onRefresh={fetchDashboardData}
           loading={loading}
@@ -110,28 +111,28 @@ export default function PayablesPage2() {
       
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="bg-gradient-to-r from-red-600 to-red-700 text-white p-6 rounded-2xl shadow-lg hover:shadow-xl transition-all duration-200">
+          <div className="bg-gradient-to-br from-emerald-200 to-teal-400 text-white p-6 rounded-2xl shadow-lg hover:shadow-xl transition-all duration-200">
             <div className="flex items-center justify-between">
               <div>
-                <div className="text-red-100 text-sm font-medium mb-1">Long Due OS &gt;90 Days</div>
+                <div className="text-gray-700 text-sm font-medium mb-1">Long Due OS &gt;90 Days</div>
                 <div className="text-3xl font-bold">{formatCurrency(dashboardData?.agingBucket?.moreThan90Days || 0, currencyFormat)}</div>
               </div>
               <TrendingUp className="h-8 w-8 text-red-200" />
             </div>
           </div>
-          <div className="bg-gradient-to-r from-purple-600 to-purple-700 text-white p-6 rounded-2xl shadow-lg hover:shadow-xl transition-all duration-200">
+          <div className="bg-gradient-to-br from-blue-300 to-indigo-400 text-white p-6 rounded-2xl shadow-lg hover:shadow-xl transition-all duration-200">
             <div className="flex items-center justify-between">
               <div>
-                <div className="text-purple-100 text-sm font-medium mb-1">No of Vendors</div>
+                <div className="text-gray-700 text-sm font-medium mb-1">No of Vendors</div>
                 <div className="text-3xl font-bold">{totalVendors}</div>
               </div>
               <Users className="h-8 w-8 text-purple-200" />
             </div>
           </div>
-          <div className="bg-gradient-to-r from-indigo-600 to-indigo-700 text-white p-6 rounded-2xl shadow-lg hover:shadow-xl transition-all duration-200">
+          <div className="bg-gradient-to-br from-sky-300 to-sky-400 text-white p-6 rounded-2xl shadow-lg hover:shadow-xl transition-all duration-200">
             <div className="flex items-center justify-between">
               <div>
-                <div className="text-indigo-100 text-sm font-medium mb-1">No of Invoices</div>
+                <div className="text-gray-700 text-sm font-medium mb-1">No of Invoices</div>
                 <div className="text-3xl font-bold">{totalInvoices}</div>
               </div>
               <FileText className="h-8 w-8 text-indigo-200" />
@@ -142,7 +143,7 @@ export default function PayablesPage2() {
         <div className="grid grid-cols-1 xl:grid-cols-5 gap-6">
           <div className="xl:col-span-3">
             <div className="bg-white rounded-2xl shadow-xl overflow-hidden">
-              <div className="bg-gradient-to-r from-purple-600 to-purple-700 text-white p-2">
+              <div className="gradient-primary text-white p-2">
                 <h2 className="text-lg font-semibold flex items-center gap-2">
                   <TrendingUp className="h-5 w-5" />
                   Vendors Payables with Outstanding &gt; 90 Days
@@ -168,12 +169,12 @@ export default function PayablesPage2() {
                               className="bg-gray-100 h-6 rounded-full"
                             >
                               <div
-                                className="bg-gradient-to-r from-purple-500 to-purple-600 h-6 rounded-full transition-all duration-300"
+                                className="gradient-primary h-6 rounded-full transition-all duration-300"
                                 style={{ width: `${Math.max((vendor.amount / maxAmount) * 100, 8)}%` }}
                               />
                             </div>
                           </div>
-                          <div className="w-20 text-sm text-right font-semibold text-purple-700 ml-2">
+                          <div className="w-20 text-sm text-right font-semibold text-gray-700 ml-2">
                             {formatCurrency(vendor.amount, currencyFormat)}
                           </div>
                         </div>
@@ -200,7 +201,7 @@ export default function PayablesPage2() {
           <div className="xl:col-span-2 space-y-5">
             {/* Vendor Wise Outstanding */}
             <div className="bg-white rounded-2xl shadow-xl overflow-hidden">
-              <div className="bg-gradient-to-r from-blue-600 to-blue-700 text-white p-3">
+              <div className="gradient-primary text-white p-3">
                 <h2 className="text-sm font-semibold flex items-center gap-2">
                   <Users className="h-4 w-4" />
                   VENDOR WISE - %OUTSTANDING
@@ -208,7 +209,7 @@ export default function PayablesPage2() {
               </div>
               <div className="max-h-[15rem] overflow-auto custom-scrollbar">
                 <table className="w-full text-xs">
-                  <thead className="bg-gradient-to-r from-gray-50 to-gray-100 sticky top-0">
+                  <thead className="bg-gray-100 sticky top-0">
                     <tr>
                       <th className="p-3 text-left font-semibold text-gray-700">Vendor Name</th>
                       <th className="p-3 text-right font-semibold text-gray-700">Inv Amount</th>
@@ -291,7 +292,7 @@ export default function PayablesPage2() {
               ]}
               title="LONG DUE VENDORS - INVOICE LEVEL BREAKUP"
               icon={FileText}
-              colorTheme="green"
+              colorTheme="blue"
               maxHeight="15rem"
               maxItems={10}
               maxChildItems={5}

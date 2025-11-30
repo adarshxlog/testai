@@ -24,6 +24,7 @@ import DrillDownTable from "@/components/common/DrillDownTable";
 import DashboardFilters, {
   type CurrencyFormat,
 } from "../components/DashboardFilters";
+import { s } from "node_modules/framer-motion/dist/types.d-Cjd591yU";
 
 export default function ReceivablesPage4() {
   const [dashboardData, setDashboardData] = useState<ReceivablesData | null>(
@@ -34,24 +35,24 @@ export default function ReceivablesPage4() {
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize] = useState(12); // Fixed page size
   const [currencyFormat, setCurrencyFormat] = useState<CurrencyFormat>("lakhs");
-  const [selectedMonth, setSelectedMonth] = useState<number>(0); // Current month
-  const [selectedYear, setSelectedYear] = useState<number>(0);
+  const [selectedMonths, setSelectedMonths] = useState<number[]>([0]);; // Current month
+   const [selectedYears, setSelectedYears] = useState<number[]>([0]); // 0 means "All"
+
 
   useEffect(() => {
     fetchDashboardData();
-  }, [currentPage, selectedMonth, selectedYear]);
+  }, [currentPage, selectedMonths, selectedYears]);
 
   const fetchDashboardData = async () => {
     try {
       setLoading(true);
       setError(null);
-      const month = selectedMonth === 0 ? undefined : selectedMonth;
-      const year = selectedYear === 0 ? undefined : selectedYear;
+      
       const response = await dashboardAPI.getReceivablesDashboard(
         currentPage,
         pageSize,
-        month,
-        year
+        selectedMonths,
+        selectedYears
       );
       setDashboardData(response.data);
     } catch (err: any) {
@@ -148,11 +149,11 @@ export default function ReceivablesPage4() {
         {/* Dashboard Filters */}
         <div className="mb-4">
           <DashboardFilters
-            selectedYear={selectedYear}
-            selectedMonth={selectedMonth}
+            selectedYears={selectedYears}
+            selectedMonths={selectedMonths}
             currencyFormat={currencyFormat}
-            onYearChange={setSelectedYear}
-            onMonthChange={setSelectedMonth}
+            onYearsChange={setSelectedYears}
+            onMonthsChange={setSelectedMonths}
             onCurrencyFormatChange={setCurrencyFormat}
             onRefresh={fetchDashboardData}
             loading={loading}
@@ -402,7 +403,7 @@ export default function ReceivablesPage4() {
           ]}
           title="DETAILED RECEIVABLES TABLE"
           icon={FileText}
-          colorTheme="purple"
+          colorTheme="green"
           maxChildItems={10}
           maxHeight="calc(80vh - 12rem)"
           maxItems={50}

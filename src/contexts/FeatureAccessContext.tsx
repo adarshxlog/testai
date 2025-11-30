@@ -52,13 +52,13 @@ export const FeatureAccessProvider: React.FC<{ children: React.ReactNode }> = ({
   };
 
   const hasFeatureAccess = (route: string): boolean => {
-    // Admin always has access
+    // SUPER_ADMIN has access to all features for system administration
     const userRole = localStorage.getItem('role');
-    if (userRole === 'ADMIN' || userRole==='SUPER_ADMIN') {
+    if (userRole === 'SUPER_ADMIN') {
       return true;
     }
 
-    // Check if user has access to this route
+    // All other users (including ADMIN) must have features explicitly assigned
     return userFeatures.some(feature => feature.route === route);
   };
 

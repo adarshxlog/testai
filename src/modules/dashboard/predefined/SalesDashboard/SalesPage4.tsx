@@ -5,6 +5,7 @@ import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContaine
 import { Loader2, ZoomIn, ZoomOut, RotateCcw, ArrowUp, ArrowDown, ChevronRight, ChevronDown } from "lucide-react"
 import { dashboardAPI, SalesData } from '@/services/dashboard.api'
 import DashboardFilters, { formatCurrency, formatDisplayValue, formatLargeNumber } from "../components/DashboardFilters";
+import { getChartGradient, CHART_TEXT_SUBTLE } from "../../theme/colors";
 // Chart Zoom Wrapper Component
 const ChartZoomWrapper = ({ children }) => {
   const [zoom, setZoom] = useState(100)
@@ -97,6 +98,15 @@ const ChartZoomWrapper = ({ children }) => {
 }
 
 // Drill Down Table Component
+const TABLE_GRADIENTS: Record<string, string> = {
+  purple: getChartGradient(0, 2),
+  sunset: getChartGradient(2, 4),
+  aqua: getChartGradient(4, 6),
+};
+
+const SALES_HEADER_GRADIENT = getChartGradient(1, 3);
+const SALES_ALT_HEADER_GRADIENT = getChartGradient(3, 6);
+
 const DrillDownTable = ({ data, columns, title, colorTheme, maxHeight, maxItems, emptyMessage, formatNumber }) => {
   const [expandedRows, setExpandedRows] = useState(new Set())
 
@@ -114,9 +124,14 @@ const DrillDownTable = ({ data, columns, title, colorTheme, maxHeight, maxItems,
     return index % 2 === 0 ? 'bg-white' : 'bg-gray-50'
   }
 
+  const resolvedGradient =
+    (typeof colorTheme === "string" && TABLE_GRADIENTS[colorTheme]) ||
+    (colorTheme?.gradient as string) ||
+    TABLE_GRADIENTS.purple
+
   return (
     <div className="bg-white rounded-lg shadow-sm border mb-6">
-      <div style={{ backgroundColor: '#7E22CF' }} className="py-3 rounded-t-lg">
+      <div style={{ background: resolvedGradient }} className="py-3 rounded-t-lg">
         <h3 className="text-white text-center text-base font-medium">
           {title}
         </h3>
@@ -188,7 +203,7 @@ const CustomXAxisTick = ({ x, y, payload }) => {
   const line2 = words.slice(2).join(' ');
   return (
     <g transform={`translate(${x},${y})`}>
-      <text x={0} y={0} dy={16} textAnchor="middle" fill="#666" fontSize={12}>
+      <text x={0} y={0} dy={16} textAnchor="middle" fill={CHART_TEXT_SUBTLE} fontSize={12}>
         <tspan x="0" dy="0">{line1}</tspan>
         {line2 && <tspan x="0" dy="15">{line2}</tspan>}
       </text>
@@ -201,24 +216,22 @@ const SalesPage4: React.FC = () => {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [currencyFormat, setCurrencyFormat] = useState<"none" | "thousands" | "lakhs" | "crores">("thousands")
-  const [selectedMonth, setSelectedMonth] = useState<number>(0);
-  const [selectedYear, setSelectedYear] = useState<number>(0); // 0 means "All"
+  const [selectedMonths, setSelectedMonths] = useState<number[]>([0]);
+  const [selectedYears, setSelectedYears] = useState<number[]>([0]); // 0 means "All"
   const [lastUpdated, setLastUpdated] = useState<Date>(new Date())
 
   useEffect(() => {
     fetchDashboardData()
-  }, [selectedMonth, selectedYear])
+  }, [selectedMonths, selectedYears])
 
   const fetchDashboardData = async () => {
     try {
       setLoading(true)
       setError(null)
       
-      // If "All" is selected, don't pass month/year parameters
-      const month = selectedMonth === 0 ? undefined : selectedMonth
-      const year = selectedYear === 0 ? undefined : selectedYear
+  
       
-      const response = await dashboardAPI.getSalesDashboard(month, year)
+      const response = await dashboardAPI.getSalesDashboard(selectedMonths, selectedYears)
       setDashboardData(response.data)
       setLastUpdated(new Date())
     } catch (err: any) {
@@ -338,12 +351,12 @@ const SalesPage4: React.FC = () => {
     <div className="p-4 bg-gray-100 min-h-screen">
       {/* Header with Filters */}
       <DashboardFilters
-        selectedMonth={selectedMonth}
-        selectedYear={selectedYear}
+        selectedMonths={selectedMonths}
+        selectedYears={selectedYears}
         currencyFormat={currencyFormat}
         loading={loading}
-        onMonthChange={setSelectedMonth}
-        onYearChange={setSelectedYear}
+        onMonthsChange={setSelectedMonths}
+        onYearsChange={setSelectedYears}
         onCurrencyFormatChange={setCurrencyFormat}
         onRefresh={handleRefresh}
         dashboardType="sales"
@@ -425,7 +438,7 @@ const SalesPage4: React.FC = () => {
 
         {/* Salesperson Sales for Current Month */}
         <div className="bg-white rounded-lg shadow-sm border">
-          <div style={{ backgroundColor: '#7E22CF' }} className="py-3 rounded-t-lg">
+          <div style={{ background: SALES_HEADER_GRADIENT }} className="py-3 rounded-t-lg">
             <h3 className="text-white text-center text-base font-medium">
               Salesperson Sales for Current Month
             </h3>

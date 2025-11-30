@@ -14,26 +14,24 @@ export default function ReceivablesPage1() {
     const [error, setError] = useState<string | null>(null)
     const [currencyFormat, setCurrencyFormat] = useState<CurrencyFormat>("lakhs")
     // Date selection state - Default to "All" (0 means all)
-    const [selectedMonth, setSelectedMonth] = useState<number>(0); // Current month
-  const [selectedYear, setSelectedYear] = useState<number>(0);// 0 means "All"
+    const [selectedMonths, setSelectedMonths] = useState<number[]>([0]);; // Current month
+   const [selectedYears, setSelectedYears] = useState<number[]>([0]); // 0 means "All"
+// 0 means "All"
 
     const [topCustomerCount, setTopCustomerCount] = useState(10);
     const [topInvoiceCount, setTopInvoiceCount] = useState(10);
 
     useEffect(() => {
         fetchDashboardData()
-    }, [selectedMonth, selectedYear])
+    }, [selectedMonths, selectedYears])
 
     const fetchDashboardData = async () => {
         try {
             setLoading(true);
             setError(null);
+         
             
-            // If "All" is selected, don't pass month/year parameters
-            const month = selectedMonth === 0 ? undefined : selectedMonth
-            const year = selectedYear === 0 ? undefined : selectedYear
-            
-            const response = await dashboardAPI.getReceivablesDashboard(month, year);
+            const response = await dashboardAPI.getReceivablesDashboard(selectedMonths, selectedYears);
             setDashboardData(response.data);
         } catch (err: any) {
             setError(err.message || 'Failed to load dashboard data');
@@ -100,11 +98,11 @@ export default function ReceivablesPage1() {
         <div className="space-y-4 h-[calc(100vh-5rem)] !overflow-auto p-4">
             {/* Dashboard Filters */}
             <DashboardFilters
-                selectedYear={selectedYear}
-                selectedMonth={selectedMonth}
+                selectedYears={selectedYears}
+                selectedMonths={selectedMonths}
                 currencyFormat={currencyFormat}
-                onYearChange={setSelectedYear}
-                onMonthChange={setSelectedMonth}
+                onYearsChange={setSelectedYears}
+                onMonthsChange={setSelectedMonths}
                 onCurrencyFormatChange={setCurrencyFormat}
                 onRefresh={fetchDashboardData}
                 loading={loading}
@@ -113,7 +111,7 @@ export default function ReceivablesPage1() {
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
                 {/* Aging Bucket Table (Now uses dynamic formatter) */}
                 <Card className="p-3">
-                    <div className="bg-purple-700 text-white p-2 rounded-t-lg -m-3 mb-3"><h3 className="text-base font-semibold text-center">Receivables Aging Bucket</h3></div>
+                    <div className="gradient-primary text-white p-2 rounded-t-lg -m-3 mb-3"><h3 className="text-base font-semibold text-center">Receivables Aging Bucket</h3></div>
                     {!dashboardData.agingBucket || dashboardData.agingBucket.length === 0 ? (
                         <div className="flex items-center justify-center h-32 text-gray-500 text-sm">No data available</div>
                     ) : (
@@ -189,13 +187,13 @@ export default function ReceivablesPage1() {
                 
                 {/* Top Customers CARD  */}
                 <Card className="p-0 overflow-hidden rounded-lg flex flex-col h-[450px]">
-                    <div className="bg-purple-800 text-white p-2 text-center">
+                    <div className="gradient-primary text-white p-2 text-center">
                         <div className="flex justify-between items-center">
                             <h3 className="font-bold text-base text-center flex-1 ml-24">Top {topCustomerCount} Customers by Outstanding</h3>
                              <div className="flex items-center gap-2">
                                 <label className="text-xs">Show:</label>
                                 <Select value={topCustomerCount.toString()} onValueChange={(val) => setTopCustomerCount(parseInt(val))}>
-                                    <SelectTrigger className="h-7 w-20 text-xs bg-purple-700 border-purple-600"/>
+                                    <SelectTrigger className="h-7 w-20 text-xs bg-white text-black"/>
                                     <SelectContent>
                                         {generateDropdownOptions(dashboardData.topCustomers.length).map(opt => (
                                             <SelectItem key={opt} value={opt.toString()}>{opt}</SelectItem>
@@ -217,7 +215,7 @@ export default function ReceivablesPage1() {
                                         </div>
                                         <div className="flex-1 relative">
                                             <div className="bg-gray-300 h-5 rounded">
-                                                <div className="bg-purple-600 h-5 rounded" style={{ width: `${(Math.abs(item.value) / maxTopCustomerValue) * 100}%` }}/>
+                                                <div className="gradient-primary h-5 rounded" style={{ width: `${(Math.abs(item.value) / maxTopCustomerValue) * 100}%` }}/>
                                             </div>
                                         </div>
                                         <div className="w-20 text-xs font-bold text-right" title={`₹${item.value.toLocaleString()}`}>
@@ -232,13 +230,13 @@ export default function ReceivablesPage1() {
 
                 {/* Top Invoices */}
                 <Card className="p-0 overflow-hidden rounded-lg flex flex-col h-[450px]">
-                    <div className="bg-purple-800 text-white p-2 text-center">
+                    <div className="gradient-primary text-white p-2 text-center">
                          <div className="flex justify-between items-center">
                             <h3 className="font-bold text-base text-center flex-1 ml-24">Top {topInvoiceCount} Invoices by Outstanding</h3>
                              <div className="flex items-center gap-2">
                                 <label className="text-xs">Show:</label>
                                 <Select value={topInvoiceCount.toString()} onValueChange={(val) => setTopInvoiceCount(parseInt(val))}>
-                                    <SelectTrigger className="h-7 w-20 text-xs bg-purple-700 border-purple-600"/>
+                                    <SelectTrigger className="h-7 w-20 text-xs bg-white text-black"/>
                                     <SelectContent>
                                         {generateDropdownOptions(dashboardData.topInvoices.length).map(opt => (
                                             <SelectItem key={opt} value={opt.toString()}>{opt}</SelectItem>
@@ -261,7 +259,7 @@ export default function ReceivablesPage1() {
                                         </div>
                                         <div className="flex-1 relative">
                                             <div className="bg-gray-300 h-5 rounded">
-                                                <div className="bg-purple-600 h-5 rounded" style={{ width: `${(Math.abs(item.value) / maxTopInvoiceValue) * 100}%` }}/>
+                                                <div className="gradient-primary h-5 rounded" style={{ width: `${(Math.abs(item.value) / maxTopInvoiceValue) * 100}%` }}/>
                                             </div>
                                         </div>
                                         <div className="w-20 text-xs font-bold text-right" title={`₹${item.value.toLocaleString()}`}>

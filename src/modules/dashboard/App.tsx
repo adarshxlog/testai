@@ -495,17 +495,17 @@ export function Dashboard() {
   const isCustomDashboard = currentDashboard?.type !== "predefined"
 
   return (
-    <div className="min-h-screen bg-background flex flex-col">
-      <header className="border-b">
-        <div className="container mx-auto py-4 px-6 flex justify-between items-center">
+    <div className="min-h-screen bg-gradient-to-br from-background via-card/40 to-muted/80 flex flex-col">
+      <header className="border-b shadow-md">
+        <div className="container mx-auto py-1.5 px-6 flex justify-between items-center text-foreground">
           <div>
-            <h1 className="text-2xl font-bold">Welcome, {userEmail}</h1>
+            <h1 className="text-2xl font-bold tracking-tight">Welcome, {userEmail}</h1>
             <p className="text-sm text-muted-foreground">{currentDate.toLocaleString()}</p>
           </div>
           <div className="flex items-center space-x-4">
             {(userRole === 'ADMIN' || userRole === 'SUPER_ADMIN') && (
               <Button variant="outline" size="sm" onClick={gotoAdminPage} className="text-sm">
-                <User className="mr-2 h-4 w-4" />
+                <User className="mr-2 h-4 w-4 gradient-primary rounded-full" />
                 Admin Dashboard
               </Button>
             )}

@@ -1,8 +1,7 @@
 // @ts-nocheck
 
 import { useState, useEffect } from "react"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { ChevronRight, ChevronDown, Loader2 } from "lucide-react"
+import { ChevronRight, ChevronDown, Loader2, Calendar, AlertCircle } from "lucide-react"
 import { dashboardAPI } from "@/services/dashboard.api"
 import DashboardFilters, { type CurrencyFormat } from "../components/DashboardFilters"
 import { useLastUpdated } from "@/hooks/useLastUpdated"
@@ -45,43 +44,65 @@ export default function BalanceSheetPage() {
   const [currencyFormat, setCurrencyFormat] = useState<CurrencyFormat>("lakhs")
   const { lastUpdatedKey, updateLastUpdated } = useLastUpdated()
 
-  // Date selection state
+  // Date selection state - initialize with current month and year for limitSelection mode
   const currentDate = new Date()
-  const [selectedMonth, setSelectedMonth] = useState<number>(0); // Current month
-  const [selectedYear, setSelectedYear] = useState<number>(0);
+  const [selectedMonths, setSelectedMonths] = useState<number[]>([currentDate.getMonth() + 1]);
+  const [selectedYears, setSelectedYears] = useState<number[]>([currentDate.getFullYear()]);
 
-  const monthAbbrs = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+  const monthAbbrs = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"]
 
-  const currentMonthAbbr = monthAbbrs[selectedMonth - 1];
-  const currentShortYear = (selectedYear % 100).toString().padStart(2, "0");
-  const currentKey = currentMonthAbbr + currentShortYear;
+  // Generate columns following the rule: show up to 6 entries total.
+  // If 1 year selected -> up to 6 months
+  // If 2 years selected -> up to 3 months each (months chosen by the user, same months applied per year)
+  // If user selects more years/months the UI limits selection via DashboardFilters (limitSelection)
+  const generateColumns = (): string[] => {
+    const TOTAL = 6
+    const years = (selectedYears || []).filter(y => y !== 0)
+    const months = (selectedMonths || []).filter(m => m !== 0)
 
-  const prevMonthNum = selectedMonth - 1 || 12;
-  const prevMonthYear = selectedMonth === 1 ? selectedYear - 1 : selectedYear;
-  const prevMonthAbbr = monthAbbrs[prevMonthNum - 1];
-  const prevMonthShortYear = (prevMonthYear % 100).toString().padStart(2, "0");
-  const prevMonthKey = prevMonthAbbr + prevMonthShortYear;
+    if (years.length === 0 && months.length === 0) return []
 
-  const prevYearYear = selectedYear - 1;
-  const prevYearShortYear = (prevYearYear % 100).toString().padStart(2, "0");
-  const prevYearKey = currentMonthAbbr + prevYearShortYear;
+    // If user has not selected years but selected months, assume current year
+    const effectiveYears = years.length === 0 ? [currentDate.getFullYear()] : years
+    // If user hasn't selected months but selected years, assume last TOTAL months? keep empty
+    if (months.length === 0) return []
 
-  const columns = [currentKey, prevMonthKey, prevYearKey];
+    const perYear = Math.max(1, Math.floor(TOTAL / effectiveYears.length))
+
+    const cols: string[] = []
+    effectiveYears.forEach((y) => {
+      const allowedMonths = months.slice(0, perYear)
+      allowedMonths.forEach((m) => {
+        const abbr = monthAbbrs[m - 1]
+        const shortYear = (y % 100).toString().padStart(2, "0")
+        cols.push(abbr + shortYear)
+      })
+    })
+
+    return cols
+  }
+
+  const columns = generateColumns()
+
+  // Check if selection is valid
+  const hasValidSelection = (selectedMonths || []).filter(m => m !== 0).length > 0 &&
+                            (selectedYears || []).filter(y => y !== 0).length > 0
 
   useEffect(() => {
     fetchDashboardData()
-  }, [selectedMonth, selectedYear])
+  }, [selectedMonths, selectedYears])
 
   const fetchDashboardData = async () => {
     try {
       setLoading(true)
       setError(null)
-      const response = await dashboardAPI.getBalanceSheetDashboard(selectedMonth, selectedYear)
+      
+      const response = await dashboardAPI.getBalanceSheetDashboard(selectedMonths, selectedYears)
       setDashboardData(response.data)
       updateLastUpdated()
-      
+
       // Auto-expand all groups initially
-      const allGroups = new Set([
+      const allGroups = new Set<string>([
         ...response.data.assets.map(item => item.assetLedgerSecondaryGroup),
         ...response.data.liabilities.map(item => item.ledgerSecondaryGroup)
       ])
@@ -94,32 +115,10 @@ export default function BalanceSheetPage() {
     }
   }
 
-  // Generate month options
-  const months = [
-    { value: 1, label: "January" },
-    { value: 2, label: "February" },
-    { value: 3, label: "March" },
-    { value: 4, label: "April" },
-    { value: 5, label: "May" },
-    { value: 6, label: "June" },
-    { value: 7, label: "July" },
-    { value: 8, label: "August" },
-    { value: 9, label: "September" },
-    { value: 10, label: "October" },
-    { value: 11, label: "November" },
-    { value: 12, label: "December" },
-  ]
-
-  // Generate year options (current year ± 5 years)
-  const years = Array.from({ length: 11 }, (_, i) => currentDate.getFullYear() - 5 + i)
-
   const toggleGroup = (groupId: string) => {
     const newExpanded = new Set(expandedGroups)
-    if (newExpanded.has(groupId)) {
-      newExpanded.delete(groupId)
-    } else {
-      newExpanded.add(groupId)
-    }
+    if (newExpanded.has(groupId)) newExpanded.delete(groupId)
+    else newExpanded.add(groupId)
     setExpandedGroups(newExpanded)
   }
 
@@ -132,9 +131,9 @@ export default function BalanceSheetPage() {
     }
     const factor = factors[currencyFormat] || 1
     const adjusted = amount / factor
-    return adjusted.toLocaleString("en-IN", { 
-      minimumFractionDigits: 2, 
-      maximumFractionDigits: 2 
+    return adjusted.toLocaleString("en-IN", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
     })
   }
 
@@ -156,37 +155,30 @@ export default function BalanceSheetPage() {
       dec: "Dec",
     }
     const month = monthMap[monthStr.toLowerCase()] || monthStr.charAt(0).toUpperCase() + monthStr.slice(1)
-    const year = parseInt(yearStr)
-    const shortYear = year.toString().padStart(2, "0")
+    const shortYear = yearStr
     return `${month}-${shortYear}`
   }
 
   const processAssetsData = (): BalanceSheetItem[] => {
-    if (!dashboardData?.assets.length) return []
+    if (!dashboardData?.assets?.length) return []
 
     const groupedAssets: { [key: string]: BalanceSheetItem[] } = {}
-    
-    // Group assets by secondary group
+
     dashboardData.assets.forEach(asset => {
-      const groupKey = asset.assetLedgerSecondaryGroup
-      if (!groupedAssets[groupKey]) {
-        groupedAssets[groupKey] = []
-      }
+      const groupKey = asset.assetLedgerSecondaryGroup || 'Others'
+      if (!groupedAssets[groupKey]) groupedAssets[groupKey] = []
 
-      // Further group by ledger group if it exists
-      const subGroupKey = asset.ledgerGroup !== null && asset.ledgerGroup !== groupKey 
-        ? asset.ledgerGroup 
-        : null
+      const subGroupKey = asset.ledgerGroup !== null && asset.ledgerGroup !== groupKey ? asset.ledgerGroup : null
 
-      let existingSubGroup = subGroupKey ? groupedAssets[groupKey].find(item => 
-        item.name === subGroupKey && item.isGroup
-      ) : null
+      let existingSubGroup = subGroupKey ? groupedAssets[groupKey].find(i => i.name === subGroupKey && i.isGroup) : null
 
       if (subGroupKey && !existingSubGroup) {
+        const values: FinancialData = {}
+        columns.forEach(c => (values[c] = 0))
         existingSubGroup = {
           id: `${groupKey}-${subGroupKey}`,
           name: subGroupKey,
-          values: { [currentKey]: 0, [prevMonthKey]: 0, [prevYearKey]: 0 },
+          values,
           isGroup: true,
           children: [],
           level: 2
@@ -194,34 +186,27 @@ export default function BalanceSheetPage() {
         groupedAssets[groupKey].push(existingSubGroup)
       }
 
+      const itemValues: FinancialData = {}
+      columns.forEach(c => (itemValues[c] = Number(asset[c] || 0)))
+
       const assetItem: BalanceSheetItem = {
         id: `${groupKey}-${asset.ledgerName}`,
         name: asset.ledgerName,
-        values: {
-          [currentKey]: asset[currentKey] || 0,
-          [prevMonthKey]: asset[prevMonthKey] || 0,
-          [prevYearKey]: asset[prevYearKey] || 0
-        },
+        values: itemValues,
         level: subGroupKey ? 3 : 2
       }
 
       if (existingSubGroup) {
         existingSubGroup.children!.push(assetItem)
-        existingSubGroup.values[currentKey] += asset[currentKey] || 0
-        existingSubGroup.values[prevMonthKey] += asset[prevMonthKey] || 0
-        existingSubGroup.values[prevYearKey] += asset[prevYearKey] || 0
+        columns.forEach(c => (existingSubGroup!.values[c] += itemValues[c]))
       } else {
         groupedAssets[groupKey].push(assetItem)
       }
     })
 
-    // Create main groups
     return Object.entries(groupedAssets).map(([groupName, items]) => {
-      const totalValues = items.reduce((acc, item) => ({
-        [currentKey]: acc[currentKey] + (item.values[currentKey] || 0),
-        [prevMonthKey]: acc[prevMonthKey] + (item.values[prevMonthKey] || 0),
-        [prevYearKey]: acc[prevYearKey] + (item.values[prevYearKey] || 0)
-      }), { [currentKey]: 0, [prevMonthKey]: 0, [prevYearKey]: 0 })
+      const totalValues: FinancialData = {}
+      columns.forEach(c => (totalValues[c] = items.reduce((s, it) => s + (it.values[c] || 0), 0)))
 
       return {
         id: groupName,
@@ -236,31 +221,25 @@ export default function BalanceSheetPage() {
   }
 
   const processLiabilitiesData = (): BalanceSheetItem[] => {
-    if (!dashboardData?.liabilities.length) return []
+    if (!dashboardData?.liabilities?.length) return []
 
     const groupedLiabilities: { [key: string]: BalanceSheetItem[] } = {}
-    
-    // Group liabilities by secondary group
+
     dashboardData.liabilities.forEach(liability => {
-      const groupKey = liability.ledgerSecondaryGroup
-      if (!groupedLiabilities[groupKey]) {
-        groupedLiabilities[groupKey] = []
-      }
+      const groupKey = liability.ledgerSecondaryGroup || 'Others'
+      if (!groupedLiabilities[groupKey]) groupedLiabilities[groupKey] = []
 
-      // Further group by ledger group
-      const subGroupKey = liability.ledgerGroup !== groupKey 
-        ? liability.ledgerGroup 
-        : null
+      const subGroupKey = liability.ledgerGroup !== groupKey ? liability.ledgerGroup : null
 
-      let existingSubGroup = subGroupKey ? groupedLiabilities[groupKey].find(item => 
-        item.name === subGroupKey && item.isGroup
-      ) : null
+      let existingSubGroup = subGroupKey ? groupedLiabilities[groupKey].find(i => i.name === subGroupKey && i.isGroup) : null
 
       if (subGroupKey && !existingSubGroup) {
+        const values: FinancialData = {}
+        columns.forEach(c => (values[c] = 0))
         existingSubGroup = {
           id: `${groupKey}-${subGroupKey}`,
           name: subGroupKey,
-          values: { [currentKey]: 0, [prevMonthKey]: 0, [prevYearKey]: 0 },
+          values,
           isGroup: true,
           children: [],
           level: 2
@@ -268,34 +247,27 @@ export default function BalanceSheetPage() {
         groupedLiabilities[groupKey].push(existingSubGroup)
       }
 
+      const itemValues: FinancialData = {}
+      columns.forEach(c => (itemValues[c] = Number(liability[c] || 0)))
+
       const liabilityItem: BalanceSheetItem = {
         id: `${groupKey}-${liability.ledgerName}`,
         name: liability.ledgerName,
-        values: {
-          [currentKey]: liability[currentKey] || 0,
-          [prevMonthKey]: liability[prevMonthKey] || 0,
-          [prevYearKey]: liability[prevYearKey] || 0
-        },
+        values: itemValues,
         level: subGroupKey ? 3 : 2
       }
 
       if (existingSubGroup) {
         existingSubGroup.children!.push(liabilityItem)
-        existingSubGroup.values[currentKey] += liability[currentKey] || 0
-        existingSubGroup.values[prevMonthKey] += liability[prevMonthKey] || 0
-        existingSubGroup.values[prevYearKey] += liability[prevYearKey] || 0
+        columns.forEach(c => (existingSubGroup!.values[c] += itemValues[c]))
       } else {
         groupedLiabilities[groupKey].push(liabilityItem)
       }
     })
 
-    // Create main groups
     return Object.entries(groupedLiabilities).map(([groupName, items]) => {
-      const totalValues = items.reduce((acc, item) => ({
-        [currentKey]: acc[currentKey] + (item.values[currentKey] || 0),
-        [prevMonthKey]: acc[prevMonthKey] + (item.values[prevMonthKey] || 0),
-        [prevYearKey]: acc[prevYearKey] + (item.values[prevYearKey] || 0)
-      }), { [currentKey]: 0, [prevMonthKey]: 0, [prevYearKey]: 0 })
+      const totalValues: FinancialData = {}
+      columns.forEach(c => (totalValues[c] = items.reduce((s, it) => s + (it.values[c] || 0), 0)))
 
       return {
         id: groupName,
@@ -309,20 +281,22 @@ export default function BalanceSheetPage() {
     })
   }
 
-  const renderBalanceSheetRow = (
-    item: BalanceSheetItem,
-    onClick?: () => void
-  ) => {
+  const assetsData = processAssetsData()
+  const liabilitiesData = processLiabilitiesData()
+
+  const renderBalanceSheetRow = (item: BalanceSheetItem, onClick?: () => void) => {
     const hasChildren = item.children && item.children.length > 0
     const paddingLeft = (item.level || 0) * 20
 
     return (
       <div key={item.id}>
         <div
-          className={`grid grid-cols-4 border-b border-gray-200 hover:bg-gray-50 cursor-pointer ${
-            item.isGroup ? 'bg-gray-50 font-medium' : 'bg-white'
-          }`}
           onClick={onClick}
+          style={{
+            display: 'grid',
+            gridTemplateColumns: `minmax(220px, 1fr) repeat(${columns.length}, minmax(120px, 1fr))`
+          }}
+          className={`border-b border-gray-200 hover:bg-gray-50 cursor-pointer ${item.isGroup ? 'bg-gray-50 font-medium' : 'bg-white'}`}
         >
           <div className="p-3 text-sm border-r border-gray-200" style={{ paddingLeft: `${paddingLeft}px` }}>
             <div className="flex items-center">
@@ -338,26 +312,18 @@ export default function BalanceSheetPage() {
               <span>{item.name}</span>
             </div>
           </div>
-          
+
           {columns.map((key, index) => (
-            <div
-              key={key}
-              className={`p-3 text-sm text-right ${index < columns.length - 1 ? 'border-r border-gray-200' : ''}`}
-            >
+            <div key={key} className={`p-3 text-sm text-right ${index < columns.length - 1 ? 'border-r border-gray-200' : ''}`}>
               {formatAmount(item.values[key] || 0)}
             </div>
           ))}
         </div>
 
-        {/* Render children if expanded */}
         {item.isExpanded && hasChildren && (
-          <>
-            {item.children!.map(child => 
-              renderBalanceSheetRow(child, 
-                child.children && child.children.length > 0 ? () => toggleGroup(child.id) : undefined
-              )
-            )}
-          </>
+          <div>
+            {item.children!.map(child => renderBalanceSheetRow(child, child.children && child.children.length > 0 ? () => toggleGroup(child.id) : undefined))}
+          </div>
         )}
       </div>
     )
@@ -379,144 +345,145 @@ export default function BalanceSheetPage() {
       <div className="p-6 bg-gray-50 min-h-screen flex items-center justify-center">
         <div className="text-center">
           <p className="text-red-600 mb-4">Error loading dashboard: {error}</p>
-          <button 
-            onClick={fetchDashboardData}
-            className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700"
-          >
-            Retry
-          </button>
+          <button onClick={fetchDashboardData} className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700">Retry</button>
         </div>
       </div>
     )
   }
 
-  if (!dashboardData) {
-    return null
-  }
+  if (!dashboardData) return null
 
-  const assetsData = processAssetsData()
-  const liabilitiesData = processLiabilitiesData()
-  const selectedMonthName = months.find((m) => m.value === selectedMonth)?.label || "Unknown"
-
-  // Calculate totals
-  const totalAssets = assetsData.reduce((sum, item) => sum + item.values[currentKey], 0)
-  const totalLiabilities = liabilitiesData.reduce((sum, item) => sum + item.values[currentKey], 0)
+  // Totals per column
+  const assetsTotals: FinancialData = {}
+  const liabilitiesTotals: FinancialData = {}
+  columns.forEach(c => {
+    assetsTotals[c] = assetsData.reduce((s, it) => s + (it.values[c] || 0), 0)
+    liabilitiesTotals[c] = liabilitiesData.reduce((s, it) => s + (it.values[c] || 0), 0)
+  })
 
   return (
     <div className="p-6 bg-gray-50 min-h-screen">
       <div className="max-w-7xl mx-auto">
-        {/* Header */}
         <div className="mb-6">
           <h1 className="text-3xl font-bold text-gray-900 mb-4">Balance Sheet</h1>
           <DashboardFilters
-            selectedYear={selectedYear}
-            selectedMonth={selectedMonth}
+            selectedYears={selectedYears}
+            selectedMonths={selectedMonths}
             currencyFormat={currencyFormat}
-            onYearChange={setSelectedYear}
-            onMonthChange={setSelectedMonth}
+            onYearsChange={setSelectedYears}
+            onMonthsChange={setSelectedMonths}
             onCurrencyFormatChange={setCurrencyFormat}
             onRefresh={fetchDashboardData}
             loading={loading}
             dashboardType="balance-sheet"
             lastUpdatedKey={lastUpdatedKey}
+            limitSelection={true}
           />
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {/* Assets Table */}
-          <div className="bg-white rounded-lg shadow-lg overflow-hidden">
-            <div className="bg-blue-600 text-white p-4 text-center">
-              <h2 className="text-xl font-bold">Asset</h2>
+        {!hasValidSelection ? (
+          <div className="bg-white shadow-lg rounded-lg overflow-hidden">
+            <div className="flex flex-col items-center justify-center py-16 px-6">
+              <div className="w-20 h-20 bg-gray-100 rounded-full flex items-center justify-center mb-6">
+                <Calendar className="h-10 w-10 text-gray-400" />
+              </div>
+              <h3 className="text-xl font-semibold text-gray-700 mb-2">
+                No Period Selected
+              </h3>
+              <p className="text-gray-500 text-center max-w-md mb-6">
+                Please select at least one month and one year from the filters above to view the Balance Sheet.
+              </p>
+              <div className="flex items-center gap-2 text-sm text-blue-600 bg-blue-50 px-4 py-2 rounded-lg">
+                <AlertCircle className="h-4 w-4" />
+                <span>You can select up to 6 month-year combinations</span>
+              </div>
             </div>
-            {/* Assets Table Header */}
-            <div className="grid grid-cols-4 bg-gray-100 border-b-2 border-gray-300 font-semibold">
-              <div className="p-4 text-sm border-r border-gray-300">Ledger Secondary Group</div>
-              {columns.map((key, index) => (
-                <div
-                  key={key}
-                  className={`p-4 text-sm text-center ${index < columns.length - 1 ? 'border-r border-gray-300' : ''}`}
-                >
-                  {formatColumnLabel(key)}
-                </div>
-              ))}
-            </div>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-6">
+            {/* Assets Table */}
+            <div className="bg-white rounded-lg shadow-lg overflow-hidden mb-6">
+              <div className="bg-gradient-to-br from-green-300 to-sky-500 text-white p-4 text-center">
+                <h2 className="text-xl font-bold">Asset</h2>
+              </div>
 
-            {/* Assets Table Body */}
-            <div className="max-h-[600px] overflow-y-auto">
-              {assetsData.length > 0 ? (
-                assetsData.map(item => 
-                  renderBalanceSheetRow(item, 
-                    item.children ? () => toggleGroup(item.id) : undefined
-                  )
-                )
-              ) : (
-                <div className="p-8 text-center text-gray-500">
-                  No assets data available
+              {/* Header */}
+              <div style={{ display: 'grid', gridTemplateColumns: `minmax(220px, 1fr) repeat(${columns.length}, minmax(120px, 1fr))` }} className="bg-gray-100 border-b-2 border-gray-300 font-semibold">
+                <div className="p-4 text-sm border-r border-gray-300">Ledger Secondary Group</div>
+                {columns.map((key, index) => (
+                  <div key={key} className={`p-4 text-sm text-center ${index < columns.length - 1 ? 'border-r border-gray-300' : ''}`}>
+                    {formatColumnLabel(key)}
+                  </div>
+                ))}
+              </div>
+
+              {/* Body */}
+              <div className="max-h-[600px] overflow-y-auto">
+                {assetsData.length > 0 ? (
+                  assetsData.map(item => renderBalanceSheetRow(item, item.children ? () => toggleGroup(item.id) : undefined))
+                ) : (
+                  <div className="flex flex-col items-center justify-center py-12 text-gray-500">
+                    <AlertCircle className="h-8 w-8 mb-3 text-gray-400" />
+                    <p>No assets data available for the selected period</p>
+                  </div>
+                )}
+              </div>
+
+              {/* Totals */}
+              {assetsData.length > 0 && (
+                <div style={{ display: 'grid', gridTemplateColumns: `minmax(220px, 1fr) repeat(${columns.length}, minmax(120px, 1fr))` }} className="bg-gray-50 border-t-2 border-gray-300 font-bold">
+                  <div className="p-4 text-sm border-r border-gray-300">Total</div>
+                  {columns.map((key, index) => (
+                    <div key={key} className={`p-4 text-sm text-right ${index < columns.length - 1 ? 'border-r border-gray-300' : ''}`}>
+                      {formatAmount(assetsTotals[key] || 0)}
+                    </div>
+                  ))}
                 </div>
               )}
             </div>
 
-            {/* Assets Total */}
-            <div className="grid grid-cols-4 bg-gray-50 border-t-2 border-gray-300 font-bold">
-              <div className="p-4 text-sm border-r border-gray-300">Total</div>
-              {columns.map((key, index) => (
-                <div
-                  key={key}
-                  className={`p-4 text-sm text-right ${index < columns.length - 1 ? 'border-r border-gray-300' : ''}`}
-                >
-                  {formatAmount(assetsData.reduce((sum, item) => sum + item.values[key], 0))}
-                </div>
-              ))}
-            </div>
-          </div>
+            {/* Liabilities Table */}
+            <div className="bg-white rounded-lg shadow-lg overflow-hidden">
+              <div className="bg-gradient-to-br from-blue-300 to-blue-500 text-white p-4 text-center">
+                <h2 className="text-xl font-bold">Liability</h2>
+              </div>
 
-          {/* Liabilities Table */}
-          <div className="bg-white rounded-lg shadow-lg overflow-hidden">
-            <div className="bg-red-600 text-white p-4 text-center">
-              <h2 className="text-xl font-bold">Liability</h2>
-            </div>
-            {/* Liabilities Table Header */}
-            <div className="grid grid-cols-4 bg-gray-100 border-b-2 border-gray-300 font-semibold">
-              <div className="p-4 text-sm border-r border-gray-300">Ledger Secondary Group</div>
-              {columns.map((key, index) => (
-                <div
-                  key={key}
-                  className={`p-4 text-sm text-center ${index < columns.length - 1 ? 'border-r border-gray-300' : ''}`}
-                >
-                  {formatColumnLabel(key)}
-                </div>
-              ))}
-            </div>
+              {/* Header */}
+              <div style={{ display: 'grid', gridTemplateColumns: `minmax(220px, 1fr) repeat(${columns.length}, minmax(120px, 1fr))` }} className="bg-gray-100 border-b-2 border-gray-300 font-semibold">
+                <div className="p-4 text-sm border-r border-gray-300">Ledger Secondary Group</div>
+                {columns.map((key, index) => (
+                  <div key={key} className={`p-4 text-sm text-center ${index < columns.length - 1 ? 'border-r border-gray-300' : ''}`}>
+                    {formatColumnLabel(key)}
+                  </div>
+                ))}
+              </div>
 
-            {/* Liabilities Table Body */}
-            <div className="max-h-[600px] overflow-y-auto">
-              {liabilitiesData.length > 0 ? (
-                liabilitiesData.map(item => 
-                  renderBalanceSheetRow(item, 
-                    item.children ? () => toggleGroup(item.id) : undefined
-                  )
-                )
-              ) : (
-                <div className="p-8 text-center text-gray-500">
-                  No liabilities data available
+              {/* Body */}
+              <div className="max-h-[600px] overflow-y-auto">
+                {liabilitiesData.length > 0 ? (
+                  liabilitiesData.map(item => renderBalanceSheetRow(item, item.children ? () => toggleGroup(item.id) : undefined))
+                ) : (
+                  <div className="flex flex-col items-center justify-center py-12 text-gray-500">
+                    <AlertCircle className="h-8 w-8 mb-3 text-gray-400" />
+                    <p>No liabilities data available for the selected period</p>
+                  </div>
+                )}
+              </div>
+
+              {/* Totals */}
+              {liabilitiesData.length > 0 && (
+                <div style={{ display: 'grid', gridTemplateColumns: `minmax(220px, 1fr) repeat(${columns.length}, minmax(120px, 1fr))` }} className="bg-gray-50 border-t-2 border-gray-300 font-bold">
+                  <div className="p-4 text-sm border-r border-gray-300">Total</div>
+                  {columns.map((key, index) => (
+                    <div key={key} className={`p-4 text-sm text-right ${index < columns.length - 1 ? 'border-r border-gray-300' : ''}`}>
+                      {formatAmount(liabilitiesTotals[key] || 0)}
+                    </div>
+                  ))}
                 </div>
               )}
             </div>
-
-            {/* Liabilities Total */}
-            <div className="grid grid-cols-4 bg-gray-50 border-t-2 border-gray-300 font-bold">
-              <div className="p-4 text-sm border-r border-gray-300">Total</div>
-              {columns.map((key, index) => (
-                <div
-                  key={key}
-                  className={`p-4 text-sm text-right ${index < columns.length - 1 ? 'border-r border-gray-300' : ''}`}
-                >
-                  {formatAmount(liabilitiesData.reduce((sum, item) => sum + item.values[key], 0))}
-                </div>
-              ))}
-            </div>
           </div>
-        </div>
+        )}
       </div>
     </div>
   )

@@ -40,8 +40,8 @@ export default function SalesPage1() {
 
   // Date selection state - Default to "All" (0 means all)
   const currentDate = new Date();
-  const [selectedMonth, setSelectedMonth] = useState<number>(0);// 0 means "All"
-  const [selectedYear, setSelectedYear] = useState<number>(0); // 0 means "All"
+  const [selectedMonths, setSelectedMonths] = useState<number[]>([0]);// [0] means "All"
+  const [selectedYears, setSelectedYears] = useState<number[]>([0]); // [0] means "All"
 
   const [monthlySalesZoom, setMonthlySalesZoom] = useState(1);
   const [revenueComparisonZoom, setRevenueComparisonZoom] = useState(1);
@@ -50,7 +50,7 @@ export default function SalesPage1() {
 
   useEffect(() => {
     fetchDashboardData();
-  }, [selectedMonth, selectedYear]);
+  }, [selectedMonths, selectedYears]);
 
   const zoomInMonthlySales = () =>
     setMonthlySalesZoom((z) => Math.min(z + 0.2, 3));
@@ -74,11 +74,8 @@ export default function SalesPage1() {
       setLoading(true);
       setError(null);
 
-      // If "All" is selected, don't pass month/year parameters
-      const month = selectedMonth === 0 ? undefined : selectedMonth;
-      const year = selectedYear === 0 ? undefined : selectedYear;
-
-      const response = await dashboardAPI.getSalesDashboard(month, year);
+      // Pass the arrays to the API
+      const response = await dashboardAPI.getSalesDashboard(selectedMonths, selectedYears);
       setDashboardData(response.data);
       updateLastUpdated();
       setRefreshTrigger((prev) => prev + 1);
@@ -134,7 +131,12 @@ export default function SalesPage1() {
 
   // Process monthly sales data
   const processMonthlyData = () => {
-    return dashboardData.monthlySalesTrend.map((item) => {
+    // Sort by month in ascending order (oldest to newest)
+    const sortedData = [...dashboardData.monthlySalesTrend].sort((a, b) => {
+      return a.month.localeCompare(b.month);
+    });
+    
+    return sortedData.map((item) => {
       const [year, month] = item.month.split("-");
       const monthNames = [
         "Jan",
@@ -262,12 +264,11 @@ export default function SalesPage1() {
 
   // Define colors for pie chart
   const COLORS = [
-    "#7B2D8E",
-    "#9C4AA8",
-    "#B968C7",
-    "#D687E6",
-    "#E1BEE7",
-    "#F3E5F5",
+    "#02f771",
+    "#f05011",
+    "#3f2cf2",
+    "#FACF0F",
+    "#0716ed",
   ];
 
   // Custom label for pie chart with outer positioning
@@ -332,7 +333,7 @@ export default function SalesPage1() {
       <text
         x={x}
         y={y + yOffset}
-        fill={dataKey === "current" ? "#000000" : "#7B2D8E"}
+        fill={dataKey === "current" ? "#000000" : "#7C3AED"}
         fontSize="10px"
         fontWeight={dataKey === "current" ? "700" : "500"}
         textAnchor="middle"
@@ -350,7 +351,7 @@ export default function SalesPage1() {
           <div className="w-full lg:col-span-6 flex flex-col gap-4">
             {/* Monthly Sales Trend */}
             <div className="lg:col-span-6 bg-white rounded-lg border border-gray-200 p-4">
-              <div className="bg-purple-700 text-white text-center py-2 px-4 rounded-t-lg -mx-4 -mt-4 mb-4 flex justify-between items-center">
+              <div className="gradient-primary text-white text-center py-2 px-4 rounded-t-lg -mx-4 -mt-4 mb-4 flex justify-between items-center">
                 <h2 className="font-semibold text-sm">Monthly Sales Trend</h2>
                 <ZoomControls
                   onZoomIn={zoomInMonthlySales}
@@ -412,7 +413,7 @@ export default function SalesPage1() {
 
                         <Bar
                           dataKey="value"
-                          fill="#7B2D8E"
+                          fill="#07ed7a"
                           radius={[2, 2, 0, 0]}
                         >
                           <LabelList
@@ -437,7 +438,7 @@ export default function SalesPage1() {
 
             {/* Revenue Comparison */}
             <div className="lg:col-span-6 bg-white rounded-lg border border-gray-200 p-4">
-              <div className="bg-purple-700 text-white text-center py-2 px-4 rounded-t-lg -mx-4 -mt-4 mb-4 flex justify-between items-center">
+              <div className="gradient-primary text-white text-center py-2 px-4 rounded-t-lg -mx-4 -mt-4 mb-4 flex justify-between items-center">
                 <h2 className="font-semibold text-sm">
                   Revenue Comparison: This Year vs Last Year
                 </h2>
@@ -552,11 +553,11 @@ export default function SalesPage1() {
 
           <div className="flex flex-col lg:col-span-6 gap-4">
             <DashboardFilters
-              selectedYear={selectedYear}
-              selectedMonth={selectedMonth}
+              selectedYears={selectedYears}
+              selectedMonths={selectedMonths}
               currencyFormat={currencyFormat}
-              onYearChange={setSelectedYear}
-              onMonthChange={setSelectedMonth}
+              onYearsChange={setSelectedYears}
+              onMonthsChange={setSelectedMonths}
               onCurrencyFormatChange={setCurrencyFormat}
               onRefresh={fetchDashboardData}
               loading={loading}
@@ -566,7 +567,7 @@ export default function SalesPage1() {
             <div className="flex flex-col lg:grid lg:grid-cols-6 gap-2">
               {/* Sales by Region - PIE CHART */}
               <div className="lg:col-span-4 bg-white rounded-lg border border-gray-200 p-4 ">
-                <div className="bg-purple-700 text-white text-center py-2 px-4 rounded-t-lg -mx-4 -mt-4 mb-4">
+                <div className="gradient-primary text-white text-center py-2 px-4 rounded-t-lg -mx-4 -mt-4 mb-4">
                   <h2 className="font-semibold text-sm">Sales by Region</h2>
                 </div>
                 <div className="h-72 ">
@@ -644,7 +645,7 @@ export default function SalesPage1() {
               <div className="lg:col-span-2 space-y-2">
                 {/* YTD Sales */}
                 <div className="bg-white rounded-lg border border-gray-200">
-                  <div className="bg-purple-700 text-white text-center py-2 px-4 rounded-t-lg">
+                  <div className="gradient-primary text-white text-center py-2 px-4 rounded-t-lg">
                     <h3 className="font-semibold text-sm">YTD Sales</h3>
                   </div>
                   <div className="p-3 text-center">
@@ -656,7 +657,7 @@ export default function SalesPage1() {
 
                 {/* MTD Sales */}
                 <div className="bg-white rounded-lg border border-gray-200">
-                  <div className="bg-purple-700 text-white text-center py-2 px-4 rounded-t-lg">
+                  <div className="gradient-primary text-white text-center py-2 px-4 rounded-t-lg">
                     <h3 className="font-semibold text-sm">MTD Sales</h3>
                   </div>
                   <div className="p-5 text-center">
@@ -670,7 +671,7 @@ export default function SalesPage1() {
 
                 {/* Previous Day Sales */}
                 <div className="bg-white rounded-lg border border-gray-200">
-                  <div className="bg-purple-700 text-white text-center py-2 px-4 rounded-t-lg">
+                  <div className="gradient-primary text-white text-center py-2 px-4 rounded-t-lg">
                     <h3 className="font-semibold text-sm">
                       Previous Day Sales
                     </h3>
@@ -688,7 +689,7 @@ export default function SalesPage1() {
 
                 {/* Current Day Sales */}
                 <div className="bg-white rounded-lg border border-gray-200">
-                  <div className="bg-purple-700 text-white text-center py-2 px-4 rounded-t-lg">
+                  <div className="gradient-primary text-white text-center py-2 px-4 rounded-t-lg">
                     <h3 className="font-semibold text-sm">Current Day Sales</h3>
                   </div>
                   <div className="p-5 text-center">
@@ -704,7 +705,7 @@ export default function SalesPage1() {
 
         {/* Bottom Row - Daily Sales Trend */}
         <div className="bg-white rounded-lg border border-gray-200 p-4">
-          <div className="bg-purple-700 text-white text-center py-2 px-4 rounded-t-lg -mx-4 -mt-4 mb-4 flex justify-between items-center">
+          <div className="gradient-primary text-white text-center py-2 px-4 rounded-t-lg -mx-4 -mt-4 mb-4 flex justify-between items-center">
             <h2 className="font-semibold text-sm">Daily Sales Trend</h2>
             <ZoomControls
               onZoomIn={zoomInDailySales}

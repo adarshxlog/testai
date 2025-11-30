@@ -12,22 +12,22 @@ export default function CashflowPage() {
   const [error, setError] = useState<string | null>(null)
   const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set())
   const [currencyFormat, setCurrencyFormat] = useState<CurrencyFormat>("lakhs")
-  const [selectedMonth, setSelectedMonth] = useState<number>(0); // Current month
-  const [selectedYear, setSelectedYear] = useState<number>(0);
+  const [selectedMonths, setSelectedMonths] = useState<number[]>([0]);; // Current month
+   const [selectedYears, setSelectedYears] = useState<number[]>([0]); // 0 means "All"
+
 
  
 
   useEffect(() => {
     fetchDashboardData()
-  }, [selectedMonth,selectedYear])
+  }, [selectedMonths,selectedYears])
 
   const fetchDashboardData = async () => {
     try {
       setLoading(true)
       setError(null)
-      const month = selectedMonth === 0 ? undefined : selectedMonth
-      const year = selectedYear === 0 ? undefined : selectedYear
-      const response = await dashboardAPI.getCashflowDashboard(month,year)
+     
+      const response = await dashboardAPI.getCashflowDashboard(selectedMonths,selectedYears)
       setDashboardData(response.data)
       
       // Auto-expand all groups initially
@@ -173,12 +173,12 @@ export default function CashflowPage() {
     <div className="bg-gray-50 min-h-screen">
       {/* Dashboard Filters */}
       <div className="p-4">
-        <DashboardFilters
-          selectedYear={selectedYear}
-          selectedMonth={selectedMonth}
-          currencyFormat={currencyFormat}
-          onYearChange={setSelectedYear}
-          onMonthChange={setSelectedMonth}
+       <DashboardFilters
+        selectedYears={selectedYears}
+        selectedMonths={selectedMonths}
+        currencyFormat={currencyFormat}
+        onYearsChange={setSelectedYears}
+        onMonthsChange={setSelectedMonths}
           onCurrencyFormatChange={setCurrencyFormat}
           onRefresh={fetchDashboardData}
           loading={loading}
@@ -190,7 +190,7 @@ export default function CashflowPage() {
       <div className="p-6">
         {/* Cashflow Summary Cards */}
         <div className="mb-2">
-          <h2 className="text-2xl font-bold text-center text-blue-900 mb-4">
+          <h2 className="text-2xl font-bold text-center text-teal-500 mb-4">
             Cashflow Summary 
           </h2>
         </div>
@@ -198,26 +198,26 @@ export default function CashflowPage() {
           <div className="bg-white rounded-2xl border-2 border-blue-300 p-6">
             <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
               <div className="text-center">
-                <div className="text-sm text-blue-600 font-medium mb-2">Total Opening Balance</div>
-                <div className="text-2xl font-bold text-blue-800">
+                <div className="text-sm text-blue-700 font-medium mb-2">Total Opening Balance</div>
+                <div className="text-2xl font-bold text-blue-500">
                   {formatLargeAmount(dashboardData.totalOpeningBalance)}
                 </div>
               </div>
               <div className="text-center">
-                <div className="text-sm text-green-600 font-medium mb-2">Total Receipt</div>
-                <div className="text-2xl font-bold text-green-700">
+                <div className="text-sm text-green-700 font-medium mb-2">Total Receipt</div>
+                <div className="text-2xl font-bold text-green-500">
                   {formatLargeAmount(dashboardData.totalReceipt)}
                 </div>
               </div>
               <div className="text-center">
-                <div className="text-sm text-red-600 font-medium mb-2">Total Payment</div>
-                <div className="text-2xl font-bold text-red-700">
+                <div className="text-sm text-sky-700 font-medium mb-2">Total Payment</div>
+                <div className="text-2xl font-bold text-sky-500">
                   {formatLargeAmount(Math.abs(dashboardData.totalPayment))}
                 </div>
               </div>
               <div className="text-center">
-                <div className="text-sm text-purple-600 font-medium mb-2">Total Closing Balance</div>
-                <div className="text-2xl font-bold text-purple-700">
+                <div className="text-sm text-indigo-700 font-medium mb-2">Total Closing Balance</div>
+                <div className="text-2xl font-bold text-indigo-500">
                   {formatLargeAmount(dashboardData.totalClosingBalance)}
                 </div>
               </div>
@@ -227,7 +227,7 @@ export default function CashflowPage() {
 
         {/* Detailed Cashflow Statement */}
         <div className="bg-white rounded-lg shadow-lg overflow-hidden">
-          <div className="bg-blue-600 text-white p-4">
+          <div className="gradient-primary text-white p-4 text-center">
             <h2 className="text-xl font-bold text-center">CASHFLOW STATEMENT (All amounts in Lakhs)</h2>
           </div>
 
@@ -302,7 +302,7 @@ export default function CashflowPage() {
 
           {/* Grand Total */}
           {groupTotals.length > 0 && (
-            <div className="border-t-2 border-gray-300 bg-blue-50">
+            <div className="border-t-2 border-gray-300 bg-gray-100">
               {renderRow(
                 "GRAND TOTAL",
                 groupTotals.reduce((sum, group) => sum + group.totalApril, 0),

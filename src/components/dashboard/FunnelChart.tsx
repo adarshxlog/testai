@@ -59,7 +59,7 @@ const FunnelChart = ({ data: propData }) => {
                     <div key={index} className="flex items-center justify-start relative">
                       {/* Centered bar relative to the chart area */}
                       <div
-                        className="h-11 bg-purple-600 flex items-center justify-center shadow-sm relative"
+                        className="h-11 gradient-primary flex items-center justify-center shadow-sm relative"
                         style={{
                           width: `${actualWidth}px`,
                           marginLeft: `${(maxBarWidth - actualWidth) / 2}px`,

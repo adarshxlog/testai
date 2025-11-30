@@ -1547,7 +1547,7 @@ const ChartCustomizationPanel: React.FC<ChartCustomizationProps> = ({
             <Card className="border-gray-200 shadow-sm">
               <CardHeader className="pb-3">
                 <CardTitle className="text-sm font-semibold text-gray-900 flex items-center">
-                  <MousePointer className="h-4 w-4 mr-2 text-teal-600" />
+                  <MousePointer className="h-4 w-4 mr-2 text-[#20a7db]" />
                   Tooltip Background Color and Transparency
                 </CardTitle>
               </CardHeader>
