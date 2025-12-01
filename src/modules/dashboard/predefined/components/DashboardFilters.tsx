@@ -96,12 +96,12 @@ export default function DashboardFilters({
   const monthDropdownRef = useRef<HTMLDivElement>(null)
 
   const yearOptions = [
-    { value: 0, label: 'All' },
+    // { value: 0, label: 'All' },
     ...Array.from({ length: 5 }, (_, i) => ({ value: new Date().getFullYear() - i, label: (new Date().getFullYear() - i).toString() }))
   ]
   
   const monthOptions = [
-    { value: 0, label: 'All' },
+    // { value: 0, label: 'All' },
     { value: 1, label: 'January' },
     { value: 2, label: 'February' },
     { value: 3, label: 'March' },
@@ -267,8 +267,8 @@ export default function DashboardFilters({
   const getYearDisplayText = () => {
     const activeYears = getActiveYears();
 
-    if (!selectedYears || selectedYears.length === 0) {
-      return limitSelection ? "Select year(s)" : "All";
+    if (!selectedYears || selectedYears.length === 0 || activeYears.length === 0) {
+      return "Select";
     }
 
     // Check if "All" is selected or all individual years are selected
@@ -276,7 +276,7 @@ export default function DashboardFilters({
     const allYearValues = yearOptions.filter(y => y.value !== 0).map(y => y.value)
     const allSelected = allYearValues.every(y => selectedYears.includes(y))
 
-    if (!limitSelection && (hasAll || allSelected)) return "All"
+    // if (!limitSelection && (hasAll || allSelected)) return "All"
     if (activeYears.length === 1) return activeYears[0].toString()
     return `${activeYears.length} selected`
   }
@@ -284,8 +284,8 @@ export default function DashboardFilters({
   const getMonthDisplayText = () => {
     const activeMonths = getActiveMonths();
 
-    if (!selectedMonths || selectedMonths.length === 0) {
-      return limitSelection ? "Select month(s)" : "All";
+    if (!selectedMonths || selectedMonths.length === 0 || activeMonths.length === 0) {
+      return "Select";
     }
 
     // Check if "All" is selected or all individual months are selected
@@ -293,7 +293,7 @@ export default function DashboardFilters({
     const allMonthValues = monthOptions.filter(m => m.value !== 0).map(m => m.value)
     const allSelected = allMonthValues.every(m => selectedMonths.includes(m))
 
-    if (!limitSelection && (hasAll || allSelected)) return "All"
+    // if (!limitSelection && (hasAll || allSelected)) return "All"
     if (activeMonths.length === 1) {
       const month = monthOptions.find(m => m.value === activeMonths[0])
       return month?.label || "Select month(s)"
