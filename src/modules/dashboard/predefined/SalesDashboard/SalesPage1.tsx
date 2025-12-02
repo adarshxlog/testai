@@ -40,7 +40,7 @@ export default function SalesPage1() {
 
   // Date selection state - Default to "All" (0 means all)
   const currentDate = new Date();
-  const [selectedMonths, setSelectedMonths] = useState<number[]>([0]);// [0] means "All"
+  const [selectedMonths, setSelectedMonths] = useState<number[]>([0]); // [0] means "All"
   const [selectedYears, setSelectedYears] = useState<number[]>([0]); // [0] means "All"
 
   const [monthlySalesZoom, setMonthlySalesZoom] = useState(1);
@@ -74,8 +74,25 @@ export default function SalesPage1() {
       setLoading(true);
       setError(null);
 
-      // Pass the arrays to the API
-      const response = await dashboardAPI.getSalesDashboard(selectedMonths, selectedYears);
+      // Prepare payload - if "All" (0) is selected, send all available values
+      let monthsPayload = selectedMonths;
+      let yearsPayload = selectedYears;
+      
+      if (selectedMonths.includes(0)) {
+        // Send all months (1-12) when "All" is selected
+        monthsPayload = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+      }
+      
+      if (selectedYears.includes(0)) {
+        // Send all available years when "All" is selected (2021-2025)
+        const currentYear = new Date().getFullYear();
+        yearsPayload = [2021, 2022, 2023, 2024, 2025];
+      }
+
+      const response = await dashboardAPI.getSalesDashboard(
+        monthsPayload,
+        yearsPayload
+      );
       setDashboardData(response.data);
       updateLastUpdated();
       setRefreshTrigger((prev) => prev + 1);
@@ -131,11 +148,22 @@ export default function SalesPage1() {
 
   // Process monthly sales data
   const processMonthlyData = () => {
+    if (
+      !dashboardData.monthlySalesTrend ||
+      dashboardData.monthlySalesTrend.length === 0
+    ) {
+      return [];
+    }
+
+    // Filter data based on selected months and years if not "All" (0)
+    let filteredData = [...dashboardData.monthlySalesTrend];
+
+    // Backend already filters data based on selections, so use all received data
     // Sort by month in ascending order (oldest to newest)
-    const sortedData = [...dashboardData.monthlySalesTrend].sort((a, b) => {
+    const sortedData = filteredData.sort((a, b) => {
       return a.month.localeCompare(b.month);
     });
-    
+
     return sortedData.map((item) => {
       const [year, month] = item.month.split("-");
       const monthNames = [
@@ -163,6 +191,13 @@ export default function SalesPage1() {
 
   // Process revenue comparison data
   const processRevenueComparison = () => {
+    if (
+      !dashboardData.revenueComparison ||
+      dashboardData.revenueComparison.length === 0
+    ) {
+      return [];
+    }
+
     const monthNames = [
       "Jan",
       "Feb",
@@ -178,24 +213,30 @@ export default function SalesPage1() {
       "Dec",
     ];
 
-    // Get all unique years from the data
-    const years = [
-      ...new Set(dashboardData.revenueComparison.map((r) => r.year)),
-    ].sort();
+    // Filter data based on selected months and years if not "All" (0)
+    let filteredData = [...dashboardData.revenueComparison];
+
+    // Backend already filters data based on selections, so use all received data
+
+    // Get all unique years from the filtered data
+    const years = [...new Set(filteredData.map((r) => r.year))].sort();
+
+    if (years.length === 0) return [];
+
     const currentYear = Math.max(...years);
     const previousYear = currentYear - 1;
 
-    // Get all months that have data in either year
-    const allMonths = [
-      ...new Set(dashboardData.revenueComparison.map((r) => r.month)),
-    ].sort((a, b) => a - b);
+    // Get all months that have data in either year from filtered data
+    const allMonths = [...new Set(filteredData.map((r) => r.month))].sort(
+      (a, b) => a - b
+    );
 
-    // Create data structure with all months
+    // Create data structure with filtered months
     const result = allMonths.map((month) => {
-      const currentYearData = dashboardData.revenueComparison.find(
+      const currentYearData = filteredData.find(
         (item) => item.year === currentYear && item.month === month
       );
-      const previousYearData = dashboardData.revenueComparison.find(
+      const previousYearData = filteredData.find(
         (item) => item.year === previousYear && item.month === month
       );
 
@@ -262,14 +303,16 @@ export default function SalesPage1() {
   const dailyData = processDailyData();
   const currentDaySales = getCurrentDaySales();
 
+  // Log monthly sales data whenever filters change
+  console.log("Monthly Sales Trend Data:", {
+    selectedMonths,
+    selectedYears,
+    rawData: dashboardData?.monthlySalesTrend,
+    processedData: monthlyData,
+  });
+
   // Define colors for pie chart
-  const COLORS = [
-    "#02f771",
-    "#f05011",
-    "#3f2cf2",
-    "#FACF0F",
-    "#0716ed",
-  ];
+  const COLORS = ["#02f771", "#f05011", "#3f2cf2", "#FACF0F", "#0716ed"];
 
   // Custom label for pie chart with outer positioning
   const renderCustomLabel = ({
@@ -342,6 +385,8 @@ export default function SalesPage1() {
       </text>
     );
   };
+  const minBarWidth = 40; // minimum pixels per bar
+  const chartWidth = Math.max(monthlyData.length * minBarWidth, 100); // percentage or fixed
 
   return (
     <div className="min-h-screen w-full p-4 bg-gray-50">
@@ -389,48 +434,128 @@ export default function SalesPage1() {
                     No data available
                   </div>
                 ) : (
-                  <ChartZoomWrapper zoom={monthlySalesZoom}>
-                    <ResponsiveContainer width="100%" height="100%">
-                      <BarChart
-                        data={monthlyData}
-                        margin={{ top: 20, right: 10, left: 10, bottom: 5 }}
-                      >
-                        <XAxis
-                          dataKey="month"
-                          axisLine={false}
-                          tickLine={false}
-                          tick={{ fontSize: 10 }}
-                        />
-                        <YAxis
-                          axisLine={false}
-                          tickLine={false}
-                          tick={{ fontSize: 10 }}
-                          domain={[0, "dataMax"]}
-                          tickFormatter={(value) =>
-                            formatCurrency(value, currencyFormat)
-                          }
-                        />
+                  // <ChartZoomWrapper zoom={monthlySalesZoom}>
+                  //   <ResponsiveContainer width="100%" height="100%">
+                  //     <BarChart
+                  //       data={monthlyData}
+                  //       margin={{ top: 20, right: 10, left: 10, bottom: 60 }}
+                  //     >
+                  //       <XAxis
+                  //         dataKey="month"
+                  //         axisLine={false}
+                  //         tickLine={false}
+                  //         tick={{ fontSize: 8 }}
+                  //         angle={-45}
+                  //         textAnchor="end"
+                  //         height={60}
+                  //         interval={monthlyData.length > 12 ? 'preserveStartEnd' : 0}
+                  //       />
+                  //       <YAxis
+                  //         axisLine={false}
+                  //         tickLine={false}
+                  //         tick={{ fontSize: 10 }}
+                  //         domain={[0, "dataMax"]}
+                  //         tickFormatter={(value) =>
+                  //           formatCurrency(value, currencyFormat)
+                  //         }
+                  //       />
 
-                        <Bar
-                          dataKey="value"
-                          fill="#07ed7a"
-                          radius={[2, 2, 0, 0]}
-                        >
-                          <LabelList
-                            dataKey="value"
-                            position="top"
-                            style={{
-                              fontSize: "10px",
-                              fill: "#374151",
-                              fontWeight: "500",
+                  //       <Bar
+                  //         dataKey="value"
+                  //         fill="#07ed7a"
+                  //         radius={[2, 2, 0, 0]}
+                  //       >
+                  //         {monthlyData.length <= 12 && (
+                  //           <LabelList
+                  //             dataKey="value"
+                  //             position="top"
+                  //             style={{
+                  //               fontSize: "10px",
+                  //               fill: "#374151",
+                  //               fontWeight: "500",
+                  //             }}
+                  //             formatter={(value: number) =>
+                  //               formatCurrency(value, currencyFormat)
+                  //             }
+                  //           />
+                  //         )}
+                  //       </Bar>
+                  //     </BarChart>
+                  //   </ResponsiveContainer>
+                  // </ChartZoomWrapper>
+                  // Calculate dynamic width based on data length
+
+                  <ChartZoomWrapper zoom={monthlySalesZoom}>
+                    <div
+                      style={{
+                        width: "100%",
+                        overflowX: monthlyData.length > 12 ? "auto" : "hidden",
+                        overflowY: "hidden",
+                      }}
+                    >
+                      <div
+                        style={{
+                          width:
+                            monthlyData.length > 12
+                              ? `${monthlyData.length * 50}px`
+                              : "100%",
+                          height: "100%",
+                          minHeight: "300px",
+                        }}
+                      >
+                        <ResponsiveContainer width="100%" height={300}>
+                          <BarChart
+                            data={monthlyData}
+                            margin={{
+                              top: 20,
+                              right: 10,
+                              left: 10,
+                              bottom: 60,
                             }}
-                            formatter={(value: number) =>
-                              formatCurrency(value, currencyFormat)
-                            }
-                          />
-                        </Bar>
-                      </BarChart>
-                    </ResponsiveContainer>
+                          >
+                            <XAxis
+                              dataKey="month"
+                              axisLine={false}
+                              tickLine={false}
+                              tick={{ fontSize: 10 }}
+                              angle={-45}
+                              textAnchor="end"
+                              height={60}
+                              interval={0} // Show all labels since we have scroll now
+                            />
+                            <YAxis
+                              axisLine={false}
+                              tickLine={false}
+                              tick={{ fontSize: 10 }}
+                              domain={[0, "dataMax"]}
+                              tickFormatter={(value) =>
+                                formatCurrency(value, currencyFormat)
+                              }
+                            />
+                            
+                            <Bar
+                              dataKey="value"
+                              fill="#07ed7a"
+                              radius={[2, 2, 0, 0]}
+                              maxBarSize={35}
+                            >
+                              <LabelList
+                                dataKey="value"
+                                position="top"
+                                style={{
+                                  fontSize: "9px",
+                                  fill: "#374151",
+                                  fontWeight: "500",
+                                }}
+                                formatter={(value: number) =>
+                                  formatCurrency(value, currencyFormat)
+                                }
+                              />
+                            </Bar>
+                          </BarChart>
+                        </ResponsiveContainer>
+                      </div>
+                    </div>
                   </ChartZoomWrapper>
                 )}
               </div>

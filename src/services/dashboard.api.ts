@@ -26,58 +26,7 @@ export interface OverviewDashboardData {
   };
 }
 
-export interface PayablesData {
-  agingBucket: {
-    moreThan90Days: number;
-    days0To30: number;
-    days30To60: number;
-    days60To90: number;
-  };
-  metrics: {
-    netPayables: number;
-    vendorsWithMoreThan50PercentOS: number;
-    invoicesWithMoreThan50PercentOS: number;
-  };
-  topVendors: Array<{
-    name: string;
-    amount: number;
-  }>;
-  topInvoices: Array<{
-    name: string;
-    amount: number;
-  }>;
-  // Additional data for PayablesPage2 and PayablesPage3
-  vendorPayablesOver90?: Array<{
-    name: string;
-    amount: number;
-  }>;
-  vendorWisePercentage?: Array<{
-    name: string;
-    invAmount: number;
-    balanceAmount: number;
-    percentage: number;
-  }>;
-  invoiceLevelBreakup?: Array<{
-    vendor: string;
-    invoices: Array<{
-      number: string;
-      invAmount: number;
-      balanceAmount: number;
-    }>;
-  }>;
-  detailedPayables?: Array<{
-    vendorName: string;
-    invoiceNumber: string;
-    billDate: string;
-    age: number;
-    invoiceAmount: number;
-    moreThan90Days: number;
-    zeroTo30Days: number;
-    thirtyTo60Days: number;
-    sixtyTo90Days: number;
-    total: number;
-  }>;
-}
+
 
 export interface CollectionsData {
   collectionsMTD: number;
@@ -234,8 +183,9 @@ export interface CashflowData {
   cashflowStatement: Array<{
     ledgerSecondaryGroup: string;
     ledgerName: string;
-    april2025Lakhs: number;
-    may2025Lakhs: number;
+    monthly?: { [key: string]: number };
+    april2025Lakhs?: number;
+    may2025Lakhs?: number;
     totalLakhs: number;
   }>;
   // Add new data for Page 2
@@ -431,6 +381,27 @@ export const dashboardAPI = {
     }
   },
 
+
+  getProfitLossDashboard: async (months?: number[], years?: number[]): Promise<{ data: ProfitLossData[]; message: string }> => {
+    try {
+      const params: string[] = [];
+      if (months && months.length > 0 && !months.includes(0)) {
+        const monthStr = months.map(m => m.toString().padStart(2, '0')).join(',');
+        params.push(`months=${monthStr}`);
+      }
+      if (years && years.length > 0 && !years.includes(0)) {
+        params.push(`years=${years.join(',')}`);
+      }
+      
+      const url = `/dashboards/profit-loss${params.length ? `?${params.join('&')}` : ''}`;
+      const response = await apiClient.get(url);
+      return response.data;
+    } catch (error) {
+      console.error('Error fetching profit loss dashboard data:', error);
+      throw error;
+    }
+  },
+
   getCollectionsDashboard: async (months?: number[], years?: number[]): Promise<{ data: CollectionsData; message: string }> => {
     try {
       const params: string[] = [];
@@ -446,47 +417,6 @@ export const dashboardAPI = {
       return response.data;
     } catch (error) {
       console.error('Error fetching collections dashboard data:', error);
-      throw error;
-    }
-  },
-
-  getSalesDashboard: async (months?: number[], years?: number[], topCustomerCount?: number, bottomCustomerCount?: number): Promise<{ data: SalesData; message: string }> => {
-    try {
-      const params: string[] = [];
-      if (months && months.length > 0 && !months.includes(0)) {
-        const monthStr = months.map(m => m.toString().padStart(2, '0')).join(',');
-        params.push(`months=${monthStr}`);
-      }
-      if (years && years.length > 0 && !years.includes(0)) {
-        params.push(`years=${years.join(',')}`);
-      }
-      if (topCustomerCount) params.push(`topCustomerCount=${topCustomerCount}`);
-      if (bottomCustomerCount) params.push(`bottomCustomerCount=${bottomCustomerCount}`);
-      
-      const url = `/dashboards/sales${params.length ? `?${params.join('&')}` : ''}`;
-      const response = await apiClient.get(url);
-      return response.data;
-    } catch (error) {
-      console.error('Error fetching sales dashboard data:', error);
-      throw error;
-    }
-  },
-
-  getCashflowDashboard: async (months?: number[], years?: number[]): Promise<{ data: CashflowData; message: string }> => {
-    try {
-      const params: string[] = [];
-      if (months && months.length > 0 && !months.includes(0)) {
-        const monthStr = months.map(m => m.toString().padStart(2, '0')).join(',');
-        params.push(`months=${monthStr}`);
-      }
-      if (years && years.length > 0 && !years.includes(0)) {
-        params.push(`years=${years.join(',')}`);
-      }
-      const url = `/dashboards/cashflow${params.length ? `?${params.join('&')}` : ''}`;
-      const response = await apiClient.get(url);
-      return response.data;
-    } catch (error) {
-      console.error('Error fetching cashflow dashboard data:', error);
       throw error;
     }
   },
@@ -551,7 +481,7 @@ export const dashboardAPI = {
     }
   },
 
-  getProfitLossDashboard: async (months?: number[], years?: number[]): Promise<{ data: ProfitLossData[]; message: string }> => {
+  getCashflowDashboard: async (months?: number[], years?: number[]): Promise<{ data: CashflowData; message: string }> => {
     try {
       const params: string[] = [];
       if (months && months.length > 0 && !months.includes(0)) {
@@ -561,52 +491,92 @@ export const dashboardAPI = {
       if (years && years.length > 0 && !years.includes(0)) {
         params.push(`years=${years.join(',')}`);
       }
-      
-      const url = `/dashboards/profit-loss${params.length ? `?${params.join('&')}` : ''}`;
+      const url = `/dashboards/cashflow${params.length ? `?${params.join('&')}` : ''}`;
       const response = await apiClient.get(url);
       return response.data;
     } catch (error) {
-      console.error('Error fetching profit loss dashboard data:', error);
+      console.error('Error fetching cashflow dashboard data:', error);
       throw error;
     }
   },
 
-  getDashboardLastUpdated: async (dashboardType: string): Promise<{ 
-    data: { 
-      dashboard: string; 
-      lastUpdatedTime: string; 
-      timestamp: string; 
-    }; 
-    message: string 
-  }> => {
+  getSalesDashboard: async (months?: number[], years?: number[], topCustomerCount?: number, bottomCustomerCount?: number): Promise<{ data: SalesData; message: string }> => {
     try {
-      const response = await apiClient.get(`/dashboards/last-updated?dashboard=${dashboardType}`);
+      const params: string[] = [];
+      if (months && months.length > 0 && !months.includes(0)) {
+        const monthStr = months.map(m => m.toString().padStart(2, '0')).join(',');
+        params.push(`months=${monthStr}`);
+      }
+      if (years && years.length > 0 && !years.includes(0)) {
+        params.push(`years=${years.join(',')}`);
+      }
+      if (topCustomerCount) params.push(`topCustomerCount=${topCustomerCount}`);
+      if (bottomCustomerCount) params.push(`bottomCustomerCount=${bottomCustomerCount}`);
+      
+      const url = `/dashboards/sales${params.length ? `?${params.join('&')}` : ''}`;
+      const response = await apiClient.get(url);
       return response.data;
     } catch (error) {
-      console.error('Error fetching dashboard last updated time:', error);
+      console.error('Error fetching sales dashboard data:', error);
       throw error;
     }
-  },
+  }
+}
 
-  getDashboardDetailedUpdateInfo: async (dashboardType: string): Promise<{ 
-    data: {
-      dashboardType: string;
-      overallLatestUpdate: string;
-      tableDetails: Array<{
-        tableName: string;
-        lastUpdated: string | null;
-        recordCount: number;
-      }>;
-      checkedAt: string;
-    }; 
-    message: string 
-  }> => {
-    try {
-      const response = await apiClient.get(`/dashboards/detailed-update-info?dashboard=${dashboardType}`);
-      return response.data;
-    } catch (error) {
-      console.error('Error fetching detailed dashboard update info:', error);
-      throw error;
-    }
-  },
-};
+
+export interface PayablesData {
+  agingBucket: {
+    moreThan90Days: number;
+    days0To30: number;
+    days30To60: number;
+    days60To90: number;
+  };
+  metrics: {
+    netPayables: number;
+    vendorsWithMoreThan50PercentOS: number;
+    invoicesWithMoreThan50PercentOS: number;
+  };
+  topVendors: Array<{
+    name: string;
+    amount: number;
+  }>;
+  topInvoices: Array<{
+    name: string;
+    amount: number;
+  }>;
+  // Additional data for PayablesPage2 and PayablesPage3
+  vendorPayablesOver90?: Array<{
+    name: string;
+    amount: number;
+  }>;
+  vendorWisePercentage?: Array<{
+    name: string;
+    invAmount: number;
+    balanceAmount: number;
+    percentage: number;
+  }>;
+  invoiceLevelBreakup?: Array<{
+    vendor: string;
+    invoices: Array<{
+      number: string;
+      invAmount: number;
+      balanceAmount: number;
+    }>;
+  }>;
+  detailedPayables?: Array<{
+    vendorName: string;
+    invoiceNumber: string;
+    billDate: string;
+    age: number;
+    invoiceAmount: number;
+    moreThan90Days: number;
+    zeroTo30Days: number;
+    thirtyTo60Days: number;
+    sixtyTo90Days: number;
+    total: number;
+  }>;
+}
+
+
+
+
