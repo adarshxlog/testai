@@ -49,10 +49,10 @@ export default function ReceivablesPage4() {
       setError(null);
       
       const response = await dashboardAPI.getReceivablesDashboard(
-        currentPage,
-        pageSize,
         selectedMonths,
-        selectedYears
+        selectedYears,
+        currentPage,
+        pageSize
       );
       setDashboardData(response.data);
     } catch (err: any) {
