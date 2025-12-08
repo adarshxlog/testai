@@ -560,7 +560,7 @@ export default function RolesPage() {
                     />
                   </td>
                 )}
-                <td className="p-4">{role.roleName.split("role_")[1]}</td>
+                <td className="p-4">{role.roleName.replace(/^(organization_|system_)/, '').replace(/_/g, ' ')}</td>
                 <td className="p-4">
                   <div className="flex flex-wrap gap-1">
                     {role.policies.map((policy) => (

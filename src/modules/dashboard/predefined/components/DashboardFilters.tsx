@@ -90,16 +90,21 @@ export default function DashboardFilters({
    refreshTrigger
   
 }: DashboardFiltersProps) {
-  const [isYearDropdownOpen, setIsYearDropdownOpen] = useState(false)
-  const [isMonthDropdownOpen, setIsMonthDropdownOpen] = useState(false)
-  const yearDropdownRef = useRef<HTMLDivElement>(null)
-  const monthDropdownRef = useRef<HTMLDivElement>(null)
+  const [isYearDropdownOpen, setIsYearDropdownOpen] = useState(false);
+  const [isMonthDropdownOpen, setIsMonthDropdownOpen] = useState(false);
+  const yearDropdownRef = useRef<HTMLDivElement>(null);
+  const monthDropdownRef = useRef<HTMLDivElement>(null);
 
+  const baseYear = 2021;
+  const currentYear = new Date().getFullYear();
   const yearOptions = [
-    // { value: 0, label: 'All' },
-    ...Array.from({ length: 5 }, (_, i) => ({ value: new Date().getFullYear() - i, label: (new Date().getFullYear() - i).toString() }))
-  ]
-  
+    { value: 0, label: "All" },
+    ...Array.from({ length: currentYear - baseYear + 1 }, (_, i) => ({
+      value: currentYear - i,
+      label: (currentYear - i).toString(),
+    })),
+  ];
+
   const monthOptions = [
     // { value: 0, label: 'All' },
     { value: 1, label: 'January' },

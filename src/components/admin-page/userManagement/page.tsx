@@ -539,8 +539,8 @@ const UserManagementPage: React.FC = () => {
                 : user.policies.slice(0, 5);
               const isFeaturesExpanded = expandedFeatures[user.userId];
               const visibleFeatures = isFeaturesExpanded
-                ? user.features
-                : user.features.slice(0, 5);
+                ? Array.isArray(user.features) ? user.features : []
+                : Array.isArray(user.features) ? user.features.slice(0, 5) : [];
 
               return (
                 <tr
@@ -641,7 +641,7 @@ const UserManagementPage: React.FC = () => {
                           {feature.displayName || feature.name}
                         </span>
                       ))}
-                      {user.features.length > 5 && (
+                      {Array.isArray(user.features) && user.features.length > 5 && (
                         <button
                           className="bg-gray-300 text-gray-600 rounded-full w-6 h-6 flex items-center justify-center text-sm mr-2"
                           onClick={() => toggleExpandFeatures(user.userId)}
@@ -649,7 +649,7 @@ const UserManagementPage: React.FC = () => {
                           {isFeaturesExpanded ? "−" : "+"}
                         </button>
                       )}
-                      {user.features.length === 0 && (
+                      {(!Array.isArray(user.features) || user.features.length === 0) && (
                         <span 
                           className="text-gray-500 text-sm cursor-pointer hover:text-blue-600"
                           onClick={() => handleFeatureClick(user.userId)}

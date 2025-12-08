@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react"
 import { useNavigate, useLocation } from 'react-router-dom';
 import { Pencil, Save, LayoutGrid, Moon, Sun, User } from "lucide-react"
+import { getUserRoleFromToken, getUserEmailFromToken } from "@/utils/jwtUtils"
 import { Button } from "../../components/ui/button"
 import { DashboardCanvas } from "./dashboard-canvas"
 import { DashboardList } from "./dashboard-list"
@@ -199,8 +200,8 @@ export function Dashboard() {
   const [currentDate, setCurrentDate] = useState(new Date())
   const [isNewDashboardModalOpen, setIsNewDashboardModalOpen] = useState(false)
 
-  const userEmail = localStorage.getItem('email');
-  const userRole = localStorage.getItem('role');
+  const userEmail = getUserEmailFromToken();
+  const userRole = getUserRoleFromToken();
 
   useEffect(() => {
     if (location.pathname === '/dashboard' && location.state?.fromAdmin) {

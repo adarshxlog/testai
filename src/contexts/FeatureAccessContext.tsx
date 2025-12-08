@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { featureManagementAPI } from '@/services/featureManagement.api';
+import { getUserRoleFromToken, getUserGuidFromToken } from '@/utils/jwtUtils';
 
 interface Feature {
   id: string;
@@ -32,8 +33,7 @@ export const FeatureAccessProvider: React.FC<{ children: React.ReactNode }> = ({
 
   const fetchUserFeatures = async () => {
     try {
-      // Use 'guid' instead of 'userId' since that's what's stored in localStorage
-      const userId = localStorage.getItem('guid');
+      const userId = getUserGuidFromToken();
       if (!userId) {
         setLoading(false);
         return;
@@ -53,7 +53,7 @@ export const FeatureAccessProvider: React.FC<{ children: React.ReactNode }> = ({
 
   const hasFeatureAccess = (route: string): boolean => {
     // SUPER_ADMIN has access to all features for system administration
-    const userRole = localStorage.getItem('role');
+    const userRole = getUserRoleFromToken();
     if (userRole === 'SUPER_ADMIN') {
       return true;
     }

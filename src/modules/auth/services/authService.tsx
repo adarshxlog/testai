@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { getUserRoleFromToken, getUserEmailFromToken, getUserGuidFromToken } from '@/utils/jwtUtils';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
@@ -98,17 +99,17 @@ class AuthService {
 
   // Get user role
   public getRole(): string | null {
-    return localStorage.getItem('role');
+    return getUserRoleFromToken();
   }
 
   // Get user email
   public getEmail(): string | null {
-    return localStorage.getItem('email');
+    return getUserEmailFromToken();
   }
 
   // Get user guid
   public getGuid(): string | null {
-    return localStorage.getItem('guid');
+    return getUserGuidFromToken();
   }
 
   // Initialize token refresh schedule

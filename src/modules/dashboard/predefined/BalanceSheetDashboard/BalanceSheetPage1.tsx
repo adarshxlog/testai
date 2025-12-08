@@ -34,6 +34,7 @@ interface BalanceSheetData {
     ledgerName: string
     [key: string]: number | string
   }[]
+  periodLabels: string[]
 }
 
 export default function BalanceSheetPage() {
@@ -48,6 +49,8 @@ export default function BalanceSheetPage() {
   const currentDate = new Date()
   const [selectedMonths, setSelectedMonths] = useState<number[]>([currentDate.getMonth() + 1]);
   const [selectedYears, setSelectedYears] = useState<number[]>([currentDate.getFullYear()]);
+
+  const [columns, setColumns] = useState<string[]>([]);
 
   const monthAbbrs = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"]
 
@@ -82,12 +85,6 @@ export default function BalanceSheetPage() {
     return cols
   }
 
-  const columns = generateColumns()
-
-  // Check if selection is valid
-  const hasValidSelection = (selectedMonths || []).filter(m => m !== 0).length > 0 &&
-                            (selectedYears || []).filter(y => y !== 0).length > 0
-
   useEffect(() => {
     fetchDashboardData()
   }, [selectedMonths, selectedYears])
@@ -99,6 +96,7 @@ export default function BalanceSheetPage() {
       
       const response = await dashboardAPI.getBalanceSheetDashboard(selectedMonths, selectedYears)
       setDashboardData(response.data)
+      setColumns(response.data.periodLabels || [])
       updateLastUpdated()
 
       // Auto-expand all groups initially
@@ -187,7 +185,7 @@ export default function BalanceSheetPage() {
       }
 
       const itemValues: FinancialData = {}
-      columns.forEach(c => (itemValues[c] = Number(asset[c] || 0)))
+      columns.forEach(c => (itemValues[c] = Number(asset.periods?.[c] || 0)))
 
       const assetItem: BalanceSheetItem = {
         id: `${groupKey}-${asset.ledgerName}`,
@@ -248,7 +246,7 @@ export default function BalanceSheetPage() {
       }
 
       const itemValues: FinancialData = {}
-      columns.forEach(c => (itemValues[c] = Number(liability[c] || 0)))
+      columns.forEach(c => (itemValues[c] = Number(liability.periods?.[c] || 0)))
 
       const liabilityItem: BalanceSheetItem = {
         id: `${groupKey}-${liability.ledgerName}`,
@@ -360,6 +358,10 @@ export default function BalanceSheetPage() {
     assetsTotals[c] = assetsData.reduce((s, it) => s + (it.values[c] || 0), 0)
     liabilitiesTotals[c] = liabilitiesData.reduce((s, it) => s + (it.values[c] || 0), 0)
   })
+
+  // Compute valid selection for display
+  const hasValidSelection = (selectedMonths || []).filter(m => m !== 0).length > 0 &&
+                            (selectedYears || []).filter(y => y !== 0).length > 0
 
   return (
     <div className="p-6 bg-gray-50 min-h-screen">
