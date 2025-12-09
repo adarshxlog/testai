@@ -1,9 +1,17 @@
 import { Button } from "@/components/ui/button";
-import { AlignJustifyIcon, Search, Edit, UserPlus, X, Trash2, Plus } from "lucide-react";
+import {
+  AlignJustifyIcon,
+  Search,
+  Edit,
+  UserPlus,
+  X,
+  Trash2,
+  Plus,
+} from "lucide-react";
 import React, { useEffect, useState, useRef } from "react";
 import { Input } from "@/components/ui/input";
-import {toast,ToastContainer } from "react-toastify";
-import 'react-toastify/dist/ReactToastify.css'
+import { toast, ToastContainer } from "react-toastify";
+import "react-toastify/dist/ReactToastify.css";
 import Pagination from "@/components/common/pagination";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -15,8 +23,8 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from "@/components/ui/alert-dialog"
-import ConfirmationDialog from "@/components/common/confirmation-dialog";
+} from "@/components/ui/alert-dialog";
+
 import { fetchOverviewStats } from "@/utils/fetchOverviewStats";
 import { featureManagementAPI } from "@/services/featureManagement.api";
 import { useNavigate } from "react-router-dom";
@@ -72,44 +80,57 @@ const UserManagementPage: React.FC = () => {
         if (!response.ok) toast.error("Failed to fetch user data");
         const responseData = await response.json();
         console.log(responseData);
-        
+
         // Fetch features for each user
         const usersWithFeatures = await Promise.all(
           responseData.data.users.map(async (user) => {
             try {
-              const featuresResponse = await featureManagementAPI.getUserFeatures(user.userId);
-              const userFeatures = featuresResponse.status === 200 ? featuresResponse.data : [];
-              
+              const featuresResponse =
+                await featureManagementAPI.getUserFeatures(user.userId);
+              const userFeatures =
+                featuresResponse.status === 200 ? featuresResponse.data : [];
+
               return {
                 userId: user.userId,
                 name: user.email.split("@")[0],
                 email: user.email,
-                roles: user.roles.map((role) => ({
-                  roleId: role.roleId,
-                  roleName: role.roleName,
-                  policies: role.policies || [],
-                })),
-                policies: user.roles.flatMap((role) => role.policies || []),
+                roles: user.roles
+                  .filter((role) => role.roleName !== "UNKNOWN_OR_DELETED_ROLE")
+                  .map((role) => ({
+                    roleId: role.roleId,
+                    roleName: role.roleName,
+                    policies: role.policies || [],
+                  })),
+                policies: user.roles
+                  .filter((role) => role.roleName !== "UNKNOWN_OR_DELETED_ROLE")
+                  .flatMap((role) => role.policies || []),
                 features: userFeatures || [],
               };
             } catch (error) {
-              console.error(`Error fetching features for user ${user.userId}:`, error);
+              console.error(
+                `Error fetching features for user ${user.userId}:`,
+                error
+              );
               return {
                 userId: user.userId,
                 name: user.email.split("@")[0],
                 email: user.email,
-                roles: user.roles.map((role) => ({
-                  roleId: role.roleId,
-                  roleName: role.roleName,
-                  policies: role.policies || [],
-                })),
-                policies: user.roles.flatMap((role) => role.policies || []),
+                roles: user.roles
+                  .filter((role) => role.roleName !== "UNKNOWN_OR_DELETED_ROLE")
+                  .map((role) => ({
+                    roleId: role.roleId,
+                    roleName: role.roleName,
+                    policies: role.policies || [],
+                  })),
+                policies: user.roles
+                  .filter((role) => role.roleName !== "UNKNOWN_OR_DELETED_ROLE")
+                  .flatMap((role) => role.policies || []),
                 features: [],
               };
             }
           })
         );
-        
+
         setUsersData(usersWithFeatures);
       } catch (error) {
         console.error("Error fetching user data:", error);
@@ -157,7 +178,7 @@ const UserManagementPage: React.FC = () => {
         setTotalPages(Math.max(1, Math.ceil(stats.users / limit)));
       }
     };
-    
+
     getOverviewStats();
   }, []);
 
@@ -172,11 +193,11 @@ const UserManagementPage: React.FC = () => {
 
   // Handle feature click - redirect to feature management
   const handleFeatureClick = (userId) => {
-    navigate('/dashboard/admin/features', { 
-      state: { 
+    navigate("/dashboard/admin/features", {
+      state: {
         selectedUserId: userId,
-        fromUserManagement: true 
-      }
+        fromUserManagement: true,
+      },
     });
   };
 
@@ -241,7 +262,9 @@ const UserManagementPage: React.FC = () => {
       );
       if (!response.ok) {
         const errorData = await response.json();
-        throw new Error(errorData.message || "Failed to create and assign role");
+        throw new Error(
+          errorData.message || "Failed to create and assign role"
+        );
       }
       const { roleId, roleName } = await response.json();
       toast.success(`Role "${roleName}" created and assigned successfully.`);
@@ -351,7 +374,9 @@ const UserManagementPage: React.FC = () => {
   // Add a confirmDelete function
   const confirmDelete = async () => {
     try {
-      setUsersData(usersData.filter((user) => !selectedUsers.includes(user.userId)));
+      setUsersData(
+        usersData.filter((user) => !selectedUsers.includes(user.userId))
+      );
       setSelectedUsers([]);
       setShowDeleteConfirm(false);
       setIsEditing(false);
@@ -387,17 +412,17 @@ const UserManagementPage: React.FC = () => {
       // Close Create Role popup when clicking outside
       if (
         showRolePopup &&
-        createRoleRef.current && 
+        createRoleRef.current &&
         !createRoleRef.current.contains(event.target as Node)
       ) {
         setShowRolePopup(false);
         setNewRole({ name: "", description: "" });
       }
-      
+
       // Close Assign Roles popup when clicking outside
       if (
         showAssignPopup &&
-        assignRolesRef.current && 
+        assignRolesRef.current &&
         !assignRolesRef.current.contains(event.target as Node)
       ) {
         setShowAssignPopup(false);
@@ -406,12 +431,12 @@ const UserManagementPage: React.FC = () => {
 
     // Add the event listener when either popup is open
     if (showRolePopup || showAssignPopup) {
-      document.addEventListener('mousedown', handleClickOutside);
+      document.addEventListener("mousedown", handleClickOutside);
     }
-    
+
     // Cleanup function
     return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener("mousedown", handleClickOutside);
     };
   }, [showRolePopup, showAssignPopup]);
 
@@ -432,7 +457,9 @@ const UserManagementPage: React.FC = () => {
             </Button>
             {showFilterPopup && (
               <div className="absolute top-full left-0 bg-white p-2 rounded shadow z-10 mt-1">
-                <label className="block mb-1 text-sm font-medium">Filter by:</label>
+                <label className="block mb-1 text-sm font-medium">
+                  Filter by:
+                </label>
                 <div className="flex flex-col gap-1">
                   <label className="flex items-center gap-2">
                     <input
@@ -455,7 +482,9 @@ const UserManagementPage: React.FC = () => {
             )}
           </div>
           <Input
-            placeholder={`Search by ${filterBy.charAt(0).toUpperCase() + filterBy.slice(1)}`}
+            placeholder={`Search by ${
+              filterBy.charAt(0).toUpperCase() + filterBy.slice(1)
+            }`}
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="border-0 h-9 flex-1"
@@ -467,7 +496,7 @@ const UserManagementPage: React.FC = () => {
         <div className="flex gap-2">
           {isEditing ? (
             <>
-              <Button 
+              <Button
                 variant="destructive"
                 disabled={selectedUsers.length === 0}
                 onClick={handleDelete}
@@ -475,10 +504,7 @@ const UserManagementPage: React.FC = () => {
                 <Trash2 className="h-4 w-4 mr-2" />
                 Delete Selected ({selectedUsers.length})
               </Button>
-              <Button 
-                variant="secondary" 
-                onClick={toggleEditMode}
-              >
+              <Button variant="secondary" onClick={toggleEditMode}>
                 <X className="h-4 w-4 mr-2" />
                 Cancel
               </Button>
@@ -511,7 +537,9 @@ const UserManagementPage: React.FC = () => {
                     }
                     onChange={(e) => {
                       if (e.target.checked) {
-                        setSelectedUsers(filteredUsers.map((user) => user.userId));
+                        setSelectedUsers(
+                          filteredUsers.map((user) => user.userId)
+                        );
                       } else {
                         setSelectedUsers([]);
                       }
@@ -519,12 +547,24 @@ const UserManagementPage: React.FC = () => {
                   />
                 </th>
               )}
-              <th className="py-2 px-4 border-b border-gray-200 text-left">Name</th>
-              <th className="py-2 px-4 border-b border-gray-200 text-left">Email</th>
-              <th className="py-2 px-4 border-b border-gray-200 text-left">Roles</th>
-              <th className="py-2 px-4 border-b border-gray-200 text-left">Policies</th>
-              <th className="py-2 px-4 border-b border-gray-200 text-left">Features</th>
-              {isEditing && <th className="p-4 text-left font-medium">Actions</th>}
+              <th className="py-2 px-4 border-b border-gray-200 text-left">
+                Name
+              </th>
+              <th className="py-2 px-4 border-b border-gray-200 text-left">
+                Email
+              </th>
+              <th className="py-2 px-4 border-b border-gray-200 text-left">
+                Roles
+              </th>
+              <th className="py-2 px-4 border-b border-gray-200 text-left">
+                Policies
+              </th>
+              <th className="py-2 px-4 border-b border-gray-200 text-left">
+                Features
+              </th>
+              {isEditing && (
+                <th className="p-4 text-left font-medium">Actions</th>
+              )}
             </tr>
           </thead>
           <tbody>
@@ -539,8 +579,12 @@ const UserManagementPage: React.FC = () => {
                 : user.policies.slice(0, 5);
               const isFeaturesExpanded = expandedFeatures[user.userId];
               const visibleFeatures = isFeaturesExpanded
-                ? Array.isArray(user.features) ? user.features : []
-                : Array.isArray(user.features) ? user.features.slice(0, 5) : [];
+                ? Array.isArray(user.features)
+                  ? user.features
+                  : []
+                : Array.isArray(user.features)
+                ? user.features.slice(0, 5)
+                : [];
 
               return (
                 <tr
@@ -566,8 +610,12 @@ const UserManagementPage: React.FC = () => {
                       />
                     </td>
                   )}
-                  <td className="py-2 px-4 border-b border-gray-200">{user.name}</td>
-                  <td className="py-2 px-4 border-b border-gray-200">{user.email}</td>
+                  <td className="py-2 px-4 border-b border-gray-200">
+                    {user.name}
+                  </td>
+                  <td className="py-2 px-4 border-b border-gray-200">
+                    {user.email}
+                  </td>
                   <td className="py-2 px-4 border-b border-gray-200 w-1/4">
                     <div className="flex flex-wrap items-baseline">
                       {visibleRoles.map((role) => (
@@ -579,7 +627,9 @@ const UserManagementPage: React.FC = () => {
                           {isEditing && (
                             <button
                               className="ml-2 text-red-500 hover:text-red-700"
-                              onClick={() => handleRemoveRole(user.userId, role.roleId)}
+                              onClick={() =>
+                                handleRemoveRole(user.userId, role.roleId)
+                              }
                             >
                               ×
                             </button>
@@ -641,16 +691,18 @@ const UserManagementPage: React.FC = () => {
                           {feature.displayName || feature.name}
                         </span>
                       ))}
-                      {Array.isArray(user.features) && user.features.length > 5 && (
-                        <button
-                          className="bg-gray-300 text-gray-600 rounded-full w-6 h-6 flex items-center justify-center text-sm mr-2"
-                          onClick={() => toggleExpandFeatures(user.userId)}
-                        >
-                          {isFeaturesExpanded ? "−" : "+"}
-                        </button>
-                      )}
-                      {(!Array.isArray(user.features) || user.features.length === 0) && (
-                        <span 
+                      {Array.isArray(user.features) &&
+                        user.features.length > 5 && (
+                          <button
+                            className="bg-gray-300 text-gray-600 rounded-full w-6 h-6 flex items-center justify-center text-sm mr-2"
+                            onClick={() => toggleExpandFeatures(user.userId)}
+                          >
+                            {isFeaturesExpanded ? "−" : "+"}
+                          </button>
+                        )}
+                      {(!Array.isArray(user.features) ||
+                        user.features.length === 0) && (
+                        <span
                           className="text-gray-500 text-sm cursor-pointer hover:text-blue-600"
                           onClick={() => handleFeatureClick(user.userId)}
                         >
@@ -662,8 +714,8 @@ const UserManagementPage: React.FC = () => {
                   {isEditing && (
                     <td className="p-4">
                       <div className="flex gap-2">
-                        <Button 
-                          variant="ghost" 
+                        <Button
+                          variant="ghost"
                           size="sm"
                           onClick={() => {
                             setSelectedUser(user);
@@ -673,8 +725,8 @@ const UserManagementPage: React.FC = () => {
                         >
                           <Edit className="h-4 w-4" />
                         </Button>
-                        <Button 
-                          variant="ghost" 
+                        <Button
+                          variant="ghost"
                           size="sm"
                           className="text-red-500 hover:text-red-700"
                           onClick={() => handleDeleteSingleUser(user.userId)}
@@ -693,13 +745,20 @@ const UserManagementPage: React.FC = () => {
 
       {/* Pagination Component */}
       <div className="mt-4">
-        <Pagination totalPages={totalPages} initialPage={currentPage} onPageChange={setCurrentPage} />
+        <Pagination
+          totalPages={totalPages}
+          initialPage={currentPage}
+          onPageChange={setCurrentPage}
+        />
       </div>
 
       {/* Create Role Popup */}
       {showRolePopup && (
         <div className="fixed inset-0 flex items-center justify-center backdrop-blur-sm bg-black/30 z-50">
-          <div ref={createRoleRef} className="bg-white p-4 rounded-lg shadow-xl max-w-md w-full">
+          <div
+            ref={createRoleRef}
+            className="bg-white p-4 rounded-lg shadow-xl max-w-md w-full"
+          >
             <h3 className="text-lg mb-2">Create New Role</h3>
             <Input
               type="text"
@@ -742,8 +801,13 @@ const UserManagementPage: React.FC = () => {
       {/* Assign Roles Popup */}
       {showAssignPopup && selectedUser && (
         <div className="fixed -inset-7 flex items-center justify-center backdrop-blur-sm bg-black/30 z-50">
-          <div ref={assignRolesRef} className="bg-white p-4 rounded-lg shadow-xl max-w-md w-full">
-            <h3 className="text-lg mb-2">Assign Roles to {selectedUser.name}</h3>
+          <div
+            ref={assignRolesRef}
+            className="bg-white p-4 rounded-lg shadow-xl max-w-md w-full"
+          >
+            <h3 className="text-lg mb-2">
+              Assign Roles to {selectedUser.name}
+            </h3>
             {isFetchingRoles ? (
               <div>Loading roles...</div>
             ) : availableRoles.length === 0 ? (
@@ -759,15 +823,21 @@ const UserManagementPage: React.FC = () => {
                       <input
                         type="checkbox"
                         checked={selectedRoleIds.includes(role.roleId)}
-                        onChange={(e) => handleRoleChange(role.roleId, e.target.checked)}
+                        onChange={(e) =>
+                          handleRoleChange(role.roleId, e.target.checked)
+                        }
                         className="mr-2"
                         disabled={isAlreadyAssigned}
                       />
-                      <span className={isAlreadyAssigned ? "text-gray-500" : ""}>
+                      <span
+                        className={isAlreadyAssigned ? "text-gray-500" : ""}
+                      >
                         {role.roleName}
                       </span>
                       {isAlreadyAssigned && (
-                        <span className="text-gray-500 ml-2">(Already assigned)</span>
+                        <span className="text-gray-500 ml-2">
+                          (Already assigned)
+                        </span>
                       )}
                     </div>
                   );
@@ -793,14 +863,40 @@ const UserManagementPage: React.FC = () => {
         </div>
       )}
 
-      {/* Add Delete Confirmation Dialog */}
-      <ConfirmationDialog
-        open={showDeleteConfirm}
-        onOpenChange={setShowDeleteConfirm}
-        onConfirm={confirmDelete}
-        itemCount={selectedUsers.length}
-        itemType="user"
-      />
+      {/* Delete Confirmation Dialog */}
+      {showDeleteConfirm && (
+        <div className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 z-[999]">
+          <div className="bg-white p-6 rounded-lg shadow-xl max-w-md w-full mx-4">
+            <h3 className="text-lg font-medium mb-4">Confirm Delete</h3>
+            <p className="mb-6">
+              Are you sure you want to delete {selectedUsers.length} selected
+              user(s)? This action cannot be undone.
+            </p>
+            <div className="flex justify-end gap-2">
+              <button
+                className="px-4 py-2 border border-gray-300 rounded-md hover:bg-gray-50"
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setShowDeleteConfirm(false);
+                }}
+              >
+                Cancel
+              </button>
+              <button
+                className="px-4 py-2 bg-red-600 text-white rounded-md hover:bg-red-700"
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  confirmDelete();
+                }}
+              >
+                Delete
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

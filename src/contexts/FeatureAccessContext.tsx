@@ -30,8 +30,9 @@ export const useFeatureAccess = () => {
 export const FeatureAccessProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [userFeatures, setUserFeatures] = useState<Feature[]>([]);
   const [loading, setLoading] = useState(true);
+  const [lastFetchTime, setLastFetchTime] = useState<number>(0);
 
-  const fetchUserFeatures = async () => {
+  const fetchUserFeatures = async (force = false) => {
     try {
       const userId = getUserGuidFromToken();
       if (!userId) {
@@ -39,9 +40,17 @@ export const FeatureAccessProvider: React.FC<{ children: React.ReactNode }> = ({
         return;
       }
 
+      // Always fetch on first load or when forced
+      const now = Date.now();
+      if (!force && lastFetchTime > 0 && now - lastFetchTime < 30000) {
+        setLoading(false);
+        return;
+      }
+
       const response = await featureManagementAPI.getUserFeatures(userId);
       if (response.status === 200) {
         setUserFeatures(response.data);
+        setLastFetchTime(now);
       }
     } catch (error) {
       console.error('Error fetching user features:', error);
@@ -64,11 +73,46 @@ export const FeatureAccessProvider: React.FC<{ children: React.ReactNode }> = ({
 
   const refreshFeatures = async () => {
     setLoading(true);
-    await fetchUserFeatures();
+    await fetchUserFeatures(true);
   };
 
+  // Auto-refresh features periodically
   useEffect(() => {
-    fetchUserFeatures();
+    // Immediate fetch on mount
+    fetchUserFeatures(true);
+    
+    // Set up periodic refresh every 2 minutes
+    const interval = setInterval(() => {
+      fetchUserFeatures(false);
+    }, 120000);
+
+    // Listen for storage events (when features might change)
+    const handleStorageChange = (e: StorageEvent) => {
+      if (e.key === 'token' || e.key === 'features_updated') {
+        fetchUserFeatures(true);
+      }
+    };
+
+    // Listen for focus events (when user returns to tab)
+    const handleFocus = () => {
+      fetchUserFeatures(false);
+    };
+
+    // Listen for custom refresh events
+    const handleRefreshEvent = () => {
+      fetchUserFeatures(true);
+    };
+
+    window.addEventListener('storage', handleStorageChange);
+    window.addEventListener('focus', handleFocus);
+    window.addEventListener('refreshFeatures', handleRefreshEvent);
+
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener('storage', handleStorageChange);
+      window.removeEventListener('focus', handleFocus);
+      window.removeEventListener('refreshFeatures', handleRefreshEvent);
+    };
   }, []);
 
   return (

@@ -13,6 +13,7 @@ import { toast, ToastContainer } from "react-toastify"
 import 'react-toastify/dist/ReactToastify.css'
 import Pagination from "@/components/common/pagination"
 import { featureManagementAPI } from "@/services/featureManagement.api"
+import { triggerFeatureRefresh } from "@/utils/featureRefresh"
 
 interface Feature {
   id: string;
@@ -119,6 +120,9 @@ const FeatureManagement: React.FC = () => {
       // Update users list
       setUsers(users.map(u => u.id === selectedUser.id ? updatedUser : u));
       
+      // Trigger feature refresh for all users
+      triggerFeatureRefresh();
+      
       toast.success(`Feature ${newStatus ? 'enabled' : 'disabled'} successfully`);
     } catch (error) {
       const axiosError = error as AxiosError<{ message?: string }>;
@@ -162,6 +166,10 @@ const FeatureManagement: React.FC = () => {
       setSelectedUsers([])
       setShowDeleteConfirm(false)
       setIsEditing(false)
+      
+      // Trigger feature refresh for all users
+      triggerFeatureRefresh();
+      
       fetchUsers(); // Refresh the list
     } catch (error) {
       toast.error("Failed to delete users")

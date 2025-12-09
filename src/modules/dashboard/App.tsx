@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react"
 import { useNavigate, useLocation } from 'react-router-dom';
+import { useFeatureAccess } from "@/contexts/FeatureAccessContext";
 import { Pencil, Save, LayoutGrid, Moon, Sun, User } from "lucide-react"
 import { getUserRoleFromToken, getUserEmailFromToken } from "@/utils/jwtUtils"
 import { Button } from "../../components/ui/button"
@@ -135,6 +136,7 @@ export function Dashboard() {
   const navigate = useNavigate();
   const location = useLocation();
   const [refreshKey, setRefreshKey] = useState(0);
+  const { refreshFeatures } = useFeatureAccess();
   
   const [state, setState] = useState<DashboardState>(() => {
     const savedState = localStorage.getItem("dashboardState")
@@ -227,6 +229,16 @@ export function Dashboard() {
 
   const handleRefreshDashboard = () => {
     setRefreshKey(prev => prev + 1);
+  };
+
+  const handleFeatureRefresh = async () => {
+    try {
+      await refreshFeatures();
+      // Optional: Show a success message
+      console.log('Features refreshed successfully');
+    } catch (error) {
+      console.error('Failed to refresh features:', error);
+    }
   };
 
   const handleAddCard = (type: "chart" | "text" | "image") => {
@@ -381,7 +393,7 @@ export function Dashboard() {
   const renderPredefinedPage = (predefinedType: string, currentPage: number) => {
     switch (predefinedType) {
       case "overview":
-        return <OverviewDashboard key={refreshKey} />
+        return <OverviewDashboard key={refreshKey} onFeatureRefresh={handleFeatureRefresh} />
 
       case "payables":
         switch (currentPage) {

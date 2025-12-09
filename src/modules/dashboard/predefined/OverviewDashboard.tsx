@@ -27,7 +27,11 @@ import {
 
 import { dashboardAPI, OverviewDashboardData } from "@/services/dashboard.api";
 
-export default function OverviewDashboard() {
+interface OverviewDashboardProps {
+  onFeatureRefresh?: () => void;
+}
+
+export default function OverviewDashboard({ onFeatureRefresh }: OverviewDashboardProps) {
   const [dashboardData, setDashboardData] =
     useState<OverviewDashboardData | null>(null);
   const [loading, setLoading] = useState(false);
@@ -353,23 +357,35 @@ export default function OverviewDashboard() {
                 </div>
               )}
             </div>
-            {/* Refresh Button */}
-            <div className="flex flex-col">
-              <label className="text-sm font-bold mb-1 invisible">Refresh</label>
-              <Button
-                onClick={handleRefresh}
-                disabled={loading}
-                className="h-10 px-4 bg-white rounded-md text-black border border-gray-300 hover:bg-gray-50 shadow-sm transition-all flex items-center justify-center gap-2"
-              >
-                {loading ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <>
+            {/* Refresh Buttons */}
+            <div className="flex flex-col gap-2">
+              <label className="text-sm font-bold mb-1 invisible">Actions</label>
+              <div className="flex gap-2">
+                <Button
+                  onClick={handleRefresh}
+                  disabled={loading}
+                  className="h-10 px-4 bg-white rounded-md text-black border border-gray-300 hover:bg-gray-50 shadow-sm transition-all flex items-center justify-center gap-2"
+                >
+                  {loading ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <>
+                      <RefreshCcw className="h-4 w-4" />
+                      Data
+                    </>
+                  )}
+                </Button>
+                {onFeatureRefresh && (
+                  <Button
+                    onClick={onFeatureRefresh}
+                    className="h-10 px-3 bg-blue-500 rounded-md text-white border border-blue-600 hover:bg-blue-600 shadow-sm transition-all flex items-center justify-center gap-2"
+                    title="Refresh your feature access"
+                  >
                     <RefreshCcw className="h-4 w-4" />
-                    Refresh
-                  </>
+                    Features
+                  </Button>
                 )}
-              </Button>
+              </div>
             </div>
           </div>
         </div>
