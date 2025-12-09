@@ -906,8 +906,19 @@ function Utilitybar({
         }
       />
       <div className="p-2 border-2 mx-4 max-h-[23%] rounded-xl mt-4">
-        <p className="font-semibold text-[1rem] text-center">Page Settings</p>
-        <hr className="mb-4"></hr>
+        <div className="w-full flex justify-between px-4 items-center rounded-md  bg-white border-0 mb-1.5 ">
+          <h2 className="text-sm  font-semibold text-gray-800 text-center">
+            Page Settings
+          </h2>
+
+          <div className="text-xs text-gray-600 text-center border-2 rounded-lg px-2  bg-gray-100">
+            Current Page:{" "}
+            <span className="font-medium text-gray-800">
+              {pages.findIndex(p => p.id === currentPageId) + 1}
+            </span>
+          </div>
+        </div>
+        {/* <hr className="mb-4"></hr> */}
         <PageManager
           pages={pages}
           currentPageId={currentPageId}
