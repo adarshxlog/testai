@@ -52,6 +52,10 @@ const App = () => {
 
   const handleLogin = () => {
     setIsAuthenticated(true);
+    // Force a small delay to ensure token is set before feature loading
+    setTimeout(() => {
+      window.dispatchEvent(new CustomEvent('refreshFeatures'));
+    }, 100);
   };
 
   return (

@@ -35,7 +35,7 @@ const Sidebar = () => {
     deleteChat: deleteChatFromContext,
     updateChatTitle
   } = useContext(ChatContext);
-  const { hasFeatureAccess } = useFeatureAccess();
+  const { hasFeatureAccess, userFeatures, refreshFeatures } = useFeatureAccess();
   const [collapsed, setCollapsed] = useState(false);
   const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
   const [selectedDataSource, setSelectedDataSource] = useState('Zoho Data');
@@ -94,6 +94,17 @@ const Sidebar = () => {
 
     loadUserProfile();
   }, []);
+
+  // Refresh features when component mounts or when returning from admin panel
+  useEffect(() => {
+    if (location.pathname.includes('/admin')) {
+      // If coming from admin panel, refresh features
+      const timer = setTimeout(() => {
+        refreshFeatures();
+      }, 1000);
+      return () => clearTimeout(timer);
+    }
+  }, [location.pathname, refreshFeatures]);
 
   const handleNewChat = async () => {
     try {
@@ -413,7 +424,8 @@ const Sidebar = () => {
     };
   }, [openMenuId]);
 
-  const navigationItems = [
+  // Memoize navigation items to prevent unnecessary re-renders
+  const navigationItems = React.useMemo(() => [
     { 
       path: '/dashboard', 
       icon: LayoutDashboard, 
@@ -432,7 +444,7 @@ const Sidebar = () => {
       label: 'Report Builder',
       requiresAccess: true 
     },
-  ].filter(item => !item.requiresAccess || hasFeatureAccess(item.path));
+  ].filter(item => !item.requiresAccess || hasFeatureAccess(item.path)), [userFeatures, hasFeatureAccess]);
 
   const handleProfileChange = (field: keyof UpdateProfileData, value: string) => {
     setEditedProfile(prev => ({

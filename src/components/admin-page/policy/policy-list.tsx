@@ -159,16 +159,20 @@ export default function PolicyList({ policies, onEdit, onCreate, onDelete }: Pol
 
     try {
       setAssigningRoles(true)
-      await axios.post(
-        `${API_BASE_URL}/policy/assign`,
-        {
-          policyId: [policyGuid],
-          roleId: roleIds
-        },
-        {
-          headers: getAuthHeaders()
-        }
-      )
+      // API expects: policyIds (array) and roleId (single string)
+      // Call API once per role to assign this policy to each selected role
+      for (const roleId of roleIds) {
+        await axios.post(
+          `${API_BASE_URL}/policy/assign`,
+          {
+            policyIds: [policyGuid],
+            roleId: roleId
+          },
+          {
+            headers: getAuthHeaders()
+          }
+        )
+      }
 
       toast.success("Roles assigned successfully")
       // Reset selection for this policy

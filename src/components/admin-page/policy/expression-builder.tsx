@@ -336,28 +336,30 @@ export default function ExpressionBuilder({
                   </div>
 
                   {/* Selected Values as Badges */}
-                  <div className="flex flex-wrap gap-1">
-                    {selectedValues.map((value, i) => (
-                      <div
-                        key={i}
-                        className="flex items-center bg-gray-200 text-gray-700 px-2 py-1 rounded-md text-sm"
-                      >
-                        {value}
-                        <button
-                          onClick={() => {
-                            const newValues = selectedValues.filter((_, idx) => idx !== i);
-                            onUpdateRule(originalIndex, {
-                              ...rule,
-                              value: newValues.join(","),
-                            });
-                          }}
-                          className="ml-1 focus:outline-none"
+                  {selectedValues.length > 0 && (
+                    <div className="flex flex-wrap gap-1">
+                      {selectedValues.map((value, i) => (
+                        <div
+                          key={i}
+                          className="flex items-center bg-gray-200 text-gray-700 px-2 py-1 rounded-md text-sm"
                         >
-                          <X className="h-3 w-3" />
-                        </button>
-                      </div>
-                    ))}
-                  </div>
+                          {value}
+                          <button
+                            onClick={() => {
+                              const newValues = selectedValues.filter((_, idx) => idx !== i);
+                              onUpdateRule(originalIndex, {
+                                ...rule,
+                                value: newValues.join(","),
+                              });
+                            }}
+                            className="ml-1 focus:outline-none"
+                          >
+                            <X className="h-3 w-3" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
 
                   <CustomInput
                     value={rule.value as string}

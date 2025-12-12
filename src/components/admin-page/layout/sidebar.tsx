@@ -1,13 +1,14 @@
 import { useLocation } from "react-router-dom";
 import { Users, Shield, Settings, User, FileText, Database, Code } from "lucide-react";
 import { useState, useEffect } from "react";
+import { getUserRoleFromToken } from "@/utils/jwtUtils";
 
 export default function Sidebar() {
   const location = useLocation();
   const [userRole, setUserRole] = useState<string | null>(null);
   
   useEffect(() => {
-    setUserRole(localStorage.getItem('role'));
+    setUserRole(getUserRoleFromToken());
   }, []);
 
   const navItems = [
