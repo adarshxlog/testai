@@ -374,15 +374,53 @@ const UserManagementPage: React.FC = () => {
   // Add a confirmDelete function
   const confirmDelete = async () => {
     try {
+      if (selectedUsers.length === 1) {
+        // Single user - use deactivate endpoint
+        const response = await fetch(
+          `${API_BASE_URL}/role-management/deactivate-user/${selectedUsers[0]}`,
+          {
+            method: "DELETE",
+            headers: {
+              Authorization: `${token}`,
+              "Content-Type": "application/json",
+            },
+          }
+        );
+        
+        if (!response.ok) {
+          const errorData = await response.json();
+          throw new Error(errorData.message || "Failed to deactivate user");
+        }
+      } else {
+        // Multiple users - use bulk delete endpoint
+        const response = await fetch(
+          `${API_BASE_URL}/role-management/delete-users`,
+          {
+            method: "DELETE",
+            headers: {
+              Authorization: `${token}`,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({ userIds: selectedUsers }),
+          }
+        );
+        
+        if (!response.ok) {
+          const errorData = await response.json();
+          throw new Error(errorData.message || "Failed to delete users");
+        }
+      }
+      
+      // Update local state only after successful API call
       setUsersData(
         usersData.filter((user) => !selectedUsers.includes(user.userId))
       );
       setSelectedUsers([]);
       setShowDeleteConfirm(false);
       setIsEditing(false);
-      toast.success(`${selectedUsers.length} user(s) deleted successfully`);
+      toast.success(`${selectedUsers.length} user(s) ${selectedUsers.length === 1 ? 'deactivated' : 'deleted'} successfully`);
     } catch (error) {
-      toast.error("Failed to delete users");
+      toast.error(error.message || "Failed to delete users");
       console.error(error);
     }
   };
@@ -864,39 +902,26 @@ const UserManagementPage: React.FC = () => {
       )}
 
       {/* Delete Confirmation Dialog */}
-      {showDeleteConfirm && (
-        <div className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 z-[999]">
-          <div className="bg-white p-6 rounded-lg shadow-xl max-w-md w-full mx-4">
-            <h3 className="text-lg font-medium mb-4">Confirm Delete</h3>
-            <p className="mb-6">
-              Are you sure you want to delete {selectedUsers.length} selected
+      <AlertDialog open={showDeleteConfirm} onOpenChange={setShowDeleteConfirm}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Confirm Delete</AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to {selectedUsers.length === 1 ? 'deactivate' : 'delete'} {selectedUsers.length} selected
               user(s)? This action cannot be undone.
-            </p>
-            <div className="flex justify-end gap-2">
-              <button
-                className="px-4 py-2 border border-gray-300 rounded-md hover:bg-gray-50"
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  setShowDeleteConfirm(false);
-                }}
-              >
-                Cancel
-              </button>
-              <button
-                className="px-4 py-2 bg-red-600 text-white rounded-md hover:bg-red-700"
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  confirmDelete();
-                }}
-              >
-                Delete
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={confirmDelete}
+              className="bg-red-600 hover:bg-red-700 text-white"
+            >
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 };

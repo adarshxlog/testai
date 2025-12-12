@@ -371,20 +371,11 @@ export default function OverviewDashboard({ onFeatureRefresh }: OverviewDashboar
                   ) : (
                     <>
                       <RefreshCcw className="h-4 w-4" />
-                      Data
+                     Refresh
                     </>
                   )}
                 </Button>
-                {onFeatureRefresh && (
-                  <Button
-                    onClick={onFeatureRefresh}
-                    className="h-10 px-3 bg-blue-500 rounded-md text-white border border-blue-600 hover:bg-blue-600 shadow-sm transition-all flex items-center justify-center gap-2"
-                    title="Refresh your feature access"
-                  >
-                    <RefreshCcw className="h-4 w-4" />
-                    Features
-                  </Button>
-                )}
+               
               </div>
             </div>
           </div>

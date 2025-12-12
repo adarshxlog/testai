@@ -341,17 +341,21 @@ export const dashboardAPI = {
   getOverviewDashboard: async (months?: number[], years?: number[]): Promise<{ data: OverviewDashboardData; message: string }> => {
     try {
       const params: string[] = [];
-      // Handle months - filter out 0 (All) and convert to comma-separated string with zero-padding
-      if (months && months.length > 0 && !months.includes(0)) {
+      // Handle months - if empty/undefined, default to all months
+      if (!months || !Array.isArray(months) || months.length === 0 || months.includes(0)) {
+        params.push('months=01,02,03,04,05,06,07,08,09,10,11,12');
+      } else {
         const monthStr = months.map(m => m.toString().padStart(2, '0')).join(',');
         params.push(`months=${monthStr}`);
       }
-      // Handle years - filter out 0 (All) and convert to comma-separated string
-      if (years && years.length > 0 && !years.includes(0)) {
+      // Handle years - if empty/undefined, default to all years
+      if (!years || !Array.isArray(years) || years.length === 0 || years.includes(0)) {
+        params.push('years=2021,2022,2023,2024,2025');
+      } else {
         params.push(`years=${years.join(',')}`);
       }
       
-      const url = `/dashboards/overview${params.length ? `?${params.join('&')}` : ''}`;
+      const url = `/dashboards/overview?${params.join('&')}`;
       const response = await apiClient.get(url);
 
       return response.data;
@@ -364,15 +368,19 @@ export const dashboardAPI = {
   getPayablesDashboard: async (months?: number[], years?: number[]): Promise<{ data: PayablesData; message: string }> => {
     try {
       const params: string[] = [];
-      if (months && months.length > 0 && !months.includes(0)) {
+      if (!months || !Array.isArray(months) || months.length === 0 || months.includes(0)) {
+        params.push('months=01,02,03,04,05,06,07,08,09,10,11,12');
+      } else {
         const monthStr = months.map(m => m.toString().padStart(2, '0')).join(',');
         params.push(`months=${monthStr}`);
       }
-      if (years && years.length > 0 && !years.includes(0)) {
+      if (!years || !Array.isArray(years) || years.length === 0 || years.includes(0)) {
+        params.push('years=2021,2022,2023,2024,2025');
+      } else {
         params.push(`years=${years.join(',')}`);
       }
       
-      const url = `/dashboards/payables${params.length ? `?${params.join('&')}` : ''}`;
+      const url = `/dashboards/payables?${params.join('&')}`;
       const response = await apiClient.get(url);
       return response.data;
     } catch (error) {
@@ -385,15 +393,19 @@ export const dashboardAPI = {
   getProfitLossDashboard: async (months?: number[], years?: number[]): Promise<{ data: ProfitLossData[]; message: string }> => {
     try {
       const params: string[] = [];
-      if (months && months.length > 0 && !months.includes(0)) {
+      if (!months || !Array.isArray(months) || months.length === 0 || months.includes(0)) {
+        params.push('months=01,02,03,04,05,06,07,08,09,10,11,12');
+      } else {
         const monthStr = months.map(m => m.toString().padStart(2, '0')).join(',');
         params.push(`months=${monthStr}`);
       }
-      if (years && years.length > 0 && !years.includes(0)) {
+      if (!years || !Array.isArray(years) || years.length === 0 || years.includes(0)) {
+        params.push('years=2021,2022,2023,2024,2025');
+      } else {
         params.push(`years=${years.join(',')}`);
       }
       
-      const url = `/dashboards/profit-loss${params.length ? `?${params.join('&')}` : ''}`;
+      const url = `/dashboards/profit-loss?${params.join('&')}`;
       const response = await apiClient.get(url);
       return response.data;
     } catch (error) {
@@ -405,14 +417,18 @@ export const dashboardAPI = {
   getCollectionsDashboard: async (months?: number[], years?: number[]): Promise<{ data: CollectionsData; message: string }> => {
     try {
       const params: string[] = [];
-      if (months && months.length > 0 && !months.includes(0)) {
+      if (!months || !Array.isArray(months) || months.length === 0 || months.includes(0)) {
+        params.push('months=01,02,03,04,05,06,07,08,09,10,11,12');
+      } else {
         const monthStr = months.map(m => m.toString().padStart(2, '0')).join(',');
         params.push(`months=${monthStr}`);
       }
-      if (years && years.length > 0 && !years.includes(0)) {
+      if (!years || !Array.isArray(years) || years.length === 0 || years.includes(0)) {
+        params.push('years=2021,2022,2023,2024,2025');
+      } else {
         params.push(`years=${years.join(',')}`);
       }
-      const url = `/dashboards/collections${params.length ? `?${params.join('&')}` : ''}`;
+      const url = `/dashboards/collections?${params.join('&')}`;
       const response = await apiClient.get(url);
       return response.data;
     } catch (error) {
@@ -424,14 +440,18 @@ export const dashboardAPI = {
   getBalanceSheetDashboard: async (months?: number[], years?: number[]): Promise<{ data: BalanceSheetData; message: string }> => {
     try {
       const params: string[] = [];
-      if (months && months.length > 0 && !months.includes(0)) {
+      if (!months || !Array.isArray(months) || months.length === 0 || months.includes(0)) {
+        params.push('months=01,02,03,04,05,06,07,08,09,10,11,12');
+      } else {
         const monthStr = months.map(m => m.toString().padStart(2, '0')).join(',');
         params.push(`months=${monthStr}`);
       }
-      if (years && years.length > 0 && !years.includes(0)) {
+      if (!years || !Array.isArray(years) || years.length === 0 || years.includes(0)) {
+        params.push('years=2021,2022,2023,2024,2025');
+      } else {
         params.push(`years=${years.join(',')}`);
       }
-      const url = `/dashboards/balance-sheet${params.length ? `?${params.join('&')}` : ''}`;
+      const url = `/dashboards/balance-sheet?${params.join('&')}`;
       const response = await apiClient.get(url);
       return response.data;
     } catch (error) {
@@ -443,14 +463,18 @@ export const dashboardAPI = {
   getStocksDashboard: async (months?: number[], years?: number[]): Promise<{ data: StocksData; message: string }> => {
     try {
       const params: string[] = [];
-      if (months && months.length > 0 && !months.includes(0)) {
+      if (!months || !Array.isArray(months) || months.length === 0 || months.includes(0)) {
+        params.push('months=01,02,03,04,05,06,07,08,09,10,11,12');
+      } else {
         const monthStr = months.map(m => m.toString().padStart(2, '0')).join(',');
         params.push(`months=${monthStr}`);
       }
-      if (years && years.length > 0 && !years.includes(0)) {
+      if (!years || !Array.isArray(years) || years.length === 0 || years.includes(0)) {
+        params.push('years=2021,2022,2023,2024,2025');
+      } else {
         params.push(`years=${years.join(',')}`);
       }
-      const url = `/dashboards/stocks${params.length ? `?${params.join('&')}` : ''}`;
+      const url = `/dashboards/stocks?${params.join('&')}`;
       const response = await apiClient.get(url);
       return response.data;
     } catch (error) {
@@ -462,17 +486,21 @@ export const dashboardAPI = {
   getReceivablesDashboard: async (months?: number[], years?: number[], page?: number, pageSize?: number): Promise<{ data: ReceivablesData; message: string }> => {
     try {
       const params: string[] = [];
-      if (months && months.length > 0 && !months.includes(0)) {
+      if (!months || !Array.isArray(months) || months.length === 0 || months.includes(0)) {
+        params.push('months=01,02,03,04,05,06,07,08,09,10,11,12');
+      } else {
         const monthStr = months.map(m => m.toString().padStart(2, '0')).join(',');
         params.push(`months=${monthStr}`);
       }
-      if (years && years.length > 0 && !years.includes(0)) {
+      if (!years || !Array.isArray(years) || years.length === 0 || years.includes(0)) {
+        params.push('years=2021,2022,2023,2024,2025');
+      } else {
         params.push(`years=${years.join(',')}`);
       }
       if (page) params.push(`page=${page}`);
       if (pageSize) params.push(`pageSize=${pageSize}`);
       
-      const url = `/dashboards/receivables${params.length ? `?${params.join('&')}` : ''}`;
+      const url = `/dashboards/receivables?${params.join('&')}`;
       const response = await apiClient.get(url);
       return response.data;
     } catch (error) {
@@ -484,14 +512,18 @@ export const dashboardAPI = {
   getCashflowDashboard: async (months?: number[], years?: number[]): Promise<{ data: CashflowData; message: string }> => {
     try {
       const params: string[] = [];
-      if (months && months.length > 0 && !months.includes(0)) {
+      if (!months || !Array.isArray(months) || months.length === 0 || months.includes(0)) {
+        params.push('months=01,02,03,04,05,06,07,08,09,10,11,12');
+      } else {
         const monthStr = months.map(m => m.toString().padStart(2, '0')).join(',');
         params.push(`months=${monthStr}`);
       }
-      if (years && years.length > 0 && !years.includes(0)) {
+      if (!years || !Array.isArray(years) || years.length === 0 || years.includes(0)) {
+        params.push('years=2021,2022,2023,2024,2025');
+      } else {
         params.push(`years=${years.join(',')}`);
       }
-      const url = `/dashboards/cashflow${params.length ? `?${params.join('&')}` : ''}`;
+      const url = `/dashboards/cashflow?${params.join('&')}`;
       const response = await apiClient.get(url);
       return response.data;
     } catch (error) {
@@ -503,17 +535,21 @@ export const dashboardAPI = {
   getSalesDashboard: async (months?: number[], years?: number[], topCustomerCount?: number, bottomCustomerCount?: number): Promise<{ data: SalesData; message: string }> => {
     try {
       const params: string[] = [];
-      if (months && months.length > 0 && !months.includes(0)) {
+      if (!months || !Array.isArray(months) || months.length === 0 || months.includes(0)) {
+        params.push('months=01,02,03,04,05,06,07,08,09,10,11,12');
+      } else {
         const monthStr = months.map(m => m.toString().padStart(2, '0')).join(',');
         params.push(`months=${monthStr}`);
       }
-      if (years && years.length > 0 && !years.includes(0)) {
+      if (!years || !Array.isArray(years) || years.length === 0 || years.includes(0)) {
+        params.push('years=2021,2022,2023,2024,2025');
+      } else {
         params.push(`years=${years.join(',')}`);
       }
       if (topCustomerCount) params.push(`topCustomerCount=${topCustomerCount}`);
       if (bottomCustomerCount) params.push(`bottomCustomerCount=${bottomCustomerCount}`);
       
-      const url = `/dashboards/sales${params.length ? `?${params.join('&')}` : ''}`;
+      const url = `/dashboards/sales?${params.join('&')}`;
       const response = await apiClient.get(url);
       return response.data;
     } catch (error) {

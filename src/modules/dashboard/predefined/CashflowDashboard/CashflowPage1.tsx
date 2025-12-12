@@ -455,9 +455,9 @@ export default function CashflowPage() {
                 )}
               </div>
 
-   \
+   
        
-            {/* Grand Total */}
+  
            {/* Grand Total */}
            {cashflowData.length > 0 && (
                 <div className="border-t-2 border-gray-300 bg-gray-100">

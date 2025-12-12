@@ -1,4 +1,4 @@
-import React, { useRef, useEffect } from "react";
+import React from "react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -35,35 +35,13 @@ const ConfirmationDialog: React.FC<ConfirmationDialogProps> = ({
   confirmText = "Delete",
   confirmVariant = "destructive",
 }) => {
-  const contentRef = useRef<HTMLDivElement>(null);
   const defaultDescription = `Are you sure you want to delete ${itemCount} ${
     itemCount === 1 ? itemType : `${itemType}s`
   }? This action cannot be undone.`;
 
-  // Add click outside handler
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (
-        contentRef.current && 
-        !contentRef.current.contains(event.target as Node) && 
-        open
-      ) {
-        onOpenChange(false);
-      }
-    };
-
-    // Add event listener
-    document.addEventListener('mousedown', handleClickOutside);
-    
-    // Cleanup
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-    };
-  }, [open, onOpenChange]);
-
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
-      <AlertDialogContent ref={contentRef}>
+      <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>{title}</AlertDialogTitle>
           <AlertDialogDescription>
