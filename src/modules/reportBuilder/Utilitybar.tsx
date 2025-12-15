@@ -802,7 +802,7 @@ function Utilitybar({
 
   return (
     <div className="sidebar">
-      <div className="my-3 mx-auto flex flex-row border-2 rounded-xl p-1 py-2 bg-purple-50">
+      <div className="my-3 mx-4 flex flex-row border-2 rounded-xl p-1 py-2 bg-purple-50">
         <button
           onClick={onNew}
           className="flex items-center border-2 rounded-xl text-sm px-2 mx-0.5 h-8 space-x-1 bg-lime-50 hover:bg-green-300 focus:bg-violet-400"
@@ -908,16 +908,13 @@ function Utilitybar({
         }
       />
       
-      <div className="page-manager-section p-2 border-2 mx-4 rounded-xl mt-4">
-        <div className="w-full flex justify-between px-4 items-center rounded-md bg-white border-0 mb-1.5">
-          <h2 className="text-sm font-semibold text-gray-800 text-center">
+      <div className="page-manager-section p-2 border-2 mx-4   rounded-xl mt-2 bg-white shadow-sm">
+        <div className="w-full flex justify-between px-2 items-center rounded-md bg-white border-0 mb-1">
+          <h2 className="text-xs font-bold text-gray-700 uppercase tracking-wider">
             Page Settings
           </h2>
-          <div className="text-xs text-gray-600 text-center border-2 rounded-lg px-2 bg-gray-100">
-            Current Page:{" "}
-            <span className="font-medium text-gray-800">
-              {pages.findIndex(p => p.id === currentPageId) + 1}
-            </span>
+          <div className="text-[10px] text-gray-500 border rounded px-1.5 bg-gray-50">
+            Current: <span className="font-bold text-gray-700">{pages.findIndex(p => p.id === currentPageId) + 1}</span>
           </div>
         </div>
         <PageManager

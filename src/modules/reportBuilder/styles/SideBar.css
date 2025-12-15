@@ -5,6 +5,7 @@
   height: 100vh;
   display: flex;
   flex-direction: column;
+  padding-bottom: 0.5rem;
 }
 .sidebar.collapsed {
   width: 3.125rem;
@@ -22,17 +23,21 @@
 .element-list {
   flex: 1;
   overflow-y: auto;
-  min-height: 0;
+  min-height: 100px;
+  margin-bottom: 0.5rem;
 }
 
 .data-selector {
   max-height: 300px;
   overflow-y: auto;
   flex-shrink: 0;
+  margin-bottom: 0.5rem;
 }
 
 .page-manager-section {
   flex-shrink: 0;
+  max-height: 45vh;
   overflow-y: auto;
-  max-height: 23%;
+  background: white;
+  margin-top: auto;
 }
