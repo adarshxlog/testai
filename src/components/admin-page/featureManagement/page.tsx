@@ -386,7 +386,8 @@ const FeatureManagement: React.FC = () => {
                   <td className="py-2 px-4 border-b border-gray-200">
                     <div className="flex items-center gap-1.5 text-sm text-gray-500">
                       <Clock className="h-4 w-4" />
-                      {formatDate(user.lastUpdated)}
+                      {/* {formatDate(user.lastUpdated)} */}
+                      {user.lastUpdated == null ? "Never" : formatDate(user.lastUpdated)}
                     </div>
                   </td>
                   <td className="py-2 px-4 border-b border-gray-200 w-1/3">

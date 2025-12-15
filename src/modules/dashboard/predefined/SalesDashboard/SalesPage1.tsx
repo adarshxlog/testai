@@ -789,7 +789,7 @@ export default function SalesPage1() {
                     <div className="text-lg font-bold text-gray-900">
                       {dashboardData.mtdSales
                         ? formatCurrencyValue(dashboardData.mtdSales)
-                        : "(Blank)"}
+                        : formatCurrencyValue(0.0)}
                     </div>
                   </div>
                 </div>
@@ -819,7 +819,11 @@ export default function SalesPage1() {
                   </div>
                   <div className="p-5 text-center">
                     <div className="text-xl font-bold text-gray-900">
-                      {formatCurrencyValue(currentDaySales)}
+                      {dashboardData.currentDaySales
+                        ? formatCurrencyValue(
+                            dashboardData.currentDaySales.totalSales
+                          )
+                        : "N/A"}
                     </div>
                   </div>
                 </div>

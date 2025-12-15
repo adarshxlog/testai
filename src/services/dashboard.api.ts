@@ -96,6 +96,10 @@ export interface SalesData {
     month: number;
     revenue: number;
   }>;
+  currentDaySales: { 
+    billDate: string;
+    totalSales: number;
+  } | null;
   previousDaySales: {
     billDate: string;
     totalSales: number;
