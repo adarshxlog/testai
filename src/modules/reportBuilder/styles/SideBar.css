@@ -2,6 +2,9 @@
   width: 250px;
   transition: width 0.3s;
   overflow: hidden;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
 }
 .sidebar.collapsed {
   width: 3.125rem;
@@ -14,4 +17,22 @@
   border: none;
   cursor: pointer;
   font-size: 18px;
+}
+
+.element-list {
+  flex: 1;
+  overflow-y: auto;
+  min-height: 0;
+}
+
+.data-selector {
+  max-height: 300px;
+  overflow-y: auto;
+  flex-shrink: 0;
+}
+
+.page-manager-section {
+  flex-shrink: 0;
+  overflow-y: auto;
+  max-height: 23%;
 }

@@ -789,7 +789,7 @@ export default function SalesPage1() {
                     <div className="text-lg font-bold text-gray-900">
                       {dashboardData.mtdSales
                         ? formatCurrencyValue(dashboardData.mtdSales)
-                        : "(Blank)"}
+                        : formatCurrencyValue(0.0)}
                     </div>
                   </div>
                 </div>

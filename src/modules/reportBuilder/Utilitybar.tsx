@@ -57,10 +57,10 @@ const elementCategories = {
   ],
   charts: [
     { type: "bar", icon: BarChart, label: "Bar Chart" },
-    { type: "stackedBar", icon: Layers, label: "Stacked Bar" },
+    // { type: "stackedBar", icon: Layers, label: "Stacked Bar" },
     { type: "stripedBar", icon: BarChartHorizontal, label: "Striped Bar" },
     { type: "stackedColumn", icon: BarChart2, label: "Stacked Column" },
-    { type: "line", icon: LineChart, label: "Line Chart" },
+    // { type: "line", icon: LineChart, label: "Line Chart" },
     { type: "lineWithValues", icon: TrendingUp, label: "Line + Value" },
     { type: "area", icon: AreaChart, label: "Area Chart" },
     { type: "pie", icon: PieChart, label: "Pie Chart" },
@@ -880,24 +880,26 @@ function Utilitybar({
         />
       </div>
       
-
-      <div className="sidebar-categories mx-auto ">
+      <div className="sidebar-categories mx-auto">
         {Object.keys(elementCategories).map((category) => (
           <button
             key={category}
-            className={`category-button text-sm ${activeCategory === category ? "active bg-orange-200" : "bg-violet-300"} px-2 rounded-3xl   border-2 mx-0.5`}
+            className={`category-button text-sm ${activeCategory === category ? "active bg-orange-200" : "bg-violet-300"} px-2 rounded-3xl border-2 mx-0.5`}
             onClick={() => setActiveCategory(category)}
           >
             {category.charAt(0).toUpperCase() + category.slice(1)}
           </button>
         ))}
       </div>
+      
       <div className="element-list text-[0.76rem]">
         {filteredElements.map((element) => (
           <DraggableElement key={element.type} {...element} onAdd={onElementAdd} />
         ))}
       </div>
+      
       <div className="data-selector p-4 mx-2 mt-2">{renderStep()}</div>
+      
       <ErrorModal
         isVisible={isErrorModalVisible}
         onClose={handleCloseErrorModal}
@@ -905,20 +907,19 @@ function Utilitybar({
           errorMessage || "Empty Data returned from the Server. Please try again switching the tables or constraints."
         }
       />
-      <div className="p-2 border-2 mx-4 max-h-[23%] rounded-xl mt-4">
-        <div className="w-full flex justify-between px-4 items-center rounded-md  bg-white border-0 mb-1.5 ">
-          <h2 className="text-sm  font-semibold text-gray-800 text-center">
+      
+      <div className="page-manager-section p-2 border-2 mx-4 rounded-xl mt-4">
+        <div className="w-full flex justify-between px-4 items-center rounded-md bg-white border-0 mb-1.5">
+          <h2 className="text-sm font-semibold text-gray-800 text-center">
             Page Settings
           </h2>
-
-          <div className="text-xs text-gray-600 text-center border-2 rounded-lg px-2  bg-gray-100">
+          <div className="text-xs text-gray-600 text-center border-2 rounded-lg px-2 bg-gray-100">
             Current Page:{" "}
             <span className="font-medium text-gray-800">
               {pages.findIndex(p => p.id === currentPageId) + 1}
             </span>
           </div>
         </div>
-        {/* <hr className="mb-4"></hr> */}
         <PageManager
           pages={pages}
           currentPageId={currentPageId}
