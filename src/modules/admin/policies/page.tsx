@@ -279,12 +279,18 @@ export default function PoliciesPage() {
   
   const handleDeletePolicies = async (guids: string[]) => {
     try {
-      await apiClient.delete(`/policy`, { data: { ids: guids } });
+      if (guids.length === 1) {
+        // Single delete: DELETE /policy/id
+        await apiClient.delete(`/policy/${guids[0]}`);
+      } else {
+        // Multiple delete: DELETE /policy with body {"ids": [...]}
+        await apiClient.delete(`/policy`, { data: { ids: guids } });
+      }
       toast.success(`${guids.length} ${guids.length === 1 ? "policy" : "policies"} deleted successfully`);
-      fetchPolicies();
+      await fetchPolicies();
     } catch (err) {
       console.error("Error deleting policies:", err);
-      toast.error("Failed to delete policies");
+      toast.error(`Failed to delete policies: ${err.response?.data?.message || err.message}`);
     }
   };
 
