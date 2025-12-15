@@ -57,10 +57,10 @@ const elementCategories = {
   ],
   charts: [
     { type: "bar", icon: BarChart, label: "Bar Chart" },
-    { type: "stackedBar", icon: Layers, label: "Stacked Bar" },
+    // { type: "stackedBar", icon: Layers, label: "Stacked Bar" },
     { type: "stripedBar", icon: BarChartHorizontal, label: "Striped Bar" },
     { type: "stackedColumn", icon: BarChart2, label: "Stacked Column" },
-    { type: "line", icon: LineChart, label: "Line Chart" },
+    // { type: "line", icon: LineChart, label: "Line Chart" },
     { type: "lineWithValues", icon: TrendingUp, label: "Line + Value" },
     { type: "area", icon: AreaChart, label: "Area Chart" },
     { type: "pie", icon: PieChart, label: "Pie Chart" },
@@ -802,7 +802,7 @@ function Utilitybar({
 
   return (
     <div className="sidebar">
-      <div className="my-3 mx-auto flex flex-row border-2 rounded-xl p-1 py-2 bg-purple-50">
+      <div className="my-3 mx-4 flex flex-row border-2 rounded-xl p-1 py-2 bg-purple-50">
         <button
           onClick={onNew}
           className="flex items-center border-2 rounded-xl text-sm px-2 mx-0.5 h-8 space-x-1 bg-lime-50 hover:bg-green-300 focus:bg-violet-400"
@@ -880,24 +880,26 @@ function Utilitybar({
         />
       </div>
       
-
-      <div className="sidebar-categories mx-auto ">
+      <div className="sidebar-categories mx-auto">
         {Object.keys(elementCategories).map((category) => (
           <button
             key={category}
-            className={`category-button text-sm ${activeCategory === category ? "active bg-orange-200" : "bg-violet-300"} px-2 rounded-3xl   border-2 mx-0.5`}
+            className={`category-button text-sm ${activeCategory === category ? "active bg-orange-200" : "bg-violet-300"} px-2 rounded-3xl border-2 mx-0.5`}
             onClick={() => setActiveCategory(category)}
           >
             {category.charAt(0).toUpperCase() + category.slice(1)}
           </button>
         ))}
       </div>
+      
       <div className="element-list text-[0.76rem]">
         {filteredElements.map((element) => (
           <DraggableElement key={element.type} {...element} onAdd={onElementAdd} />
         ))}
       </div>
+      
       <div className="data-selector p-4 mx-2 mt-2">{renderStep()}</div>
+      
       <ErrorModal
         isVisible={isErrorModalVisible}
         onClose={handleCloseErrorModal}
@@ -905,9 +907,16 @@ function Utilitybar({
           errorMessage || "Empty Data returned from the Server. Please try again switching the tables or constraints."
         }
       />
-      <div className="p-2 border-2 mx-4 max-h-[23%] rounded-xl mt-4">
-        <p className="font-semibold text-[1rem] text-center">Page Settings</p>
-        <hr className="mb-4"></hr>
+      
+      <div className="page-manager-section p-2 border-2 mx-4   rounded-xl mt-2 bg-white shadow-sm">
+        <div className="w-full flex justify-between px-2 items-center rounded-md bg-white border-0 mb-1">
+          <h2 className="text-xs font-bold text-gray-700 uppercase tracking-wider">
+            Page Settings
+          </h2>
+          <div className="text-[10px] text-gray-500 border rounded px-1.5 bg-gray-50">
+            Current: <span className="font-bold text-gray-700">{pages.findIndex(p => p.id === currentPageId) + 1}</span>
+          </div>
+        </div>
         <PageManager
           pages={pages}
           currentPageId={currentPageId}

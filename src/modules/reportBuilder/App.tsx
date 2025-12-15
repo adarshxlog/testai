@@ -103,8 +103,15 @@ function App() {
   };
 
   const handlePageAdd = () => {
-    const newPageId = Math.max(...pages.map(page => page.id)) + 1;
-    setPages([...pages, { id: newPageId, elements: [], canvasSize: { width: 1200, height: 800 } }]);
+    // Find the highest page ID and add 1 to ensure unique IDs
+    const maxPageId = pages.length > 0 ? Math.max(...pages.map(page => page.id)) : 0;
+    const newPageId = maxPageId + 1;
+    
+    setPages([...pages, { 
+      id: newPageId, 
+      elements: [], 
+      canvasSize: { width: 1200, height: 800 } 
+    }]);
     setCurrentPageId(newPageId);
   };
 
@@ -114,8 +121,16 @@ function App() {
 
   const handlePageRemove = (pageId) => {
     if (pages.length > 1) {
-      setPages(prevPages => prevPages.filter(page => page.id !== pageId));
-      setCurrentPageId(prev => prev === pageId ? Math.min(...pages.map(p => p.id).filter(id => id !== pageId)) : prev);
+      const remainingPages = pages.filter(page => page.id !== pageId);
+      setPages(remainingPages);
+      
+      // If we removed the current page, switch to another page
+      if (pageId === currentPageId) {
+        // Switch to the first remaining page
+        if (remainingPages.length > 0) {
+          setCurrentPageId(remainingPages[0].id);
+        }
+      }
     }
   };
 
