@@ -28,6 +28,7 @@ function App() {
   const [filteredData, setFilteredData] = useState([]);
   const [currentReportId, setCurrentReportId] = useState(null);
   const [currentReportName, setCurrentReportName] = useState('');
+  const [currentTableName, setCurrentTableName] = useState('');
 
   const handleExport = () => {
     setShowExportModal(true);
@@ -48,38 +49,35 @@ function App() {
   };
 
   const handleDataUpdate = (newData, allFilters) => {
-    setFilteredData(newData);
-    
-    // Update the selected element with filtered data
+    // Avoid feedback loops by only updating when reference actually changes
+    setFilteredData(prev => (prev === newData ? prev : newData));
     if (selectedElement) {
-      setSelectedElement(prev => ({
-        ...prev,
-        filteredData: newData,
-        activeFilters: allFilters
-      }));
-      
-      // Update the element in the pages array
-      setPages(prevPages =>
-        prevPages.map(page =>
-          page.id === currentPageId
-            ? {
-                ...page,
-                elements: page.elements.map(element =>
-                  element.id === selectedElement.id
-                    ? { ...element, filteredData: newData, activeFilters: allFilters }
-                    : element
-                )
-              }
-            : page
-        )
-      );
+      const selId = selectedElement.id;
+      // Update selectedElement shallowly without causing re-renders from identity churn
+      setSelectedElement(prev => (prev ? { ...prev, filteredData: newData, activeFilters: allFilters } : prev));
+      setPages(prevPages => prevPages.map(page => (
+        page.id === currentPageId
+          ? {
+              ...page,
+              elements: page.elements.map(el => (
+                el.id === selId ? { ...el, filteredData: newData, activeFilters: allFilters } : el
+              ))
+            }
+          : page
+      )));
     }
   };
 
   const handleElementAdd = (element) => {
     // Check if pivot table is being added
     if (element.type === 'pivotTable') {
+      // Enter pivot mode and create a virtual selected element so Customize works
       setShowPivotTable(true);
+      setSelectedElement({
+        id: 'pivot-table-main',
+        type: 'pivotTable',
+        customizations: { pivotLimits: { visibleRows: 0, visibleCols: 0 } },
+      });
       return;
     }
 
@@ -105,8 +103,15 @@ function App() {
   };
 
   const handlePageAdd = () => {
-    const newPageId = Math.max(...pages.map(page => page.id)) + 1;
-    setPages([...pages, { id: newPageId, elements: [], canvasSize: { width: 1200, height: 800 } }]);
+    // Find the highest page ID and add 1 to ensure unique IDs
+    const maxPageId = pages.length > 0 ? Math.max(...pages.map(page => page.id)) : 0;
+    const newPageId = maxPageId + 1;
+    
+    setPages([...pages, { 
+      id: newPageId, 
+      elements: [], 
+      canvasSize: { width: 1200, height: 800 } 
+    }]);
     setCurrentPageId(newPageId);
   };
 
@@ -116,8 +121,16 @@ function App() {
 
   const handlePageRemove = (pageId) => {
     if (pages.length > 1) {
-      setPages(prevPages => prevPages.filter(page => page.id !== pageId));
-      setCurrentPageId(prev => prev === pageId ? Math.min(...pages.map(p => p.id).filter(id => id !== pageId)) : prev);
+      const remainingPages = pages.filter(page => page.id !== pageId);
+      setPages(remainingPages);
+      
+      // If we removed the current page, switch to another page
+      if (pageId === currentPageId) {
+        // Switch to the first remaining page
+        if (remainingPages.length > 0) {
+          setCurrentPageId(remainingPages[0].id);
+        }
+      }
     }
   };
 
@@ -148,11 +161,16 @@ function App() {
         } else if (firstElementWithData.data) {
           setFilteredData(firstElementWithData.data);
         }
-        
-        // Set the first element as selected for customization
-        if (!selectedElement) {
-          setSelectedElement(firstElementWithData);
+      }
+
+      if (selectedElement) {
+        const updatedSelected = newElements.find(element => element.id === selectedElement.id);
+        if (updatedSelected) {
+          setSelectedElement(updatedSelected);
         }
+      } else if (elementsWithData.length > 0) {
+        // Set the first element as selected for customization if nothing is selected yet
+        setSelectedElement(elementsWithData[0]);
       }
     }
   };
@@ -240,6 +258,8 @@ function App() {
   const handleBackToCanvas = () => {
     setShowPivotTable(false);
     setPivotTableData(null);
+    // Clear pivot virtual selection when leaving pivot view
+    setSelectedElement(null);
   };
 
   return (
@@ -259,6 +279,7 @@ function App() {
                   data={pivotTableData} 
                   onUpdate={() => {}}
                   elementId="pivot-table-main"
+                  customizations={selectedElement?.customizations}
                 />
               </div>
             ) : (
@@ -324,6 +345,7 @@ function App() {
             showCustomizePanel={showCustomizePanel}
             onToggleCustomizePanel={handleToggleCustomizePanel}
             currentReportId={currentReportId}
+            onSelectedTableChange={setCurrentTableName}
           />
         </div>
         {showExportModal && (
@@ -356,9 +378,12 @@ function App() {
         {showSlicerPanel && selectedElement && (
           <SlicerPanel
             data={selectedElement.filteredData || selectedElement.data || filteredData || []}
+            tableName={currentTableName}
             onFiltersChange={handleDataUpdate}
             isVisible={showSlicerPanel}
             onToggleVisibility={() => setShowSlicerPanel(false)}
+            instanceId={selectedElement.id}
+            chartType={selectedElement.type}
           />
         )}
       </div>

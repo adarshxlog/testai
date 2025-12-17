@@ -52,6 +52,10 @@ const App = () => {
 
   const handleLogin = () => {
     setIsAuthenticated(true);
+    // Force a small delay to ensure token is set before feature loading
+    setTimeout(() => {
+      window.dispatchEvent(new CustomEvent('refreshFeatures'));
+    }, 100);
   };
 
   return (
@@ -78,10 +82,10 @@ const App = () => {
             <Route
               element={
                 isAuthenticated ? (
-                  <div className="flex h-screen w-full overflow-hidden bg-gray-50">
+                  <div className="flex h-screen w-full bg-gray-50">
                     <Sidebar />
-                    <main className="flex-1 flex flex-col overflow-hidden">
-                      <div className="flex-1 overflow-hidden">
+                    <main className="flex-1 flex flex-col overflow-y-auto">
+                      <div className="flex-1">
                         <Outlet />
                       </div>
                     </main>

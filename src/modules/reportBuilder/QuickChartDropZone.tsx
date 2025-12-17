@@ -1,8 +1,10 @@
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-nocheck
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { useDrop } from 'react-dnd';
+import { useDrop, DndProvider } from 'react-dnd';
+import { HTML5Backend } from 'react-dnd-html5-backend';
 
-const QuickChartDropZone = ({ onDataSelect, chartType, axisInfo }) => {
+const QuickChartDropZoneComponent = ({ onDataSelect, chartType, axisInfo }) => {
   const [xAxis, setXAxis] = useState([]);
   const [yAxis, setYAxis] = useState([]);
   const [droppedData, setDroppedData] = useState(null);
@@ -86,7 +88,7 @@ const QuickChartDropZone = ({ onDataSelect, chartType, axisInfo }) => {
 
       case 'discrete_numeric':
       case 'continuous':
-        const options = [...baseOptions];
+        { const options = [...baseOptions];
         if (columnAnalysis.uniqueCount <= 50) {
           options.push({ 
             value: 'group', 
@@ -100,7 +102,7 @@ const QuickChartDropZone = ({ onDataSelect, chartType, axisInfo }) => {
             { value: 'range_10', label: 'Group into 10 Ranges', description: 'Create 10 equal ranges' }
           );
         }
-        return options;
+        return options; }
 
       default:
         return baseOptions;
@@ -641,6 +643,14 @@ const QuickChartDropZone = ({ onDataSelect, chartType, axisInfo }) => {
         </div>
       )}
     </div>
+  );
+};
+
+const QuickChartDropZone = (props) => {
+  return (
+    <DndProvider backend={HTML5Backend}>
+      <QuickChartDropZoneComponent {...props} />
+    </DndProvider>
   );
 };
 

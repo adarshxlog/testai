@@ -1,6 +1,6 @@
 // @ts-nocheck
 import { useState, useEffect } from "react"
-import { Search, Trash2, Save, CheckSquare } from "lucide-react"
+import { Search, Trash2, Save, CheckSquare, ArrowLeft } from "lucide-react"
 import type { ExpressionRule, Module } from "@/types/adminTypes"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -17,14 +17,16 @@ interface PolicyFormProps {
     selectedModules?: string[]
   }
   onSave: (data: { name: string; rules: ExpressionRule[]; selectedModuleGuids: string[] }) => void
+  onCancel?: () => void  // Add this prop
   modules: Module[]
 }
 
-export default function PolicyForm({ mode, initialData, onSave, modules }: PolicyFormProps) {
+export default function PolicyForm({ mode, initialData, onSave, onCancel, modules }: PolicyFormProps) {
   const [name, setName] = useState(initialData?.name ?? "")
   const [rules, setRules] = useState<ExpressionRule[]>(initialData?.rules ?? [])
   const [selectedModule, setSelectedModule] = useState<string>("")
   const [selectedTable, setSelectedTable] = useState<string>("")
+  const [selectedTables, setSelectedTables] = useState<string[]>([])
   const [selectionType, setSelectionType] = useState<"apply" | "expression">("apply")
   const [showExpressionBuilder, setShowExpressionBuilder] = useState(false)
   const [selectedModules, setSelectedModules] = useState<string[]>(initialData?.selectedModules ?? [])
@@ -75,21 +77,74 @@ export default function PolicyForm({ mode, initialData, onSave, modules }: Polic
 
   const handleAddRule = () => {
     if (!selectedTable) return;
-    
+
     // Add a new rule for the currently selected table
-    const newRule: ExpressionRule = { 
-      columnName: "", 
-      expression: "IN", 
-      value: "", 
-      tableName: selectedTable 
+    const newRule: ExpressionRule = {
+      columnName: "",
+      expression: "IN",
+      value: "",
+      tableName: selectedTable
     };
-    
+
     setRules([...rules, newRule]);
-    
+
     // Add to configured tables if not already there
     if (!configuredTables.includes(selectedTable)) {
       setConfiguredTables([...configuredTables, selectedTable]);
     }
+  }
+
+  const handleToggleTableSelection = (table: string, isSelected: boolean) => {
+    if (isSelected) {
+      setSelectedTables([...selectedTables, table]);
+    } else {
+      setSelectedTables(selectedTables.filter(t => t !== table));
+    }
+  }
+
+  const handleApplyRulesToSelectedTables = () => {
+    if (selectedTables.length === 0) {
+      alert("Please select at least one table using the checkboxes");
+      return;
+    }
+
+    // Get rules from the current selected table (template)
+    const templateRules = rules.filter(rule => rule.tableName === selectedTable);
+
+    if (templateRules.length === 0) {
+      alert("Please create at least one rule for the current table first");
+      return;
+    }
+
+    // Create new rules for all selected tables (excluding the template table)
+    const newRules: ExpressionRule[] = [];
+    const tablesToApply = selectedTables.filter(t => t !== selectedTable);
+
+    for (const table of tablesToApply) {
+      // Check if this table already has rules
+      const existingTableRules = rules.filter(r => r.tableName === table);
+
+      if (existingTableRules.length === 0) {
+        // Copy template rules to this table
+        for (const templateRule of templateRules) {
+          newRules.push({
+            ...templateRule,
+            tableName: table
+          });
+        }
+      }
+    }
+
+    if (newRules.length > 0) {
+      setRules([...rules, ...newRules]);
+
+      // Update configured tables
+      const newConfiguredTables = [...new Set([...configuredTables, ...tablesToApply])];
+      setConfiguredTables(newConfiguredTables);
+    }
+
+    // Clear the selection after applying
+    setSelectedTables([]);
   }
 
   const handleRemoveRule = (index: number) => {
@@ -185,9 +240,34 @@ export default function PolicyForm({ mode, initialData, onSave, modules }: Polic
 
   return (
     <div className="space-y-8">
-      <div>
-        <h2 className="text-2xl font-bold">{mode === "create" ? "Create New Policy" : "Edit Policy"}</h2>
-        <p className="text-muted-foreground">Configure access rules for your policy</p>
+      {/* Add Back/Cancel button in header */}
+      <div className="flex items-center justify-between">
+        <div className="flex justify-between w-full">
+          <div className="flex items-center gap-2">
+            <h2 className="text-2xl font-bold">{mode === "create" ? "Create New Policy" : "Edit Policy"}</h2>
+            <p className="text-muted-foreground">Configure access rules for your policy</p>
+          </div>
+          <div className="flex gap-4 pt-4">
+            <Button 
+              className="flex ml-auto w-32"
+              onClick={handleSavePolicy}
+              disabled={selectedModules.length === 0}
+            >
+              <Save className="h-4 w-4 mr-2" />
+              Save
+            </Button>
+            {onCancel && (
+              <Button 
+                variant="outline"
+                className="w-32"
+                onClick={onCancel}
+              >
+                <ArrowLeft className="h-5 w-5" />
+                Cancel
+              </Button>
+            )}
+          </div>
+        </div>
       </div>
 
       <div className="space-y-4">
@@ -228,11 +308,13 @@ export default function PolicyForm({ mode, initialData, onSave, modules }: Polic
                 </Button>
               </div>
             </div>
-            <ModuleTree 
-              modules={filteredModules} 
+            <ModuleTree
+              modules={filteredModules}
               selectedModules={selectedModules}
+              selectedTables={selectedTables}
               onSelectModule={handleModuleToggle}
-              onSelectTable={handleSelectTable} 
+              onSelectTable={handleSelectTable}
+              onToggleTableSelection={handleToggleTableSelection}
             />
           </div>
 
@@ -267,13 +349,46 @@ export default function PolicyForm({ mode, initialData, onSave, modules }: Polic
                     <div className="text-muted-foreground">
                       Selected table: {selectedTable ? <span className="text-blue-500 font-medium">{selectedTable}</span> : "None"}
                     </div>
-                    
+
+                    {selectedTables.length > 0 && (
+                      <div className="mt-3 p-3 bg-blue-50 border border-blue-200 rounded-md">
+                        <div className="flex items-center justify-between">
+                          <div>
+                            <div className="text-sm font-medium text-blue-700">
+                              Tables selected for rule application: {selectedTables.length}
+                            </div>
+                            <div className="flex flex-wrap gap-1 mt-1">
+                              {selectedTables.map(table => (
+                                <span
+                                  key={table}
+                                  className="text-xs px-2 py-1 rounded-full bg-blue-100 text-blue-700"
+                                >
+                                  {table}
+                                </span>
+                              ))}
+                            </div>
+                          </div>
+                          <Button
+                            size="sm"
+                            onClick={handleApplyRulesToSelectedTables}
+                            disabled={!selectedTable || rules.filter(r => r.tableName === selectedTable).length === 0}
+                          >
+                            <CheckSquare className="h-4 w-4 mr-1" />
+                            Apply Rules to Selected
+                          </Button>
+                        </div>
+                        <p className="text-xs text-blue-600 mt-2">
+                          Create rules for "{selectedTable}" then click "Apply Rules to Selected" to copy them to all checked tables.
+                        </p>
+                      </div>
+                    )}
+
                     {configuredTables.length > 0 && (
                       <div className="mt-2">
                         <div className="text-muted-foreground">Tables with configured rules:</div>
                         <div className="flex flex-wrap gap-1 mt-1">
                           {configuredTables.map(table => (
-                            <span 
+                            <span
                               key={table}
                               className={`text-xs px-2 py-1 rounded-full ${
                                 table === selectedTable ? 'bg-blue-100 text-blue-700' : 'bg-muted'
@@ -311,7 +426,7 @@ export default function PolicyForm({ mode, initialData, onSave, modules }: Polic
               />
             ) : null}
             
-            <div className="flex gap-4 pt-4">
+            {/* <div className="flex gap-4 pt-4">
               <Button 
                 className="flex ml-auto w-32"
                 onClick={handleSavePolicy}
@@ -320,26 +435,16 @@ export default function PolicyForm({ mode, initialData, onSave, modules }: Polic
                 <Save className="h-4 w-4 mr-2" />
                 Save
               </Button>
-              {/* {mode === "edit" && (
-                <>
-                  <Button 
-                    variant="outline"
-                    className="flex-1"
-                    onClick={handleSelectAllModules}
-                  >
-                    <CheckSquare className="h-4 w-4 mr-2" />
-                    Select all
-                  </Button>
-                  <Button 
-                    variant="destructive"
-                    className="flex-1"
-                  >
-                    <Trash2 className="h-4 w-4 mr-2" />
-                    Delete
-                  </Button>
-                </>
-              )} */}
-            </div>
+              {onCancel && (
+                <Button 
+                  variant="outline"
+                  className="w-32"
+                  onClick={onCancel}
+                >
+                  Cancel
+                </Button>
+              )}
+            </div> */}
 
             <div className="p-4 bg-muted rounded-md">
               <p className="text-sm font-medium">Selected Modules Summary:</p>

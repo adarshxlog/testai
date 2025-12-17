@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/ban-ts-comment */
 //@ts-nocheck
 import React, { useState, useRef, useEffect, useCallback, useContext, useLayoutEffect } from "react";
 import { sendChatMessage, ChatbotResponse } from "../../api/chatbot";
@@ -26,7 +27,8 @@ import {
   Settings,
   Edit3,
   ArrowDownCircle,
-  Download
+  Download,
+  Maximize2,
 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
@@ -38,6 +40,81 @@ import FeedbackDialog from "@/components/FeedbackDialog";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 // import { useToast } from "@/components/ui/use-toast";
 import { useToast } from "@/hooks/use-toast";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+
+const SUPPORTED_CHART_TYPES = new Set([
+  "bar",
+  "stackedBar",
+  "stackedColumn",
+  "stripedBar",
+  "line",
+  "lineWithValues",
+  "area",
+  "pie",
+  "halfPie",
+  "hollowPie",
+  "barLine",
+  "table",
+  "pivotTable"
+]);
+
+const normalizeChartType = (chartType?: string | null) => {
+  if (!chartType) return "bar";
+
+  const cleanType = chartType
+    .toString()
+    .trim()
+    .toLowerCase()
+    .replace(/[\s_-]/g, "");
+
+  switch (cleanType) {
+    case "stackedcolumn":
+    case "stackedcolumns":
+    case "stackedcolumnchart":
+    case "stackedcolumnchartwithlabels":
+    case "stackedcolumnchartlabels":
+      return "stackedColumn";
+    case "stackedbar":
+    case "stackedbars":
+    case "stackedbarchart":
+      return "stackedBar";
+    case "stripedbar":
+    case "stripedcolumn":
+    case "stripedchart":
+      return "stripedBar";
+    case "line":
+    case "linechart":
+    case "multiline":
+    case "trendline":
+      return "line";
+    case "linewithvalues":
+    case "linevalues":
+      return "lineWithValues";
+    case "area":
+    case "areachart":
+    case "stackedarea":
+      return "area";
+    case "pie":
+    case "piechart":
+      return "pie";
+    case "halfpies":
+    case "halfpie":
+    case "semipie":
+    case "semicirclepie":
+      return "halfPie";
+    case "hollowpie":
+    case "donut":
+    case "doughnut":
+      return "hollowPie";
+    case "barline":
+    case "combination":
+    case "combochart":
+      return "barLine";
+    default: {
+      return SUPPORTED_CHART_TYPES.has(chartType) ? chartType : "bar";
+    }
+  }
+};
 
 const ChatbotPage: React.FC = () => {
   const { 
@@ -67,17 +144,18 @@ const ChatbotPage: React.FC = () => {
   const inputRef = useRef<HTMLInputElement>(null);
   const [showDbLoader, setShowDbLoader] = useState<boolean>(false);
   const [dbLoadingMessageId, setDbLoadingMessageId] = useState<number | null>(null);
-  const [chartData, setChartData] = useState<Record<number, any>>({});
+  const [chartData, setChartData] = useState<Record<number, unknown>>({});
   const [fetchingChartData, setFetchingChartData] = useState<Record<number, boolean>>({});
   const chatContentRef = useRef<HTMLDivElement>(null);
   const chartContainerRefs = useRef<Map<number, HTMLDivElement>>(new Map());
   const [feedbackOpen, setFeedbackOpen] = useState<boolean>(false);
   const [showFavorites, setShowFavorites] = useState<boolean>(false);
   const [feedbackMessageId, setFeedbackMessageId] = useState<number | null>(null);
-  const [messageFeedback, setMessageFeedback] = useState<Record<string, any>>(() => {
+  const [messageFeedback, setMessageFeedback] = useState<Record<string, unknown>>(() => {
     const saved = localStorage.getItem('messageFeedback');
     return saved ? JSON.parse(saved) : {};
   });
+  const [maximizedMessageId, setMaximizedMessageId] = useState<number | null>(null);
   const toast = useToast();
   
   const messages = currentMessages;
@@ -87,6 +165,9 @@ const ChatbotPage: React.FC = () => {
 
   // Add this state for tracking likes
   const [likedMessages, setLikedMessages] = useState<Record<string, boolean>>({});
+
+  // Add state for tracking favorite toggle loading
+  const [togglingFavoriteIndex, setTogglingFavoriteIndex] = useState<number | null>(null);
 
   useEffect(() => {
     localStorage.setItem('favoriteMessages', JSON.stringify(favoriteMessages));
@@ -128,10 +209,11 @@ const ChatbotPage: React.FC = () => {
   }, [currentChatId]);
   
   useEffect(() => {
+    console.log(currentMessages)
     const loadFavorites = () => {
       const favorites: Record<string, boolean> = {};
       currentMessages.forEach(message => {
-        if (message.favorites && message.favorites.length > 0) {
+        if ((message?.userFavorites?.length > 0) ||( message?.botFavorites?.length > 0)) {
           favorites[message.guid] = true;
         }
       });
@@ -239,6 +321,9 @@ const ChatbotPage: React.FC = () => {
     const userMessage = currentMessages[userMessageIndex];
     const botMessage = currentMessages[botMessageIndex];
 
+    // Set loading state
+    setTogglingFavoriteIndex(botMessageIndex);
+
     try {
       const response = await chatAPI.toggleConversationFavorite(userMessage.guid, botMessage.guid);
       const conversationKey = `${userMessage.guid}-${botMessage.guid}`;
@@ -261,6 +346,9 @@ const ChatbotPage: React.FC = () => {
         title: "Error",
         description: "Failed to update favorites. Please try again."
       });
+    } finally {
+      // Clear loading state
+      setTogglingFavoriteIndex(null);
     }
   }, [currentMessages, toast]);
 
@@ -377,7 +465,7 @@ const handleSend = useCallback(async () => {
   }, [handleSend]);
 
   // Add this helper function to convert table data to CSV format
-  const convertTableToCSV = (data: any[]): string => {
+  const convertTableToCSV = (data: unknown[]): string => {
     if (!data || data.length === 0) return '';
     
     const headers = Object.keys(data[0]);
@@ -398,7 +486,7 @@ const handleSend = useCallback(async () => {
   };
 
   // Add this helper function to convert table data to tab-separated format (better for Excel)
-  const convertTableToTSV = (data: any[]): string => {
+  const convertTableToTSV = (data: unknown[]): string => {
     if (!data || data.length === 0) return '';
     
     const headers = Object.keys(data[0]);
@@ -685,7 +773,6 @@ const handleSend = useCallback(async () => {
         description: "Your positive feedback has been recorded."
       });
     } catch (error) {
-      console.error("Error submitting positive feedback:", error);
       toast.toast({
         variant: "destructive",
         title: "Error",
@@ -701,13 +788,11 @@ const executeQueryAndPrepareChart = useCallback(async (sql: string, messageId: n
 
     const requestId = `${messageId}-${Date.now()}`;
     if (fetchingChartData[messageId]) {
-        console.log(`Already fetching chart data for message ${messageId}, skipping`);
         return;
     }
 
     const message = messages[messageId];
     if (!message) {
-        console.log(`Message ${messageId} not found, skipping chart processing`);
         return;
     }
 
@@ -725,7 +810,7 @@ const executeQueryAndPrepareChart = useCallback(async (sql: string, messageId: n
         }
     }
     
-    console.log(`[${requestId}] Starting to fetch data for message ${messageId}, showChart: ${showChart}`);
+
     setFetchingChartData(prev => ({ ...prev, [messageId]: true }));
     
     try {
@@ -737,19 +822,15 @@ const executeQueryAndPrepareChart = useCallback(async (sql: string, messageId: n
 
         const currentMessage = messages[messageId];
         if (!currentMessage || currentMessage.guid !== message.guid) {
-            console.log(`[${requestId}] Message changed during processing, discarding result`);
+
             return;
         }
 
-        let data = response.data?.data;
+        const data = response.data?.data;
         if (!data || !Array.isArray(data) || data.length === 0) {
-            console.log(`[${requestId}] No data returned for message ${messageId}`);
             setChartData(prev => ({ ...prev, [messageId]: null }));
             return;
         }
-
-        console.log(`[${requestId}] Data received for message ${messageId}:`, data.length, "rows");
-      
         const processedData = {
             id: `data-${messageId}-${Date.now()}`,
             rawData: data,
@@ -761,42 +842,85 @@ const executeQueryAndPrepareChart = useCallback(async (sql: string, messageId: n
         };
 
         if (showChart) {
-            const { metadata } = message;
+            const metadata = message?.metadata || {};
 
             let chartDataForProcessing = data;
-            const { xAxis, yAxis, series, chartType, has_explicit_limit } = metadata;
-            const yAxisColumns = Array.isArray(yAxis) ? yAxis : [yAxis];
-            const seriesColumn = series ? series[0] : null;
+            const {
+                xAxis,
+                yAxis,
+                series,
+                chartType: rawChartType,
+                has_explicit_limit
+            } = metadata;
 
-            if (has_explicit_limit === false && chartType !== 'line') {
-                const totals = chartDataForProcessing.reduce((acc, row) => {
-                    acc[row[xAxis]] = (acc[row[xAxis]] || 0) + (parseFloat(row[yAxisColumns[0]]) || 0);
-                    return acc;
-                }, {});
-                const top25Keys = Object.keys(totals).sort((a, b) => totals[b] - totals[a]).slice(0, 25);
-                chartDataForProcessing = chartDataForProcessing.filter(row => top25Keys.includes(row[xAxis]));
+            let xAxisField = Array.isArray(xAxis) && xAxis.length > 0 ? xAxis[0] : xAxis || null;
+            const sampleRow = chartDataForProcessing[0] || {};
+
+            if (!xAxisField) {
+                xAxisField =
+                    Object.keys(sampleRow).find((key) => typeof sampleRow[key] === 'string') ||
+                    Object.keys(sampleRow)[0] ||
+                    'category';
             }
 
-            if (chartType === 'stackedBar' && seriesColumn) {
-                const labels = [...new Set(chartDataForProcessing.map(row => row[xAxis]))].sort();
-                const seriesValues = [...new Set(chartDataForProcessing.map(row => row[seriesColumn]))].sort();
+            if (xAxisField === 'category') {
+                chartDataForProcessing = chartDataForProcessing.map((row, idx) => ({
+                    ...row,
+                    category: row.category ?? `Item ${idx + 1}`,
+                }));
+            }
+
+            let yAxisColumns =
+                Array.isArray(yAxis) && yAxis.length > 0
+                    ? yAxis.filter(Boolean)
+                    : yAxis
+                        ? [yAxis]
+                        : [];
+
+            if (!yAxisColumns.length && sampleRow) {
+                yAxisColumns = Object.keys(sampleRow).filter((key) => {
+                    if (key === xAxisField) return false;
+                    const value = sampleRow[key];
+                    return typeof value === 'number' || (!isNaN(parseFloat(value)) && isFinite(parseFloat(value)));
+                });
+            }
+
+            const seriesColumn = Array.isArray(series) && series.length > 0 ? series[0] : series || null;
+            const chartType = normalizeChartType(rawChartType);
+
+            if (has_explicit_limit === false && chartType !== 'line' && xAxisField && yAxisColumns.length > 0) {
+                const totals = chartDataForProcessing.reduce((acc, row) => {
+                    const key = row[xAxisField];
+                    acc[key] = (acc[key] || 0) + (parseFloat(row[yAxisColumns[0]]) || 0);
+                    return acc;
+                }, {});
+                const top25Keys = Object.keys(totals)
+                    .sort((a, b) => totals[b] - totals[a])
+                    .slice(0, 25);
+                chartDataForProcessing = chartDataForProcessing.filter((row) => top25Keys.includes(row[xAxisField]));
+            }
+
+            if (chartType === 'stackedBar' && seriesColumn && xAxisField && yAxisColumns.length > 0) {
+                const labels = [...new Set(chartDataForProcessing.map((row) => row[xAxisField]))].sort();
+                const seriesValues = [...new Set(chartDataForProcessing.map((row) => row[seriesColumn]))].sort();
                 processedData.data = {
                     labels,
                     datasets: seriesValues.map((seriesName, index) => ({
                         label: seriesName,
-                        data: labels.map(label => {
-                            const row = chartDataForProcessing.find(r => r[xAxis] === label && r[seriesColumn] === seriesName);
+                        data: labels.map((label) => {
+                            const row = chartDataForProcessing.find(
+                                (r) => r[xAxisField] === label && r[seriesColumn] === seriesName
+                            );
                             return row ? parseFloat(row[yAxisColumns[0]]) || 0 : 0;
                         }),
                         backgroundColor: getChartColor(index, 0.8),
-                        stack: 'stack1'
+                        stack: 'stack1',
                     })),
                 };
-            } else {
-                // This is your trusted logic, now powered by explicit axes
+            } else if (xAxisField && yAxisColumns.length > 0) {
                 processedData.data = {
-                    labels: chartDataForProcessing.map(row => {
-                        const value = row[xAxis];
+                    labels: chartDataForProcessing.map((row) => {
+                        const value = row[xAxisField];
                         const sampleXValue = String(value);
                         if (/^\d{4}-\d{2}-\d{2}/.test(sampleXValue)) {
                             try {
@@ -805,26 +929,28 @@ const executeQueryAndPrepareChart = useCallback(async (sql: string, messageId: n
                                 const month = String(date.getMonth() + 1).padStart(2, '0');
                                 const year = String(date.getFullYear()).slice(-2);
                                 return `${day}/${month}/${year}`;
-                            } catch (e) { return value; }
+                            } catch (e) {
+                                return value;
+                            }
                         }
                         return value;
                     }),
                     datasets: yAxisColumns.map((col, idx) => ({
                         label: col,
-                        data: chartDataForProcessing.map(row => parseFloat(row[col]) || 0),
+                        data: chartDataForProcessing.map((row) => parseFloat(row[col]) || 0),
                         backgroundColor: getChartColor(idx, 0.7),
                         borderColor: getChartColor(idx, 1),
                         borderWidth: 1,
-                        
-                    }))
+                    })),
                 };
             }
-            
-            processedData.type = chartType;
-            processedData.xAxisColumn = xAxis;
+
+            processedData.type = chartType || 'bar';
+            processedData.xAxisColumn = xAxisField;
             processedData.yAxisColumns = yAxisColumns;
-            
-            const sampleXValue = chartDataForProcessing[0] ? String(chartDataForProcessing[0][xAxis]) : '';
+
+            const sampleXValue =
+                xAxisField && chartDataForProcessing[0] ? String(chartDataForProcessing[0][xAxisField]) : '';
             processedData.isDateAxis = /^\d{4}-\d{2}-\d{2}/.test(sampleXValue);
 
           
@@ -832,7 +958,6 @@ const executeQueryAndPrepareChart = useCallback(async (sql: string, messageId: n
          // Final check before setting data
         const finalMessage = messages[messageId];
         if (!finalMessage || finalMessage.guid !== message.guid) {
-            console.log(`[${requestId}] Message changed during processing, discarding result`);
             return;
         }
       
@@ -840,10 +965,8 @@ const executeQueryAndPrepareChart = useCallback(async (sql: string, messageId: n
         ...prev, 
         [messageId]: processedData
       }));
-        console.log(`[${requestId}] Data processed for message ${messageId} with ${data.length} rows, showChart: ${showChart}`);
       
     } catch (error) {
-      console.error(`[${requestId}] Error executing SQL query for message ${messageId}:`, error);
       setChartData(prev => ({ ...prev, [messageId]: null }));
     } finally {
       setFetchingChartData(prev => ({ ...prev, [messageId]: false }));
@@ -906,7 +1029,6 @@ const executeQueryAndPrepareChart = useCallback(async (sql: string, messageId: n
         
         if (sqlQuery) {
           processedThisCycle.add(message.guid);
-          console.log(`Processing SQL for message ${index} (${message.guid}):`, sqlQuery.substring(0, 50) + "...");
           executeQueryAndPrepareChart(sqlQuery, index);
         }
       }
@@ -914,6 +1036,7 @@ const executeQueryAndPrepareChart = useCallback(async (sql: string, messageId: n
   }, [messages, chartData, fetchingChartData, executeQueryAndPrepareChart]);
 
   const renderMessageContent = (text: string, messageId: number) => {
+
     if (!text) {
       return <div className="text-red-500">Something went wrong. Please try again!</div>;
     }
@@ -935,13 +1058,11 @@ const executeQueryAndPrepareChart = useCallback(async (sql: string, messageId: n
     const shouldShowChart = message?.metadata?.showChart !== false; // Default to true if not specified
 
     // --- START OF CORRECTED LOGIC ---
-
     const result = chartData[messageId];
     const resultData = result?.rawData;
     let processedText = text; // We create a single variable to modify
-
     // This block fills in the {month} and {total_revenue} placeholders
-   if (resultData && resultData.length > 0 && text.includes('{')) {
+    if (resultData && resultData.length > 0 && text.includes('{')) {
       const firstRow = resultData[0];
       processedText = text.replace(/\{([^}]+)\}/g, (match, placeholder) => {
         const [key, format] = placeholder.split(':');
@@ -991,19 +1112,98 @@ const executeQueryAndPrepareChart = useCallback(async (sql: string, messageId: n
         return match;
       });
     }
-    
+
     // Now, we continue cleaning the same 'processedText' variable
+
     if (sqlQuery) {
       const sqlBlockRegex = /\[Executing Database Call\]\n```sql\n[\s\S]*?\n```/;
       processedText = processedText.replace(sqlBlockRegex, '');
     }
-    
     const chartInfoRegex = /\[Chart Type:.*?\]/g;
     processedText = processedText.replace(chartInfoRegex, '');
     const periodInfoRegex = /\[Period:.*?\]/g;
     processedText = processedText.replace(periodInfoRegex, '');
     const isSingleValueResult = resultData && resultData.length === 1;
     processedText = processedText.trim();
+    
+    // Auto-extract and display single numeric values from result data
+    if (isSingleValueResult && resultData && resultData.length === 1) {
+      const firstRow = resultData[0];
+      
+      // Check if all values in the result are null
+      const allValues = Object.values(firstRow);
+      const allNull = allValues.every(value => value === null || value === undefined);
+      
+      // If all values are null, show "The Data is not available"
+      if (allNull) {
+        return <div className="text-gray-700">The Data is not available</div>;
+      }
+      
+      const importantFieldPattern = /(amount|total|sum|count|balance|revenue|inflow|outflow|cash|position|value|net|profit|loss|expense|income)/i;
+      const importantNamePattern = /(name|person|customer|vendor|product|item|category|type|description|title|label|state|region|city|country|location|area|zone|district)/i;
+      const fieldsToDisplay = Object.entries(firstRow).filter(([key, value]) => {
+        if (value === null || value === undefined) {
+          return importantFieldPattern.test(key) || importantNamePattern.test(key);
+        }
+        if (typeof value === 'number') return true;
+        if (typeof value === 'string') {
+          const trimmedValue = value.trim();
+          if (trimmedValue === '') return false;
+          // Include if it's a numeric string OR if it's an important name/identifier field
+          if (!isNaN(Number(trimmedValue)) && isFinite(Number(trimmedValue))) {
+            return true;
+          }
+          // Include important name/identifier fields even if they're not numeric
+          if (importantNamePattern.test(key)) {
+            return true;
+          }
+        }
+        return false;
+      });
+
+      const formatInlineValue = (value: unknown): string => {
+        if (value === null || value === undefined) {
+          return 'Not available';
+        }
+        if (typeof value === 'number') {
+          return Number.isInteger(value)
+            ? value.toLocaleString('en-US', { maximumFractionDigits: 0 })
+            : value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+        if (typeof value === 'string') {
+          const trimmedValue = value.trim();
+          if (trimmedValue === '') {
+            return 'Not available';
+          }
+          const numericValue = Number(trimmedValue);
+          if (!isNaN(numericValue) && isFinite(numericValue)) {
+            return Number.isInteger(numericValue)
+              ? numericValue.toLocaleString('en-US', { maximumFractionDigits: 0 })
+              : numericValue.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+          }
+          // Return the string value as-is for non-numeric strings (like names)
+          return trimmedValue;
+        }
+        return String(value);
+      };
+
+      if (fieldsToDisplay.length > 0) {
+        fieldsToDisplay.forEach(([key, value]) => {
+          const fieldName = key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+          const rawValue =
+            value === null || value === undefined ? '' : value.toString().toLowerCase();
+          const normalizedText = processedText.toLowerCase();
+          const alreadyMentioned =
+            normalizedText.includes(fieldName.toLowerCase()) &&
+            (rawValue ? normalizedText.includes(rawValue) : false);
+
+          if (!alreadyMentioned) {
+            const formattedValue = formatInlineValue(value);
+            processedText += `\n\n${fieldName}: ${formattedValue}`;
+          }
+        });
+      }
+    }
     
     // If it's a single value, we render the text and STOP.
    if (isSingleValueResult && !shouldShowChart) {
@@ -1045,33 +1245,54 @@ const executeQueryAndPrepareChart = useCallback(async (sql: string, messageId: n
           <div className="mt-3 border border-gray-200 rounded-md overflow-hidden">
             {shouldShowChart && chartData[messageId].showChart ? (
               // Render chart when showChart is true
-              <div 
-                className="relative pdf-chart" 
-                style={{ height: '450px' }}
-                ref={(el) => {
-                  if (el) {
-                    chartContainerRefs.current.set(messageId, el);
-                  }
-                }}
-              >
-                <ElementRenderer 
-                  key={chartData[messageId].id}
-                  element={{
-                    id: chartData[messageId].id,
-                    type: chartData[messageId].type,
-                    chartData: chartData[messageId].data,
-                    axisInfo: {
-                       xAxisColumn: chartData[messageId].xAxisColumn,
-                       yAxisColumns: chartData[messageId].yAxisColumns,
-                       isDateAxis: chartData[messageId].isDateAxis,
-                    },
-                    size: { width: '100%', height: '100%' },
-                    isChatbotChart: true
-                  }} 
-                  onUpdate={() => {}}
-                  onDownloadChart={() => handleDownloadChart(messageId)} // Pass the download function
-                  
-                />
+              <div className="relative">
+                <div className="absolute top-0 right-0 z-10">
+                  <TooltipProvider>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Button
+                          variant="secondary"
+                          size="icon"
+                          className="h-8 w-8 bg-white/90 hover:bg-white shadow-sm"
+                          onClick={() => setMaximizedMessageId(messageId)}
+                        >
+                          <Maximize2 className="h-4 w-4" />
+                        </Button>
+                      </TooltipTrigger>
+                      <TooltipContent>
+                        <p>Maximize chart</p>
+                      </TooltipContent>
+                    </Tooltip>
+                  </TooltipProvider>
+                </div>
+                <div 
+                  className="relative pdf-chart" 
+                  style={{ height: '450px' }}
+                  ref={(el) => {
+                    if (el) {
+                      chartContainerRefs.current.set(messageId, el);
+                    }
+                  }}
+                >
+                  <ElementRenderer 
+                    key={chartData[messageId].id}
+                    element={{
+                      id: chartData[messageId].id,
+                      type: chartData[messageId].type,
+                      chartData: chartData[messageId].data,
+                      axisInfo: {
+                         xAxisColumn: chartData[messageId].xAxisColumn,
+                         yAxisColumns: chartData[messageId].yAxisColumns,
+                         isDateAxis: chartData[messageId].isDateAxis,
+                      },
+                      size: { width: '100%', height: '100%' },
+                      isChatbotChart: true
+                    }} 
+                    onUpdate={() => {}}
+                    onDownloadChart={() => handleDownloadChart(messageId)} // Pass the download function
+                    
+                  />
+                </div>
               </div>
             ) : (
               // Render table when showChart is false
@@ -1083,25 +1304,44 @@ const executeQueryAndPrepareChart = useCallback(async (sql: string, messageId: n
                       : `Here's your requested Data`
                     }
                   </h4>
-                  <Button variant="outline" size="sm" onClick={() => {
-                    const fullData = convertTableToTSV(chartData[messageId].rawData);
-                    navigator.clipboard.writeText(fullData).then(() => {
-                      setCopiedMessageId(messageId); 
-                      toast.toast({
-                        title: "Full Dataset Copied",
-                        description: `Copied ${chartData[messageId].rawData.length} rows to clipboard.`
-                      });
-                      setTimeout(() => {
-                         setCopiedMessageId(null);
-                        }, 2000);});
-                      }}
-                      className="text-xs">
-                        {copiedMessageId === messageId ? (
-                          <>✓ Copied</>) : (
-                          <><Copy className="h-3 w-3 mr-1" />
-                          Copy All Data</>
-                        )}
-                    </Button>
+                  <div className="flex gap-2">
+                    <TooltipProvider>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Button
+                            variant="outline"
+                            size="icon"
+                            className="h-8 w-8"
+                            onClick={() => setMaximizedMessageId(messageId)}
+                          >
+                            <Maximize2 className="h-4 w-4" />
+                          </Button>
+                        </TooltipTrigger>
+                        <TooltipContent>
+                          <p>Maximize table</p>
+                        </TooltipContent>
+                      </Tooltip>
+                    </TooltipProvider>
+                    <Button variant="outline" size="sm" onClick={() => {
+                      const fullData = convertTableToTSV(chartData[messageId].rawData);
+                      navigator.clipboard.writeText(fullData).then(() => {
+                        setCopiedMessageId(messageId); 
+                        toast.toast({
+                          title: "Full Dataset Copied",
+                          description: `Copied ${chartData[messageId].rawData.length} rows to clipboard.`
+                        });
+                        setTimeout(() => {
+                           setCopiedMessageId(null);
+                          }, 2000);});
+                        }}
+                        className="text-xs">
+                          {copiedMessageId === messageId ? (
+                            <>✓ Copied</>) : (
+                            <><Copy className="h-3 w-3 mr-1" />
+                            Copy All Data</>
+                          )}
+                      </Button>
+                  </div>
                 </div>
                 <div className="overflow-x-auto">
                   <table className="min-w-full divide-y divide-gray-200">
@@ -1154,7 +1394,7 @@ const executeQueryAndPrepareChart = useCallback(async (sql: string, messageId: n
   };
 
   // Helper function to format table values
-  const formatTableValue = (value: any): string => {
+  const formatTableValue = (value: unknown): string => {
     if (value === null || value === undefined) {
       return '';
     }
@@ -1786,14 +2026,17 @@ const executeQueryAndPrepareChart = useCallback(async (sql: string, messageId: n
           </div>
         ) : (
           displayedMessages.map((message, index) => {
+            const messageIndex = showFavorites ? currentMessages.findIndex(m => m.guid === message.guid) : index;
+            const actualIndex = messageIndex === -1 ? index : messageIndex;
+            
             return (
               <div key={message.guid} className={cn("flex", message.sender === "user" ? "justify-end" : "justify-start")}>
-                <div className={cn("max-w-[85%] group", message.sender === "user" ? "sm:max-w-[70%]" : "sm:max-w-[75%]",{'min-w-[35rem]': message.sender === 'bot' && chartData[index] && chartData[index].showChart === true})}>
+                <div className={cn("max-w-[85%] group", message.sender === "user" ? "sm:max-w-[70%]" : "sm:max-w-[75%]",{'min-w-[35rem]': message.sender === 'bot' && chartData[actualIndex] && chartData[actualIndex].showChart === true})}>
                   <Card className={cn("p-4 shadow-sm", message.sender === "user" ? "bg-slate-100 text-primary-foreground rounded-tr-none rounded-br-3xl rounded-l-3xl text-black" : "bg-gray-100 rounded-tl-none rounded-bl-3xl rounded-r-3xl")}>
                     {/* Message content */}
                     {message.sender === "bot" 
-                      ? renderMessageContent(message.content, index)
-                      : editingMessageId === index ? (
+                      ? renderMessageContent(message.content, actualIndex)
+                      : editingMessageId === actualIndex ? (
                           <div className="space-y-3">
                             <EditingChatTextarea
                               value={editText}
@@ -1833,7 +2076,7 @@ const executeQueryAndPrepareChart = useCallback(async (sql: string, messageId: n
                         variant="ghost" 
                         size="icon" 
                         className="h-7 w-7 rounded-full bg-gray-50 hover:bg-gray-200" 
-                        onClick={() => handleStartEdit(index, message.content)}
+                        onClick={() => handleStartEdit(actualIndex, message.content)}
                         disabled={isLoading || editingMessageId !== null || regeneratingMessageIndex !== null}
                         title={editingMessageId !== null ? "Already editing a message" : "Edit message"}
                       >
@@ -1844,10 +2087,10 @@ const executeQueryAndPrepareChart = useCallback(async (sql: string, messageId: n
                         variant="ghost" 
                         size="icon" 
                         className="h-7 w-7 rounded-full bg-gray-50 hover:bg-gray-200" 
-                        onClick={() => handleCopyText(index, message.content)}
+                        onClick={() => handleCopyText(actualIndex, message.content)}
                         disabled={regeneratingMessageIndex !== null}
                       >
-                        {copiedMessageId === index ? <Check size={14} /> : <Copy size={14} />}
+                        {copiedMessageId === actualIndex ? <Check size={14} /> : <Copy size={14} />}
                         <span className="sr-only">
                           {chartData[index] && chartData[index] !== null && chartData[index].rawData 
                             ? "Copy Table Data" 
@@ -1865,15 +2108,17 @@ const executeQueryAndPrepareChart = useCallback(async (sql: string, messageId: n
                         variant="ghost" 
                         size="icon" 
                         className="h-7 w-7 rounded-full bg-gray-50 hover:bg-gray-200" 
-                        onClick={() => handleToggleConversationFavorite(index)}
-                        disabled={regeneratingMessageIndex === index}
+                        onClick={() => handleToggleConversationFavorite(actualIndex)}
+                        disabled={regeneratingMessageIndex === actualIndex || fetchingChartData[actualIndex] || togglingFavoriteIndex === actualIndex}
                       >
-                        {isConversationFavorited(index) ? 
+                        {togglingFavoriteIndex === actualIndex || fetchingChartData[actualIndex] ? (
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                        ) : isConversationFavorited(actualIndex) ? 
                           <Star className="h-4 w-4 text-yellow-500 fill-yellow-500" /> : 
                           <StarOff className="h-4 w-4" />
                         }
                         <span className="sr-only">
-                          {isConversationFavorited(index) ? "Unfavorite Conversation" : "Favorite Conversation"}
+                          {togglingFavoriteIndex === actualIndex ? "Updating favorite..." : fetchingChartData[actualIndex] ? "Loading..." : isConversationFavorited(actualIndex) ? "Unfavorite Conversation" : "Favorite Conversation"}
                         </span>
                       </Button>
                       
@@ -1882,15 +2127,19 @@ const executeQueryAndPrepareChart = useCallback(async (sql: string, messageId: n
                         variant="ghost" 
                         size="icon" 
                         className="h-7 w-7 rounded-full bg-gray-50 hover:bg-gray-200" 
-                        onClick={() => handleRegenerateResponse(index)}
-                        disabled={isLoading || regeneratingMessageIndex !== null}
+                        onClick={() => handleRegenerateResponse(actualIndex)}
+                        disabled={isLoading || regeneratingMessageIndex !== null || fetchingChartData[actualIndex]}
                       >
-                        <RefreshCw 
-                          size={14} 
-                          className={`${regeneratingMessageIndex === index ? 'animate-spin' : ''}`}
-                        />
+                        {fetchingChartData[actualIndex] ? (
+                          <Loader2 size={14} className="animate-spin" />
+                        ) : (
+                          <RefreshCw 
+                            size={14} 
+                            className={`${regeneratingMessageIndex === actualIndex ? 'animate-spin' : ''}`}
+                          />
+                        )}
                         <span className="sr-only">
-                          {regeneratingMessageIndex === index ? "Regenerating..." : "Regenerate Response"}
+                          {fetchingChartData[actualIndex] ? "Loading..." : regeneratingMessageIndex === actualIndex ? "Regenerating..." : "Regenerate Response"}
                         </span>
                       </Button>
                       
@@ -1898,12 +2147,18 @@ const executeQueryAndPrepareChart = useCallback(async (sql: string, messageId: n
                         variant="ghost" 
                         size="icon" 
                         className="h-7 w-7 rounded-full bg-gray-50 hover:bg-gray-200" 
-                        onClick={() => handleCopyText(index, message.content)}
-                        disabled={regeneratingMessageIndex === index}
+                        onClick={() => handleCopyText(actualIndex, message.content)}
+                        disabled={regeneratingMessageIndex === actualIndex || fetchingChartData[actualIndex]}
                       >
-                        {copiedMessageId === index ? <Check size={14} /> : <Copy size={14} />}
+                        {fetchingChartData[actualIndex] ? (
+                          <Loader2 size={14} className="animate-spin" />
+                        ) : copiedMessageId === actualIndex ? (
+                          <Check size={14} />
+                        ) : (
+                          <Copy size={14} />
+                        )}
                         <span className="sr-only">
-                          {chartData[index] && chartData[index] !== null && chartData[index].rawData 
+                          {fetchingChartData[actualIndex] ? "Loading..." : chartData[actualIndex] && chartData[actualIndex] !== null && chartData[actualIndex].rawData 
                             ? "Copy Table Data" 
                             : "Copy Text"
                         }
@@ -1911,17 +2166,23 @@ const executeQueryAndPrepareChart = useCallback(async (sql: string, messageId: n
                       </Button>
 
                       {/* Add Download Chart button - only show if there's chart data */}
-                      {chartData[index] && chartData[index] !== null && chartData[index].showChart && (
+                      {chartData[actualIndex] && chartData[actualIndex] !== null && chartData[actualIndex].showChart && (
                         <Button 
                           variant="ghost" 
                           size="icon" 
                           className="h-7 w-7 rounded-full bg-gray-50 hover:bg-gray-200" 
-                          onClick={() => handleDownloadChart(index)}
-                          disabled={regeneratingMessageIndex === index}
+                          onClick={() => handleDownloadChart(actualIndex)}
+                          disabled={regeneratingMessageIndex === actualIndex || fetchingChartData[actualIndex]}
                           title="Download Chart as Image"
                         >
-                          <Download size={14} />
-                          <span className="sr-only">Download Chart</span>
+                          {fetchingChartData[actualIndex] ? (
+                            <Loader2 size={14} className="animate-spin" />
+                          ) : (
+                            <Download size={14} />
+                          )}
+                          <span className="sr-only">
+                            {fetchingChartData[actualIndex] ? "Loading..." : "Download Chart"}
+                          </span>
                         </Button>
                       )}
                       
@@ -1930,16 +2191,20 @@ const executeQueryAndPrepareChart = useCallback(async (sql: string, messageId: n
                         size="icon" 
                         className="h-7 w-7 rounded-full bg-gray-50 hover:bg-gray-200" 
                         onClick={() => handleThumbsUp(message.guid)}
-                        disabled={regeneratingMessageIndex === index || likedMessages[message.guid]}
+                        disabled={regeneratingMessageIndex === actualIndex || likedMessages[message.guid] || fetchingChartData[actualIndex]}
                       >
-                        <ThumbsUpIcon 
-                          size={14} 
-                          className={cn(
-                            likedMessages[message.guid] ? "text-green-600 fill-green-600" : "text-gray-600"
-                          )}
-                        />
+                        {fetchingChartData[actualIndex] ? (
+                          <Loader2 size={14} className="animate-spin" />
+                        ) : (
+                          <ThumbsUpIcon 
+                            size={14} 
+                            className={cn(
+                              likedMessages[message.guid] ? "text-green-600 fill-green-600" : "text-gray-600"
+                            )}
+                          />
+                        )}
                         <span className="sr-only">
-                          {likedMessages[message.guid] ? "Already Liked" : "Thumbs Up"}
+                          {fetchingChartData[index] ? "Loading..." : likedMessages[message.guid] ? "Already Liked" : "Thumbs Up"}
                         </span>
                       </Button>
                       
@@ -1951,10 +2216,16 @@ const executeQueryAndPrepareChart = useCallback(async (sql: string, messageId: n
                           setFeedbackMessageId(message.guid);
                           setFeedbackOpen(true);
                         }}
-                        disabled={regeneratingMessageIndex === index}
+                        disabled={regeneratingMessageIndex === actualIndex || fetchingChartData[actualIndex]}
                       >
-                        <ThumbsDownIcon size={14} />
-                        <span className="sr-only">Thumbs Down</span>
+                        {fetchingChartData[actualIndex] ? (
+                          <Loader2 size={14} className="animate-spin" />
+                        ) : (
+                          <ThumbsDownIcon size={14} />
+                        )}
+                        <span className="sr-only">
+                          {fetchingChartData[index] ? "Loading..." : "Thumbs Down"}
+                        </span>
                       </Button>
                     </div>
                   )}
@@ -1995,7 +2266,7 @@ const executeQueryAndPrepareChart = useCallback(async (sql: string, messageId: n
       {/* Chat Input Section */}
       {currentChatId && (
       <div className="p-4 border-t bg-white">
-        <div className="flex gap-2 mx-96">
+        <div className="flex gap-2 mx-[20%]">
           <Input
             ref={inputRef}
             value={input}
@@ -2007,7 +2278,7 @@ const executeQueryAndPrepareChart = useCallback(async (sql: string, messageId: n
           />
           <Button
             onClick={handleSend}
-            className="whitespace-nowrap"
+            className="whitespace-nowrap gradient-primary"
             disabled={isLoading}
           >
             {isLoading ? (
@@ -2030,6 +2301,122 @@ const executeQueryAndPrepareChart = useCallback(async (sql: string, messageId: n
         onSubmit={handleFeedbackSubmit}
         messageId={feedbackMessageId}
       />
+
+      {/* Maximized Chart/Table Dialog */}
+      {maximizedMessageId !== null && chartData[maximizedMessageId] && chartData[maximizedMessageId] !== null && (
+        <Dialog open={maximizedMessageId !== null} onOpenChange={(open) => !open && setMaximizedMessageId(null)} >
+          <DialogContent className="max-w-[95vw] max-h-[95vh] w-[95vw] h-[95vh] p-0 translate-x-[-50%] translate-y-[-50%] left-[50%] top-[50%] flex flex-col">
+            <DialogHeader className="px-6 py-4 border-b flex flex-row items-center justify-between flex-shrink-0">
+              <DialogTitle className="m-0">
+                {chartData[maximizedMessageId].showChart ? 'Chart View' : 'Table View'}
+              </DialogTitle>
+              <div className="flex gap-2 pr-4">
+                {chartData[maximizedMessageId].showChart && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => handleDownloadChart(maximizedMessageId)}
+                  >
+                    <Download className="h-4 w-4 mr-2" />
+                    Download
+                  </Button>
+                )}
+                {!chartData[maximizedMessageId].showChart && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      const fullData = convertTableToTSV(chartData[maximizedMessageId].rawData);
+                      navigator.clipboard.writeText(fullData).then(() => {
+                        toast.toast({
+                          title: "Full Dataset Copied",
+                          description: `Copied ${chartData[maximizedMessageId].rawData.length} rows to clipboard.`
+                        });
+                      });
+                    }}
+                  >
+                    <Copy className="h-4 w-4 mr-2" />
+                    Copy All Data
+                  </Button>
+                )}
+              </div>
+            </DialogHeader>
+            <div className="flex-1 overflow-auto p-6 min-h-0 flex flex-col">
+              {chartData[maximizedMessageId].showChart ? (
+                <div 
+                  className="relative pdf-chart w-full flex-1" 
+                  style={{ minHeight: '600px', height: '100%' }}
+                  ref={(el) => {
+                    if (el) {
+                      chartContainerRefs.current.set(maximizedMessageId, el);
+                    }
+                  }}
+                >
+                  <ElementRenderer 
+                    key={`maximized-${chartData[maximizedMessageId].id}`}
+                    element={{
+                      id: chartData[maximizedMessageId].id,
+                      type: chartData[maximizedMessageId].type,
+                      chartData: chartData[maximizedMessageId].data,
+                      axisInfo: {
+                         xAxisColumn: chartData[maximizedMessageId].xAxisColumn,
+                         yAxisColumns: chartData[maximizedMessageId].yAxisColumns,
+                         isDateAxis: chartData[maximizedMessageId].isDateAxis,
+                      },
+                      size: { width: '100%', height: '100%' },
+                      isChatbotChart: true
+                    }} 
+                    onUpdate={() => {}}
+                    onDownloadChart={() => handleDownloadChart(maximizedMessageId)}
+                  />
+                </div>
+              ) : (
+                <div className="bg-white rounded-lg border border-gray-200 overflow-hidden flex flex-col h-full">
+                  <div className="p-4 bg-gray-50 border-b flex-shrink-0">
+                    <h4 className="text-sm font-medium text-gray-700">
+                      Here's your requested Data ({chartData[maximizedMessageId].rawData?.length} rows)
+                    </h4>
+                  </div>
+                  <div className="overflow-auto flex-1 min-h-0">
+                    <table className="min-w-full divide-y divide-gray-200">
+                      <thead className="bg-gray-50 sticky top-0">
+                        <tr>
+                          {chartData[maximizedMessageId].rawData?.length > 0 && 
+                            Object.keys(chartData[maximizedMessageId].rawData[0]).map((column) => (
+                              <th
+                                key={column}
+                                className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
+                              >
+                                {column}
+                              </th>
+                            ))
+                          }
+                        </tr>
+                      </thead>
+                      <tbody className="bg-white divide-y divide-gray-200">
+                        {chartData[maximizedMessageId].rawData?.map((row, index) => (
+                          <tr key={index} className={index % 2 === 0 ? 'bg-white' : 'bg-gray-50'}>
+                            {Object.entries(row).map(([key, value]) => (
+                              <td
+                                key={key}
+                                className="px-4 py-3 text-sm text-gray-900 whitespace-nowrap"
+                              > 
+                                {key.toUpperCase() === 'MONTH' && typeof value === 'string' && /^\d{4}-\d{2}$/.test(value)
+                                  ? new Date(`${value}-02`).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
+                                  : formatTableValue(value)}
+                              </td>
+                            ))}
+                          </tr>
+                        )) || []}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+            </div>
+          </DialogContent>
+        </Dialog>
+      )}
     </div>
   );
 };

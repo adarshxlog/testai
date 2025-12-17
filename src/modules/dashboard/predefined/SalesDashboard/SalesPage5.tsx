@@ -4,24 +4,97 @@ import { Chart as ChartJS, CategoryScale, LinearScale, BarElement, Title, Toolti
 import { dashboardAPI, SalesData } from '@/services/dashboard.api';
 import { Loader2 } from 'lucide-react';
 
+import DashboardFilters, { formatCurrency } from '../components/DashboardFilters';
+import { ChartZoomWrapper } from '../../../../components/dashboard/ChartZoomWrapper';
+import { ZoomControls } from '../../../../components/dashboard/ZoomControls';
+
+
 // Register Chart.js components
 ChartJS.register(CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend);
+
+// Draw value labels at the end of each bar (inside, near the tip)
+const createBarEndLabelsPlugin = (currencyFormat: "none" | "thousands" | "lakhs" | "crores") => ({
+  id: 'barEndLabels',
+  afterDatasetsDraw(chart, _args, pluginOptions) {
+    const { ctx, data } = chart;
+    ctx.save();
+
+    const color = pluginOptions?.color || '#111';
+    const fontSize = pluginOptions?.fontSize || 11;
+
+    ctx.fillStyle = color;
+    ctx.font = `500 ${fontSize}px Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    data.datasets.forEach((dataset, datasetIndex) => {
+      const meta = chart.getDatasetMeta(datasetIndex);
+      if (meta.hidden) return;
+
+      meta.data.forEach((element: any, index: number) => {
+        const raw = dataset.data[index] as number;
+        if (raw == null) return;
+
+        const x = element.x;
+        const y = element.y;
+        const isNegative = raw < 0;
+
+        // Place label slightly inside near the bar tip to avoid clipping
+        const offset = -8;
+        const drawY = isNegative ? y - offset : y + offset;
+
+        const label = formatCurrency(Math.abs(raw), currencyFormat);
+        ctx.fillText(label, x, drawY);
+      });
+    });
+
+    ctx.restore();
+  },
+});
 
 const CreditNotesPage: React.FC = () => {
   const [dashboardData, setDashboardData] = useState<SalesData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [currencyFormat, setCurrencyFormat] = useState<"none" | "thousands" | "lakhs" | "crores">("thousands");
+  const [selectedMonths, setSelectedMonths] = useState<number[]>([0]);; // 0 means "All"
+   const [selectedYears, setSelectedYears] = useState<number[]>([0]); // 0 means "All"
+ // 0 means "All"
+  const [lastUpdated, setLastUpdated] = useState<Date>(new Date());
+  const [customerChartZoom, setCustomerChartZoom] = useState(1);
+  const [salespersonChartZoom, setSalespersonChartZoom] = useState(1);
 
   useEffect(() => {
-    fetchDashboardData();
-  }, []);
+    fetchDashboardData()
+  }, [selectedMonths, selectedYears])
+
+
+
+  useEffect(() => {
+    // Force chart re-render when currency format changes
+  }, [currencyFormat]);
+
+  const zoomInCustomerChart = () => setCustomerChartZoom(prev => prev + 0.2);
+  const zoomOutCustomerChart = () => setCustomerChartZoom(prev => Math.max(prev - 0.2, 0.5));
+  const resetZoomCustomerChart = () => setCustomerChartZoom(1);
+
+  
+  const zoomInSalespersonChart = () => setSalespersonChartZoom(prev => prev + 0.2);
+  const zoomOutSalespersonChart = () => setSalespersonChartZoom(prev => Math.max(prev - 0.2, 0.5));
+  const resetZoomSalespersonChart = () => setSalespersonChartZoom(1);
 
   const fetchDashboardData = async () => {
     try {
       setLoading(true);
       setError(null);
-      const response = await dashboardAPI.getSalesDashboard();
+ 
+      
+      const response = await dashboardAPI.getSalesDashboard(selectedMonths, selectedYears)
+
+
       setDashboardData(response.data);
+      setLastUpdated(new Date());
+      
     } catch (err: any) {
       setError(err.message || 'Failed to load dashboard data');
       console.error('Error fetching sales dashboard:', err);
@@ -45,12 +118,8 @@ const CreditNotesPage: React.FC = () => {
     }
   };
 
-  // Format amount for table
-  const formatAmount = (amount: number) => {
-    return amount.toLocaleString('en-IN', {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    });
+  const handleRefresh = () => {
+    fetchDashboardData();
   };
 
   // Prepare table data from backend
@@ -64,8 +133,8 @@ const CreditNotesPage: React.FC = () => {
       {
         label: 'Credit Notes (INR)',
         data: customerSummaryData.map((item) => item.totalCnAmount),
-        backgroundColor: '#9D6BB3',
-        borderColor: '#7B2D8E',
+        backgroundColor: '#62c1e5',
+        borderColor: '#20a7db',
         borderWidth: 2,
         barThickness: 40,
       },
@@ -80,8 +149,8 @@ const CreditNotesPage: React.FC = () => {
       {
         label: 'Credit Notes (INR)',
         data: salespersonSummaryData.map((item) => item.cnTotalAmount),
-        backgroundColor: '#9D6BB3',
-        borderColor: '#7B2D8E',
+        backgroundColor: '#62c1e5',
+        borderColor: '#20a7db',
         borderWidth: 2,
         barThickness: 60,
       },
@@ -95,20 +164,27 @@ const CreditNotesPage: React.FC = () => {
     return minValue < 0 ? minValue * 1.1 : -250000; // Add 10% padding for negative values
   };
 
-  // Chart options (no reverse, no background gradient)
+
   const chartOptions = {
     responsive: true,
     maintainAspectRatio: false,
+    interaction: {
+      mode: null, // disable hover interactions
+      intersect: false,
+    },
+    hover: {
+      mode: null, // no hover mode
+    },
     scales: {
       y: {
         min: getMinValue(customerSummaryData.map(item => item.totalCnAmount)),
         max: 0,
         ticks: {
-          callback: (value: number) => `${(value / 1000000).toFixed(1)}M`,
-          color: '#666',
+          callback: (value: number) => formatCurrency(Math.abs(value), currencyFormat),
+          color: '#000000',
           font: { size: 12 },
         },
-        grid: { 
+        grid: {
           color: 'rgba(0,0,0,0.1)',
           drawBorder: true,
         },
@@ -116,22 +192,36 @@ const CreditNotesPage: React.FC = () => {
       x: {
         ticks: {
           color: '#666',
-          font: { size: 12 },
-          maxRotation: 45,
+          font: { size: 11 },
+          maxRotation: 0,
+          minRotation: 0,
+          autoSkip: false,
+          // Split labels by spaces into multiple lines (max 2 words per line)
+          callback: function(value: any, index: number) {
+            const label = this.getLabelForValue(value);
+            if (!label) return '';
+            
+            const words = label.split(' ');
+            const lines: string[] = [];
+            
+            for (let i = 0; i < words.length; i += 2) {
+              lines.push(words.slice(i, i + 2).join(' '));
+            }
+            
+            return lines;
+          },
         },
         grid: { display: false },
       },
     },
     plugins: {
       legend: { display: false },
-      tooltip: {
-        callbacks: {
-          label: (context: any) => `${context.dataset.label}: ${context.raw.toLocaleString('en-IN')}`,
-        },
-      },
+      tooltip: { enabled: false },
+      datalabels: { display: false },
     },
     backgroundColor: 'transparent',
   };
+  
 
   // Custom options for salesperson chart
   const salespersonChartOptions = {
@@ -144,6 +234,8 @@ const CreditNotesPage: React.FC = () => {
       },
     },
   };
+
+
 
   if (loading) {
     return (
@@ -174,9 +266,22 @@ const CreditNotesPage: React.FC = () => {
 
   return (
     <div className="p-5 bg-gray-100 min-h-screen overflow-y-auto">
+      <DashboardFilters
+        selectedMonths={selectedMonths}
+        selectedYears={selectedYears}
+        currencyFormat={currencyFormat}
+        loading={loading}
+        onMonthsChange={setSelectedMonths}
+        onYearsChange={setSelectedYears}
+        onCurrencyFormatChange={setCurrencyFormat}
+        onRefresh={handleRefresh}
+        dashboardType="sales"
+      />
+
+      
       {/* Main Table Section */}
       <div className="bg-white rounded-lg shadow-md overflow-hidden mb-5">
-        <div className="bg-purple-800 text-white p-3 text-center font-semibold text-lg">
+        <div className="gradient-primary text-white p-3 text-center font-semibold text-lg">
           Credit Notes for Current Month
         </div>
         <div className="overflow-x-auto">
@@ -207,7 +312,7 @@ const CreditNotesPage: React.FC = () => {
                     <td className="p-3 border-r border-gray-200">{row.cnAgainstInvoice}</td>
                     <td className="p-3 border-r border-gray-200">{formatDate(row.billDate)}</td>
                     <td className="p-3 text-right font-mono">
-                      {row.sumTotalAmount < 0 ? '-' : ''}₹{formatAmount(Math.abs(row.sumTotalAmount))}
+                      {row.sumTotalAmount < 0 ? '-' : ''}₹{formatCurrency(Math.abs(row.sumTotalAmount), currencyFormat)}
                     </td>
                   </tr>
                 ))
@@ -218,15 +323,23 @@ const CreditNotesPage: React.FC = () => {
       </div>
 
       {/* Charts Section */}
-      <div className="flex flex-col md:flex-row gap-5">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
         {/* CN Summary by Customer Chart */}
         <div className="flex-1 bg-white rounded-lg p-5 shadow-md">
-          <div className="bg-purple-800 text-white p-3 rounded mb-4 text-center font-semibold">
-            CN Summary by Customer
+          <div className="gradient-primary text-white p-3 rounded mb-4 flex items-center justify-between">
+            <span className="font-semibold">CN Summary by Customer</span>
+            <ZoomControls
+              onZoomIn={zoomInCustomerChart}
+              onZoomOut={zoomOutCustomerChart}
+              onReset={resetZoomCustomerChart}
+            />
           </div>
           <div className="h-[300px]">
             {customerSummaryData.length > 0 ? (
-              <Bar data={customerChartData} options={chartOptions} />
+              
+              <ChartZoomWrapper zoom={customerChartZoom}>
+                <Bar key={`customer-${currencyFormat}`} data={customerChartData} options={chartOptions} plugins={[createBarEndLabelsPlugin(currencyFormat)]} />
+              </ChartZoomWrapper>
             ) : (
               <div className="flex items-center justify-center h-full text-gray-500">
                 No customer credit notes data available
@@ -237,12 +350,20 @@ const CreditNotesPage: React.FC = () => {
 
         {/* CN Summary by Salesperson Chart */}
         <div className="flex-1 bg-white rounded-lg p-5 shadow-md">
-          <div className="bg-purple-800 text-white p-3 rounded mb-4 text-center font-semibold">
-            CN Summary by Salesperson
+          <div className="gradient-primary text-white p-3 rounded mb-4 flex items-center justify-between">
+            <span className="font-semibold">CN Summary by Salesperson</span>
+            <ZoomControls
+              onZoomIn={zoomInSalespersonChart}
+              onZoomOut={zoomOutSalespersonChart}
+              onReset={resetZoomSalespersonChart}
+            />
           </div>
           <div className="h-[300px]">
             {salespersonSummaryData.length > 0 ? (
-              <Bar data={salespersonChartData} options={salespersonChartOptions} />
+              
+              <ChartZoomWrapper zoom={salespersonChartZoom}>
+                <Bar key={`salesperson-${currencyFormat}`} data={salespersonChartData} options={salespersonChartOptions} plugins={[createBarEndLabelsPlugin(currencyFormat)]} />
+              </ChartZoomWrapper>
             ) : (
               <div className="flex items-center justify-center h-full text-gray-500">
                 No salesperson credit notes data available
@@ -260,7 +381,7 @@ const CreditNotesPage: React.FC = () => {
           <span className="ml-4">Customers with CNs: {customerSummaryData.length}</span>
           <span className="ml-4">Sales Persons with CNs: {salespersonSummaryData.length}</span>
           <span className="ml-4">
-            Total CN Amount: ₹{formatAmount(Math.abs(tableData.reduce((sum, item) => sum + item.sumTotalAmount, 0)))}
+            Total CN Amount: ₹{formatCurrency(Math.abs(tableData.reduce((sum, item) => sum + item.sumTotalAmount, 0)), currencyFormat)}
           </span>
         </div>
       </div>

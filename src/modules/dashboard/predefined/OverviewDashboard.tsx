@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import {
   DollarSign,
   TrendingUp,
@@ -12,8 +12,8 @@ import {
   BarChart3,
   PiggyBank,
   Receipt,
-  Banknote,
   TrendingDown,
+  X,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -25,45 +25,62 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
-import { dashboardAPI, OverviewDashboardData } from "@/services/dashboard.api"
+import { dashboardAPI, OverviewDashboardData } from "@/services/dashboard.api";
 
+interface OverviewDashboardProps {
+  onFeatureRefresh?: () => void;
+}
 
-export default function OverviewDashboard() {
-  const [dashboardData, setDashboardData] = useState<OverviewDashboardData | null>(null)
+export default function OverviewDashboard({ onFeatureRefresh }: OverviewDashboardProps) {
+  const [dashboardData, setDashboardData] =
+    useState<OverviewDashboardData | null>(null);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null)
-
+  const [error, setError] = useState<string | null>(null);
+  const [lastUpdated, setLastUpdated] = useState<Date>(new Date());
 
   const currentDate = new Date();
-  const [selectedMonth, setSelectedMonth] = useState(
-    currentDate.getMonth() + 1
-  );
-  const [selectedYear, setSelectedYear] = useState(currentDate.getFullYear());
+  const defaultMonth = currentDate.getMonth() + 1;
+  const defaultYear = currentDate.getFullYear();
+
+  // Change to arrays for multi-select
+  const [selectedMonths, setSelectedMonths] = useState<number[]>([0]);
+  const [selectedYears, setSelectedYears] = useState<number[]>([0]);
+
+  // For dropdown open/close
+  const [isMonthDropdownOpen, setIsMonthDropdownOpen] = useState(false);
+  const [isYearDropdownOpen, setIsYearDropdownOpen] = useState(false);
+
+  const monthDropdownRef = useRef<HTMLDivElement>(null);
+  const yearDropdownRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    fetchDashboardData()
-  }, [selectedMonth, selectedYear])
+    fetchDashboardData();
+  }, [selectedMonths, selectedYears]);
 
   const fetchDashboardData = async () => {
     try {
-      setLoading(true)
-      setError(null)
-      const response = await dashboardAPI.getOverviewDashboard(selectedMonth, selectedYear)
-      setDashboardData(response.data)
+      setLoading(true);
+      setError(null);
+      const response = await dashboardAPI.getOverviewDashboard(
+        selectedMonths,
+        selectedYears
+      );
+      setDashboardData(response.data);
+      setLastUpdated(new Date());
     } catch (err: any) {
-      setError(err.message || "Failed to load dashboard data")
-      console.error("Error fetching overview dashboard:", err)
+      setError(err.message || "Failed to load dashboard data");
+      console.error("Error fetching overview dashboard:", err);
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
-  }
-
+  };
 
   const formatCurrency = (amount) => {
     return (Math.abs(amount) / 100000).toFixed(2);
   };
 
   const months = [
+    {value :0,label:"All"},
     { value: 1, label: "January" },
     { value: 2, label: "February" },
     { value: 3, label: "March" },
@@ -78,22 +95,93 @@ export default function OverviewDashboard() {
     { value: 12, label: "December" },
   ];
 
-  const years = Array.from(
-    { length: 11 },
+  const yearsArray = Array.from(
+    { length: 6 },
     (_, i) => currentDate.getFullYear() - 5 + i
   );
+  const years = [
+    { value: 0, label: "All" },
+    ...yearsArray.map((y) => ({ value: y, label: String(y) })),
+  ];
 
- 
+  // Multi-select handlers
+  const handleMonthToggle = (month: number) => {
+    setSelectedMonths((prev) => {
+      if (month === 0) {
+        // If "All" is selected, clear others and select only "All"
+        return prev.includes(0) ? [] : [0];
+      } else {
+        // If a specific month is selected, remove "All" if present
+        const withoutAll = prev.filter((m) => m !== 0);
+        if (withoutAll.includes(month)) {
+          return withoutAll.filter((m) => m !== month);
+        } else {
+          return [...withoutAll, month];
+        }
+      }
+    });
+  };
+
+  const handleYearToggle = (year: number) => {
+    setSelectedYears((prev) => {
+      if (year === 0) {
+        // If "All" is selected, clear others and select only "All"
+        return prev.includes(0) ? [] : [0];
+      } else {
+        // If a specific year is selected, remove "All" if present
+        const withoutAll = prev.filter((y) => y !== 0);
+        if (withoutAll.includes(year)) {
+          return withoutAll.filter((y) => y !== year);
+        } else {
+          return [...withoutAll, year];
+        }
+      }
+    });
+  };
+
+  const removeMonth = (month: number) => {
+    setSelectedMonths((prev) => prev.filter((m) => m !== month));
+  };
+
+  const removeYear = (year: number) => {
+    setSelectedYears((prev) => prev.filter((y) => y !== year));
+  };
+
+  // For display
+  const selectedMonthNames =
+    months
+      .filter((m) => selectedMonths.includes(m.value))
+      .map((m) => m.label)
+      .join(", ") || "None";
+  const selectedYearNames =
+    years
+      .filter((y) => selectedYears.includes(y.value))
+      .map((y) => y.label)
+      .join(", ") || "None";
 
   const handleRefresh = () => {
     fetchDashboardData();
   };
 
+  // Close dropdowns when clicking outside
   useEffect(() => {
-    fetchDashboardData();
-  }, [selectedMonth, selectedYear]);
-
-  
+    const handleClickOutside = (event: MouseEvent) => {
+      if (
+        monthDropdownRef.current &&
+        !monthDropdownRef.current.contains(event.target as Node)
+      ) {
+        setIsMonthDropdownOpen(false);
+      }
+      if (
+        yearDropdownRef.current &&
+        !yearDropdownRef.current.contains(event.target as Node)
+      ) {
+        setIsYearDropdownOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
 
   if (loading) {
     return (
@@ -109,12 +197,20 @@ export default function OverviewDashboard() {
             <h3 className="text-xl font-semibold bg-clip-text text mb-2">
               Loading Dashboard
             </h3>
-        
           </div>
           <div className="flex space-x-1">
-            <div className="w-2 h-2 bg-blue-400 rounded-full animate-bounce" style={{animationDelay: '0ms'}}></div>
-            <div className="w-2 h-2 bg-purple-400 rounded-full animate-bounce" style={{animationDelay: '150ms'}}></div>
-            <div className="w-2 h-2 bg-indigo-400 rounded-full animate-bounce" style={{animationDelay: '300ms'}}></div>
+            <div
+              className="w-2 h-2 bg-blue-400 rounded-full animate-bounce"
+              style={{ animationDelay: "0ms" }}
+            ></div>
+            <div
+              className="w-2 h-2 bg-purple-400 rounded-full animate-bounce"
+              style={{ animationDelay: "150ms" }}
+            ></div>
+            <div
+              className="w-2 h-2 bg-indigo-400 rounded-full animate-bounce"
+              style={{ animationDelay: "300ms" }}
+            ></div>
           </div>
         </div>
       </div>
@@ -130,7 +226,9 @@ export default function OverviewDashboard() {
               <div className="w-12 h-12 bg-destructive/10 rounded-full flex items-center justify-center mx-auto mb-3">
                 <TrendingDown className="h-6 w-6 text-destructive" />
               </div>
-              <p className="text-destructive font-medium mb-2">Error loading dashboard</p>
+              <p className="text-destructive font-medium mb-2">
+                Error loading dashboard
+              </p>
               <p className="text-sm text-muted-foreground">{error}</p>
             </div>
             <Button onClick={fetchDashboardData} className="w-full">
@@ -139,103 +237,186 @@ export default function OverviewDashboard() {
           </CardContent>
         </Card>
       </div>
-    )
+    );
   }
 
   if (!dashboardData) {
-    return null
+    return null;
   }
 
-  const selectedMonthName = months.find((m) => m.value === selectedMonth)?.label || "Unknown"
-
   return (
-    <div className="min-h-screen ">
+    <div className="min-h-full">
       {/* Header */}
-      
-        <div className="max-w-7xl mx-auto px-6 py-8 bg-white shadow-md rounded-lg border border-gray-200">
-          <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
-            <div>
-              <h1 className="text-3xl font-bold text-black tracking-tight mb-3 flex items-center gap-3">
-                <div className="w-12 h-12 bg-gradient-to-br from-teal-400 to-teal-500 rounded-xl flex items-center justify-center shadow-lg">
-                  <BarChart3 className="h-6 w-6 text-white" />
-                </div>
-                Dashboard Overview
-              </h1>
-              <p className="text-black text-lg">
-                Monitor your business performance for {selectedMonthName}{" "}
-                {selectedYear}
-              </p>
-            </div>
-            <div className="flex items-end gap-4">
-              {/* Month Selector */}
-              <div className="flex flex-col">
-                <label className="text-xs text-black mb-2 font-medium">
-                  Month
-                </label>
-                <Select
-                  value={selectedMonth.toString()}
-                  onValueChange={(value) => setSelectedMonth(parseInt(value))}
+      <div className="max-w-7xl mx-auto px-6 py-8 bg-white shadow-md rounded-lg border border-gray-200">
+        <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+          <div>
+            <h1 className="text-2xl font-bold text-black tracking-tight mb-3 flex items-center gap-3">
+              <div className="w-12 h-12 bg-gradient-to-br from-teal-400 to-teal-500 rounded-xl flex items-center justify-center shadow-lg">
+                <BarChart3 className="h-5 w-5 text-white" />
+              </div>
+              Dashboard Overview
+            </h1>
+            <p className="text-black text-md">
+              Monitor your business performance for {selectedMonthNames}{" "}
+              {selectedYearNames}
+            </p>
+          </div>
+          <div className="flex items-start gap-4">
+            {/* Month Multi-Selector */}
+            <div className="flex flex-col" ref={monthDropdownRef}>
+              <label className="text-sm text-black font-bold mb-1">
+                Month(s)
+              </label>
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setIsMonthDropdownOpen((open) => !open)}
+                  className="w-44 h-10 bg-white rounded-md text-sm border border-gray-300 text-black shadow-sm hover:bg-gray-50 transition-all flex items-center justify-between px-3"
                 >
-                  <SelectTrigger className="w-36 bg-white/10 backdrop-blur border-white/20 text-black shadow-lg hover:bg-white/20 transition-all">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
+                  <span className="truncate">
+                    {selectedMonths.length === 0
+                      ? "Select month(s)"
+                      : selectedMonths.length === 1
+                      ? months.find((m) => m.value === selectedMonths[0])?.label
+                      : `${selectedMonths.length} months selected`}
+                  </span>
+                  <span className={`text-gray-400 text-xs transition-transform ${isMonthDropdownOpen ? "rotate-180" : ""}`}>▼</span>
+                </button>
+                {isMonthDropdownOpen && (
+                  <div className="absolute top-full left-0 z-50 w-48 mt-1 bg-white border border-gray-200 rounded-md shadow-lg max-h-60 overflow-auto">
                     {months.map((month) => (
-                      <SelectItem
+                      <label
                         key={month.value}
-                        value={month.value.toString()}
+                        className="flex items-center px-3 py-2 hover:bg-gray-100 cursor-pointer"
                       >
-                        {month.label}
-                      </SelectItem>
+                        <input
+                          type="checkbox"
+                          checked={selectedMonths.includes(month.value)}
+                          onChange={() => handleMonthToggle(month.value)}
+                          className="mr-2 accent-teal-500"
+                        />
+                        <span className="text-sm text-gray-700">{month.label}</span>
+                      </label>
                     ))}
-                  </SelectContent>
-                </Select>
+                  </div>
+                )}
               </div>
-
-              {/* Year Selector */}
-              <div className="flex flex-col">
-                <label className="text-xs text-black mb-2 font-medium">
-                  Year
-                </label>
-                <Select
-                  value={selectedYear.toString()}
-                  onValueChange={(value) => setSelectedYear(parseInt(value))}
+              {/* Selected Months Tags (excluding All) */}
+              {selectedMonths.filter((m) => m !== 0).length > 0 && (
+                <div className="flex flex-wrap gap-1 mt-2 max-w-52">
+                  {selectedMonths
+                    .filter((month) => month !== 0)
+                    .map((month) => {
+                      const monthLabel =
+                        months.find((m) => m.value === month)?.label || month;
+                      return (
+                        <span
+                          key={month}
+                          className="inline-flex items-center gap-1 px-2 py-0.5 bg-teal-100 text-teal-800 text-xs rounded-full"
+                        >
+                          {monthLabel}
+                          <X
+                            className="w-3 h-3 cursor-pointer hover:text-teal-600"
+                            onClick={() => removeMonth(month)}
+                          />
+                        </span>
+                      );
+                    })}
+                </div>
+              )}
+            </div>
+            {/* Year Multi-Selector */}
+            <div className="flex flex-col" ref={yearDropdownRef}>
+              <label className="text-sm text-black font-bold mb-1">
+                Year(s)
+              </label>
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setIsYearDropdownOpen((open) => !open)}
+                  className="w-36 h-10 bg-white rounded-md text-sm border border-gray-300 text-black shadow-sm hover:bg-gray-50 transition-all flex items-center justify-between px-3"
                 >
-                  <SelectTrigger className="w-28 bg-white/10 backdrop-blur border-white/20 text-black shadow-lg hover:bg-white/20 transition-all">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
+                  <span className="truncate">
+                    {selectedYears.length === 0
+                      ? "Select year(s)"
+                      : selectedYears.length === 1
+                      ? years.find((y) => y.value === selectedYears[0])?.label
+                      : `${selectedYears.length} years selected`}
+                  </span>
+                  <span className={`text-gray-400 text-xs transition-transform ${isYearDropdownOpen ? "rotate-180" : ""}`}>▼</span>
+                </button>
+                {isYearDropdownOpen && (
+                  <div className="absolute top-full left-0 z-50 w-36 mt-1 bg-white border border-gray-200 rounded-md shadow-lg max-h-60 overflow-auto">
                     {years.map((year) => (
-                      <SelectItem key={year} value={year.toString()}>
-                        {year}
-                      </SelectItem>
+                      <label
+                        key={year.value}
+                        className="flex items-center px-3 py-2 hover:bg-gray-100 cursor-pointer"
+                      >
+                        <input
+                          type="checkbox"
+                          checked={selectedYears.includes(year.value)}
+                          onChange={() => handleYearToggle(year.value)}
+                          className="mr-2 accent-blue-500"
+                        />
+                        <span className="text-sm text-gray-700">{year.label}</span>
+                      </label>
                     ))}
-                  </SelectContent>
-                </Select>
+                  </div>
+                )}
               </div>
-
-              {/* Refresh Button */}
-              <div className="flex flex-col">
-                <label className="text-xs text-black mb-2">.</label>
+              {/* Selected Years Tags (excluding All) */}
+              {selectedYears.filter((y) => y !== 0).length > 0 && (
+                <div className="flex flex-wrap gap-1 mt-2 max-w-36">
+                  {selectedYears
+                    .filter((year) => year !== 0)
+                    .map((year) => {
+                      const yearLabel =
+                        years.find((y) => y.value === year)?.label || year;
+                      return (
+                        <span
+                          key={year}
+                          className="inline-flex items-center gap-1 px-2 py-0.5 bg-blue-100 text-blue-800 text-xs rounded-full"
+                        >
+                          {yearLabel}
+                          <X
+                            className="w-3 h-3 cursor-pointer hover:text-blue-600"
+                            onClick={() => removeYear(year)}
+                          />
+                        </span>
+                      );
+                    })}
+                </div>
+              )}
+            </div>
+            {/* Refresh Buttons */}
+            <div className="flex flex-col gap-2">
+              <label className="text-sm font-bold mb-1 invisible">Actions</label>
+              <div className="flex gap-2">
                 <Button
                   onClick={handleRefresh}
                   disabled={loading}
-                  className="bg-white/10 backdrop-blur border-white/20 text-black hover:bg-white/20 shadow-lg transition-all flex items-center gap-2"
+                  className="h-10 px-4 bg-white rounded-md text-black border border-gray-300 hover:bg-gray-50 shadow-sm transition-all flex items-center justify-center gap-2"
                 >
                   {loading ? (
                     <Loader2 className="h-4 w-4 animate-spin" />
                   ) : (
                     <>
                       <RefreshCcw className="h-4 w-4" />
-                      Refresh
+                     Refresh
                     </>
                   )}
                 </Button>
+               
               </div>
             </div>
           </div>
         </div>
-    
+        {/* Last Updated Section */}
+        <div className="flex items-center justify-end text-sm text-gray-600">
+          <span className="mr-2">Last updated:</span>
+          <span className="font-medium">{lastUpdated.toLocaleString()}</span>
+        </div>
+      </div>
 
       <div className="max-w-7xl mx-auto px-6 py-8">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -277,7 +458,9 @@ export default function OverviewDashboard() {
               <div className="text-3xl font-bold text-white mb-1">
                 ₹{formatCurrency(dashboardData.profitLoss.current)}L
               </div>
-              <p className="text-sm font-medium text-white">Net Profit from P&L</p>
+              <p className="text-sm font-medium text-white">
+                Net Profit from P&L
+              </p>
             </CardContent>
           </Card>
 
@@ -380,66 +563,22 @@ export default function OverviewDashboard() {
                   <div className="text-xl font-bold text-white mb-1">
                     ₹{formatCurrency(dashboardData.cashFlow.openingBalance)}L
                   </div>
-                  <p className="text-sm font-medium text-white">Opening Balance</p>
+                  <p className="text-sm font-medium text-white">
+                    Opening Balance
+                  </p>
                 </div>
                 <div className="border-t border-white/20 pt-4">
                   <div className="text-xl font-bold text-yellow-200 mb-1">
                     ₹{formatCurrency(dashboardData.cashFlow.closingBalance)}L
                   </div>
-                  <p className="text-sm font-medium text-white">Closing Balance</p>
+                  <p className="text-sm font-medium text-white">
+                    Closing Balance
+                  </p>
                 </div>
               </div>
             </CardContent>
           </Card>
         </div>
-
-        {/* Data Summary */}
-        <Card className="mt-8 bg-gradient-to-r from-slate-50 to-gray-50 border-0 shadow-xl">
-          <CardHeader className="bg-gradient-to-r from-slate-800 to-gray-800 text-white rounded-t-lg">
-            <CardTitle className="text-xl font-bold flex items-center gap-3">
-              <div className="w-8 h-8 bg-gradient-to-br from-yellow-400 to-orange-500 rounded-lg flex items-center justify-center">
-                <Banknote className="h-5 w-5 text-white" />
-              </div>
-              Financial Summary - {selectedMonthName} {selectedYear}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="p-6">
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
-              <div className="text-center p-4 bg-gradient-to-br from-emerald-100 to-emerald-200 rounded-xl border border-emerald-300 shadow-md">
-                <div className="text-sm font-semibold text-emerald-800 mb-2">
-                  Revenue
-                </div>
-                <div className="text-2xl font-bold text-emerald-900">
-                  ₹{formatCurrency(dashboardData.revenue.current)}L
-                </div>
-              </div>
-              <div className="text-center p-4 bg-gradient-to-br from-blue-100 to-blue-200 rounded-xl border border-blue-300 shadow-md">
-                <div className="text-sm font-semibold text-blue-800 mb-2">
-                  Profit/Loss
-                </div>
-                <div className="text-2xl font-bold text-blue-900">
-                  ₹{formatCurrency(dashboardData.profitLoss.current)}L
-                </div>
-              </div>
-              <div className="text-center p-4 bg-gradient-to-br from-purple-100 to-purple-200 rounded-xl border border-purple-300 shadow-md">
-                <div className="text-sm font-semibold text-purple-800 mb-2">
-                  Receivables
-                </div>
-                <div className="text-2xl font-bold text-purple-900">
-                  ₹{formatCurrency(dashboardData.netReceivables.current)}L
-                </div>
-              </div>
-              <div className="text-center p-4 bg-gradient-to-br from-orange-100 to-orange-200 rounded-xl border border-orange-300 shadow-md">
-                <div className="text-sm font-semibold text-orange-800 mb-2">
-                  Collections
-                </div>
-                <div className="text-2xl font-bold text-orange-900">
-                  ₹{formatCurrency(dashboardData.collections.current)}L
-                </div>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
       </div>
     </div>
   );

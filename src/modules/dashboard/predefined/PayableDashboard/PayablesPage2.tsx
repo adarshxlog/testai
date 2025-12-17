@@ -1,3 +1,4 @@
+
 //@ts-nocheck
 "use client"
 
@@ -5,23 +6,31 @@ import { useState, useEffect } from "react"
 import { dashboardAPI, type PayablesData } from "@/services/dashboard.api"
 import { Loader2, TrendingUp, Users, FileText, AlertTriangle } from "lucide-react"
 import DrillDownTable, { type DrillDownColumn } from "@/components/common/DrillDownTable"
+import DashboardFilters, { CurrencyFormat, formatCurrency } from "../components/DashboardFilters"
 
 export default function PayablesPage2() {
   const [dashboardData, setDashboardData] = useState<PayablesData | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  
+  
+  // Filter states
+  const [selectedMonths, setSelectedMonths] = useState<number[]>([0]);; // Current month
+   const [selectedYears, setSelectedYears] = useState<number[]>([0]); // 0 means "All"
 
+  const [currencyFormat, setCurrencyFormat] = useState<CurrencyFormat>('thousands')
 
   useEffect(() => {
     fetchDashboardData()
-  }, [])
+  }, [selectedYears, selectedMonths])
 
   const fetchDashboardData = async () => {
     try {
       setLoading(true)
       setError(null)
-      const response = await dashboardAPI.getPayablesDashboard()
+      const response = await dashboardAPI.getPayablesDashboard(selectedYears, selectedMonths)
       setDashboardData(response.data)
+    
     } catch (err: any) {
       setError(err.message || "Failed to load dashboard data")
       console.error("Error fetching payables dashboard:", err)
@@ -30,16 +39,12 @@ export default function PayablesPage2() {
     }
   }
 
-  const formatNumber = (num: number): string => {
-    if (num >= 1000000) {
-      return (num / 1000000).toFixed(1) + "M"
-    } else if (num >= 1000) {
-      return (num / 1000).toFixed(0) + "K"
-    }
-    return num.toLocaleString()
+  const formatNumber = (num: number): string => formatCurrency(num, currencyFormat)
+
+  const getScaleLabels = (maxValue: number) => {
+    const step = Math.ceil(maxValue / 4)
+    return [0, step, step * 2, step * 3, maxValue]
   }
-
-
 
   if (loading) {
     return (
@@ -85,39 +90,49 @@ export default function PayablesPage2() {
   const totalVendors = dashboardData?.metrics?.vendorsWithMoreThan50PercentOS || 0
   const totalInvoices = dashboardData?.metrics?.invoicesWithMoreThan50PercentOS || 0
 
-  const getScaleLabels = (maxValue: number) => {
-    const step = Math.ceil(maxValue / 4)
-    return [0, step, step * 2, step * 3, maxValue]
-  }
-
   const scaleLabels = getScaleLabels(maxAmount)
 
   return (
     <div className="min-h-[85vh] bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50 p-4">
       <div className="max-w-7xl mx-auto space-y-6">
+        {/* Dashboard Filters */}
+        <DashboardFilters
+          selectedYears={selectedYears}
+          selectedMonths={selectedMonths}
+          currencyFormat={currencyFormat}
+          onYearsChange={setSelectedYears}
+          onMonthsChange={setSelectedMonths}
+          onCurrencyFormatChange={setCurrencyFormat}
+          onRefresh={fetchDashboardData}
+          loading={loading}
+            dashboardType="payables"
+        />
+        
+      
+
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="bg-gradient-to-r from-red-600 to-red-700 text-white p-6 rounded-2xl shadow-lg hover:shadow-xl transition-all duration-200">
+          <div className="bg-gradient-to-br from-emerald-200 to-teal-400 text-white p-6 rounded-2xl shadow-lg hover:shadow-xl transition-all duration-200">
             <div className="flex items-center justify-between">
               <div>
-                <div className="text-red-100 text-sm font-medium mb-1">Long Due OS &gt;90 Days</div>
-                <div className="text-3xl font-bold">{formatNumber(dashboardData?.agingBucket?.moreThan90Days || 0)}</div>
+                <div className="text-gray-700 text-sm font-medium mb-1">Long Due OS &gt;90 Days</div>
+                <div className="text-3xl font-bold">{formatCurrency(dashboardData?.agingBucket?.moreThan90Days || 0, currencyFormat)}</div>
               </div>
               <TrendingUp className="h-8 w-8 text-red-200" />
             </div>
           </div>
-          <div className="bg-gradient-to-r from-purple-600 to-purple-700 text-white p-6 rounded-2xl shadow-lg hover:shadow-xl transition-all duration-200">
+          <div className="bg-gradient-to-br from-blue-300 to-indigo-400 text-white p-6 rounded-2xl shadow-lg hover:shadow-xl transition-all duration-200">
             <div className="flex items-center justify-between">
               <div>
-                <div className="text-purple-100 text-sm font-medium mb-1">No of Vendors</div>
+                <div className="text-gray-700 text-sm font-medium mb-1">No of Vendors</div>
                 <div className="text-3xl font-bold">{totalVendors}</div>
               </div>
               <Users className="h-8 w-8 text-purple-200" />
             </div>
           </div>
-          <div className="bg-gradient-to-r from-indigo-600 to-indigo-700 text-white p-6 rounded-2xl shadow-lg hover:shadow-xl transition-all duration-200">
+          <div className="bg-gradient-to-br from-sky-300 to-sky-400 text-white p-6 rounded-2xl shadow-lg hover:shadow-xl transition-all duration-200">
             <div className="flex items-center justify-between">
               <div>
-                <div className="text-indigo-100 text-sm font-medium mb-1">No of Invoices</div>
+                <div className="text-gray-700 text-sm font-medium mb-1">No of Invoices</div>
                 <div className="text-3xl font-bold">{totalInvoices}</div>
               </div>
               <FileText className="h-8 w-8 text-indigo-200" />
@@ -128,7 +143,7 @@ export default function PayablesPage2() {
         <div className="grid grid-cols-1 xl:grid-cols-5 gap-6">
           <div className="xl:col-span-3">
             <div className="bg-white rounded-2xl shadow-xl overflow-hidden">
-              <div className="bg-gradient-to-r from-purple-600 to-purple-700 text-white p-2">
+              <div className="gradient-primary text-white p-2">
                 <h2 className="text-lg font-semibold flex items-center gap-2">
                   <TrendingUp className="h-5 w-5" />
                   Vendors Payables with Outstanding &gt; 90 Days
@@ -149,13 +164,18 @@ export default function PayablesPage2() {
                           >
                             {vendor.name}
                           </div>
-                          <div className="flex-1 relative bg-gray-100 rounded-full h-6">
+                          <div className="flex-1 relative">
                             <div
-                              className="bg-gradient-to-r from-purple-500 to-purple-600 h-6 rounded-full flex items-center justify-end pr-2 transition-all duration-300"
-                              style={{ width: `${Math.max((vendor.amount / maxAmount) * 100, 8)}%` }}
+                              className="bg-gray-100 h-6 rounded-full"
                             >
-                              <span className="text-xs text-white font-semibold">{formatNumber(vendor.amount)}</span>
+                              <div
+                                className="gradient-primary h-6 rounded-full transition-all duration-300"
+                                style={{ width: `${Math.max((vendor.amount / maxAmount) * 100, 8)}%` }}
+                              />
                             </div>
+                          </div>
+                          <div className="w-20 text-sm text-right font-semibold text-gray-700 ml-2">
+                            {formatCurrency(vendor.amount, currencyFormat)}
                           </div>
                         </div>
                       ))}
@@ -163,7 +183,7 @@ export default function PayablesPage2() {
                     <div className="flex justify-between text-xs text-gray-500 mt-4 ml-40 mr-2">
                       {scaleLabels.map((label, index) => (
                         <span key={index} className="text-center">
-                          {formatNumber(label)}
+                          {formatCurrency(label, currencyFormat)}
                         </span>
                       ))}
                     </div>
@@ -181,7 +201,7 @@ export default function PayablesPage2() {
           <div className="xl:col-span-2 space-y-5">
             {/* Vendor Wise Outstanding */}
             <div className="bg-white rounded-2xl shadow-xl overflow-hidden">
-              <div className="bg-gradient-to-r from-blue-600 to-blue-700 text-white p-3">
+              <div className="gradient-primary text-white p-3">
                 <h2 className="text-sm font-semibold flex items-center gap-2">
                   <Users className="h-4 w-4" />
                   VENDOR WISE - %OUTSTANDING
@@ -189,7 +209,7 @@ export default function PayablesPage2() {
               </div>
               <div className="max-h-[15rem] overflow-auto custom-scrollbar">
                 <table className="w-full text-xs">
-                  <thead className="bg-gradient-to-r from-gray-50 to-gray-100 sticky top-0">
+                  <thead className="bg-gray-100 sticky top-0">
                     <tr>
                       <th className="p-3 text-left font-semibold text-gray-700">Vendor Name</th>
                       <th className="p-3 text-right font-semibold text-gray-700">Inv Amount</th>
@@ -204,8 +224,8 @@ export default function PayablesPage2() {
                           <td className="p-3 font-medium text-gray-800" title={vendor.name}>
                             {vendor.name.length > 25 ? vendor.name.substring(0, 25) + "..." : vendor.name}
                           </td>
-                          <td className="p-3 text-right text-gray-600">{formatNumber(vendor.invAmount)}</td>
-                          <td className="p-3 text-right text-gray-600">{formatNumber(vendor.balanceAmount)}</td>
+                          <td className="p-3 text-right text-gray-600">{formatCurrency(vendor.invAmount, currencyFormat)}</td>
+                          <td className="p-3 text-right text-gray-600">{formatCurrency(vendor.balanceAmount, currencyFormat)}</td>
                           <td className="p-3 text-right">
                             <span className="bg-blue-100 text-blue-800 px-2 py-1 rounded-full text-xs font-semibold">
                               {vendor.percentage.toFixed(2)}%
@@ -234,38 +254,51 @@ export default function PayablesPage2() {
                 invoiceCount: `${vendorGroup.invoices.length} invoices`,
                 invAmount: vendorGroup.invoices.reduce((sum, inv) => sum + inv.invAmount, 0),
                 balanceAmount: vendorGroup.invoices.reduce((sum, inv) => sum + inv.balanceAmount, 0),
+                percentageOS: vendorGroup.invoices.reduce((sum, inv) => sum + inv.percentageOS, 0) / vendorGroup.invoices.length,
                 children: vendorGroup.invoices.map((invoice, invIndex) => ({
                   id: `${index}-${invIndex}`,
                   vendorName: "",
                   invoiceCount: invoice.number,
                   invAmount: invoice.invAmount,
-                  balanceAmount: invoice.balanceAmount
+                  balanceAmount: invoice.balanceAmount,
+                  percentageOS: invoice.percentageOS
                 }))
               }))}
               columns={[
                 { key: "vendorName", label: "Vendor Name", align: "left" },
                 { key: "invoiceCount", label: "Invoice Number", align: "left" },
-                { key: "invAmount", label: "Inv Amount", align: "right" },
+                { 
+                  key: "invAmount", 
+                  label: "Inv Amount", 
+                  align: "right",
+                  render: (value) => formatCurrency(value, currencyFormat)
+                },
                 { 
                   key: "balanceAmount", 
                   label: "Balance Amount", 
                   align: "right",
                   render: (value) => (
                     <span className="bg-green-100 text-green-800 px-2 py-1 rounded-full text-xs font-semibold">
-                      {formatNumber(value)}
+                      {formatCurrency(value, currencyFormat)}
                     </span>
                   )
+                },
+                { 
+                  key: "percentageOS",
+                  label: "%_OS",
+                  align: "right",
+                  render: (value) => `${(value || 0).toFixed(2)}%`
                 }
               ]}
               title="LONG DUE VENDORS - INVOICE LEVEL BREAKUP"
               icon={FileText}
-              colorTheme="green"
+              colorTheme="blue"
               maxHeight="15rem"
               maxItems={10}
               maxChildItems={5}
               emptyMessage="No invoice data available"
               emptyIcon={FileText}
-              formatNumber={formatNumber}
+              formatNumber={(n: number) => formatCurrency(n, currencyFormat)}
             />
           </div>
         </div>

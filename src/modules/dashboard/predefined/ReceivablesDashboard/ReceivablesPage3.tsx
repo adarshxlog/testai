@@ -1,13 +1,36 @@
+// @ts-nocheck
+
 "use client";
 
 import { useState, useEffect } from "react";
-import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer } from "recharts";
+import {
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  ResponsiveContainer,
+  LabelList,
+} from "recharts";
+
 import { Card } from "@/components/ui/card";
 
-
-import { Loader2, TrendingDown, Users, FileText, Building2, UserCheck, Percent } from "lucide-react";
+import {
+  Loader2,
+  TrendingDown,
+  Users,
+  FileText,
+  Building2,
+  UserCheck,
+  Percent,
+  CalendarDays,
+  DollarSign,
+  RefreshCcw,
+} from "lucide-react";
 import { dashboardAPI, type ReceivablesData } from "@/services/dashboard.api";
 import DrillDownTable from "@/components/common/DrillDownTable";
+import DashboardFilters, { type CurrencyFormat } from "../components/DashboardFilters";
+import { ChartZoomWrapper } from "../../../../components/dashboard/ChartZoomWrapper";
+import { ZoomControls } from "../../../../components/dashboard/ZoomControls";
 
 export default function ReceivablesPage3() {
   const [dashboardData, setDashboardData] = useState<ReceivablesData | null>(
@@ -15,17 +38,43 @@ export default function ReceivablesPage3() {
   );
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const currentDate = new Date("2025-09-23T15:38:00Z"); // 03:38 PM IST, September 23, 2025
+  const [currencyFormat, setCurrencyFormat] = useState<CurrencyFormat>("lakhs");
+  const [selectedMonths, setSelectedMonths] = useState<number[]>([0]);// Current month
+   const [selectedYears, setSelectedYears] = useState<number[]>([0]); // 0 means "All"
+
+
+  // Format the last updated date
+  const formatLastUpdated = (date: Date) => {
+    return date.toLocaleString(undefined, {
+      year: "numeric",
+      month: "numeric",
+      day: "numeric",
+      hour: "numeric",
+      minute: "numeric",
+      second: "numeric",
+      hour12: true,
+    });
+  };
+
+  const [receivablesZoom, setReceivablesZoom] = useState(1);
+
+  const zoomInReceivables = () => setReceivablesZoom(prev => prev + 0.2);
+  const zoomOutReceivables = () => setReceivablesZoom(prev => Math.max(prev - 0.2, 0.5));
+  const resetReceivablesZoom = () => setReceivablesZoom(1);
 
 
   useEffect(() => {
     fetchDashboardData();
-  }, []);
+  }, [selectedMonths, selectedYears]); // Note: Current API may not use these filters
 
   const fetchDashboardData = async () => {
     try {
       setLoading(true);
       setError(null);
-      const response = await dashboardAPI.getReceivablesDashboard();
+
+    
+      const response = await dashboardAPI.getReceivablesDashboard(selectedMonths,selectedYears);
       setDashboardData(response.data);
     } catch (err: any) {
       setError(err.message || "Failed to load dashboard data");
@@ -35,15 +84,34 @@ export default function ReceivablesPage3() {
     }
   };
 
-  const formatCurrency = (value: number): string => {
-    if (Math.abs(value) >= 10000000) {
-      return (Math.abs(value) / 10000000).toFixed(1) + "Cr";
-    } else if (Math.abs(value) >= 100000) {
-      return (Math.abs(value) / 100000).toFixed(1) + "L";
-    } else if (Math.abs(value) >= 1000) {
-      return (Math.abs(value) / 1000).toFixed(1) + "K";
+  const scaleValue = (value: number): number => {
+    switch (currencyFormat) {
+      case "thousands":
+        return value / 1000;
+      case "lakhs":
+        return value / 100000;
+      case "crores":
+        return value / 10000000;
+      default:
+        return value;
     }
-    return Math.abs(value).toString();
+  };
+
+  const formatCurrency = (value: number): string => {
+    if (value === 0) return "-";
+    switch (currencyFormat) {
+      case "thousands":
+        return (value / 1000).toFixed(2) + "K";
+      case "lakhs":
+        return (value / 100000).toFixed(2) + "L";
+      case "crores":
+        return (value / 10000000).toFixed(2) + "Cr";
+      default:
+        return value.toLocaleString(undefined, {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2,
+        });
+    }
   };
 
   const formatDisplayValue = (value: number): string => {
@@ -91,47 +159,68 @@ export default function ReceivablesPage3() {
     return null;
   }
 
-  // Prepare chart data (top 15 customers for better visibility)
+  // Prepare chart data with scaling (data already filtered by backend)
   const chartData = dashboardData.customersWithOutstanding90
+    .filter((customer) => customer.totalOS > 0)
     .slice(0, 15)
-    .filter((customer) => customer.totalOS > 0) // Filter out zero values
     .map((customer) => ({
       name:
         customer.customerName.length > 25
           ? customer.customerName.substring(0, 25) + "..."
           : customer.customerName,
       fullName: customer.customerName,
-      value: parseFloat(formatDisplayValue(customer.totalOS)), // ✅ Use totalOS instead of receivables
+      value: scaleValue(customer.totalOS), // Scale the totalOS for chart
     }));
 
-  // Prepare table data (showing customers with outstanding for the table)
+  // Prepare table data (keep original values for formatCurrency)
   const tableData = dashboardData.customersWithOutstanding90
+    .filter((customer) => customer.totalOS > 0)
     .slice(0, 10)
-    .filter((customer) => customer.totalOS > 0) // Filter out zero values
     .map((customer) => ({
       customerName: customer.customerName,
-      salesPerson: customer.salesPersonName || "Not Available", // ✅ Use salesPersonName from backend
-      invoiceNumber: customer.invoiceNumber || "Not Available", // ✅ Use invoiceNumber from backend
-      totalAmount: customer.totalAmount.toFixed(2), // ✅ Use totalAmount from backend
-      totalOS: customer.totalOS.toFixed(2), // ✅ Use totalOS from backend
-      percentOS: customer.totalAmount > 0 ? ((customer.totalOS / customer.totalAmount) * 100).toFixed(2) + "%" : "0.00%", // Calculate percentage
+      salesPerson: customer.salesPersonName || "Not Available",
+      invoiceNumber: customer.invoiceNumber || "Not Available",
+      totalAmount: customer.totalAmount,
+      totalOS: customer.totalOS,
+      percentOS:
+        customer.totalAmount > 0
+          ? ((customer.totalOS / customer.totalAmount) * 100).toFixed(2) + "%"
+          : "0.00%",
     }));
 
   const maxValue = Math.max(...chartData.map((item) => item.value), 1);
 
   return (
     <div className="space-y-4 p-3 h-[80vh] overflow-auto">
+      {/* Dashboard Filters */}
+      <DashboardFilters
+        selectedYears={selectedYears}
+        selectedMonths={selectedMonths}
+        currencyFormat={currencyFormat}
+        onYearsChange={setSelectedYears}
+        onMonthsChange={setSelectedMonths}
+        onCurrencyFormatChange={setCurrencyFormat}
+        onRefresh={fetchDashboardData}
+        loading={loading}
+        dashboardType="receivables"
+      />
+
+      {/* Last Updated Info */}
+      {/* <div className="text-center text-sm text-gray-500 bg-gray-50 py-2 rounded">
+        Last updated: {formatLastUpdated(currentDate)}
+      </div> */}
+
       {/* Summary Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
         <Card className="p-3 bg-gradient-to-r from-red-50 to-red-100 border-red-200">
-          <div className="bg-red-600 text-white p-2 rounded-t-lg -m-3 mb-3">
+          <div className="gradient-primary text-white p-2 rounded-t-lg -m-3 mb-3">
             <h3 className="text-xs font-semibold text-center flex items-center justify-center gap-1">
               <TrendingDown className="h-3 w-3" />
               Long Due OS (&gt; 90 Days)
             </h3>
           </div>
           <div className="text-xl font-bold text-center text-red-700">
-            {dashboardData.longDueMetrics.longDueOS < 0 ? "-" : ""}
+            {dashboardData.longDueMetrics.longDueOS < 0 ? "" : ""}
             {formatCurrency(dashboardData.longDueMetrics.longDueOS)}
           </div>
           <p className="text-xs text-red-600 text-center mt-1">
@@ -172,16 +261,22 @@ export default function ReceivablesPage3() {
 
       {/* Customers Receivables Chart */}
       <Card className="p-3">
-        <div className="bg-purple-700 text-white p-2 rounded-t-lg -m-3 mb-3">
-          <h3 className="text-base font-semibold flex  justify-center">
+        <div className="gradient-primary text-white p-2 rounded-t-lg -m-3 mb-3 flex items-center justify-between px-3">
+          <h3 className="text-base font-semibold flex justify-center">
             Customers Receivables with Outstanding &gt; 90 Days
             <p className="text-purple-100 text-xs text-center items-baseline my-auto px-1">
               (Top 15 customers)
             </p>
           </h3>
+          <ZoomControls
+            onZoomIn={zoomInReceivables}
+            onZoomOut={zoomOutReceivables}
+            onReset={resetReceivablesZoom}
+          />
         </div>
         <div className="h-60">
           {chartData.length > 0 ? (
+            <ChartZoomWrapper zoom={receivablesZoom}>
             <ResponsiveContainer width="100%" height="100%">
               <BarChart
                 data={chartData}
@@ -197,12 +292,39 @@ export default function ReceivablesPage3() {
                 />
                 <YAxis
                   domain={[0, maxValue * 1.1]}
-                  tickFormatter={(value) => `${value}M`}
+                  tickFormatter={(value) =>
+                    currencyFormat === "none"
+                      ? value.toLocaleString()
+                      : `${value}${
+                          currencyFormat === "thousands"
+                            ? "K"
+                            : currencyFormat === "lakhs"
+                            ? "L"
+                            : currencyFormat === "crores"
+                            ? "Cr"
+                            : "Cr"
+                        }`
+                  }
                   fontSize={9}
                 />
-                <Bar dataKey="value" fill="#a855f7" radius={[3, 3, 0, 0]} />
+                <Bar dataKey="value" fill="#20a7db" radius={[3, 3, 0, 0]}>
+                  <LabelList
+                    dataKey="value"
+                    position="top"
+                    fontSize={9}
+                    formatter={(value: number) => {
+                      // Convert scaled value back to original value
+                      const originalValue = currencyFormat === "none" ? value :
+                        currencyFormat === "thousands" ? value * 1000 :
+                        currencyFormat === "lakhs" ? value * 100000 :
+                        currencyFormat === "crores" ? value * 10000000 : value;
+                      return formatCurrency(originalValue);
+                    }}
+                  />
+                </Bar>
               </BarChart>
             </ResponsiveContainer>
+            </ChartZoomWrapper>
           ) : (
             <div className="flex items-center justify-center h-full text-gray-500">
               <div className="text-center">
@@ -221,66 +343,71 @@ export default function ReceivablesPage3() {
         data={tableData.map((row, index) => ({
           id: index,
           customerName: row.customerName,
-          totalAmount: parseFloat(row.totalAmount),
-          totalOS: parseFloat(row.totalOS),
+          totalAmount: row.totalAmount,
+          totalOS: row.totalOS,
           percentOS: row.percentOS,
-          children: [{
-            id: `${index}-0`,
-            customerName: "",
-            salesPerson: row.salesPerson,
-            invoiceNumber: row.invoiceNumber,
-            totalAmount: parseFloat(row.totalAmount),
-            totalOS: parseFloat(row.totalOS),
-            percentOS: row.percentOS
-          }]
+          children: [
+            {
+              id: `${index}-0`,
+              customerName: "",
+              salesPerson: row.salesPerson,
+              invoiceNumber: row.invoiceNumber,
+              totalAmount: row.totalAmount,
+              totalOS: row.totalOS,
+              percentOS: row.percentOS,
+            },
+          ],
         }))}
         columns={[
-          { 
-            key: "customerName", 
-            label: "Customer Name", 
+          {
+            key: "customerName",
+            label: "Customer Name",
             align: "left",
             icon: Building2,
             render: (value) => (
-              <span className="font-medium text-gray-900 truncate" title={value}>
+              <span
+                className="font-medium text-gray-900 truncate"
+                title={value}
+              >
                 {value.length > 25 ? value.substring(0, 25) + "..." : value}
               </span>
-            )
+            ),
           },
-          { 
-            key: "salesPerson", 
-            label: "Sales Person Name", 
+          {
+            key: "salesPerson",
+            label: "Sales Person Name",
             align: "left",
-            icon: UserCheck
+            icon: UserCheck,
           },
-          { 
-            key: "invoiceNumber", 
-            label: "Invoice Number", 
+          {
+            key: "invoiceNumber",
+            label: "Invoice Number",
             align: "left",
-            icon: FileText
+            icon: FileText,
           },
-          { 
-            key: "totalAmount", 
-            label: "Total Amount", 
+          {
+            key: "totalAmount",
+            label: "Total Amount",
             align: "right",
-            render: (value) => `₹${value.toLocaleString()}`
+            render: (value) => `₹${formatCurrency(value)}`,
           },
-          { 
-            key: "totalOS", 
-            label: "Total OS", 
+          {
+            key: "totalOS",
+            label: "Total OS",
             align: "right",
-            render: (value) => `₹${value.toLocaleString()}`
+            render: (value) => `₹${formatCurrency(value)}`,
           },
-          { 
-            key: "percentOS", 
-            label: "%_OS", 
+          {
+            key: "percentOS",
+            label: "%_OS",
             align: "right",
             icon: Percent,
-            className: "text-red-600 font-semibold"
-          }
+            className: "text-red-600 font-semibold",
+          },
         ]}
         title="Top Customers with Outstanding > 90 Days"
         icon={FileText}
-        colorTheme="purple"
+        colorTheme="blue"
         maxHeight="180px"
         maxItems={10}
         emptyMessage="No overdue receivables data available"
@@ -294,7 +421,7 @@ export default function ReceivablesPage3() {
           <span className="font-medium text-gray-800">Data Summary:</span>
           <span className="ml-2">
             Long Due Amount: ₹
-            {Math.abs(dashboardData.longDueMetrics.longDueOS).toLocaleString()}
+            {formatCurrency(dashboardData.longDueMetrics.longDueOS)}
           </span>
           <span className="ml-4">
             Customers:{" "}
@@ -304,9 +431,7 @@ export default function ReceivablesPage3() {
             Invoices:{" "}
             {dashboardData.longDueMetrics.noOfInvoices.toLocaleString()}
           </span>
-          <span className="ml-4">
-            Customer Records: {dashboardData.customersWithOutstanding90.length}
-          </span>
+          <span className="ml-4">Customer Records: {chartData.length}</span>
         </div>
       </div>
     </div>

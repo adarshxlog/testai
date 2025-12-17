@@ -1,5 +1,5 @@
 // @ts-nocheck
-import React, { useState, useEffect } from "react"
+import React, { useState, useEffect, useMemo } from "react"
 import { useDrag } from "react-dnd"
 import {
   BarChart,
@@ -57,7 +57,7 @@ const elementCategories = {
   ],
   charts: [
     { type: "bar", icon: BarChart, label: "Bar Chart" },
-    { type: "stackedBar", icon: Layers, label: "Stacked Bar" },
+    // { type: "stackedBar", icon: Layers, label: "Stacked Bar" },
     { type: "stripedBar", icon: BarChartHorizontal, label: "Striped Bar" },
     { type: "stackedColumn", icon: BarChart2, label: "Stacked Column" },
     { type: "line", icon: LineChart, label: "Line Chart" },
@@ -84,6 +84,51 @@ const elementCategories = {
 
 const joinTypes = ["INNER JOIN", "LEFT JOIN", "RIGHT JOIN", "FULL OUTER JOIN"]
 
+const mapDataTypeToGroup = (dataType = "") => {
+  const normalized = dataType.toLowerCase()
+  if (normalized.includes("date") || normalized.includes("time")) {
+    return "date"
+  }
+  if (
+    normalized.includes("int") ||
+    normalized.includes("numeric") ||
+    normalized.includes("decimal") ||
+    normalized.includes("real") ||
+    normalized.includes("double") ||
+    normalized.includes("float") ||
+    normalized.includes("money")
+  ) {
+    return "number"
+  }
+  if (
+    normalized.includes("char") ||
+    normalized.includes("text") ||
+    normalized.includes("uuid") ||
+    normalized.includes("json")
+  ) {
+    return "text"
+  }
+  if (normalized.includes("bool")) {
+    return "boolean"
+  }
+  return "other"
+}
+
+const parseColumnIdentifier = (identifier = "") => {
+  const trimmed = identifier.trim()
+  if (!trimmed) {
+    return null
+  }
+  const match = trimmed.match(/^"([^"]+)"\."([^"]+)"$/)
+  if (!match) {
+    return null
+  }
+  return {
+    table: match[1],
+    column: match[2],
+  }
+}
+
 function Utilitybar({
   onElementAdd,
   pages,
@@ -106,6 +151,7 @@ function Utilitybar({
   showCustomizePanel,
   onToggleCustomizePanel,
   currentReportId,
+  onSelectedTableChange,
 }) {
   const [searchTerm, setSearchTerm] = useState("")
   const [activeCategory, setActiveCategory] = useState("charts")
@@ -115,7 +161,6 @@ function Utilitybar({
   const [databases, setDatabases] = useState([])
   const [tables, setTables] = useState([])
   const [columns, setColumns] = useState({})
-  const [selectedColumns, setSelectedColumns] = useState({})
   const [joinType, setJoinType] = useState("")
   const [joinCondition, setJoinCondition] = useState("")
   const [tableData, setTableData] = useState(null)
@@ -139,6 +184,12 @@ function Utilitybar({
   useEffect(() => {
     if (selectedTable) {
       fetchColumns( selectedTable)
+    }
+  }, [selectedTable])
+
+  useEffect(() => {
+    if (typeof onSelectedTableChange === 'function') {
+      onSelectedTableChange(selectedTable)
     }
   }, [selectedTable])
 
@@ -278,10 +329,13 @@ function Utilitybar({
       }
       
       // For join queries, use the original API endpoint
-      const selectedColumns = Object.entries(columns).reduce((acc, [table, cols]) => {
-        acc[table] = cols.map((col) => col.column_name)
-        return acc
-      }, {})
+      const selectedColumns = {}
+      if (selectedTable && columns[selectedTable]) {
+        selectedColumns[selectedTable] = columns[selectedTable].map((col) => col.column_name)
+      }
+      if (joinTable && columns[joinTable]) {
+        selectedColumns[joinTable] = columns[joinTable].map((col) => col.column_name)
+      }
   
       const requestData = {
         mainTable: selectedTable,
@@ -379,6 +433,120 @@ function Utilitybar({
     return data
   }
 
+  const joinConditionParts = useMemo(() => {
+    if (!joinCondition) {
+      return ["", ""]
+    }
+    return joinCondition.includes(" = ") ? joinCondition.split(" = ") : [joinCondition, ""]
+  }, [joinCondition])
+
+  const leftOperand = joinConditionParts[0]?.trim() || ""
+  const rightOperand = joinConditionParts[1]?.trim() || ""
+
+  const mainTableColumns = columns[selectedTable] || []
+  const joinTableColumns = columns[joinTable] || []
+
+  const commonJoinPairs = useMemo(() => {
+    if (!selectedTable || !joinTable || !mainTableColumns.length || !joinTableColumns.length) {
+      return []
+    }
+    const joinMap = joinTableColumns.reduce((acc, column) => {
+      acc[column.column_name.toLowerCase()] = column
+      return acc
+    }, {})
+
+    return mainTableColumns.reduce((acc, column) => {
+      const match = joinMap[column.column_name.toLowerCase()]
+      if (!match) {
+        return acc
+      }
+      const mainGroup = mapDataTypeToGroup(column.data_type)
+      const joinGroup = mapDataTypeToGroup(match.data_type)
+      if (mainGroup && joinGroup && mainGroup !== joinGroup) {
+        return acc
+      }
+      acc.push({
+        columnName: column.column_name,
+        group: mainGroup || joinGroup || "other",
+        mainIdentifier: `"${selectedTable}"."${column.column_name}"`,
+        joinIdentifier: `"${joinTable}"."${match.column_name}"`,
+      })
+      return acc
+    }, [])
+  }, [selectedTable, joinTable, mainTableColumns, joinTableColumns])
+
+  const commonLeftIdentifiers = useMemo(
+    () => new Set(commonJoinPairs.map((pair) => pair.mainIdentifier)),
+    [commonJoinPairs],
+  )
+  const commonRightIdentifiers = useMemo(
+    () => new Set(commonJoinPairs.map((pair) => pair.joinIdentifier)),
+    [commonJoinPairs],
+  )
+
+  useEffect(() => {
+    if (!joinType || !joinTable) {
+      return
+    }
+    if (!leftOperand && !rightOperand && commonJoinPairs.length === 1) {
+      const pair = commonJoinPairs[0]
+      setJoinCondition(`${pair.mainIdentifier} = ${pair.joinIdentifier}`)
+    }
+  }, [joinType, joinTable, commonJoinPairs, leftOperand, rightOperand])
+
+  const getColumnMeta = (identifier) => {
+    const parsed = parseColumnIdentifier(identifier)
+    if (!parsed) {
+      return null
+    }
+    const tableColumns = columns[parsed.table] || []
+    const columnInfo = tableColumns.find((col) => col.column_name === parsed.column)
+    if (!columnInfo) {
+      return null
+    }
+    return {
+      ...parsed,
+      dataType: columnInfo.data_type,
+      group: mapDataTypeToGroup(columnInfo.data_type),
+    }
+  }
+
+  const areTypesCompatible = (left, right) => {
+    if (!left || !right) {
+      return true
+    }
+    const leftMeta = getColumnMeta(left)
+    const rightMeta = getColumnMeta(right)
+    if (!leftMeta?.group || !rightMeta?.group) {
+      return true
+    }
+    return leftMeta.group === rightMeta.group
+  }
+
+  const buildJoinCondition = (left, right) => {
+    if (!left && !right) {
+      return ""
+    }
+    return `${left || ""} = ${right || ""}`
+  }
+
+  const handleLeftJoinColumnChange = (value) => {
+    const sanitizedRight = rightOperand && areTypesCompatible(value, rightOperand) ? rightOperand : ""
+    setJoinCondition(buildJoinCondition(value, sanitizedRight))
+  }
+
+  const handleRightJoinColumnChange = (value) => {
+    const sanitizedLeft = leftOperand && areTypesCompatible(leftOperand, value) ? leftOperand : ""
+    setJoinCondition(buildJoinCondition(sanitizedLeft, value))
+  }
+
+  const leftMeta = getColumnMeta(leftOperand)
+  const rightMeta = getColumnMeta(rightOperand)
+  const leftGroup = leftMeta?.group
+  const rightGroup = rightMeta?.group
+
+  const isFetchDisabled = joinType ? !joinTable || !leftOperand || !rightOperand : false
+
   const renderStep = () => {
     switch (step) {
       case 1:
@@ -475,37 +643,62 @@ function Utilitybar({
                     <label className="block text-sm font-medium text-gray-700">Join Condition:</label>
                     <div className="mt-1 flex rounded-md shadow-sm">
                       <select
-                        value={joinCondition.split(" = ")[0] || ""}
-                        onChange={(e) =>
-                          setJoinCondition(`${e.target.value} = ${joinCondition.split(" = ")[1] || ""}`)
-                        }
+                        value={leftOperand}
+                        onChange={(e) => handleLeftJoinColumnChange(e.target.value)}
                         className="flex-1 min-w-0 block w-full px-3 py-2 rounded-none rounded-l-md"
                       >
                         <option value="">Select Column from {selectedTable}</option>
-                        {columns[selectedTable]?.map((column) => (
-                          <option key={column.column_name} value={`"${selectedTable}"."${column.column_name}"`}>
-                            {column.column_name}
-                          </option>
-                        ))}
+                        {columns[selectedTable]?.map((column) => {
+                          const identifier = `"${selectedTable}"."${column.column_name}"`
+                          const optionGroup = mapDataTypeToGroup(column.data_type)
+                          const badges = []
+                          if (commonLeftIdentifiers.has(identifier)) {
+                            badges.push("match")
+                          }
+                          if (rightGroup && optionGroup && optionGroup !== rightGroup) {
+                            badges.push("type mismatch")
+                          }
+                          const label = badges.length ? `${column.column_name} (${badges.join(", ")})` : column.column_name
+                          return (
+                            <option key={column.column_name} value={identifier}>
+                              {label}
+                            </option>
+                          )
+                        })}
                       </select>
                       <span className="inline-flex items-center px-3 rounded-none border bg-gray-50 text-sm">
                         =
                       </span>
                       <select
-                        value={joinCondition.split(" = ")[1] || ""}
-                        onChange={(e) =>
-                          setJoinCondition(`${joinCondition.split(" = ")[0] || ""} = ${e.target.value}`)
-                        }
+                        value={rightOperand}
+                        onChange={(e) => handleRightJoinColumnChange(e.target.value)}
                         className="flex-1 min-w-0 block w-full px-3 py-2 rounded-none rounded-r-md"
                       >
                         <option value="">Select Column from {joinTable}</option>
-                        {columns[joinTable]?.map((column) => (
-                          <option key={column.column_name} value={`"${joinTable}"."${column.column_name}"`}>
-                            {column.column_name}
-                          </option>
-                        ))}
+                        {columns[joinTable]?.map((column) => {
+                          const identifier = `"${joinTable}"."${column.column_name}"`
+                          const optionGroup = mapDataTypeToGroup(column.data_type)
+                          const badges = []
+                          if (commonRightIdentifiers.has(identifier)) {
+                            badges.push("match")
+                          }
+                          if (leftGroup && optionGroup && optionGroup !== leftGroup) {
+                            badges.push("type mismatch")
+                          }
+                          const label = badges.length ? `${column.column_name} (${badges.join(", ")})` : column.column_name
+                          return (
+                            <option key={column.column_name} value={identifier}>
+                              {label}
+                            </option>
+                          )
+                        })}
                       </select>
                     </div>
+                    {commonJoinPairs.length > 1 && (
+                      <p className="mt-2 text-xs text-gray-500">
+                        Matching columns: {commonJoinPairs.map((pair) => pair.columnName).join(", ")}
+                      </p>
+                    )}
                   </div>
                 )}
               </>
@@ -543,7 +736,7 @@ function Utilitybar({
             )} */}
             <button
               onClick={fetchTableData}
-              disabled={joinType && (!joinTable || !joinCondition)}
+              disabled={isFetchDisabled}
               className="w-full inline-flex justify-center py-2 px-4 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               Fetch Data
@@ -609,7 +802,7 @@ function Utilitybar({
 
   return (
     <div className="sidebar">
-      <div className="my-3 mx-auto flex flex-row border-2 rounded-xl p-1 py-2 bg-purple-50">
+      <div className="my-3 mx-4 flex flex-row border-2 rounded-xl p-1 py-2 bg-purple-50">
         <button
           onClick={onNew}
           className="flex items-center border-2 rounded-xl text-sm px-2 mx-0.5 h-8 space-x-1 bg-lime-50 hover:bg-green-300 focus:bg-violet-400"
@@ -687,24 +880,26 @@ function Utilitybar({
         />
       </div>
       
-
-      <div className="sidebar-categories mx-auto ">
+      <div className="sidebar-categories mx-auto">
         {Object.keys(elementCategories).map((category) => (
           <button
             key={category}
-            className={`category-button text-sm ${activeCategory === category ? "active bg-orange-200" : "bg-violet-300"} px-2 rounded-3xl   border-2 mx-0.5`}
+            className={`category-button text-sm ${activeCategory === category ? "active bg-orange-200" : "bg-violet-300"} px-2 rounded-3xl border-2 mx-0.5`}
             onClick={() => setActiveCategory(category)}
           >
             {category.charAt(0).toUpperCase() + category.slice(1)}
           </button>
         ))}
       </div>
+      
       <div className="element-list text-[0.76rem]">
         {filteredElements.map((element) => (
           <DraggableElement key={element.type} {...element} onAdd={onElementAdd} />
         ))}
       </div>
+      
       <div className="data-selector p-4 mx-2 mt-2">{renderStep()}</div>
+      
       <ErrorModal
         isVisible={isErrorModalVisible}
         onClose={handleCloseErrorModal}
@@ -712,9 +907,16 @@ function Utilitybar({
           errorMessage || "Empty Data returned from the Server. Please try again switching the tables or constraints."
         }
       />
-      <div className="p-2 border-2 mx-4 max-h-[23%] rounded-xl mt-4">
-        <p className="font-semibold text-[1rem] text-center">Page Settings</p>
-        <hr className="mb-4"></hr>
+      
+      <div className="page-manager-section p-2 border-2 mx-4   rounded-xl mt-2 bg-white shadow-sm">
+        <div className="w-full flex justify-between px-2 items-center rounded-md bg-white border-0 mb-1">
+          <h2 className="text-xs font-bold text-gray-700 uppercase tracking-wider">
+            Page Settings
+          </h2>
+          <div className="text-[10px] text-gray-500 border rounded px-1.5 bg-gray-50">
+            Current: <span className="font-bold text-gray-700">{pages.findIndex(p => p.id === currentPageId) + 1}</span>
+          </div>
+        </div>
         <PageManager
           pages={pages}
           currentPageId={currentPageId}

@@ -21,7 +21,7 @@ const ItemTypes = {
   FIELD: "field",
 };
 
-const CanvasPivotTable = ({ data, onUpdate, elementId }) => {
+const CanvasPivotTable = ({ data, onUpdate, elementId, customizations }) => {
   // Field analysis for automatic detection
   const analyzeFields = useMemo(() => {
     if (!data || !Array.isArray(data) || data.length === 0) {
@@ -81,6 +81,7 @@ const CanvasPivotTable = ({ data, onUpdate, elementId }) => {
         unusedFields: [],
         showChart: true,
         filters: {},
+        pivotLimits: { visibleRows: 0, visibleCols: 0 },
       };
     }
 
@@ -101,12 +102,28 @@ const CanvasPivotTable = ({ data, onUpdate, elementId }) => {
       ),
       showChart: true,
       filters: {},
+      pivotLimits: { visibleRows: 0, visibleCols: 0 },
     };
   }, [data, analyzeFields]);
 
   const [config, setConfig] = useState(getInitialConfig);
   const [draggedItem, setDraggedItem] = useState(null);
   const [dragOverTarget, setDragOverTarget] = useState(null);
+  const [pivotPeriod, setPivotPeriod] = useState('None');
+  const [pivotDateRange, setPivotDateRange] = useState({ start: null, end: null });
+
+  // Sync pivot visible row/col limits from external customizations
+  useEffect(() => {
+    if (customizations && customizations.pivotLimits) {
+      setConfig((prev) => ({
+        ...prev,
+        pivotLimits: {
+          visibleRows: Number(customizations.pivotLimits.visibleRows) || 0,
+          visibleCols: Number(customizations.pivotLimits.visibleCols) || 0,
+        },
+      }));
+    }
+  }, [customizations?.pivotLimits?.visibleRows, customizations?.pivotLimits?.visibleCols]);
 
   // Update config when data changes
   useEffect(() => {
@@ -267,8 +284,20 @@ const CanvasPivotTable = ({ data, onUpdate, elementId }) => {
     const chartData = [];
     let summary = {};
 
-    Object.entries(grouped).forEach(([key, values]) => {
-      const [rowKey, colKey] = key.split("|");
+    // Compute unique row/col keys and apply visible row/col limits
+    const groupKeys = Object.keys(grouped);
+    const uniqueRowKeys = Array.from(new Set(groupKeys.map(k => k.split('|')[0])));
+    const uniqueColKeys = Array.from(new Set(groupKeys.map(k => k.split('|')[1])));
+    const maxRows = Number(config?.pivotLimits?.visibleRows) || 0;
+    const maxCols = Number(config?.pivotLimits?.visibleCols) || 0;
+    const rowsToUse = maxRows > 0 ? uniqueRowKeys.slice(0, maxRows) : uniqueRowKeys;
+    const colsToUse = maxCols > 0 ? uniqueColKeys.slice(0, maxCols) : uniqueColKeys;
+
+    rowsToUse.forEach((rowKey) => {
+      colsToUse.forEach((colKey) => {
+        const key = `${rowKey}|${colKey}`;
+        const values = grouped[key] || [];
+        if (!values.length) return;
       const aggregatedValues = {};
 
       config.vals.forEach((val) => {
@@ -284,12 +313,12 @@ const CanvasPivotTable = ({ data, onUpdate, elementId }) => {
         summary[val].max = Math.max(summary[val].max, aggValue);
       });
 
-      pivotTable.push({
-        rowKey: rowKey || "Total",
-        colKey: colKey || "Total",
-        ...aggregatedValues,
-        recordCount: values.length,
-      });
+        pivotTable.push({
+          rowKey: rowKey || "Total",
+          colKey: colKey || "Total",
+          ...aggregatedValues,
+          recordCount: values.length,
+        });
 
       // Prepare chart data
       const chartLabel =
@@ -299,8 +328,11 @@ const CanvasPivotTable = ({ data, onUpdate, elementId }) => {
 
       chartData.push({
         name: chartLabel,
+        rowKey,
+        colKey,
         ...aggregatedValues,
         value: config.vals.length > 0 ? aggregatedValues[config.vals[0]] : 0,
+      });
       });
     });
 
@@ -477,7 +509,56 @@ const CanvasPivotTable = ({ data, onUpdate, elementId }) => {
 
   // Render chart function
   const renderChart = () => {
-    const chartData = pivotData.chartData.slice(0, 20);
+    // Build a date-like sequence for bucketing when a row or column is a date
+    let baseData = pivotData.chartData.slice(0, 500);
+    if (pivotPeriod !== 'None') {
+      const parse = (s) => {
+        const d = new Date(s);
+        return isNaN(d.getTime()) ? null : d;
+      };
+      // Try to infer a date from rowKey or colKey
+      baseData = baseData.map(r => {
+        const d = parse(r.rowKey) || parse(r.colKey);
+        return { ...r, __date: d };
+      }).filter(r => r.__date);
+
+      const keyFor = (d) => {
+        if (pivotPeriod === 'Weekly') {
+          const dt = new Date(d);
+          const day = dt.getDay();
+          const diff = dt.getDate() - day + (day === 0 ? -6 : 1);
+          dt.setDate(diff);
+          return `Week of ${dt.toISOString().slice(0,10)}`;
+        }
+        if (pivotPeriod === 'Monthly') {
+          const yr = d.getFullYear();
+          const mo = String(d.getMonth()+1).padStart(2,'0');
+          return `${yr}-${mo}`;
+        }
+        // Daily
+        return d.toISOString().slice(0,10);
+      };
+
+      const grouped = {};
+      baseData.forEach(row => {
+        const key = keyFor(row.__date);
+        if (!grouped[key]) grouped[key] = [];
+        grouped[key].push(row);
+      });
+
+      const labels = Object.keys(grouped);
+      const first = pivotData.chartData[0] || {};
+      const valueKeys = Object.keys(first).filter(k => k !== 'name' && k !== 'value' && k !== 'rowKey' && k !== 'colKey');
+      const agg = (arr, key) => arr.reduce((sum, r) => sum + (Number(r[key]) || 0), 0);
+      baseData = labels.map(label => {
+        const rows = grouped[label];
+        const obj = { name: label };
+        valueKeys.forEach(k => obj[k] = agg(rows, k));
+        return obj;
+      });
+    }
+
+    const chartData = baseData;
     const colors = [
       "#63b3ed",
       "#68d391",
@@ -861,7 +942,10 @@ const CanvasPivotTable = ({ data, onUpdate, elementId }) => {
                               </tr>
                             </thead>
                             <tbody>
-                              {pivotData.table.slice(0, 100).map((row, idx) => (
+                              {(config?.pivotLimits?.visibleRows && config.pivotLimits.visibleRows > 0
+                                ? pivotData.table.slice(0, config.pivotLimits.visibleRows)
+                                : pivotData.table.slice(0, 100)
+                              ).map((row, idx) => (
                                 <tr
                                   key={idx}
                                   className={
@@ -875,7 +959,9 @@ const CanvasPivotTable = ({ data, onUpdate, elementId }) => {
                                   )}
                                   {config.cols.length > 0 && (
                                     <td className="border border-gray-200 px-3 py-2 text-gray-700 text-sm whitespace-nowrap">
-                                      {row.colKey}
+                                      {config?.pivotLimits?.visibleCols && config.pivotLimits.visibleCols > 0
+                                        ? String(row.colKey).split(',').slice(0, config.pivotLimits.visibleCols).join(',')
+                                        : row.colKey}
                                     </td>
                                   )}
                                   {config.vals.map((val) => (
@@ -910,11 +996,13 @@ const CanvasPivotTable = ({ data, onUpdate, elementId }) => {
                   {/* Chart */}
                   {config.showChart && (
                     <div
-                      className="bg-white rounded-lg shadow-md p-6 overflow-hidden border border-gray-200 relative transition-shadow xl:col-span-12 h-[350px]"
+                      className="bg-white rounded-lg shadow-md p-6 overflow-visible border border-gray-200 relative transition-shadow xl:col-span-12 h-[350px]"
                       style={{
-                        boxShadow: "0 2px 4px rgba(0,0,0,0.08)",
+                        // Also apply at this wrapper level so it isn't clipped by inner nodes
+                        filter: customizations?.shadow?.enabled
+                          ? `drop-shadow(0 ${customizations.shadow.offset || 4}px ${customizations.shadow.blur || 16}px ${customizations.shadow.color || 'rgba(0,0,0,0.25)'})`
+                          : 'none',
                         borderRadius: "8px",
-                        overflow: "hidden",
                       }}
                     >
                       {/* Header Section */}
@@ -922,6 +1010,17 @@ const CanvasPivotTable = ({ data, onUpdate, elementId }) => {
                         <h3 className="text-lg font-semibold text-gray-800">
                           Chart Visualization
                         </h3>
+                        <div className="flex items-center gap-2">
+                          <select
+                            value={pivotPeriod}
+                            onChange={(e) => setPivotPeriod(e.target.value)}
+                            className="appearance-none bg-white border border-gray-200 rounded-md py-1 pl-3 pr-8 text-sm"
+                          >
+                            <option value="None">Daily</option>
+                            <option value="Weekly">Weekly</option>
+                            <option value="Monthly">Monthly</option>
+                          </select>
+                        </div>
                       </div>
 
                       {/* Chart Container */}

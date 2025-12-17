@@ -1,5 +1,6 @@
 import { Search, Edit, Trash2, X, Check, Plus, AlignJustifyIcon } from "lucide-react"
 import { useState, useEffect } from "react"
+
 import axios from "axios"
 import type { Policy } from "@/types/adminTypes"
 import { Button } from "@/components/ui/button"
@@ -47,9 +48,13 @@ export default function PolicyList({ policies, onEdit, onCreate, onDelete }: Pol
   const [assigningRoles, setAssigningRoles] = useState(false)
 
   const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
-  const getAuthHeaders = () => ({
-    'Authorization': ` ${localStorage.getItem('token') }`
-  })
+  const getAuthHeaders = () => {
+    const token = localStorage.getItem('token');
+    return {
+      'Authorization': token || '',
+      'Content-Type': 'application/json',
+    };
+  }
 
   const fetchRoles = async () => {
     try {
@@ -154,16 +159,20 @@ export default function PolicyList({ policies, onEdit, onCreate, onDelete }: Pol
 
     try {
       setAssigningRoles(true)
-      await axios.post(
-        `${API_BASE_URL}/policy/assign`,
-        {
-          policyId: [policyGuid],
-          roleId: roleIds
-        },
-        {
-          headers: getAuthHeaders()
-        }
-      )
+      // API expects: policyIds (array) and roleId (single string)
+      // Call API once per role to assign this policy to each selected role
+      for (const roleId of roleIds) {
+        await axios.post(
+          `${API_BASE_URL}/policy/assign`,
+          {
+            policyIds: [policyGuid],
+            roleId: roleId
+          },
+          {
+            headers: getAuthHeaders()
+          }
+        )
+      }
 
       toast.success("Roles assigned successfully")
       // Reset selection for this policy

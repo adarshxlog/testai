@@ -1,9 +1,20 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import type { AxiosError } from "axios"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
 import { Badge } from "@/components/ui/badge"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Shield, ShieldAlert, ShieldCheck, UserCheck, Clock, Search, Edit, UserPlus, X, Trash2, Plus, AlignJustifyIcon } from "lucide-react"
@@ -12,6 +23,7 @@ import { toast, ToastContainer } from "react-toastify"
 import 'react-toastify/dist/ReactToastify.css'
 import Pagination from "@/components/common/pagination"
 import { featureManagementAPI } from "@/services/featureManagement.api"
+import { triggerFeatureRefresh } from "@/utils/featureRefresh"
 
 interface Feature {
   id: string;
@@ -118,23 +130,31 @@ const FeatureManagement: React.FC = () => {
       // Update users list
       setUsers(users.map(u => u.id === selectedUser.id ? updatedUser : u));
       
+      // Trigger feature refresh for all users
+      triggerFeatureRefresh();
+      
       toast.success(`Feature ${newStatus ? 'enabled' : 'disabled'} successfully`);
     } catch (error) {
-      toast.error("Failed to update feature access");
+      const axiosError = error as AxiosError<{ message?: string }>;
+      const serverMessage =
+        axiosError?.response?.data?.message || axiosError.message;
+      toast.error(serverMessage || "You do not have access to this feature");
       console.error("Error updating feature:", error);
     }
   }
 
   const formatDate = (dateString: string) => {
-    const date = new Date(dateString)
+    if (!dateString) return "N/A";
+    const date = new Date(dateString);
+    if (isNaN(date.getTime())) return "Invalid date";
     return new Intl.DateTimeFormat("en-US", {
       month: "short",
       day: "numeric",
       year: "numeric",
       hour: "2-digit",
       minute: "2-digit",
-    }).format(date)
-  }
+    }).format(date);
+  };
 
   const toggleEditMode = () => {
     setIsEditing(!isEditing)
@@ -156,6 +176,10 @@ const FeatureManagement: React.FC = () => {
       setSelectedUsers([])
       setShowDeleteConfirm(false)
       setIsEditing(false)
+      
+      // Trigger feature refresh for all users
+      triggerFeatureRefresh();
+      
       fetchUsers(); // Refresh the list
     } catch (error) {
       toast.error("Failed to delete users")
@@ -351,7 +375,7 @@ const FeatureManagement: React.FC = () => {
                       //   user.role === "USER" ? "default" : "secondary"
                       // }
                       className={`${
-                        user.role === "ADMIN" ? "bg-teal-200 text-black hover:bg-teal-200 " :
+                        user.role === "ADMIN" ? "bg-[#62c1e5]/30 text-black hover:bg-[#62c1e5]/40 " :
                         user.role === "USER" ? "bg-violet-200 text-black hover:bg-violet-300" :
                         "bg-purple-100 text-red-500"
                       } inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium`}
@@ -362,7 +386,8 @@ const FeatureManagement: React.FC = () => {
                   <td className="py-2 px-4 border-b border-gray-200">
                     <div className="flex items-center gap-1.5 text-sm text-gray-500">
                       <Clock className="h-4 w-4" />
-                      {formatDate(user.lastUpdated)}
+                      {/* {formatDate(user.lastUpdated)} */}
+                      {user.lastUpdated == null ? "Never" : formatDate(user.lastUpdated)}
                     </div>
                   </td>
                   <td className="py-2 px-4 border-b border-gray-200 w-1/3">
@@ -481,30 +506,25 @@ const FeatureManagement: React.FC = () => {
       </Dialog>
 
       {/* Delete Confirmation Dialog */}
-      {showDeleteConfirm && (
-        <div className="fixed inset-0 flex items-center justify-center backdrop-blur-sm bg-black/30 z-50">
-          <div className="bg-white p-6 rounded-lg shadow-xl max-w-md w-full">
-            <h3 className="text-lg font-medium mb-4">Confirm Delete</h3>
-            <p className="mb-6">
+      <AlertDialog open={showDeleteConfirm} onOpenChange={setShowDeleteConfirm}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Confirm Delete</AlertDialogTitle>
+            <AlertDialogDescription>
               Are you sure you want to delete {selectedUsers.length} selected user(s)? This action cannot be undone.
-            </p>
-            <div className="flex justify-end gap-2">
-              <Button
-                variant="outline"
-                onClick={() => setShowDeleteConfirm(false)}
-              >
-                Cancel
-              </Button>
-              <Button
-                variant="destructive"
-                onClick={confirmDelete}
-              >
-                Delete
-              </Button>
-            </div>
-          </div>
-        </div>
-      )}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={confirmDelete}
+              className="bg-red-600 hover:bg-red-700 text-white"
+            >
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }

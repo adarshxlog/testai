@@ -7,15 +7,19 @@ import { Checkbox } from "@/components/ui/checkbox"
 interface ModuleTreeProps {
   modules: Module[]
   selectedModules: string[]
+  selectedTables: string[]
   onSelectModule: (moduleGuid: string, isSelected: boolean) => void
   onSelectTable: (module: string, table: string) => void
+  onToggleTableSelection: (table: string, isSelected: boolean) => void
 }
 
-export default function ModuleTree({ 
-  modules, 
-  selectedModules, 
-  onSelectModule, 
-  onSelectTable 
+export default function ModuleTree({
+  modules,
+  selectedModules,
+  selectedTables = [],
+  onSelectModule,
+  onSelectTable,
+  onToggleTableSelection
 }: ModuleTreeProps) {
   const [expandedModules, setExpandedModules] = useState<string[]>([])
 
@@ -34,16 +38,16 @@ export default function ModuleTree({
               onClick={() => toggleModule(module.name)}
               className="flex items-center gap-2 rounded-md px-2 py-1.5 hover:bg-accent text-left"
             >
-              <ChevronRight 
+              <ChevronRight
                 className={cn(
-                  "h-4 w-4 transition-transform", 
+                  "h-4 w-4 transition-transform",
                   expandedModules.includes(module.name) && "rotate-90"
-                )} 
+                )}
               />
               <span>{module.name}</span>
             </button>
-            
-            <Checkbox 
+
+            <Checkbox
               checked={selectedModules.includes(module.guid)}
               onCheckedChange={(checked) => onSelectModule(module.guid, checked === true)}
               className="ml-2"
@@ -53,13 +57,24 @@ export default function ModuleTree({
           {expandedModules.includes(module.name) && (
             <div className="pl-6 space-y-1 border-l ml-3">
               {module.tables.map((table) => (
-                <button
+                <div
                   key={table}
-                  onClick={() => onSelectTable(module.name, table)}
-                  className="w-full flex items-center justify-between rounded-md px-2 py-1.5 text-left hover:bg-accent"
+                  className="w-full flex items-center justify-between rounded-md px-2 py-1.5 hover:bg-accent"
                 >
-                  <span>{table}</span>
-                </button>
+                  <button
+                    onClick={() => onSelectTable(module.name, table)}
+                    className="flex-1 text-left"
+                  >
+                    <span className={cn(
+                      selectedTables.includes(table) && "text-blue-600 font-medium"
+                    )}>{table}</span>
+                  </button>
+                  <Checkbox
+                    checked={selectedTables.includes(table)}
+                    onCheckedChange={(checked) => onToggleTableSelection(table, checked === true)}
+                    className="ml-2"
+                  />
+                </div>
               ))}
             </div>
           )}

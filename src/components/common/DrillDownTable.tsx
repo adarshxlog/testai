@@ -36,15 +36,16 @@ export interface DrillDownTableProps {
   formatNumber?: (num: number) => string;
   onRowClick?: (item: DrillDownItem) => void;
   enableCellDrillDown?: boolean;
+  onExpansionChange?: (expandedItems: Set<string | number>) => void;
 }
 
 const colorThemes = {
   blue: {
-    header: "from-blue-600 to-blue-700",
-    hover: "hover:bg-blue-50",
-    button: "border-blue-300 hover:bg-blue-100",
-    icon: "text-blue-600",
-    badge: "bg-blue-100 text-blue-800",
+    header: "from-[#20a7db] to-[#1c96c5]",
+    hover: "hover:bg-[#62c1e5]/10",
+    button: "border-[#62c1e5] hover:bg-[#62c1e5]/20",
+    icon: "text-[#20a7db]",
+    badge: "bg-[#62c1e5]/20 text-[#1c96c5]",
   },
   green: {
     header: "from-green-600 to-green-700",
@@ -90,6 +91,7 @@ export default function DrillDownTable({
   formatNumber = (num: number) => num.toLocaleString(),
   onRowClick,
   enableCellDrillDown = false,
+  onExpansionChange,
 }: DrillDownTableProps) {
   const [expandedItems, setExpandedItems] = useState<Set<string | number>>(
     new Set()
@@ -97,6 +99,9 @@ export default function DrillDownTable({
   const [cellDrilldowns, setCellDrilldowns] = useState<
     Record<string | number, Record<string, boolean>>
   >({});
+  const [expandedChildItems, setExpandedChildItems] = useState<Set<string | number>>(
+    new Set()
+  );
   const theme = colorThemes[colorTheme];
 
   const toggleItem = (itemId: string | number) => {
@@ -107,6 +112,7 @@ export default function DrillDownTable({
       newExpanded.add(itemId);
     }
     setExpandedItems(newExpanded);
+    onExpansionChange?.(newExpanded);
   };
 
   const toggleCell = (itemId: string | number, columnKey: string) => {
@@ -127,6 +133,16 @@ export default function DrillDownTable({
 
       return { ...prev, [itemId]: newItemCells };
     });
+  };
+
+  const toggleChildExpansion = (itemId: string | number) => {
+    const newExpanded = new Set(expandedChildItems);
+    if (newExpanded.has(itemId)) {
+      newExpanded.delete(itemId);
+    } else {
+      newExpanded.add(itemId);
+    }
+    setExpandedChildItems(newExpanded);
   };
 
   const renderCellValue = (
@@ -277,7 +293,11 @@ export default function DrillDownTable({
 
       // Child rows
       if (isExpanded && hasChildren) {
-        item.children!.slice(0, maxChildItems).forEach((child, childIndex) => {
+        const isChildExpanded = expandedChildItems.has(item.id);
+        const childrenToShow = isChildExpanded ? item.children! : item.children!.slice(0, maxChildItems);
+        const hasMoreChildren = item.children!.length > maxChildItems;
+        
+        childrenToShow.forEach((child, childIndex) => {
           rows.push(
             <tr
               key={`${item.id}-${childIndex}`}
@@ -313,6 +333,44 @@ export default function DrillDownTable({
             </tr>
           );
         });
+        
+        // Load More button row
+        if (hasMoreChildren && !isChildExpanded) {
+          rows.push(
+            <tr key={`load-more-${item.id}`} className="border-b border-gray-100">
+              <td colSpan={columns.length} className="p-2">
+                <div className="pl-8">
+                  <button
+                    onClick={() => toggleChildExpansion(item.id)}
+                    className={`text-xs px-3 py-1 rounded border ${theme.button} transition-colors flex items-center gap-1`}
+                  >
+                    <Plus className={`h-3 w-3 ${theme.icon}`} />
+                    Load More ({item.children!.length - maxChildItems} more)
+                  </button>
+                </div>
+              </td>
+            </tr>
+          );
+        }
+        
+        // Show Less button row
+        if (hasMoreChildren && isChildExpanded) {
+          rows.push(
+            <tr key={`show-less-${item.id}`} className="border-b border-gray-100">
+              <td colSpan={columns.length} className="p-2">
+                <div className="pl-8">
+                  <button
+                    onClick={() => toggleChildExpansion(item.id)}
+                    className={`text-xs px-3 py-1 rounded border ${theme.button} transition-colors flex items-center gap-1`}
+                  >
+                    <Minus className={`h-3 w-3 ${theme.icon}`} />
+                    Show Less
+                  </button>
+                </div>
+              </td>
+            </tr>
+          );
+        }
       }
     });
 

@@ -1,8 +1,10 @@
 //@ts-nocheck
 
 import apiClient from '@/modules/auth/services/apiClient';
+import { URLSearchParams } from 'url';
 
 export interface OverviewDashboardData {
+  last_updated_time: string;
   revenue: {
     current: number;
   };
@@ -24,58 +26,7 @@ export interface OverviewDashboardData {
   };
 }
 
-export interface PayablesData {
-  agingBucket: {
-    moreThan90Days: number;
-    days0To30: number;
-    days30To60: number;
-    days60To90: number;
-  };
-  metrics: {
-    netPayables: number;
-    vendorsWithMoreThan50PercentOS: number;
-    invoicesWithMoreThan50PercentOS: number;
-  };
-  topVendors: Array<{
-    name: string;
-    amount: number;
-  }>;
-  topInvoices: Array<{
-    name: string;
-    amount: number;
-  }>;
-  // Additional data for PayablesPage2 and PayablesPage3
-  vendorPayablesOver90?: Array<{
-    name: string;
-    amount: number;
-  }>;
-  vendorWisePercentage?: Array<{
-    name: string;
-    invAmount: number;
-    balanceAmount: number;
-    percentage: number;
-  }>;
-  invoiceLevelBreakup?: Array<{
-    vendor: string;
-    invoices: Array<{
-      number: string;
-      invAmount: number;
-      balanceAmount: number;
-    }>;
-  }>;
-  detailedPayables?: Array<{
-    vendorName: string;
-    invoiceNumber: string;
-    billDate: string;
-    age: number;
-    invoiceAmount: number;
-    moreThan90Days: number;
-    zeroTo30Days: number;
-    thirtyTo60Days: number;
-    sixtyTo90Days: number;
-    total: number;
-  }>;
-}
+
 
 export interface CollectionsData {
   collectionsMTD: number;
@@ -145,6 +96,10 @@ export interface SalesData {
     month: number;
     revenue: number;
   }>;
+  currentDaySales: { 
+    billDate: string;
+    totalSales: number;
+  } | null;
   previousDaySales: {
     billDate: string;
     totalSales: number;
@@ -152,6 +107,17 @@ export interface SalesData {
   dailySalesTrend: Array<{
     billDate: string;
     totalAmount: number;
+  }>;
+  // Add new data for Sales Page 2
+  customerSalesGrowth: Array<{
+    customerName: string;
+    currentYearSales: number;
+    previousYearSales: number;
+    percentageGrowth: number | null;
+  }>;
+  averageSalesByCustomer: Array<{
+    customerName: string;
+    avgSales: number;
   }>;
   // Add new data for Sales Page 3
   topCustomers: Array<{
@@ -200,6 +166,17 @@ export interface SalesData {
     cnCount: number;
     cnTotalAmount: number;
   }>;
+  // Add new data for Sales Page 6 - Customer Revenue Comparison
+  customerRevenueComparison: Array<{
+    customerName: string;
+    currentMonth: number;
+    prevMonth1: number;
+    prevMonth2: number;
+    prevMonth3: number;
+    prevMonth4: number;
+    prevMonth5: number;
+    total: number;
+  }>;
 }
 
 export interface CashflowData {
@@ -210,8 +187,9 @@ export interface CashflowData {
   cashflowStatement: Array<{
     ledgerSecondaryGroup: string;
     ledgerName: string;
-    april2025Lakhs: number;
-    may2025Lakhs: number;
+    monthly?: { [key: string]: number };
+    april2025Lakhs?: number;
+    may2025Lakhs?: number;
     totalLakhs: number;
   }>;
   // Add new data for Page 2
@@ -285,10 +263,11 @@ export interface ReceivablesData {
   };
   customersWithOutstanding90: Array<{
     customerName: string;
-    salesPersonName: string;
-    invoiceNumber: string;
-    totalAmount: number;
-    totalOS: number;
+    receivables?: number; // For backward compatibility
+    salesPersonName?: string;
+    invoiceNumber?: string;
+    totalAmount?: number;
+    totalOS?: number;
   }>;
   // New interfaces for Page 1
   agingBucket: Array<{
@@ -330,6 +309,7 @@ export interface ReceivablesData {
     balanceAmount: number;
     percentOS: number;
   }>;
+
   // Add new interfaces for Page 5
   receivablesDueNext30Days: Array<{
     customerName: string;
@@ -362,14 +342,26 @@ export interface ProfitLossData {
 }
 
 export const dashboardAPI = {
-  getOverviewDashboard: async (month?: number, year?: number): Promise<{ data: OverviewDashboardData; message: string }> => {
+  getOverviewDashboard: async (months?: number[], years?: number[]): Promise<{ data: OverviewDashboardData; message: string }> => {
     try {
-      const params = new URLSearchParams();
-      if (month) params.append('month', month.toString());
-      if (year) params.append('year', year.toString());
+      const params: string[] = [];
+      // Handle months - if empty/undefined, default to all months
+      if (!months || !Array.isArray(months) || months.length === 0 || months.includes(0)) {
+        params.push('months=01,02,03,04,05,06,07,08,09,10,11,12');
+      } else {
+        const monthStr = months.map(m => m.toString().padStart(2, '0')).join(',');
+        params.push(`months=${monthStr}`);
+      }
+      // Handle years - if empty/undefined, default to all years
+      if (!years || !Array.isArray(years) || years.length === 0 || years.includes(0)) {
+        params.push('years=2021,2022,2023,2024,2025');
+      } else {
+        params.push(`years=${years.join(',')}`);
+      }
       
-      const url = `/dashboards/overview${params.toString() ? `?${params.toString()}` : ''}`;
+      const url = `/dashboards/overview?${params.join('&')}`;
       const response = await apiClient.get(url);
+
       return response.data;
     } catch (error) {
       console.error('Error fetching overview dashboard data:', error);
@@ -377,9 +369,23 @@ export const dashboardAPI = {
     }
   },
 
-  getPayablesDashboard: async (): Promise<{ data: PayablesData; message: string }> => {
+  getPayablesDashboard: async (months?: number[], years?: number[]): Promise<{ data: PayablesData; message: string }> => {
     try {
-      const response = await apiClient.get('/dashboards/payables');
+      const params: string[] = [];
+      if (!months || !Array.isArray(months) || months.length === 0 || months.includes(0)) {
+        params.push('months=01,02,03,04,05,06,07,08,09,10,11,12');
+      } else {
+        const monthStr = months.map(m => m.toString().padStart(2, '0')).join(',');
+        params.push(`months=${monthStr}`);
+      }
+      if (!years || !Array.isArray(years) || years.length === 0 || years.includes(0)) {
+        params.push('years=2021,2022,2023,2024,2025');
+      } else {
+        params.push(`years=${years.join(',')}`);
+      }
+      
+      const url = `/dashboards/payables?${params.join('&')}`;
+      const response = await apiClient.get(url);
       return response.data;
     } catch (error) {
       console.error('Error fetching payables dashboard data:', error);
@@ -387,78 +393,23 @@ export const dashboardAPI = {
     }
   },
 
-  getCollectionsDashboard: async (): Promise<{ data: CollectionsData; message: string }> => {
-    try {
-      const response = await apiClient.get('/dashboards/collections');
-      return response.data;
-    } catch (error) {
-      console.error('Error fetching collections dashboard data:', error);
-      throw error;
-    }
-  },
 
-  getSalesDashboard: async (month?: number, year?: number): Promise<{ data: SalesData; message: string }> => {
+  getProfitLossDashboard: async (months?: number[], years?: number[]): Promise<{ data: ProfitLossData[]; message: string }> => {
     try {
-      const params = new URLSearchParams();
-      if (month) params.append('month', month.toString());
-      if (year) params.append('year', year.toString());
+      const params: string[] = [];
+      if (!months || !Array.isArray(months) || months.length === 0 || months.includes(0)) {
+        params.push('months=01,02,03,04,05,06,07,08,09,10,11,12');
+      } else {
+        const monthStr = months.map(m => m.toString().padStart(2, '0')).join(',');
+        params.push(`months=${monthStr}`);
+      }
+      if (!years || !Array.isArray(years) || years.length === 0 || years.includes(0)) {
+        params.push('years=2021,2022,2023,2024,2025');
+      } else {
+        params.push(`years=${years.join(',')}`);
+      }
       
-      const url = `/dashboards/sales${params.toString() ? `?${params.toString()}` : ''}`;
-      const response = await apiClient.get(url);
-      return response.data;
-    } catch (error) {
-      console.error('Error fetching sales dashboard data:', error);
-      throw error;
-    }
-  },
-
-  getCashflowDashboard: async (): Promise<{ data: CashflowData; message: string }> => {
-    try {
-      const response = await apiClient.get('/dashboards/cashflow');
-      return response.data;
-    } catch (error) {
-      console.error('Error fetching cashflow dashboard data:', error);
-      throw error;
-    }
-  },
-
-  getBalanceSheetDashboard: async (): Promise<{ data: BalanceSheetData; message: string }> => {
-    try {
-      const response = await apiClient.get('/dashboards/balance-sheet');
-      return response.data;
-    } catch (error) {
-      console.error('Error fetching balance sheet dashboard data:', error);
-      throw error;
-    }
-  },
-
-  getStocksDashboard: async (): Promise<{ data: StocksData; message: string }> => {
-    try {
-      const response = await apiClient.get('/dashboards/stocks');
-      return response.data;
-    } catch (error) {
-      console.error('Error fetching stocks dashboard data:', error);
-      throw error;
-    }
-  },
-
-  getReceivablesDashboard: async (): Promise<{ data: ReceivablesData; message: string }> => {
-    try {
-      const response = await apiClient.get('/dashboards/receivables');
-      return response.data;
-    } catch (error) {
-      console.error('Error fetching receivables dashboard data:', error);
-      throw error;
-    }
-  },
-
-  getProfitLossDashboard: async (month?: number, year?: number): Promise<{ data: ProfitLossData[]; message: string }> => {
-    try {
-      const params = new URLSearchParams();
-      if (month) params.append('month', month.toString());
-      if (year) params.append('year', year.toString());
-      
-      const url = `/dashboards/profit-loss${params.toString() ? `?${params.toString()}` : ''}`;
+      const url = `/dashboards/profit-loss?${params.join('&')}`;
       const response = await apiClient.get(url);
       return response.data;
     } catch (error) {
@@ -466,4 +417,206 @@ export const dashboardAPI = {
       throw error;
     }
   },
-};
+
+  getCollectionsDashboard: async (months?: number[], years?: number[]): Promise<{ data: CollectionsData; message: string }> => {
+    try {
+      const params: string[] = [];
+      if (!months || !Array.isArray(months) || months.length === 0 || months.includes(0)) {
+        params.push('months=01,02,03,04,05,06,07,08,09,10,11,12');
+      } else {
+        const monthStr = months.map(m => m.toString().padStart(2, '0')).join(',');
+        params.push(`months=${monthStr}`);
+      }
+      if (!years || !Array.isArray(years) || years.length === 0 || years.includes(0)) {
+        params.push('years=2021,2022,2023,2024,2025');
+      } else {
+        params.push(`years=${years.join(',')}`);
+      }
+      const url = `/dashboards/collections?${params.join('&')}`;
+      const response = await apiClient.get(url);
+      return response.data;
+    } catch (error) {
+      console.error('Error fetching collections dashboard data:', error);
+      throw error;
+    }
+  },
+
+  getBalanceSheetDashboard: async (months?: number[], years?: number[]): Promise<{ data: BalanceSheetData; message: string }> => {
+    try {
+      const params: string[] = [];
+      if (!months || !Array.isArray(months) || months.length === 0 || months.includes(0)) {
+        params.push('months=01,02,03,04,05,06,07,08,09,10,11,12');
+      } else {
+        const monthStr = months.map(m => m.toString().padStart(2, '0')).join(',');
+        params.push(`months=${monthStr}`);
+      }
+      if (!years || !Array.isArray(years) || years.length === 0 || years.includes(0)) {
+        params.push('years=2021,2022,2023,2024,2025');
+      } else {
+        params.push(`years=${years.join(',')}`);
+      }
+      const url = `/dashboards/balance-sheet?${params.join('&')}`;
+      const response = await apiClient.get(url);
+      return response.data;
+    } catch (error) {
+      console.error('Error fetching balance sheet dashboard data:', error);
+      throw error;
+    }
+  },
+
+  getStocksDashboard: async (months?: number[], years?: number[]): Promise<{ data: StocksData; message: string }> => {
+    try {
+      const params: string[] = [];
+      if (!months || !Array.isArray(months) || months.length === 0 || months.includes(0)) {
+        params.push('months=01,02,03,04,05,06,07,08,09,10,11,12');
+      } else {
+        const monthStr = months.map(m => m.toString().padStart(2, '0')).join(',');
+        params.push(`months=${monthStr}`);
+      }
+      if (!years || !Array.isArray(years) || years.length === 0 || years.includes(0)) {
+        params.push('years=2021,2022,2023,2024,2025');
+      } else {
+        params.push(`years=${years.join(',')}`);
+      }
+      const url = `/dashboards/stocks?${params.join('&')}`;
+      const response = await apiClient.get(url);
+      return response.data;
+    } catch (error) {
+      console.error('Error fetching stocks dashboard data:', error);
+      throw error;
+    }
+  },
+
+  getReceivablesDashboard: async (months?: number[], years?: number[], page?: number, pageSize?: number): Promise<{ data: ReceivablesData; message: string }> => {
+    try {
+      const params: string[] = [];
+      if (!months || !Array.isArray(months) || months.length === 0 || months.includes(0)) {
+        params.push('months=01,02,03,04,05,06,07,08,09,10,11,12');
+      } else {
+        const monthStr = months.map(m => m.toString().padStart(2, '0')).join(',');
+        params.push(`months=${monthStr}`);
+      }
+      if (!years || !Array.isArray(years) || years.length === 0 || years.includes(0)) {
+        params.push('years=2021,2022,2023,2024,2025');
+      } else {
+        params.push(`years=${years.join(',')}`);
+      }
+      if (page) params.push(`page=${page}`);
+      if (pageSize) params.push(`pageSize=${pageSize}`);
+      
+      const url = `/dashboards/receivables?${params.join('&')}`;
+      const response = await apiClient.get(url);
+      return response.data;
+    } catch (error) {
+      console.error('Error fetching receivables dashboard data:', error);
+      throw error;
+    }
+  },
+
+  getCashflowDashboard: async (months?: number[], years?: number[]): Promise<{ data: CashflowData; message: string }> => {
+    try {
+      const params: string[] = [];
+      if (!months || !Array.isArray(months) || months.length === 0 || months.includes(0)) {
+        params.push('months=01,02,03,04,05,06,07,08,09,10,11,12');
+      } else {
+        const monthStr = months.map(m => m.toString().padStart(2, '0')).join(',');
+        params.push(`months=${monthStr}`);
+      }
+      if (!years || !Array.isArray(years) || years.length === 0 || years.includes(0)) {
+        params.push('years=2021,2022,2023,2024,2025');
+      } else {
+        params.push(`years=${years.join(',')}`);
+      }
+      const url = `/dashboards/cashflow?${params.join('&')}`;
+      const response = await apiClient.get(url);
+      return response.data;
+    } catch (error) {
+      console.error('Error fetching cashflow dashboard data:', error);
+      throw error;
+    }
+  },
+
+  getSalesDashboard: async (months?: number[], years?: number[], topCustomerCount?: number, bottomCustomerCount?: number): Promise<{ data: SalesData; message: string }> => {
+    try {
+      const params: string[] = [];
+      if (!months || !Array.isArray(months) || months.length === 0 || months.includes(0)) {
+        params.push('months=01,02,03,04,05,06,07,08,09,10,11,12');
+      } else {
+        const monthStr = months.map(m => m.toString().padStart(2, '0')).join(',');
+        params.push(`months=${monthStr}`);
+      }
+      if (!years || !Array.isArray(years) || years.length === 0 || years.includes(0)) {
+        params.push('years=2021,2022,2023,2024,2025');
+      } else {
+        params.push(`years=${years.join(',')}`);
+      }
+      if (topCustomerCount) params.push(`topCustomerCount=${topCustomerCount}`);
+      if (bottomCustomerCount) params.push(`bottomCustomerCount=${bottomCustomerCount}`);
+      
+      const url = `/dashboards/sales?${params.join('&')}`;
+      const response = await apiClient.get(url);
+      return response.data;
+    } catch (error) {
+      console.error('Error fetching sales dashboard data:', error);
+      throw error;
+    }
+  }
+}
+
+
+export interface PayablesData {
+  agingBucket: {
+    moreThan90Days: number;
+    days0To30: number;
+    days30To60: number;
+    days60To90: number;
+  };
+  metrics: {
+    netPayables: number;
+    vendorsWithMoreThan50PercentOS: number;
+    invoicesWithMoreThan50PercentOS: number;
+  };
+  topVendors: Array<{
+    name: string;
+    amount: number;
+  }>;
+  topInvoices: Array<{
+    name: string;
+    amount: number;
+  }>;
+  // Additional data for PayablesPage2 and PayablesPage3
+  vendorPayablesOver90?: Array<{
+    name: string;
+    amount: number;
+  }>;
+  vendorWisePercentage?: Array<{
+    name: string;
+    invAmount: number;
+    balanceAmount: number;
+    percentage: number;
+  }>;
+  invoiceLevelBreakup?: Array<{
+    vendor: string;
+    invoices: Array<{
+      number: string;
+      invAmount: number;
+      balanceAmount: number;
+    }>;
+  }>;
+  detailedPayables?: Array<{
+    vendorName: string;
+    invoiceNumber: string;
+    billDate: string;
+    age: number;
+    invoiceAmount: number;
+    moreThan90Days: number;
+    zeroTo30Days: number;
+    thirtyTo60Days: number;
+    sixtyTo90Days: number;
+    total: number;
+  }>;
+}
+
+
+
+

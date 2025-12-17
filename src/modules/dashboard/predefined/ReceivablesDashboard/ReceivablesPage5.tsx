@@ -6,21 +6,27 @@ import { Card } from "@/components/ui/card"
 import { Loader2, TrendingDown, Calendar, Users } from "lucide-react"
 import { dashboardAPI, ReceivablesData } from "@/services/dashboard.api"
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, ResponsiveContainer, Tooltip, LineChart, Line } from "recharts"
+import DashboardFilters, { type CurrencyFormat } from "../components/DashboardFilters"
 
 export default function ReceivablesPage5() {
   const [dashboardData, setDashboardData] = useState<ReceivablesData | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [currencyFormat, setCurrencyFormat] = useState<CurrencyFormat>("lakhs")
+  const [selectedMonths, setSelectedMonths] = useState<number[]>([0]);; // Current month
+   const [selectedYears, setSelectedYears] = useState<number[]>([0]); // 0 means "All"
+
 
   useEffect(() => {
     fetchDashboardData()
-  }, [])
+  }, [selectedMonths,selectedYears])
 
   const fetchDashboardData = async () => {
     try {
       setLoading(true)
       setError(null)
-      const response = await dashboardAPI.getReceivablesDashboard()
+     
+      const response = await dashboardAPI.getReceivablesDashboard(selectedMonths, selectedYears)
       setDashboardData(response.data)
     } catch (err: any) {
       setError(err.message || 'Failed to load dashboard data')
@@ -176,10 +182,22 @@ export default function ReceivablesPage5() {
   }
 
   return (
-    <div className="space-y-6 p-4 h-[80vh] overflow-auto">
+    <div className="space-y-6 p-4 min-h-full">
+      {/* Dashboard Filters */}
+      <DashboardFilters
+        selectedYears={selectedYears}
+        selectedMonths={selectedMonths}
+        currencyFormat={currencyFormat}
+        onYearsChange={setSelectedYears}
+        onMonthsChange={setSelectedMonths}
+        onCurrencyFormatChange={setCurrencyFormat}
+        onRefresh={fetchDashboardData}
+        loading={loading}
+        dashboardType="receivables"
+      />
       {/* Receivables Due in Next 30 Days */}
       <Card className="p-4">
-        <div className="bg-purple-700 text-white p-3 rounded-t-lg -m-4 mb-4">
+        <div className="gradient-primary text-white p-3 rounded-t-lg -m-4 mb-4">
           <div className="flex items-center justify-center gap-2">
             <Calendar className="h-5 w-5" />
             <h3 className="text-lg font-semibold text-center">Receivables Due in Next 30 Days</h3>
@@ -242,7 +260,7 @@ export default function ReceivablesPage5() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Receivables Due in Upcoming Months */}
         <Card className="p-4">
-          <div className="bg-purple-700 text-white p-3 rounded-t-lg -m-4 mb-4">
+          <div className="gradient-primary text-white p-3 rounded-t-lg -m-4 mb-4">
             <div className="flex items-center justify-center gap-2">
               <TrendingDown className="h-5 w-5" />
               <h3 className="text-lg font-semibold text-center">Receivables Due in Upcoming Months</h3>
@@ -282,7 +300,7 @@ export default function ReceivablesPage5() {
 
         {/* Receivables Due in Upcoming Months by Customers */}
         <Card className="p-4">
-          <div className="bg-purple-700 text-white p-3 rounded-t-lg -m-4 mb-4">
+          <div className="gradient-primary text-white p-3 rounded-t-lg -m-4 mb-4">
             <div className="flex items-center justify-center gap-2">
               <Users className="h-5 w-5" />
               <h3 className="text-lg font-semibold text-center">Receivables Due in Upcoming Months by Customers</h3>

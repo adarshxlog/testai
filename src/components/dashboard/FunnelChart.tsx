@@ -1,11 +1,11 @@
 const FunnelChart = ({ data: propData }) => {
   // Default data with all 5 company names
   const defaultData = [
-    { label: "Management Services Ltd", value: 7981943.62 },
-    { label: "Tech Solutions Inc", value: 6868200.64 },
-    { label: "Private Limited Corp", value: 6018000.0 },
-    { label: "Global Enterprises", value: 4676828.57 },
-    { label: "Insurance Group Ltd", value: 3782197.0 },
+    // { label: "Management Services Ltd", value: 7981943.62 },
+    // { label: "Tech Solutions Inc", value: 6868200.64 },
+    // { label: "Private Limited Corp", value: 6018000.0 },
+    // { label: "Global Enterprises", value: 4676828.57 },
+    // { label: "Insurance Group Ltd", value: 3782197.0 },
   ]
 
   const data = propData || defaultData
@@ -40,7 +40,7 @@ const FunnelChart = ({ data: propData }) => {
             {/* Chart area */}
             <div className="pl-8 relative">
               {/* Top 100% line */}
-              <div className="absolute -top-8 left-8" style={{ width: 120 * (window.innerWidth / 500) }}>
+              <div className="absolute -top-8 left-8" style={{ width: 95 * (window.innerWidth / 500) }}>
                 <div className="flex justify-between items-center">
                   <div className="w-px h-4 bg-gray-400"></div>
                   <span className="text-sm text-gray-500 font-medium">100%</span>
@@ -52,14 +52,14 @@ const FunnelChart = ({ data: propData }) => {
               <div className="space-y-2.5">
                 {data.map((item, index) => {
                   const barWidth = (item.value / maxValue) * 100
-                  const maxBarWidth = 120 * (window.innerWidth / 500) // Maximum pixel width for largest bar
+                  const maxBarWidth = 95 * (window.innerWidth / 500) // Maximum pixel width for largest bar
                   const actualWidth = (barWidth / 100) * maxBarWidth
 
                   return (
                     <div key={index} className="flex items-center justify-start relative">
                       {/* Centered bar relative to the chart area */}
                       <div
-                        className="h-11 bg-purple-600 flex items-center justify-center shadow-sm relative"
+                        className="h-11 gradient-primary flex items-center justify-center shadow-sm relative"
                         style={{
                           width: `${actualWidth}px`,
                           marginLeft: `${(maxBarWidth - actualWidth) / 2}px`,
@@ -71,7 +71,7 @@ const FunnelChart = ({ data: propData }) => {
                           className="font-semibold text-sm px-2"
                           style={{ color: "#FFFFFF" }} // Explicit white text color for contrast
                         >
-                          {item.value.toLocaleString("en-US", {
+                          {item.formattedValue || item.value.toLocaleString("en-US", {
                             minimumFractionDigits: 2,
                             maximumFractionDigits: 2,
                           })}
@@ -84,10 +84,10 @@ const FunnelChart = ({ data: propData }) => {
 
               {/* Bottom percentage line */}
               <div
-                className="absolute -bottom-8 left-4"
+                className="absolute -bottom-8 left-7"
                 style={{
-                  width: `${(minValue / maxValue) * 480}px`,
-                  marginLeft: `${(500 - (minValue / maxValue) * 500) / 2}px`,
+                  width: `${(minValue / maxValue) * 372}px`,
+                  marginLeft: `${(500 - (minValue / maxValue) * 730) / 2}px`,
                 }}
               >
                 <div className="flex justify-between items-center">
