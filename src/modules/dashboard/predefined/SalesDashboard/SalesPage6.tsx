@@ -6,20 +6,12 @@ import { TrendingUp, TrendingDown, Loader2 } from "lucide-react"
 import { dashboardAPI, SalesData } from "@/services/dashboard.api"
 import DashboardFilters, { formatCurrency } from '../components/DashboardFilters';
 
-// Interface for Revenue Comparison data
-interface CustomerRevenueComparison {
+// Interface for Revenue Comparison data with dynamic month keys
+interface CustomerRevenueComparisonRaw {
   customerName: string;
-  currentMonth: number | null;
-  prevMonth1: number | null;
-  prevMonth2: number | null;
-  prevMonth3: number | null;
-  prevMonth4: number | null;
-  prevMonth5: number | null;
   total: number;
-  trend: "up" | "down" | "neutral" | "mixed";
+  [key: string]: string | number; // Dynamic month keys like "2025-02", "2025-01", etc.
 }
-
-
 
 const getTrendIcon = (trend: string) => {
   if (trend === "up") return <TrendingUp className="w-3 h-3 text-green-600" />
@@ -34,22 +26,26 @@ const calculateTrend = (recent: number | null, previous: number | null): "up" | 
   return "neutral"
 }
 
-const calculateOverallTrend = (data: CustomerRevenueComparison): "up" | "down" | "neutral" | "mixed" => {
-  const values = [data.currentMonth, data.prevMonth1, data.prevMonth2, data.prevMonth3, data.prevMonth4, data.prevMonth5].filter(v => v !== null && v !== 0)
-  if (values.length < 2) return "neutral"
-  
-  let upCount = 0
-  let downCount = 0
-  
-  for (let i = 1; i < values.length; i++) {
-    if (values[i-1] > values[i]) upCount++
-    else if (values[i-1] < values[i]) downCount++
-  }
-  
-  if (upCount > downCount) return "up"
-  if (downCount > upCount) return "down"
-  if (upCount > 0 && downCount > 0) return "mixed"
-  return "neutral"
+// Format month key "2025-02" to "Feb-25"
+const formatMonthKey = (key: string): string => {
+  const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+  const [year, month] = key.split('-')
+  const monthIndex = parseInt(month, 10) - 1
+  const shortYear = year.slice(-2)
+  return `${monthNames[monthIndex]}-${shortYear}`
+}
+
+// Extract dynamic month keys from API response (excluding customerName and total)
+const extractMonthKeys = (data: CustomerRevenueComparisonRaw[]): string[] => {
+  if (!data || data.length === 0) return []
+
+  const firstItem = data[0]
+  const monthKeys = Object.keys(firstItem).filter(key =>
+    key !== 'customerName' && key !== 'total' && /^\d{4}-\d{2}$/.test(key)
+  )
+
+  // Sort by date descending (most recent first)
+  return monthKeys.sort((a, b) => b.localeCompare(a))
 }
 
 export default function SalesPage6() {
@@ -121,43 +117,14 @@ export default function SalesPage6() {
     return null
   }
 
-  // Process backend data for the revenue comparison table
-  const revenueData: CustomerRevenueComparison[] = dashboardData.customerRevenueComparison?.map(item => ({
-    customerName: item.customerName,
-    currentMonth: item.currentMonth || null,
-    prevMonth1: item.prevMonth1 || null,
-    prevMonth2: item.prevMonth2 || null,
-    prevMonth3: item.prevMonth3 || null,
-    prevMonth4: item.prevMonth4 || null,
-    prevMonth5: item.prevMonth5 || null,
-    total: item.total,
-    trend: "neutral" // Will be calculated below
-  })) || []
+  // Get raw data from API
+  const rawData: CustomerRevenueComparisonRaw[] = dashboardData.customerRevenueComparison || []
 
-  // Calculate trends for each customer
-  revenueData.forEach(customer => {
-    customer.trend = calculateOverallTrend(customer)
-  })
+  // Extract dynamic month keys from the API response
+  const monthKeys = extractMonthKeys(rawData)
 
-  // Sort by total revenue (descending)
-  revenueData.sort((a, b) => b.total - a.total)
-
-  // Get current date for column headers
-  const getCurrentMonthLabels = () => {
-    const now = new Date()
-    const labels = []
-    
-    for (let i = 0; i <= 5; i++) {
-      const date = new Date(now.getFullYear(), now.getMonth() - i, 1)
-      const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-      const year = date.getFullYear().toString().slice(-2)
-      labels.push(`${monthNames[date.getMonth()]}-${year}`)
-    }
-    
-    return labels
-  }
-
-  const monthLabels = getCurrentMonthLabels()
+  // Sort data by total revenue (descending)
+  const sortedData = [...rawData].sort((a, b) => b.total - a.total)
 
   return (
     <div className="p-4 bg-gray-50 h-[85vh] overflow-auto">
@@ -227,78 +194,42 @@ export default function SalesPage6() {
               <thead>
                 <tr>
                   <th className="text-left p-3 font-semibold border-r">Customer Name</th>
-                  <th className="text-center p-3 font-semibold border-r">{monthLabels[0]}</th>
-                  <th className="text-center p-3 font-semibold border-r">{monthLabels[1]}</th>
-                  <th className="text-center p-3 font-semibold border-r">{monthLabels[2]}</th>
-                  <th className="text-center p-3 font-semibold border-r">{monthLabels[3]}</th>
-                  <th className="text-center p-3 font-semibold border-r">{monthLabels[4]}</th>
-                  <th className="text-center p-3 font-semibold border-r">{monthLabels[5]}</th>
+                  {monthKeys.map((key) => (
+                    <th key={key} className="text-center p-3 font-semibold border-r">
+                      {formatMonthKey(key)}
+                    </th>
+                  ))}
                   <th className="text-center p-3 font-semibold">Total</th>
                 </tr>
               </thead>
               <tbody>
-                {revenueData.length === 0 ? (
+                {sortedData.length === 0 ? (
                   <tr>
-                    <td colSpan={8} className="p-8 text-center text-gray-500">
+                    <td colSpan={monthKeys.length + 2} className="p-8 text-center text-gray-500">
                       No customer revenue data available
                     </td>
                   </tr>
                 ) : (
-                  revenueData.map((row, index) => (
+                  sortedData.map((row, index) => (
                     <tr key={index} className="border-b hover:bg-gray-50">
                       <td className="p-3 border-r font-medium customer-name">{row.customerName}</td>
-                      <td className="p-3 border-r text-center">
-                        {row.currentMonth && row.currentMonth !== 0 && (
-                          <div className="flex items-center justify-center gap-1">
-                            <span className="currency-text">{formatCurrency(row.currentMonth, currencyFormat)}</span>
-                            {getTrendIcon(calculateTrend(row.currentMonth, row.prevMonth1))}
-                          </div>
-                        )}
-                      </td>
-                      <td className="p-3 border-r text-center">
-                        {row.prevMonth1 && row.prevMonth1 !== 0 && (
-                          <div className="flex items-center justify-center gap-1">
-                            <span className="currency-text">{formatCurrency(row.prevMonth1, currencyFormat)}</span>
-                            {getTrendIcon(calculateTrend(row.prevMonth1, row.prevMonth2))}
-                          </div>
-                        )}
-                      </td>
-                      <td className="p-3 border-r text-center">
-                        {row.prevMonth2 && row.prevMonth2 !== 0 && (
-                          <div className="flex items-center justify-center gap-1">
-                            <span className="currency-text">{formatCurrency(row.prevMonth2, currencyFormat)}</span>
-                            {getTrendIcon(calculateTrend(row.prevMonth2, row.prevMonth3))}
-                          </div>
-                        )}
-                      </td>
-                      <td className="p-3 border-r text-center">
-                        {row.prevMonth3 && row.prevMonth3 !== 0 && (
-                          <div className="flex items-center justify-center gap-1">
-                            <span
-                              className={row.prevMonth3 < 0 ? "negative-text" : "currency-text"}
-                            >
-                              {formatCurrency(row.prevMonth3, currencyFormat)}
-                            </span>
-                            {getTrendIcon(calculateTrend(row.prevMonth3, row.prevMonth4))}
-                          </div>
-                        )}
-                      </td>
-                      <td className="p-3 border-r text-center">
-                        {row.prevMonth4 && row.prevMonth4 !== 0 && (
-                          <div className="flex items-center justify-center gap-1">
-                            <span className="currency-text">{formatCurrency(row.prevMonth4, currencyFormat)}</span>
-                            {getTrendIcon(calculateTrend(row.prevMonth4, row.prevMonth5))}
-                          </div>
-                        )}
-                      </td>
-                      <td className="p-3 border-r text-center">
-                        {row.prevMonth5 && row.prevMonth5 !== 0 && (
-                          <div className="flex items-center justify-center gap-1">
-                            <span className="currency-text">{formatCurrency(row.prevMonth5, currencyFormat)}</span>
-                            {getTrendIcon(row.trend)}
-                          </div>
-                        )}
-                      </td>
+                      {monthKeys.map((key, colIndex) => {
+                        const value = row[key] as number
+                        const nextKey = monthKeys[colIndex + 1]
+                        const nextValue = nextKey ? (row[nextKey] as number) : null
+                        return (
+                          <td key={key} className="p-3 border-r text-center">
+                            {value && value !== 0 ? (
+                              <div className="flex items-center justify-center gap-1">
+                                <span className={value < 0 ? "negative-text" : "currency-text"}>
+                                  {formatCurrency(value, currencyFormat)}
+                                </span>
+                                {getTrendIcon(calculateTrend(value, nextValue))}
+                              </div>
+                            ) : null}
+                          </td>
+                        )
+                      })}
                       <td className="p-3 text-center font-semibold">
                         <span
                           className={row.total < 0 ? "negative-text" : "currency-text"}
