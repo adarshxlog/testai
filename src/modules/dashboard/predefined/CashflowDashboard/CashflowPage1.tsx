@@ -24,56 +24,34 @@ export default function CashflowPage() {
     today.getFullYear(),
   ]);
 
-  const monthAbbrs = [
-    "jan",
-    "feb",
-    "mar",
-    "apr",
-    "may",
-    "jun",
-    "jul",
-    "aug",
-    "sep",
-    "oct",
-    "nov",
-    "dec",
-  ];
+  // Extract month keys dynamically from API response
+  const extractMonthKeysFromData = (data: CashflowData | null): string[] => {
+    if (!data?.cashflowStatement?.length) return [];
 
-  const buildKey = (month: number, year: number): string => {
-    const m = month === 0 ? today.getMonth() + 1 : month;
-    const y = year === 0 ? today.getFullYear() : year;
-    return m.toString().padStart(2, "0") + "-" + y.toString();
-  };
-
-  const generateMonthYearKeys = (): string[] => {
-    const yrs = selectedYears.filter((y) => y !== 0);
-    const mons = selectedMonths.filter((m) => m !== 0);
-
-    if (yrs.length === 0 || mons.length === 0) {
-      return [];
-    }
-
-    const keys: string[] = [];
-    const seen = new Set<string>();
-
-    yrs.forEach((yr) => {
-      mons.forEach((m) => {
-        const key = buildKey(m, yr);
-        if (!seen.has(key)) {
-          seen.add(key);
-          keys.push(key);
-        }
-      });
+    const allKeys = new Set<string>();
+    data.cashflowStatement.forEach((item) => {
+      if (item.monthly) {
+        Object.keys(item.monthly).forEach((key) => {
+          // Validate key format MM-YYYY
+          if (/^\d{2}-\d{4}$/.test(key)) {
+            allKeys.add(key);
+          }
+        });
+      }
     });
 
-    return keys.slice(0, 6);
+    // Sort keys by date (most recent first)
+    return Array.from(allKeys).sort((a, b) => {
+      const [monthA, yearA] = a.split("-").map(Number);
+      const [monthB, yearB] = b.split("-").map(Number);
+      if (yearA !== yearB) return yearB - yearA;
+      return monthB - monthA;
+    });
   };
 
   const hasValidSelection =
     selectedMonths.filter((m) => m !== 0).length > 0 &&
     selectedYears.filter((y) => y !== 0).length > 0;
-
-  const monthYearKeys = generateMonthYearKeys();
 
   useEffect(() => {
     fetchDashboardData();
@@ -119,7 +97,8 @@ export default function CashflowPage() {
 
   const formatAmount = (amount: number | null): string => {
     if (amount === null || amount === 0) return "";
-    return formatCurrency(amount, currencyFormat);
+    // Data is already in lakhs from API, so just format the number directly
+    return amount.toFixed(2);
   };
 
   const formatLargeAmount = (amount: number): string => {
@@ -147,10 +126,10 @@ export default function CashflowPage() {
     return `${monthName}-${year}`;
   };
 
-  const processCashflowData = () => {
-    if (!dashboardData?.cashflowStatement?.length) return [];
+  const processCashflowData = (keys: string[]) => {
+    if (!dashboardData?.cashflowStatement?.length || keys.length === 0) return [];
 
-    const zeroTemplate = monthYearKeys.reduce((a, k) => ({ ...a, [k]: 0 }), {
+    const zeroTemplate = keys.reduce((a, k) => ({ ...a, [k]: 0 }), {
       total: 0,
     });
 
@@ -168,7 +147,7 @@ export default function CashflowPage() {
       }
 
       const values = { ...zeroTemplate };
-      monthYearKeys.forEach((k) => {
+      keys.forEach((k) => {
         values[k] = item.monthly?.[k] || 0;
         values.total += values[k];
       });
@@ -179,7 +158,7 @@ export default function CashflowPage() {
         totalLakhs: item.totalLakhs,
       });
 
-      monthYearKeys.forEach((k) => {
+      keys.forEach((k) => {
         grouped[groupName].monthTotals[k] += values[k];
       });
       grouped[groupName].monthTotals.total += values.total;
@@ -220,7 +199,10 @@ export default function CashflowPage() {
     return null;
   }
 
-  const cashflowData = processCashflowData();
+  // Extract month keys from API response
+  const monthYearKeys = extractMonthKeysFromData(dashboardData);
+
+  const cashflowData = processCashflowData(monthYearKeys);
 
   const renderRow = (
     name: string,
@@ -354,7 +336,7 @@ export default function CashflowPage() {
             </h2>
           </div>
 
-          {!hasValidSelection ? (
+          {!hasValidSelection || monthYearKeys.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-16 px-6">
               <div className="w-20 h-20 bg-gray-100 rounded-full flex items-center justify-center mb-6">
                 <Calendar className="h-10 w-10 text-gray-400" />

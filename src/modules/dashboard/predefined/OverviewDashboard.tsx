@@ -43,8 +43,8 @@ export default function OverviewDashboard({ onFeatureRefresh }: OverviewDashboar
   const defaultYear = currentDate.getFullYear();
 
   // Change to arrays for multi-select
-  const [selectedMonths, setSelectedMonths] = useState<number[]>([defaultMonth]);
-  const [selectedYears, setSelectedYears] = useState<number[]>([defaultYear]);
+  const [selectedMonths, setSelectedMonths] = useState<number[]>([0]);
+  const [selectedYears, setSelectedYears] = useState<number[]>([0]);
 
   // For dropdown open/close
   const [isMonthDropdownOpen, setIsMonthDropdownOpen] = useState(false);
@@ -80,6 +80,7 @@ export default function OverviewDashboard({ onFeatureRefresh }: OverviewDashboar
   };
 
   const months = [
+    {value :0,label:"All"},
     { value: 1, label: "January" },
     { value: 2, label: "February" },
     { value: 3, label: "March" },
@@ -94,26 +95,48 @@ export default function OverviewDashboard({ onFeatureRefresh }: OverviewDashboar
     { value: 12, label: "December" },
   ];
 
-  const years = Array.from(
-    { length: 11 },
+  const yearsArray = Array.from(
+    { length: 6 },
     (_, i) => currentDate.getFullYear() - 5 + i
   );
+  const years = [
+    { value: 0, label: "All" },
+    ...yearsArray.map((y) => ({ value: y, label: String(y) })),
+  ];
 
   // Multi-select handlers
   const handleMonthToggle = (month: number) => {
-    setSelectedMonths((prev) =>
-      prev.includes(month)
-        ? prev.filter((m) => m !== month)
-        : [...prev, month]
-    );
+    setSelectedMonths((prev) => {
+      if (month === 0) {
+        // If "All" is selected, clear others and select only "All"
+        return prev.includes(0) ? [] : [0];
+      } else {
+        // If a specific month is selected, remove "All" if present
+        const withoutAll = prev.filter((m) => m !== 0);
+        if (withoutAll.includes(month)) {
+          return withoutAll.filter((m) => m !== month);
+        } else {
+          return [...withoutAll, month];
+        }
+      }
+    });
   };
 
   const handleYearToggle = (year: number) => {
-    setSelectedYears((prev) =>
-      prev.includes(year)
-        ? prev.filter((y) => y !== year)
-        : [...prev, year]
-    );
+    setSelectedYears((prev) => {
+      if (year === 0) {
+        // If "All" is selected, clear others and select only "All"
+        return prev.includes(0) ? [] : [0];
+      } else {
+        // If a specific year is selected, remove "All" if present
+        const withoutAll = prev.filter((y) => y !== 0);
+        if (withoutAll.includes(year)) {
+          return withoutAll.filter((y) => y !== year);
+        } else {
+          return [...withoutAll, year];
+        }
+      }
+    });
   };
 
   const removeMonth = (month: number) => {
@@ -130,7 +153,11 @@ export default function OverviewDashboard({ onFeatureRefresh }: OverviewDashboar
       .filter((m) => selectedMonths.includes(m.value))
       .map((m) => m.label)
       .join(", ") || "None";
-  const selectedYearNames = selectedYears.join(", ") || "None";
+  const selectedYearNames =
+    years
+      .filter((y) => selectedYears.includes(y.value))
+      .map((y) => y.label)
+      .join(", ") || "None";
 
   const handleRefresh = () => {
     fetchDashboardData();
@@ -274,11 +301,11 @@ export default function OverviewDashboard({ onFeatureRefresh }: OverviewDashboar
                   </div>
                 )}
               </div>
-              {/* Selected Months Tags (excluding default) */}
-              {selectedMonths.filter((m) => m !== defaultMonth).length > 0 && (
+              {/* Selected Months Tags (excluding All) */}
+              {selectedMonths.filter((m) => m !== 0).length > 0 && (
                 <div className="flex flex-wrap gap-1 mt-2 max-w-52">
                   {selectedMonths
-                    .filter((month) => month !== defaultMonth)
+                    .filter((month) => month !== 0)
                     .map((month) => {
                       const monthLabel =
                         months.find((m) => m.value === month)?.label || month;
@@ -313,7 +340,7 @@ export default function OverviewDashboard({ onFeatureRefresh }: OverviewDashboar
                     {selectedYears.length === 0
                       ? "Select year(s)"
                       : selectedYears.length === 1
-                      ? selectedYears[0]
+                      ? years.find((y) => y.value === selectedYears[0])?.label
                       : `${selectedYears.length} years selected`}
                   </span>
                   <span className={`text-gray-400 text-xs transition-transform ${isYearDropdownOpen ? "rotate-180" : ""}`}>▼</span>
@@ -322,38 +349,42 @@ export default function OverviewDashboard({ onFeatureRefresh }: OverviewDashboar
                   <div className="absolute top-full left-0 z-50 w-36 mt-1 bg-white border border-gray-200 rounded-md shadow-lg max-h-60 overflow-auto">
                     {years.map((year) => (
                       <label
-                        key={year}
+                        key={year.value}
                         className="flex items-center px-3 py-2 hover:bg-gray-100 cursor-pointer"
                       >
                         <input
                           type="checkbox"
-                          checked={selectedYears.includes(year)}
-                          onChange={() => handleYearToggle(year)}
+                          checked={selectedYears.includes(year.value)}
+                          onChange={() => handleYearToggle(year.value)}
                           className="mr-2 accent-blue-500"
                         />
-                        <span className="text-sm text-gray-700">{year}</span>
+                        <span className="text-sm text-gray-700">{year.label}</span>
                       </label>
                     ))}
                   </div>
                 )}
               </div>
-              {/* Selected Years Tags (excluding default) */}
-              {selectedYears.filter((y) => y !== defaultYear).length > 0 && (
+              {/* Selected Years Tags (excluding All) */}
+              {selectedYears.filter((y) => y !== 0).length > 0 && (
                 <div className="flex flex-wrap gap-1 mt-2 max-w-36">
                   {selectedYears
-                    .filter((year) => year !== defaultYear)
-                    .map((year) => (
-                      <span
-                        key={year}
-                        className="inline-flex items-center gap-1 px-2 py-0.5 bg-blue-100 text-blue-800 text-xs rounded-full"
-                      >
-                        {year}
-                        <X
-                          className="w-3 h-3 cursor-pointer hover:text-blue-600"
-                          onClick={() => removeYear(year)}
-                        />
-                      </span>
-                    ))}
+                    .filter((year) => year !== 0)
+                    .map((year) => {
+                      const yearLabel =
+                        years.find((y) => y.value === year)?.label || year;
+                      return (
+                        <span
+                          key={year}
+                          className="inline-flex items-center gap-1 px-2 py-0.5 bg-blue-100 text-blue-800 text-xs rounded-full"
+                        >
+                          {yearLabel}
+                          <X
+                            className="w-3 h-3 cursor-pointer hover:text-blue-600"
+                            onClick={() => removeYear(year)}
+                          />
+                        </span>
+                      );
+                    })}
                 </div>
               )}
             </div>
