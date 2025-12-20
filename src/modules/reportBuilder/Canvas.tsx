@@ -126,7 +126,8 @@ function Canvas({ elements, setElements, canvasSize, pageId, isActive, onElement
                   onClick={() => handleElementRemove(element.id)}>
                     <span className="sr-only">Close menu</span>
                     <svg className="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                      {/* <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /> */}
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M18 6L6 18M6 6l12 12" />
                     </svg>
                   </button>
                 </div>
