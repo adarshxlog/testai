@@ -2651,32 +2651,74 @@ if (!showDropZone && chartData ) {
 }
 };
 
+// Update the detectDateColumns function to check only axis columns
 const detectDateColumns = () => {
-// If no chart data is available, return false
-if (!originalChartData || !originalChartData.labels || originalChartData.labels.length === 0) {
-return false;
-}
+  // If no chart data or axis info is available, return false
+  if (!originalChartData || !originalChartData.labels || originalChartData.labels.length === 0) {
+    return false;
+  }
 
-// Check if any labels have date-like format
-const dateRegex = /^\d{4}-\d{2}(-\d{2})?$|^\d{2}\/\d{2}\/\d{4}$|^\d{2}\/\d{2}\/\d{2}$|^\d{2}-\d{2}-\d{4}$/;
-const hasDateLabels = originalChartData.labels.some(label => 
-  typeof label === 'string' && dateRegex.test(label)
-);
+  // NEW: Check the actual data assigned to axes, not all data
+  // Get the column names from axisInfo
+  const xAxisColumns = Array.isArray(axisInfo?.xAxis) 
+    ? axisInfo.xAxis.map(x => x.columnName || x.label || x.path?.split('.').pop()).filter(Boolean)
+    : [];
 
-// If we have access to raw data (for chatbot charts), check there too
-if (element.chartData && element.chartData.rawData) {
-  const sample = element.chartData.rawData[0];
-  if (sample) {
-    for (const key in sample) {
-      const value = String(sample[key]);
-      if (dateRegex.test(value)) {
-        return true;
+  const yAxisColumns = Array.isArray(axisInfo?.yAxis)
+    ? axisInfo.yAxis.map(y => y.columnName || y.label || y.path?.split('.').pop()).filter(Boolean)
+    : [];
+
+  // Combine all axis columns
+  const axisColumns = [...xAxisColumns, ...yAxisColumns];
+
+  // If we have raw data from the source, check those specific columns
+  if (element.data && Array.isArray(element.data) && element.data.length > 0) {
+    const sampleRow = element.data[0];
+    
+    // Check if any of the axis columns contain date values
+    for (const columnName of axisColumns) {
+      if (columnName in sampleRow) {
+        const value = sampleRow[columnName];
+        if (value && typeof value === 'string') {
+          // Check various date formats
+          const dateRegex = /^\d{4}-\d{2}(-\d{2})?$|^\d{2}\/\d{2}\/\d{4}$|^\d{2}\/\d{2}\/\d{2}$|^\d{2}-\d{2}-\d{4}$/;
+          if (dateRegex.test(value)) {
+            console.log(`Date column detected: ${columnName} with value: ${value}`);
+            return true;
+          }
+          
+          // Try parsing as a date
+          const parsedDate = new Date(value);
+          if (!isNaN(parsedDate.getTime()) && value.match(/\d{4}/)) {
+            console.log(`Date column detected (parsed): ${columnName} with value: ${value}`);
+            return true;
+          }
+        }
       }
     }
   }
-}
 
-return hasDateLabels;
+  // Fallback: Check if labels themselves are dates (for already processed chart data)
+  const dateRegex = /^\d{4}-\d{2}(-\d{2})?$|^\d{2}\/\d{2}\/\d{4}$|^\d{2}\/\d{2}\/\d{2}$|^\d{2}-\d{2}-\d{4}$/;
+  const hasDateLabels = originalChartData.labels.some(label => 
+    typeof label === 'string' && dateRegex.test(label)
+  );
+
+  if (hasDateLabels) {
+    console.log('Date detected in chart labels');
+    return hasDateLabels;
+  }
+
+  // Additional check: If the x-axis column name suggests it's a date
+  const dateNamePattern = /(date|time|day|month|year|period|timestamp|created|updated)_?(at)?/i;
+  const hasDateColumnName = xAxisColumns.some(col => dateNamePattern.test(col));
+  
+  if (hasDateColumnName) {
+    console.log('Date column detected by name pattern:', xAxisColumns);
+    return true;
+  }
+
+  return false;
 };
 
 switch (element.type) {
