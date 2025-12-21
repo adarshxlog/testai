@@ -7,6 +7,8 @@ import { CircleX } from 'lucide-react';
 
 function Canvas({ elements, setElements, canvasSize, pageId, isActive, onElementSelect, showCustomizePanel, filteredData }) {
   const [hoveredElement, setHoveredElement] = useState(null);
+  const [focusedElementId, setFocusedElementId] = useState(null); // Track focused element for z-index
+  
   const [, drop] = useDrop(() => ({
     accept: 'element',
     drop: (item, monitor) => {
@@ -23,6 +25,7 @@ function Canvas({ elements, setElements, canvasSize, pageId, isActive, onElement
         type: item.type,
         position,
         size: { width: 400, height: 300 },
+        zIndex: elements.length + 1, // New elements get highest z-index
       };
 
       setElements([...elements, newElement]);
@@ -37,6 +40,24 @@ function Canvas({ elements, setElements, canvasSize, pageId, isActive, onElement
 
   const handleElementRemove = (id) => {
     setElements(elements.filter(el => el.id !== id));
+    if (focusedElementId === id) {
+      setFocusedElementId(null);
+    }
+  };
+
+  // Bring element to front when clicked/focused
+  const bringToFront = (elementId) => {
+    setFocusedElementId(elementId);
+    
+    // Find the maximum z-index among all elements
+    const maxZIndex = Math.max(...elements.map(el => el.zIndex || 0), 0);
+    
+    // Update the clicked element to have the highest z-index
+    setElements(elements.map(el => 
+      el.id === elementId 
+        ? { ...el, zIndex: maxZIndex + 1 } 
+        : el
+    ));
   };
 
   // Grid size in pixels
@@ -70,12 +91,25 @@ function Canvas({ elements, setElements, canvasSize, pageId, isActive, onElement
           boxShadow: '0 0 10px rgba(0,0,0,0.1)',
           display: isActive ? 'block' : 'none', // Hide inactive pages
         }}
+        onClick={(e) => {
+          // Deselect when clicking on canvas background (not on an element)
+          if (e.target === e.currentTarget) {
+            setFocusedElementId(null);
+          }
+        }}
       >
-        {elements.map((element) => (
+        {elements.map((element, index) => (
           <Rnd
             key={element.id}
             size={{ width: element.size.width, height: element.size.height }}
             position={{ x: element.position.x, y: element.position.y }}
+            style={{ 
+              zIndex: element.zIndex || index + 1,
+              // Add visual indicator for focused element
+              outline: focusedElementId === element.id ? '2px solid #3b82f6' : 'none',
+              outlineOffset: '2px',
+            }}
+            onDragStart={() => bringToFront(element.id)}
             onDragStop={(e, d) => {
               // Snap to grid
               const newX = Math.round(d.x / gridSize) * gridSize;
@@ -84,6 +118,7 @@ function Canvas({ elements, setElements, canvasSize, pageId, isActive, onElement
                 position: { x: newX, y: newY } 
               });
             }}
+            onResizeStart={() => bringToFront(element.id)}
             onResizeStop={(e, direction, ref, delta, position) => {
               // Snap size to grid
               const newWidth = Math.round(parseInt(ref.style.width, 10) / gridSize) * gridSize;
@@ -106,14 +141,21 @@ function Canvas({ elements, setElements, canvasSize, pageId, isActive, onElement
                 width: '100%', 
                 height: '100%',
                 backgroundColor: 'white',
-                boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
+                boxShadow: focusedElementId === element.id 
+                  ? '0 4px 12px rgba(59, 130, 246, 0.3)' 
+                  : '0 2px 4px rgba(0,0,0,0.1)',
                 borderRadius: '4px',
                 // Allow chart shadows to render outside card when enabled; otherwise keep original clipping
-                overflow: (element?.customizations && element.customizations.shadow?.enabled) ? 'visible' : 'hidden'
+                overflow: (element?.customizations && element.customizations.shadow?.enabled) ? 'visible' : 'hidden',
+                transition: 'box-shadow 0.2s ease',
               }}
               onMouseEnter={() => setHoveredElement(element.id)}
               onMouseLeave={() => setHoveredElement(null)}
-              onClick={() => onElementSelect && onElementSelect(element)}
+              onClick={(e) => {
+                e.stopPropagation();
+                bringToFront(element.id);
+                onElementSelect && onElementSelect(element);
+              }}
             >
               <ElementRenderer 
                 element={element} 
