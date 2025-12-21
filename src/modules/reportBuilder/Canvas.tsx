@@ -7,7 +7,7 @@ import { CircleX } from 'lucide-react';
 
 function Canvas({ elements, setElements, canvasSize, pageId, isActive, onElementSelect, showCustomizePanel, filteredData }) {
   const [hoveredElement, setHoveredElement] = useState(null);
-  const [focusedElementId, setFocusedElementId] = useState(null); // Track focused element for z-index
+  const [focusedElementId, setFocusedElementId] = useState(null);
   
   const [, drop] = useDrop(() => ({
     accept: 'element',
@@ -25,7 +25,7 @@ function Canvas({ elements, setElements, canvasSize, pageId, isActive, onElement
         type: item.type,
         position,
         size: { width: 400, height: 300 },
-        zIndex: elements.length + 1, // New elements get highest z-index
+        zIndex: elements.length + 1, 
       };
 
       setElements([...elements, newElement]);
@@ -45,14 +45,11 @@ function Canvas({ elements, setElements, canvasSize, pageId, isActive, onElement
     }
   };
 
-  // Bring element to front when clicked/focused
   const bringToFront = (elementId) => {
     setFocusedElementId(elementId);
     
-    // Find the maximum z-index among all elements
     const maxZIndex = Math.max(...elements.map(el => el.zIndex || 0), 0);
     
-    // Update the clicked element to have the highest z-index
     setElements(elements.map(el => 
       el.id === elementId 
         ? { ...el, zIndex: maxZIndex + 1 } 
@@ -60,7 +57,7 @@ function Canvas({ elements, setElements, canvasSize, pageId, isActive, onElement
     ));
   };
 
-  // Grid size in pixels
+
   const gridSize = 15;
 
   return (
@@ -92,7 +89,6 @@ function Canvas({ elements, setElements, canvasSize, pageId, isActive, onElement
           display: isActive ? 'block' : 'none', // Hide inactive pages
         }}
         onClick={(e) => {
-          // Deselect when clicking on canvas background (not on an element)
           if (e.target === e.currentTarget) {
             setFocusedElementId(null);
           }
@@ -105,8 +101,11 @@ function Canvas({ elements, setElements, canvasSize, pageId, isActive, onElement
             position={{ x: element.position.x, y: element.position.y }}
             style={{ 
               zIndex: element.zIndex || index + 1,
-              // Add visual indicator for focused element
-              outline: focusedElementId === element.id ? '2px solid #3b82f6' : 'none',
+              // outline: focusedElementId === element.id ? '1px shadow solid #3b82f6' : 'none',
+              boxShadow: focusedElementId === element.id
+                ? '0 0 6px 1px rgba(59, 130, 246, 0.7)'
+                : 'none',
+
               outlineOffset: '2px',
             }}
             onDragStart={() => bringToFront(element.id)}
