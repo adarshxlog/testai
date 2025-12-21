@@ -55,47 +55,7 @@ isChatbotChart = false,
 dateRange = { start: null, end: null },
 onDownloadChart // Add this prop
 }) => {
-const [showCalendar, setShowCalendar] = useState(false);
-
-const DateRangeButton = () => {
-const [isOpen, setIsOpen] = useState(false);
-
-return (
-  <div className="relative">
-    <button
-      onClick={() => setIsOpen(!isOpen)}
-      className="bg-white border border-gray-200 rounded-md py-1 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
-    >
-      {dateRange.start && dateRange.end
-        ? `${dateRange.start} - ${dateRange.end}`
-        : "Select Date Range"
-      }
-    </button>
-    
-    {isOpen && (
-      <div className="absolute left-0 mt-2 z-30 flex flex-col gap-1 p-2 bg-white rounded-lg shadow-lg ">
-        <DateRangeCalendar
-          onDateRangeChange={(range) => {
-            onDateRangeChange(range);
-            setIsOpen(false);
-          }}
-        />
-        {dateRange.start && dateRange.end && (
-          <button
-            onClick={() => {
-              onDateRangeChange({ start: null, end: null });
-              setIsOpen(false);
-            }}
-            className=" px-3 py-1.5 bg-red-500 text-white text-sm font-semibold rounded-md hover:bg-red-600 transition-colors"
-          >
-            Clear Range
-          </button>
-        )}
-      </div>
-    )}
-  </div>
-);
-};
+const [isCalendarOpen, setIsCalendarOpen] = useState(false);
 
 return (
 <div className="absolute  right-10 flex items-center gap-2 ">
@@ -111,7 +71,41 @@ Download
 </button>
 )}
 
-{hasDateColumn && <DateRangeButton />}
+{hasDateColumn && (
+  <div className="relative">
+    <button
+      onClick={() => setIsCalendarOpen(!isCalendarOpen)}
+      className="bg-white border border-gray-200 rounded-md py-1 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+    >
+      {dateRange.start && dateRange.end
+        ? `${dateRange.start} - ${dateRange.end}`
+        : "Select Date Range"
+      }
+    </button>
+    
+    {isCalendarOpen && (
+      <div className="absolute left-0 mt-2 z-30 flex flex-col gap-1 p-2 bg-white rounded-lg shadow-lg ">
+        <DateRangeCalendar
+          onDateRangeChange={(range) => {
+            onDateRangeChange(range);
+            setIsCalendarOpen(false);
+          }}
+        />
+        {dateRange.start && dateRange.end && (
+          <button
+            onClick={() => {
+              onDateRangeChange({ start: null, end: null });
+              setIsCalendarOpen(false);
+            }}
+            className=" px-3 py-1.5 bg-red-500 text-white text-sm font-semibold rounded-md hover:bg-red-600 transition-colors"
+          >
+            Clear Range
+          </button>
+        )}
+      </div>
+    )}
+  </div>
+)}
   
    {hasDateColumn && <div className="relative">
     <select 
