@@ -2421,21 +2421,71 @@ if (element?.customizations?.sorting && processedChartData?.labels && processedC
 }
 
 if (element.type === "stackedBar" || element.type === "stackedColumn") {
+  const colorMap = element?.customizations?.dataColorMap || {};
+  const hasCustomColors = Object.keys(colorMap).length > 0;
+  
   processedChartData = {
     ...processedChartData,
-    datasets: processedChartData.datasets.map((ds, idx) => ({
-      ...ds,
-      stack: "stack1",
-      backgroundColor: colorPalette[idx % colorPalette.length],
-    })),
+    datasets: processedChartData.datasets.map((ds, idx) => {
+      const datasetLabel = ds.label || `Series ${idx + 1}`;
+      const customColor = hasCustomColors ? colorMap[datasetLabel] : null;
+      
+      return {
+        ...ds,
+        stack: "stack1",
+        backgroundColor: customColor || colorPalette[idx % colorPalette.length],
+        borderColor: customColor || colorPalette[idx % colorPalette.length],
+      };
+    }),
   };
+}
+
+// Apply custom colors for line/area charts with multiple datasets
+if (['line', 'lineWithValues', 'area'].includes(element.type) && processedChartData?.datasets?.length > 1) {
+  const colorMap = element?.customizations?.dataColorMap || {};
+  const hasCustomColors = Object.keys(colorMap).length > 0;
+  
+  if (hasCustomColors) {
+    processedChartData = {
+      ...processedChartData,
+      datasets: processedChartData.datasets.map((ds, idx) => {
+        const datasetLabel = ds.label || `Series ${idx + 1}`;
+        const customColor = colorMap[datasetLabel];
+        
+        if (customColor) {
+          return {
+            ...ds,
+            borderColor: customColor,
+            backgroundColor: element.type === 'area' ? `${customColor}40` : 'transparent',
+            pointBackgroundColor: customColor,
+          };
+        }
+        return ds;
+      }),
+    };
+  }
 }
 
 const pieChartData = {
   labels: chartData.labels,
   datasets: [{
     data: chartData.datasets[0].data,
-    backgroundColor: getUniqueColors(chartData.datasets[0].data.length),
+    backgroundColor: (() => {
+      // Check if we have custom colors from the dataColorMap
+      const colorMap = element?.customizations?.dataColorMap || {};
+      const hasCustomColors = Object.keys(colorMap).length > 0;
+      
+      if (hasCustomColors) {
+        // Use custom colors from the color map
+        return chartData.labels.map((label: string, idx: number) => {
+          const key = String(label);
+          return colorMap[key] || colorPalette[idx % colorPalette.length];
+        });
+      }
+      
+      // Fall back to unique generated colors
+      return getUniqueColors(chartData.datasets[0].data.length);
+    })(),
     borderColor: 'rgba(255, 255, 255, 1)',
     borderWidth: 2,
     isPercentage: chartData.datasets[0].isPercentage,

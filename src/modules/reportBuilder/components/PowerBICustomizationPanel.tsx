@@ -2,6 +2,7 @@
 import React, { useState, useEffect } from 'react';
 import { X, Palette, BarChart3, Settings, Eye, EyeOff } from 'lucide-react';
 import ExcelColorPicker from './ExcelColorPicker';
+import DataColorsSection from './DataColorsSection';
 
 interface PowerBICustomizationPanelProps {
   selectedElement: any;
@@ -602,6 +603,13 @@ const PowerBICustomizationPanel: React.FC<PowerBICustomizationPanelProps> = ({
 
         {activeTab === 'colors' && (
           <div className="space-y-6">
+            {/* Data Colors Section - New enhanced color picker */}
+            <DataColorsSection
+              selectedElement={selectedElement}
+              customizations={customizations}
+              updateCustomization={updateCustomization}
+            />
+
             {/* Background */}
               <div className="space-y-3">
               <h3 className="text-sm font-semibold text-gray-800">Background</h3>
@@ -645,59 +653,6 @@ const PowerBICustomizationPanel: React.FC<PowerBICustomizationPanelProps> = ({
                       <input type="number" value={customizations.border.width} onChange={(e) => updateCustomization('border.width', Number(e.target.value))} className="w-16 px-2 py-1 border rounded text-sm"/>
                       <input type="color" value={customizations.border.color} onChange={(e) => updateCustomization('border.color', e.target.value)} className="w-8 h-6"/>
                     </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Data Colors */}
-            <div className="space-y-3">
-              <h3 className="text-sm font-semibold text-gray-800">Data Colors</h3>
-              <div className="space-y-3">
-                <ExcelColorPicker
-                  value={customizations.dataColors.primary}
-                  onChange={(color) => updateCustomization('dataColors.primary', color)}
-                  label="Chart Color"
-                />
-                {/* Mapping */}
-                <div className="space-y-2">
-                  <h4 className="text-xs font-semibold text-gray-700">Category Color Mapping</h4>
-                  <div className="space-y-2">
-                    {Object.entries(customizations.dataColorMap || {}).map(([key, color]) => (
-                      <div key={key as string} className="flex items-center gap-2">
-                        <span className="text-xs w-24 truncate" title={key as string}>{key as string}</span>
-                        <input type="color" value={color as string} onChange={(e) => {
-                          const next: any = { ...(customizations.dataColorMap || {}) };
-                          next[key as string] = e.target.value;
-                          updateCustomization('dataColorMap', next);
-                        }} className="w-8 h-6" />
-                        <button
-                          className="text-xs text-red-600"
-                          onClick={() => {
-                            const next: any = { ...(customizations.dataColorMap || {}) };
-                            delete next[key as string];
-                            updateCustomization('dataColorMap', next);
-                          }}
-                        >Remove</button>
-                      </div>
-                    ))}
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <input id="ccm-key" placeholder="Category (exact label)" className="px-2 py-1 border rounded text-xs flex-1" />
-                    <input id="ccm-color" type="color" className="w-8 h-6" />
-                    <button className="text-xs px-2 py-1 border rounded" onClick={() => {
-                      const keyEl = document.getElementById('ccm-key') as HTMLInputElement;
-                      const colorEl = document.getElementById('ccm-color') as HTMLInputElement;
-                      if (!keyEl?.value) return;
-                      const next: any = { ...(customizations.dataColorMap || {}) };
-                      next[keyEl.value] = colorEl?.value || '#ff9900';
-                      updateCustomization('dataColorMap', next);
-                      // Also push the applied color to existing dataset color immediately (fallback for single-series)
-                      if (!customizations.dataColors?.primary) {
-                        updateCustomization('dataColors.primary', colorEl?.value || '#ff9900');
-                      }
-                      keyEl.value = '';
-                    }}>Add</button>
-                  </div>
                 </div>
               </div>
             </div>
