@@ -2550,13 +2550,15 @@ const pieChartData = {
   }],
 };
 
+// Calculate total for percentage computation in pie legend
+const pieTotal = pieChartData.datasets[0].data.reduce((a, b) => a + b, 0);
+
 const pieOptions = {
   ...chartSpecificOptions,
   plugins: {
     ...chartSpecificOptions.plugins,
     legend: {
-      ...chartSpecificOptions.plugins.legend,
-      position: 'bottom',
+      display: false, // Hide default legend, we'll show custom one
     },
     tooltip: {
       ...chartSpecificOptions.plugins.tooltip,
@@ -2575,6 +2577,9 @@ const pieOptions = {
     circumference: 180,
   }),
 };
+
+// Check if this is a pie chart type
+const isPieChartType = ['pie', 'halfPie', 'hollowPie'].includes(element.type);
 
 return (
    <div 
@@ -2690,13 +2695,103 @@ return (
                       })
                     } as any;
                   }
+                  
+                  // For pie charts, render with custom legend on the right
+                  if (isPieChartType) {
+                    return (
+                      <div className="flex items-center justify-center w-full h-full gap-4">
+                        {/* Pie Chart */}
+                        <div className="w-3/4 h-full flex items-center justify-center">
+                          <ChartComponent
+                            key={`chart-${element.id}-${element.type}-${chartUpdateTrigger}`}
+                            ref={chartRef}
+                            data={renderData}
+                            options={pieOptions}
+                            redraw={false}
+                            {...(element.customizations?.altText ? { 'aria-label': element.customizations.altText } : {})}
+                          />
+                        </div>
+                        {/* Custom Legend with Values */}
+                        <div className="w-1/4 overflow-y-auto max-h-full">
+                          <div className="space-y-1.5">
+                            {pieChartData.labels.map((label: string, idx: number) => {
+                              const value = pieChartData.datasets[0].data[idx];
+                              const percentage = pieTotal > 0 ? ((value / pieTotal) * 100).toFixed(1) : '0';
+                              const bgColor = Array.isArray(pieChartData.datasets[0].backgroundColor) 
+                                ? pieChartData.datasets[0].backgroundColor[idx] 
+                                : pieChartData.datasets[0].backgroundColor;
+                              
+                              // Format value based on valueFormat customization
+                              const formatLegendValue = (val: any) => {
+                                const units = element.customizations?.valueFormat?.units || 'auto';
+                                const maxDecimals = 2;
+                                const num = Number(val);
+
+                                if (isNaN(num)) return val;
+
+                                const formatNumber = (value: number, divisor = 1, suffix = '') => {
+                                  const formatted = (value / divisor)
+                                    .toFixed(maxDecimals)
+                                    .replace(/\.?0+$/, ''); // trim trailing zeros
+                                  return formatted + suffix;
+                                };
+
+                                const formatAuto = (n: number) => {
+                                  const abs = Math.abs(n);
+                                  if (abs >= 1_000_000_000) return formatNumber(n, 1_000_000_000, 'B');
+                                  if (abs >= 1_000_000) return formatNumber(n, 1_000_000, 'M');
+                                  if (abs >= 1_000) return formatNumber(n, 1_000, 'K');
+                                  return formatNumber(n); // decimals even below 1K
+                                };
+
+                                if (units === 'none') return formatNumber(num);
+                                if (units === 'auto') return formatAuto(num);
+                                if (units === 'K' || units === 'thousands') return formatNumber(num, 1_000, 'K');
+                                if (units === 'M' || units === 'millions') return formatNumber(num, 1_000_000, 'M');
+                                if (units === 'B' || units === 'billions') return formatNumber(num, 1_000_000_000, 'B');
+
+                                return formatNumber(num);
+                              };
+
+                              
+                              return (
+                                <div 
+                                  key={idx} 
+                                  className="flex items-center gap-1 py-1 px-1 mr-1 rounded hover:bg-gray-50 transition-colors"
+                                >
+                                  <div 
+                                    className="w-3 h-3 rounded-sm flex-shrink-0" 
+                                    style={{ backgroundColor: bgColor }}
+                                  />
+                                  <div className="flex-1 min-w-0">
+                                    <div className="text-xs font-medium text-gray-700 truncate" title={label}>
+                                      {label}
+                                    </div>
+                                  </div>
+                                  <div className="flex-shrink-0 text-right">
+                                    <span className="text-xs font-semibold text-gray-800">
+                                      {formatLegendValue(value)}
+                                    </span>
+                                    <span className="text-xs text-gray-500 ml-1">
+                                      ({percentage}%)
+                                    </span>
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  }
+                  
                   return (
        
                 <ChartComponent
                   key={`chart-${element.id}-${element.type}-${chartUpdateTrigger}`}
                   ref={chartRef}
                   data={renderData}
-                  options={['pie', 'halfPie', 'hollowPie'].includes(element.type) ? pieOptions : finalOptions}
+                  options={finalOptions}
                   redraw={false}
                   {...(element.customizations?.altText ? { 'aria-label': element.customizations.altText } : {})}
                   style={{ maxHeight: element.customizations?.maxHeight && element.customizations.maxHeight > 0 ? `${element.customizations.maxHeight}px` : undefined }}
