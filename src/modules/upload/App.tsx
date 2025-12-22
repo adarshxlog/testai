@@ -5,31 +5,53 @@ import { toast } from 'react-toastify';
 
 type Provider = 'tally' | 'zoho';
 
-const TALLY_VERSIONS = ['Tally ERP 9', 'TallyPrime 1.x', 'TallyPrime 2.x'];
+const TALLY_RELEASE_OPTIONS = [
+    { label: 'ERP', value: 'ERP' }, 
+    { label: 'Prime', value: 'Prime' },
+    { label: 'Prime EL', value: 'Prime EL' },
+    { label: 'Others', value: 'Others' },
+];
+
+// Interface for Tally Release/Version details
+interface TallyInfo {
+    release: string;
+    version: string;
+    customReleaseName: string;
+    others: boolean;
+}
 
 export default function UploadPage() {
   const [provider, setProvider] = useState<Provider>('tally');
 
   // Tally state
   const [duration, setDuration] = useState<'1year' | '2year'>('1year');
-  const [sameTally, setSameTally] = useState<boolean>(true);
+  const [sameTally, setSameTally] = useState<boolean>(false);
   const [files, setFiles] = useState<File[]>([]);
   const [file2, setFile2] = useState<File | null>(null);
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
-  const [version, setVersion] = useState(TALLY_VERSIONS[0]);
-  const [username2, setUsername2] = useState('');
-  const [password2, setPassword2] = useState('');
-  const [version2, setVersion2] = useState(TALLY_VERSIONS[0]);
   const [company, setCompany] = useState('');
-  const [company2, setCompany2] = useState('');
   const [client_id, setClientId] = useState('');
-
   const [uploading, setUploading] = useState(false);
   const [uploadId, setUploadId] = useState<string | null>(null);
   const [showInventoryModal, setShowInventoryModal] = useState(false);
   const [inventoryApplies, setInventoryApplies] = useState<boolean | null>(null);
   const [closingStockMonthly, setClosingStockMonthly] = useState<boolean | null>(null);
+
+  const [tallyInfo1, setTallyInfo1] = useState<TallyInfo>({ 
+    release: TALLY_RELEASE_OPTIONS[0].value, 
+    version: '', 
+    customReleaseName: '', 
+    others: false,
+  });
+    const [tallyInfo2, setTallyInfo2] = useState<TallyInfo>({ 
+    release: TALLY_RELEASE_OPTIONS[0].value, 
+    version: '', 
+    customReleaseName: '', 
+    others: false,
+   });
+  
+  const getReleaseName = (tallyInfo: TallyInfo) => tallyInfo.release === 'Others' ? tallyInfo.customReleaseName : tallyInfo.release;
 
   // Zoho state
   const [zoho, setZoho] = useState({ clientId: '', clientSecret: '', orgId: '', refreshToken: '' });
@@ -39,7 +61,9 @@ export default function UploadPage() {
   const [showScheduleModal, setShowScheduleModal] = useState(false);
   const [scheduleDate, setScheduleDate] = useState('');
   const [scheduleTime, setScheduleTime] = useState('');
+ 
 
+  
   // Manual refresh limit (2/day)
   const manualRefreshInfo = useMemo(() => {
     const raw = localStorage.getItem('zoho_manual_refresh');
@@ -78,40 +102,80 @@ export default function UploadPage() {
     else setFiles([zips[0]]);
   };
 
-  const submitTally = async () => {
+
+
+const submitTally = async () => {
     try {
-      setUploading(true);
-      const payload: any = {
-        files: [...files, ...(duration === '2year' && !sameTally && file2 ? [file2] : [])],
-        duration,
-        sameTally,
-        username,
-        password,
-        version,
-        company,
-        client_id
-      };
-      if (duration === '2year' && !sameTally) {
-        payload.username2 = username2;
-        payload.password2 = password2;
-        payload.version2 = version2;
-        payload.company2 = company2;
-      }
-      const res = await uploadTally(payload);
-      setUploadId(res.uploadId);
-      setShowInventoryModal(true);
-      toast.success(res.message || 'Upload received');
+        setUploading(true);
+        
+        
+        const config: any = {
+            client_id,
+            software_type: "tally",
+            details: {
+                period_in_years: duration === '2year' ? 2 : 1,
+                single_tally: duration === '1year' ? true : sameTally,
+                
+                
+                zip_files: {
+                    current_year: files[0].name, 
+                    previous_year: (duration === '2year' && !sameTally) ? file2!.name : undefined, 
+                },
+                
+                credentials: {
+                    current_year: {
+                        username: username,
+                        password: password,
+                        company: company,
+                        tally: {
+                            release: tallyInfo1.release,
+                            version: tallyInfo1.version,
+                            others: tallyInfo1.release === 'Others', 
+                        },
+                    },
+                },
+              
+            },
+        };
+
+        
+        if (duration === '2year' && !sameTally) {
+            config.details.credentials.previous_year = {
+                username: username,
+                password: password,
+                company: company,
+                tally: {
+                    release: tallyInfo2.release,
+                    version: tallyInfo2.version,
+                    others: tallyInfo2.release === 'Others', 
+                },
+            };
+        }
+        
+       
+        const res = await uploadTally({ 
+            config: config, 
+            files: [...files, ...(duration === '2year' && !sameTally && file2 ? [file2!] : [])] 
+        }); 
+        
+        setUploadId(res.uploadId);
+        setShowInventoryModal(true);
+        toast.success(res.message || 'Upload received');
     } catch (e: any) {
-      toast.error(e?.response?.data?.message || 'Upload failed');
+        toast.error(e?.response?.data?.message || 'Upload failed');
     } finally {
-      setUploading(false);
+        setUploading(false);
     }
-  };
+};
 
   const confirmInventory = async (applies: boolean, monthly?: boolean) => {
     if (!uploadId) return;
     try {
-      const res = await confirmTallyInventory({ uploadId, applies, closingStockMonthly: monthly });
+       const res = await confirmTallyInventory({ 
+                uploadId, 
+                inventory_module_is_valid: applies, 
+                closing_stock_entries_included: monthly
+            });
       toast.success(res.message || 'Queued for processing');
       setShowInventoryModal(false);
     } catch (e: any) {
@@ -199,23 +263,39 @@ export default function UploadPage() {
           <div className="mb-4">
             <input placeholder="Client ID" className="p-2 border rounded w-full" value={client_id} onChange={(e)=>setClientId(e.target.value)} />
           </div>
-          <div className="space-x-6">
-            <label className="mr-2 font-medium">Duration:</label>
-            <label className="mr-4"><input type="radio" checked={duration==='1year'} onChange={() => setDuration('1year')} /> 1 Year</label>
-            <label><input type="radio" checked={duration==='2year'} onChange={() => setDuration('2year')} /> 2 Years</label>
-          </div>
+         <div className="mb-4 flex items-center">
+          <label className="mr-3 font-medium">Duration:</label>
+           <select 
+             value={duration} 
+             onChange={(e) => setDuration(e.target.value as '1year' | '2year')} 
+             className="p-2 border rounded"
+           >
+          <option value="1year">1 Year</option>
+          <option value="2year">2 Years</option>
+          </select>
+       </div>
 
           {duration === '2year' && (
-            <div className="space-x-6">
-              <label className="mr-2 font-medium">Tally:</label>
-              <label className="mr-4"><input type="radio" checked={sameTally} onChange={() => setSameTally(true)} /> Same Tally</label>
-              <label><input type="radio" checked={!sameTally} onChange={() => setSameTally(false)} /> Different Tally</label>
+            <div className="mb-4 flex items-center">
+              <label className="mr-3 font-medium">Single Tally:</label>
+              <select 
+                value={sameTally.toString()} 
+                onChange={(e) => setSameTally(e.target.value === 'true')} 
+                className="p-2 border rounded"
+              >
+                <option value="false">False</option> {/* Default value is False/Different Tally */}
+                <option value="true">True</option>
+              </select>
             </div>
           )}
-
+          <div className=" space-y-3">
+                        <input placeholder="Username " className="p-2 border rounded w-full" value={username} onChange={(e) => setUsername(e.target.value)} />
+                        <input placeholder="Password " type="password" className="p-2 border rounded w-full" value={password} onChange={(e) => setPassword(e.target.value)} />
+                        <input placeholder="Company" className="p-2 border rounded w-full" value={company} onChange={(e) => setCompany(e.target.value)} />
+          </div>
           {/* Single or first file */}
           <div className="border rounded p-4">
-            <div className="font-medium mb-2">{duration==='2year' && !sameTally ? 'Year 1' : 'Upload File'} (.zip)</div>
+            <div className="font-medium mb-2">{duration==='2year' && !sameTally ? 'Current Year' : 'Current Year'} (.zip)</div>
             <div onDrop={(e)=>handleDrop(e)} onDragOver={(e)=>e.preventDefault()} className="p-6 border-2 border-dashed rounded text-center cursor-pointer bg-gray-50">
               <input type="file" accept=".zip" className="hidden" id="file1" onChange={(e)=>handleFilePick(e)} />
               <label htmlFor="file1" className="block">
@@ -223,19 +303,40 @@ export default function UploadPage() {
                 {files[0]?.name || 'Click or drag .zip file here'}
               </label>
             </div>
-            <div className="grid grid-cols-2 gap-3 mt-3">
-              <input placeholder="Username" className="p-2 border rounded" value={username} onChange={(e)=>setUsername(e.target.value)} />
-              <input placeholder="Password" type="password" className="p-2 border rounded" value={password} onChange={(e)=>setPassword(e.target.value)} />
-              <input placeholder="Company" className="p-2 border rounded" value={company} onChange={(e)=>setCompany(e.target.value)} />
-              <select className="p-2 border rounded" value={version} onChange={(e)=>setVersion(e.target.value)}>
-                {TALLY_VERSIONS.map(v=> <option key={v} value={v}>{v}</option>)}
-              </select>
-            </div>
-          </div>
+            <div className="mt-4">
+                            
+                   <div className="grid grid-cols-2 gap-3">
+                        {/* Tally Release Selection 1 */}
+                        <select className="p-2 border rounded" value={tallyInfo1.release} onChange={(e) => setTallyInfo1({ ...tallyInfo1, release: e.target.value, others: e.target.value === 'Others' })}>
+                          {TALLY_RELEASE_OPTIONS.map(opt => <option key={opt.value} value={opt.value}>{opt.label}</option>)}
+                        </select>
+                        
+                        {/* 2. Custom Release Name Input (Conditional) */}
+                        {tallyInfo1.release === 'Others' && (
+                        <input 
+                          placeholder=" Release " 
+                          className="p-2 border rounded w-full" 
+                          value={tallyInfo1.customReleaseName} 
+                          onChange={(e) => setTallyInfo1({ ...tallyInfo1, customReleaseName: e.target.value })} 
+                        />
+                        )}
+                                
+                         {/* Version Input 1 */}
+                         <input 
+                            placeholder="Version"
+                            className="p-2 border rounded w-full" 
+                            value={tallyInfo1.version} 
+                            onChange={(e) => setTallyInfo1({ ...tallyInfo1, version: e.target.value })} 
+                          />
+
+
+                     </div>
+                  </div>
+             </div>
 
           {duration==='2year' && !sameTally && (
             <div className="border rounded p-4">
-              <div className="font-medium mb-2">Year 2 (.zip)</div>
+              <div className="font-medium mb-2">Previous Year (.zip)</div>
               <div onDrop={(e)=>handleDrop(e, true)} onDragOver={(e)=>e.preventDefault()} className="p-6 border-2 border-dashed rounded text-center cursor-pointer bg-gray-50">
                 <input type="file" accept=".zip" className="hidden" id="file2" onChange={(e)=>handleFilePick(e, true)} />
                 <label htmlFor="file2" className="block">
@@ -243,13 +344,32 @@ export default function UploadPage() {
                   {file2?.name || 'Click or drag .zip file here'}
                 </label>
               </div>
-              <div className="grid grid-cols-2 gap-3 mt-3">
-                <input placeholder="Username" className="p-2 border rounded" value={username2} onChange={(e)=>setUsername2(e.target.value)} />
-                <input placeholder="Password" type="password" className="p-2 border rounded" value={password2} onChange={(e)=>setPassword2(e.target.value)} />
-                <input placeholder="Company" className="p-2 border rounded" value={company2} onChange={(e)=>setCompany2(e.target.value)} />
-                <select className="p-2 border rounded" value={version2} onChange={(e)=>setVersion2(e.target.value)}>
-                  {TALLY_VERSIONS.map(v=> <option key={v} value={v}>{v}</option>)}
-                </select>
+              <div className="mt-4">
+                      
+                          <div className="grid grid-cols-2 gap-3">
+                             {/* Tally Release Selection 2 */}
+                             <select className="p-2 border rounded" value={tallyInfo2.release} onChange={(e) => setTallyInfo2({ ...tallyInfo2, release: e.target.value, others: e.target.value === 'Others' })}>
+                             {TALLY_RELEASE_OPTIONS.map(opt => <option key={opt.value} value={opt.value}>{opt.label}</option>)}
+                             </select>
+
+                             {/* 2. Custom Release Name Input (Conditional) */}
+                             {tallyInfo2.release === 'Others' && (
+                             <input 
+                              placeholder=" Release " 
+                              className="p-2 border rounded w-full" 
+                              value={tallyInfo2.customReleaseName} 
+                              onChange={(e) => setTallyInfo2({ ...tallyInfo2, customReleaseName: e.target.value })} 
+                              />
+                             )}
+                                    
+                            {/* Version Input 1 */}
+                            <input 
+                              placeholder="Version"
+                              className="p-2 border rounded w-full" 
+                              value={tallyInfo2.version} 
+                              onChange={(e) => setTallyInfo2({ ...tallyInfo2, version: e.target.value })} 
+                            />
+                          </div>
               </div>
             </div>
           )}
@@ -258,33 +378,33 @@ export default function UploadPage() {
             {uploading ? 'Uploading...' : 'Upload'}
           </button>
 
-          {showInventoryModal && (
-            <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center">
-              <div className="bg-white rounded p-6 w-full max-w-md">
-                {inventoryApplies === null ? (
-                  <>
-                    <div className="text-lg font-semibold mb-4">Does stock / inventory module apply for the uploaded company tally?</div>
-                    <div className="flex gap-3">
-                      <button onClick={()=>{setInventoryApplies(false); confirmInventory(false);}} className="px-4 py-2 border rounded">No</button>
-                      <button onClick={()=> setInventoryApplies(true)} className="px-4 py-2 bg-blue-600 text-white rounded">Yes</button>
-                    </div>
-                  </>
-                ) : inventoryApplies === true && closingStockMonthly === null ? (
-                  <>
-                    <div className="text-lg font-semibold mb-4">Closing stock balance updated by month ends?</div>
-                    <div className="flex gap-3">
-                      <button onClick={()=>{ setClosingStockMonthly(false); toast.info('Please confirm details with project team.'); }} className="px-4 py-2 border rounded">No</button>
-                      <button onClick={()=>{ setClosingStockMonthly(true); confirmInventory(true, true); }} className="px-4 py-2 bg-blue-600 text-white rounded">Yes</button>
-                    </div>
-                  </>
-                ) : (
-                  <div className="text-green-700">We would Process the Data and give you an email when completed.</div>
-                )}
-              </div>
-            </div>
-          )}
-        </div>
-      )}
+                    {showInventoryModal && (
+                        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center">
+                            <div className="bg-white rounded p-6 w-full max-w-md">
+                                {inventoryApplies === null ? (
+                                    <>
+                                        <div className="text-lg font-semibold mb-4">Does stock / inventory module apply for the uploaded company tally?</div>
+                                        <div className="flex gap-3">
+                                            <button onClick={()=>{setInventoryApplies(false); confirmInventory(false, null);}} className="px-4 py-2 border rounded">No</button>
+                                            <button onClick={()=> setInventoryApplies(true)} className="px-4 py-2 bg-blue-600 text-white rounded">Yes</button>
+                                        </div>
+                                    </>
+                                ) : inventoryApplies === true && closingStockMonthly === null ? (
+                                    <>
+                                        <div className="text-lg font-semibold mb-4">Closing stock balance updated by month ends?</div>
+                                        <div className="flex gap-3">
+                                            <button onClick={()=>{ setClosingStockMonthly(false); confirmInventory(true, false); }} className="px-4 py-2 border rounded">No</button>
+                                            <button onClick={()=>{ setClosingStockMonthly(true); confirmInventory(true, true); }} className="px-4 py-2 bg-blue-600 text-white rounded">Yes</button>
+                                        </div>
+                                    </>
+                                ) : (
+                                    <div className="text-green-700">We would Process the Data and give you an email when completed.</div>
+                                )}
+                            </div>
+                        </div>
+                    )}
+                </div>
+            )}
 
       {provider === 'zoho' && (
         <div className="space-y-4">

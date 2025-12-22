@@ -12,44 +12,69 @@ api.interceptors.request.use((config) => {
   }
   return config;
 });
-
-export async function uploadTally(form: {
+interface TallyConfigPayload {
   client_id?: string;
-  files: File[];
-  duration: '1year' | '2year';
-  sameTally?: boolean;
-  username: string;
-  password: string;
-  version: string;
-  username2?: string;
-  password2?: string;
-  version2?: string;
-  company?: string;
-  company2?: string;
-}) {
+  software_type: string; // "tally"
+  details: {
+      period_in_years: 1 | 2;
+      single_tally: boolean;
+      zip_files: {
+          current_year: string; 
+          previous_year?: string; 
+      };
+      credentials: {
+          current_year: {
+              username: string;
+              password: string;
+              company: string;
+              tally: { release: string; version: string; others: boolean; };
+          };
+          previous_year?: {
+              username: string;
+              password: string;
+              company: string;
+              tally: { release: string; version: string; others: boolean; };
+          };
+      };
+      
+      inventory_module_is_valid?: boolean | null;
+      closing_stock_entries_included?: boolean | null;
+  };
+}
+
+interface TallyUploadPayload {
+    config: TallyConfigPayload; // The structured JSON object
+    files: File[]; // The file objects
+}
+
+
+
+
+interface TallyUploadPayload {
+    config: TallyConfigPayload; // The structured JSON object
+    files: File[]; // The file objects
+}
+
+export async function uploadTally(payload: TallyUploadPayload) {
   const fd = new FormData();
-  form.files.forEach((f) => fd.append('files', f));
-  fd.append('duration', form.duration);
-  if (typeof form.sameTally === 'boolean') fd.append('sameTally', String(form.sameTally));
-  fd.append('username', form.username);
-  fd.append('password', form.password);
-  fd.append('version', form.version);
-  if (form.username2) fd.append('username2', form.username2);
-  if (form.password2) fd.append('password2', form.password2);
-  if (form.version2) fd.append('version2', form.version2);
-  if (form.client_id) fd.append('client_id', form.client_id);
-  if (form.company) fd.append('company', form.company);
-  if (form.company2) fd.append('company2', form.company2);
+  payload.files.forEach((f) => fd.append('files', f));
+  fd.append('config', JSON.stringify(payload.config));
+
   const { data } = await api.post('/integrations/tally/upload', fd, {
     headers: { 'Content-Type': 'multipart/form-data' },
   });
   return data;
 }
 
-export async function confirmTallyInventory(payload: { uploadId: string; applies: boolean; closingStockMonthly?: boolean }) {
+export async function confirmTallyInventory(payload: { 
+    uploadId: string; 
+    applies: boolean; 
+    closingStockMonthly?: boolean 
+}) {
   const { data } = await api.post('/integrations/tally/confirm-inventory', payload);
   return data;
 }
+
 
 export async function zohoConnect(credentials: {
   clientId: string;
