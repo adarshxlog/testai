@@ -7,7 +7,6 @@ const api = axios.create({
 api.interceptors.request.use((config) => {
   const token = localStorage.getItem('token');
   if (token) {
-    config.headers = config.headers || {};
     config.headers['Authorization'] = `Bearer ${token}`;
   }
   return config;
@@ -68,8 +67,8 @@ export async function uploadTally(payload: TallyUploadPayload) {
 
 export async function confirmTallyInventory(payload: { 
     uploadId: string; 
-    applies: boolean; 
-    closingStockMonthly?: boolean 
+    inventory_module_is_valid: boolean; 
+    closing_stock_entries_included?: boolean | null; 
 }) {
   const { data } = await api.post('/integrations/tally/confirm-inventory', payload);
   return data;
