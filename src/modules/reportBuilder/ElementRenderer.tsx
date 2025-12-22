@@ -2216,16 +2216,19 @@ if (element.customizations) {
         const units = element.customizations?.valueFormat?.units || 'auto';
         const num = Number(value);
         if (isNaN(num)) return value;
+        
         const formatAuto = (n: number) => {
-          if (n >= 1_000_000_000) return (n / 1_000_000_000).toFixed(1) + 'B';
-          if (n >= 1_000_000) return (n / 1_000_000).toFixed(1) + 'M';
-          if (n >= 1_000) return (n / 1_000).toFixed(1) + 'K';
+          if (Math.abs(n) >= 1_000_000_000) return (n / 1_000_000_000).toFixed(1) + 'B';
+          if (Math.abs(n) >= 1_000_000) return (n / 1_000_000).toFixed(1) + 'M';
+          if (Math.abs(n) >= 1_000) return (n / 1_000).toFixed(1) + 'K';
           return n.toLocaleString();
         };
+        
+        if (units === 'none') return num.toLocaleString();
         if (units === 'auto') return formatAuto(num);
-        if (units === 'K') return (num / 1_000).toFixed(1) + 'K';
-        if (units === 'M') return (num / 1_000_000).toFixed(1) + 'M';
-        if (units === 'B') return (num / 1_000_000_000).toFixed(1) + 'B';
+        if (units === 'K' || units === 'thousands') return (num / 1_000).toFixed(1) + 'K';
+        if (units === 'M' || units === 'millions') return (num / 1_000_000).toFixed(1) + 'M';
+        if (units === 'B' || units === 'billions') return (num / 1_000_000_000).toFixed(1) + 'B';
         return num.toLocaleString();
       };
       if (element.customizations.dataLabels.position) {
@@ -2258,21 +2261,30 @@ if (element.customizations) {
     }
   }
   
-  
   // Label density & units
   if (element.customizations.valueFormat?.units && finalOptions.scales?.y?.ticks) {
     const units = element.customizations.valueFormat.units;
-    finalOptions.scales.y.ticks.callback = function(value: any) {
-      const num = Number(value);
-      if (units === 'auto') {
-        if (num >= 1_000_000_000) return (num / 1_000_000_000).toFixed(1) + 'B';
-        if (num >= 1_000_000) return (num / 1_000_000).toFixed(1) + 'M';
-        if (num >= 1_000) return (num / 1_000).toFixed(1) + 'K';
-      } else if (units === 'K') return (num / 1_000).toFixed(1) + 'K';
-      else if (units === 'M') return (num / 1_000_000).toFixed(1) + 'M';
-      else if (units === 'B') return (num / 1_000_000_000).toFixed(1) + 'B';
-      return num.toLocaleString();
-    } as any;
+    // Only apply custom formatting if not 'none'
+    if (units !== 'none') {
+      finalOptions.scales.y.ticks.callback = function(value: any) {
+        const num = Number(value);
+        if (isNaN(num)) return value;
+        
+        if (units === 'auto') {
+          if (Math.abs(num) >= 1_000_000_000) return (num / 1_000_000_000).toFixed(1) + 'B';
+          if (Math.abs(num) >= 1_000_000) return (num / 1_000_000).toFixed(1) + 'M';
+          if (Math.abs(num) >= 1_000) return (num / 1_000).toFixed(1) + 'K';
+          return num.toLocaleString();
+        } else if (units === 'K' || units === 'thousands') {
+          return (num / 1_000).toFixed(1) + 'K';
+        } else if (units === 'M' || units === 'millions') {
+          return (num / 1_000_000).toFixed(1) + 'M';
+        } else if (units === 'B' || units === 'billions') {
+          return (num / 1_000_000_000).toFixed(1) + 'B';
+        }
+        return num.toLocaleString();
+      } as any;
+    }
   }
   if (element.customizations.labelDensity && finalOptions.scales?.x?.ticks) {
     finalOptions.scales.x.ticks.maxTicksLimit = element.customizations.labelDensity === 'low' ? 5 : element.customizations.labelDensity === 'medium' ? 10 : undefined;
