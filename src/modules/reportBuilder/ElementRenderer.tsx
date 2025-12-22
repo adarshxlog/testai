@@ -2413,19 +2413,24 @@ if (customChartOptions && customChartOptions.conditionalFormatting && customChar
 if (element?.customizations?.dataColorMap && processedChartData?.labels && processedChartData?.datasets?.length) {
   const colorMap = element.customizations.dataColorMap as any;
   const isLineChart = ['line', 'lineWithValues', 'area'].includes(element.type);
+  const isBarLineChart = element.type === 'barLine';
   processedChartData = {
     ...processedChartData,
-    datasets: processedChartData.datasets.map((ds: any) => {
+    datasets: processedChartData.datasets.map((ds: any, idx: number) => {
       const baseColor = element?.customizations?.dataColors?.primary || ds.backgroundColor || 'rgba(150,150,255,0.7)';
       const bg = (processedChartData.labels || []).map((label: any) => {
         const key = String(label);
         return colorMap[key] || baseColor;
       });
+      // For barLine charts, non-first datasets are lines
+      const isLineDataset = isLineChart || (isBarLineChart && idx > 0);
       return { 
         ...ds, 
-        backgroundColor: isLineChart ? (element.type === 'area' ? `${baseColor}40` : 'transparent') : bg, 
+        backgroundColor: isLineDataset ? (element.type === 'area' ? `${baseColor}40` : 'transparent') : bg, 
         borderColor: bg, 
-        borderWidth: isLineChart ? 2 : 0 
+        borderWidth: isLineDataset ? 2 : (ds.borderWidth || 0),
+        // Preserve the type property for barLine charts
+        ...(isBarLineChart && { type: idx === 0 ? 'bar' : 'line' })
       };
     })
   } as any;
@@ -2438,14 +2443,21 @@ if ((!element?.customizations?.dataColorMap || Object.keys(element.customization
   && processedChartData?.datasets?.length) {
   const col = element.customizations.dataColors.primary as string;
   const isLineChart = ['line', 'lineWithValues', 'area'].includes(element.type);
+  const isBarLineChart = element.type === 'barLine';
   processedChartData = {
     ...processedChartData,
-    datasets: processedChartData.datasets.map((ds: any) => ({ 
-      ...ds, 
-      backgroundColor: isLineChart ? (element.type === 'area' ? `${col}40` : 'transparent') : col, 
-      borderColor: col, 
-      borderWidth: isLineChart ? 2 : 0 
-    }))
+    datasets: processedChartData.datasets.map((ds: any, idx: number) => {
+      // For barLine charts, preserve line type for non-first datasets
+      const isLineDataset = isLineChart || (isBarLineChart && idx > 0);
+      return { 
+        ...ds, 
+        backgroundColor: isLineDataset ? (element.type === 'area' ? `${col}40` : 'transparent') : col, 
+        borderColor: col, 
+        borderWidth: isLineDataset ? 2 : (ds.borderWidth || 0),
+        // Preserve the type property for barLine charts
+        ...(isBarLineChart && { type: idx === 0 ? 'bar' : 'line' })
+      };
+    })
   } as any;
 }
 
@@ -2640,15 +2652,22 @@ return (
                   
                   // Apply single primary color if set and no other overrides
                   const isLineType = ['line', 'lineWithValues', 'area'].includes(element.type);
+                  const isBarLineType = element.type === 'barLine';
                   if (!['pie', 'halfPie', 'hollowPie'].includes(element.type) && chartColor && !hasRules && !hasMap && renderData?.datasets) {
                     renderData = {
                       ...renderData,
-                      datasets: renderData.datasets.map((ds: any) => ({
-                        ...ds,
-                        backgroundColor: isLineType ? (element.type === 'area' ? `${chartColor}40` : 'transparent') : chartColor,
-                        borderColor: chartColor,
-                        borderWidth: isLineType ? 2 : 0
-                      }))
+                      datasets: renderData.datasets.map((ds: any, idx: number) => {
+                        // For barLine charts, non-first datasets are lines
+                        const isLineDataset = isLineType || (isBarLineType && idx > 0);
+                        return {
+                          ...ds,
+                          backgroundColor: isLineDataset ? (element.type === 'area' ? `${chartColor}40` : 'transparent') : chartColor,
+                          borderColor: chartColor,
+                          borderWidth: isLineDataset ? 2 : (ds.borderWidth || 0),
+                          // Preserve the type property for barLine charts
+                          ...(isBarLineType && { type: idx === 0 ? 'bar' : 'line' })
+                        };
+                      })
                     } as any;
                   }
                   
@@ -2678,7 +2697,7 @@ return (
                     const base = chartColor || (renderData.datasets[0]?.backgroundColor as any) || '#9694FF';
                     renderData = {
                       ...renderData,
-                      datasets: renderData.datasets.map((ds: any) => {
+                      datasets: renderData.datasets.map((ds: any, dsIdx: number) => {
                         const baseFill = Array.isArray(ds.backgroundColor) ? ds.backgroundColor : undefined;
                         const bg = (renderData.labels || []).map((label: any, idx: number) => {
                           const key = String(label);
@@ -2686,11 +2705,15 @@ return (
                           if (mapped) return mapped;
                           return baseFill ? (baseFill[idx] || base) : base;
                         });
+                        // For barLine charts, non-first datasets are lines
+                        const isLineDataset = isLineType || (isBarLineType && dsIdx > 0);
                         return { 
                           ...ds, 
-                          backgroundColor: isLineType ? (element.type === 'area' ? `${base}40` : 'transparent') : bg, 
+                          backgroundColor: isLineDataset ? (element.type === 'area' ? `${base}40` : 'transparent') : bg, 
                           borderColor: bg, 
-                          borderWidth: isLineType ? 2 : 0 
+                          borderWidth: isLineDataset ? 2 : (ds.borderWidth || 0),
+                          // Preserve the type property for barLine charts
+                          ...(isBarLineType && { type: dsIdx === 0 ? 'bar' : 'line' })
                         };
                       })
                     } as any;
