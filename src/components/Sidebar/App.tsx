@@ -479,12 +479,10 @@ const Sidebar = () => {
 
       {/* Navigation */}
       <div className="flex-1 overflow-y-auto px-3">
-        <div className={`${collapsed ? "p-1" : "p-2"}`}>
-          <button
-            onClick={() => setIsUploadModalOpen(true)}
-            className={`flex items-center w-full rounded-lg border border-border bg-muted/70 text-foreground transition-all group ${
-              collapsed ? "justify-center p-2" : "p-2"
-            } mb-2`}
+        <div className={`${collapsed ? "p-1" : "p-2"}`}> 
+          <Link
+            to="/upload"
+            className="flex items-center w-full p-2 mb-2 rounded-lg hover:bg-gray-100 bg-teal-200 transition-colors group text-gray-600"
           >
             <Upload
               size={20}
@@ -498,7 +496,7 @@ const Sidebar = () => {
             >
               Upload
             </span>
-          </button>
+          </Link>
 
           {navigationItems.map((item) => {
             const isActive = location.pathname === item.path;
