@@ -2567,6 +2567,9 @@ return (
                   const hasRules = !!customChartOptions?.conditionalFormatting?.enabled;
                   const hasMap = !!(element?.customizations?.dataColorMap && Object.keys(element.customizations.dataColorMap).length > 0);
                   const chartColor = element?.customizations?.dataColors?.primary;
+                  const isStackedChart = element.type === 'stackedBar' || element.type === 'stackedColumn';
+                  
+                  // Apply single primary color if set and no other overrides
                   if (!['pie', 'halfPie', 'hollowPie'].includes(element.type) && chartColor && !hasRules && !hasMap && renderData?.datasets) {
                     renderData = {
                       ...renderData,
@@ -2578,8 +2581,29 @@ return (
                       }))
                     } as any;
                   }
-                  // If category mapping exists, overlay it here so it wins last
-                  if (!['pie', 'halfPie', 'hollowPie'].includes(element.type) && hasMap && renderData?.datasets) {
+                  
+                  // For stacked bar/column charts, apply colors per dataset (series)
+                  if (isStackedChart && hasMap && renderData?.datasets) {
+                    const colorMap = element.customizations.dataColorMap as any;
+                    renderData = {
+                      ...renderData,
+                      datasets: renderData.datasets.map((ds: any, idx: number) => {
+                        const datasetLabel = ds.label || `Series ${idx + 1}`;
+                        const customColor = colorMap[datasetLabel];
+                        const fallbackColor = colorPalette[idx % colorPalette.length];
+                        const finalColor = customColor || fallbackColor;
+                        return {
+                          ...ds,
+                          backgroundColor: finalColor,
+                          borderColor: finalColor,
+                          borderWidth: 1,
+                          stack: 'stack1'
+                        };
+                      })
+                    } as any;
+                  }
+                  // For non-stacked charts, apply category mapping if exists
+                  else if (!['pie', 'halfPie', 'hollowPie'].includes(element.type) && !isStackedChart && hasMap && renderData?.datasets) {
                     const colorMap = element.customizations.dataColorMap as any;
                     const base = chartColor || (renderData.datasets[0]?.backgroundColor as any) || '#9694FF';
                     renderData = {
