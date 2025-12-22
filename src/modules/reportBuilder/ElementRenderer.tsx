@@ -2179,6 +2179,46 @@ if (element.customizations) {
     }
   }
 
+  // Apply axis tick label customizations (individual X and Y axis styling)
+  if (element.customizations.axisTicks) {
+    // X-Axis tick labels
+    if (element.customizations.axisTicks.xAxis && finalOptions.scales?.x?.ticks) {
+      if (element.customizations.axisTicks.xAxis.fontSize) {
+        finalOptions.scales.x.ticks.font = {
+          ...finalOptions.scales.x.ticks.font,
+          size: element.customizations.axisTicks.xAxis.fontSize
+        };
+      }
+      if (element.customizations.axisTicks.xAxis.color) {
+        finalOptions.scales.x.ticks.color = element.customizations.axisTicks.xAxis.color;
+      }
+      if (element.customizations.axisTicks.xAxis.fontWeight) {
+        finalOptions.scales.x.ticks.font = {
+          ...finalOptions.scales.x.ticks.font,
+          weight: element.customizations.axisTicks.xAxis.fontWeight
+        };
+      }
+    }
+    // Y-Axis tick labels
+    if (element.customizations.axisTicks.yAxis && finalOptions.scales?.y?.ticks) {
+      if (element.customizations.axisTicks.yAxis.fontSize) {
+        finalOptions.scales.y.ticks.font = {
+          ...finalOptions.scales.y.ticks.font,
+          size: element.customizations.axisTicks.yAxis.fontSize
+        };
+      }
+      if (element.customizations.axisTicks.yAxis.color) {
+        finalOptions.scales.y.ticks.color = element.customizations.axisTicks.yAxis.color;
+      }
+      if (element.customizations.axisTicks.yAxis.fontWeight) {
+        finalOptions.scales.y.ticks.font = {
+          ...finalOptions.scales.y.ticks.font,
+          weight: element.customizations.axisTicks.yAxis.fontWeight
+        };
+      }
+    }
+  }
+
   // Apply scale customizations
   if (element.customizations.scale) {
     if (element.customizations.scale.logarithmic && finalOptions.scales?.y) {
