@@ -17,6 +17,10 @@ const DEFAULT_CUSTOMIZATIONS = {
     xAxis: { text: '', visible: true, fontSize: 12, color: '#000000' },
     yAxis: { text: '', visible: true, fontSize: 12, color: '#000000' }
   },
+  axisTicks: {
+    xAxis: { fontSize: 11, color: '#374151', fontWeight: 'normal' },
+    yAxis: { fontSize: 11, color: '#374151', fontWeight: 'normal' }
+  },
   gridlines: { visible: true, style: 'solid', color: '#e0e0e0' },
   logarithmicScale: false,
   invertRange: false,
@@ -393,6 +397,80 @@ const PowerBICustomizationPanel: React.FC<PowerBICustomizationPanelProps> = ({
                   value={customizations.axisTitles.yAxis.color || '#000000'}
                   onChange={(color) => updateCustomization('axisTitles.yAxis.color', color)}
                   label="Y-Axis Color"
+                />
+              </div>
+            </div>
+
+            {/* Axis Tick Labels (Data Point Labels) */}
+            <div className="space-y-4">
+              <h3 className="text-sm font-semibold text-gray-800">Axis Tick Labels</h3>
+              <p className="text-xs text-gray-500">Customize the size and color of data values shown on axes (e.g., category names, numbers)</p>
+              
+              {/* X-Axis Tick Labels */}
+              <div className="space-y-2 p-3 bg-gray-50 rounded-lg">
+                <label className="text-sm font-medium text-gray-700">X-Axis Labels (Categories)</label>
+                <div className="flex items-center gap-4">
+                  <div className="flex items-center gap-2">
+                    <label className="text-sm text-gray-700">Size:</label>
+                    <input
+                      type="number"
+                      value={customizations.axisTicks?.xAxis?.fontSize || 11}
+                      onChange={(e) => updateCustomization('axisTicks.xAxis.fontSize', Number(e.target.value))}
+                      className="w-16 px-2 py-1 border border-gray-300 rounded text-sm"
+                      min="8"
+                      max="24"
+                    />
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <label className="text-sm text-gray-700">Weight:</label>
+                    <select
+                      value={customizations.axisTicks?.xAxis?.fontWeight || 'normal'}
+                      onChange={(e) => updateCustomization('axisTicks.xAxis.fontWeight', e.target.value)}
+                      className="px-2 py-1 border border-gray-300 rounded text-sm"
+                    >
+                      <option value="normal">Normal</option>
+                      <option value="bold">Bold</option>
+                    </select>
+                  </div>
+                </div>
+                <ExcelColorPicker
+                  value={customizations.axisTicks?.xAxis?.color || '#374151'}
+                  onChange={(color) => updateCustomization('axisTicks.xAxis.color', color)}
+                  label="Label Color"
+                />
+              </div>
+
+              {/* Y-Axis Tick Labels */}
+              <div className="space-y-2 p-3 bg-gray-50 rounded-lg">
+                <label className="text-sm font-medium text-gray-700">Y-Axis Labels (Values)</label>
+                <div className="flex items-center gap-4">
+                  <div className="flex items-center gap-2">
+                    <label className="text-sm text-gray-700">Size:</label>
+                    <input
+                      type="number"
+                      value={customizations.axisTicks?.yAxis?.fontSize || 11}
+                      onChange={(e) => updateCustomization('axisTicks.yAxis.fontSize', Number(e.target.value))}
+                      className="w-16 px-2 py-1 border border-gray-300 rounded text-sm"
+                      min="8"
+                      max="24"
+                    />
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <label className="text-sm text-gray-700">Weight:</label>
+                    <select
+                      value={customizations.axisTicks?.yAxis?.fontWeight || 'normal'}
+                      onChange={(e) => updateCustomization('axisTicks.yAxis.fontWeight', e.target.value)}
+                      className="px-2 py-1 border border-gray-300 rounded text-sm"
+                    >
+                      <option value="normal">Normal</option>
+                      <option value="bold">Bold</option>
+                    </select>
+                  </div>
+                </div>
+                <ExcelColorPicker
+                  value={customizations.axisTicks?.yAxis?.color || '#374151'}
+                  onChange={(color) => updateCustomization('axisTicks.yAxis.color', color)}
+                  label="Label Color"
                 />
               </div>
             </div>
