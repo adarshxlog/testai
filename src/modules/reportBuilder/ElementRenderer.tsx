@@ -2372,6 +2372,7 @@ if (customChartOptions && customChartOptions.conditionalFormatting && customChar
 // Apply category color mapping (for categorical datasets like bar/line labels)
 if (element?.customizations?.dataColorMap && processedChartData?.labels && processedChartData?.datasets?.length) {
   const colorMap = element.customizations.dataColorMap as any;
+  const isLineChart = ['line', 'lineWithValues', 'area'].includes(element.type);
   processedChartData = {
     ...processedChartData,
     datasets: processedChartData.datasets.map((ds: any) => {
@@ -2380,7 +2381,12 @@ if (element?.customizations?.dataColorMap && processedChartData?.labels && proce
         const key = String(label);
         return colorMap[key] || baseColor;
       });
-      return { ...ds, backgroundColor: bg, borderColor: bg, borderWidth: 0 };
+      return { 
+        ...ds, 
+        backgroundColor: isLineChart ? (element.type === 'area' ? `${baseColor}40` : 'transparent') : bg, 
+        borderColor: bg, 
+        borderWidth: isLineChart ? 2 : 0 
+      };
     })
   } as any;
 }
@@ -2391,9 +2397,15 @@ if ((!element?.customizations?.dataColorMap || Object.keys(element.customization
   && element?.customizations?.dataColors?.primary
   && processedChartData?.datasets?.length) {
   const col = element.customizations.dataColors.primary as string;
+  const isLineChart = ['line', 'lineWithValues', 'area'].includes(element.type);
   processedChartData = {
     ...processedChartData,
-    datasets: processedChartData.datasets.map((ds: any) => ({ ...ds, backgroundColor: col, borderColor: col, borderWidth: 0 }))
+    datasets: processedChartData.datasets.map((ds: any) => ({ 
+      ...ds, 
+      backgroundColor: isLineChart ? (element.type === 'area' ? `${col}40` : 'transparent') : col, 
+      borderColor: col, 
+      borderWidth: isLineChart ? 2 : 0 
+    }))
   } as any;
 }
 
@@ -2582,14 +2594,15 @@ return (
                   const isStackedChart = element.type === 'stackedBar' || element.type === 'stackedColumn';
                   
                   // Apply single primary color if set and no other overrides
+                  const isLineType = ['line', 'lineWithValues', 'area'].includes(element.type);
                   if (!['pie', 'halfPie', 'hollowPie'].includes(element.type) && chartColor && !hasRules && !hasMap && renderData?.datasets) {
                     renderData = {
                       ...renderData,
                       datasets: renderData.datasets.map((ds: any) => ({
                         ...ds,
-                        backgroundColor: chartColor,
+                        backgroundColor: isLineType ? (element.type === 'area' ? `${chartColor}40` : 'transparent') : chartColor,
                         borderColor: chartColor,
-                        borderWidth: 0
+                        borderWidth: isLineType ? 2 : 0
                       }))
                     } as any;
                   }
@@ -2628,7 +2641,12 @@ return (
                           if (mapped) return mapped;
                           return baseFill ? (baseFill[idx] || base) : base;
                         });
-                        return { ...ds, backgroundColor: bg, borderColor: bg, borderWidth: 0 };
+                        return { 
+                          ...ds, 
+                          backgroundColor: isLineType ? (element.type === 'area' ? `${base}40` : 'transparent') : bg, 
+                          borderColor: bg, 
+                          borderWidth: isLineType ? 2 : 0 
+                        };
                       })
                     } as any;
                   }
