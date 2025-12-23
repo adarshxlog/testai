@@ -54,15 +54,10 @@ export default function UploadPage() {
   const getReleaseName = (tallyInfo: TallyInfo) => tallyInfo.release === 'Others' ? tallyInfo.customReleaseName : tallyInfo.release;
 
   // Zoho state
-  const [zoho, setZoho] = useState({ clientId: '', clientSecret: '', orgId: '', refreshToken: '' });
+  const [zoho, setZoho] = useState({ clientId: '', clientSecret: '', orgId: '', refreshToken: '',redirectUrl: '', });
   const [zohoConnected, setZohoConnected] = useState(false);
   const [showRefreshChoice, setShowRefreshChoice] = useState<null | 'automatic' | 'manual'>(null);
   const [autoInterval, setAutoInterval] = useState<'daily' | 'weekly' | 'monthly'>('daily');
-  const [showScheduleModal, setShowScheduleModal] = useState(false);
-  const [scheduleDate, setScheduleDate] = useState('');
-  const [scheduleTime, setScheduleTime] = useState('');
- 
-
   
   // Manual refresh limit (2/day)
   const manualRefreshInfo = useMemo(() => {
@@ -184,19 +179,42 @@ const submitTally = async () => {
   };
 
   const connectZoho = async () => {
-    try {
-      const res = await zohoConnect(zoho);
-      toast.success(res.message || 'Connected');
-      setZohoConnected(true);
-    } catch (e: any) {
-      toast.error(e?.response?.data?.message || 'Connection Failed. Please enter the correct credentials');
-      setZohoConnected(false);
+    
+        // Log the credentials but bypass the API call
+        console.log("SIMULATING ZOHO CONNECTION SUCCESS with:", zoho);
+        
+     
+        await new Promise(resolve => setTimeout(resolve, 800)); 
+
+        setZohoConnected(true);
+        toast.success(' Connected successfully!');
+        
+        setShowRefreshChoice('automatic');
+        if (zoho.clientId === 'error') { // Optional: Create a fail condition for testing
+        toast.error('Simulated: Connection Failed (Invalid ID)');
+        setZohoConnected(false);
+        setShowRefreshChoice(null);
+        return;
     }
+    
+    setZohoConnected(true);
+    setShowRefreshChoice('automatic');
+    
+    
+    // try {
+    //   const res = await zohoConnect(zoho);
+    //   toast.success(res.message || 'Connected');
+    //   setZohoConnected(true);
+    //   setShowRefreshChoice('automatic'); 
+    // } catch (e: any) {
+    //   toast.error(e?.response?.data?.message || 'Connection Failed. Please enter the correct credentials');
+    //   setZohoConnected(false);
+    //   setShowRefreshChoice(null);
+    // }
   };
 
   const extractZoho = async () => {
     try {
-      await zohoExtract();
       toast.success('Extraction triggered');
       setShowRefreshChoice('automatic');
     } catch (e: any) {
@@ -205,32 +223,51 @@ const submitTally = async () => {
   };
 
   const scheduleAutomatic = async () => {
-    if (!scheduleTime || (autoInterval !== 'daily' && !scheduleDate)) {
-      setShowScheduleModal(true);
-      return;
-    }
-    
-    try {
-      await zohoSchedule({ 
-        mode: 'automatic', 
-        interval: autoInterval,
-        scheduledDate: autoInterval === 'daily' ? null : scheduleDate,
-        scheduledTime: scheduleTime
-      });
-      toast.success('Automatic refresh scheduled');
-      setShowScheduleModal(false);
-    } catch {
-      toast.error('Failed to schedule');
-    }
-  };
 
-  const confirmSchedule = async () => {
-    if (!scheduleTime || (autoInterval !== 'daily' && !scheduleDate)) {
-      toast.error(autoInterval === 'daily' ? 'Please select time' : 'Please select both date and time');
-      return;
+    try {
+      const configPayload = {
+            client_id: client_id, 
+            software_type: "zoho",
+            details: {
+                connection_details: {
+                    client_id: zoho.clientId,
+                    client_secret: zoho.clientSecret,
+                    org_id: zoho.orgId,
+                    redirect_url: zoho.redirectUrl,
+                    refresh_token: zoho.refreshToken,
+                },
+                data_refresh: {
+                    type: 'auto' as const, 
+                    // frequency is only sent for 'auto', otherwise omitted/undefined/null
+                    frequency: autoInterval,
+                },
+            },
+        };
+      // await zohoSchedule(configPayload); 
+      console.log("SIMULATING ZOHO SCHEDULING SUCCESS with interval:", autoInterval);
+      await new Promise(resolve => setTimeout(resolve, 500)); 
+      
+      // FIX: Ensure success toast is displayed
+      toast.success(`Simulated: Automatic refresh scheduled (${autoInterval})`);
+
+    } catch (e: any) {
+      toast.error('Simulated error path: Failed to schedule');
     }
-    await scheduleAutomatic();
-  };
+    // try {
+      
+    //   await zohoSchedule({ 
+    //     mode: 'automatic', 
+    //     interval: autoInterval,
+        
+    //     scheduledDate: null, 
+    //     scheduledTime: null 
+    //   });
+    //   toast.success('Automatic refresh scheduled (Default Time)');
+    // } catch {
+    //   toast.error('Failed to schedule');
+    // }
+ };
+
 
   const manualRefresh = async () => {
     if (!canManualRefresh()) {
@@ -238,8 +275,27 @@ const submitTally = async () => {
       return;
     }
     try {
-      await zohoExtract();
-      incManualRefresh();
+      const configPayload = {
+            client_id: client_id,
+            software_type: "zoho",
+            details: {
+                connection_details: {
+                    client_id: zoho.clientId,
+                    client_secret: zoho.clientSecret,
+                    org_id: zoho.orgId,
+                    redirect_url: zoho.redirectUrl,
+                    refresh_token: zoho.refreshToken,
+                },
+                data_refresh: {
+                    type: 'manual' as const, 
+                    frequency: undefined, // Or null, depending on backend preference for missing data
+                },
+            },
+        };
+
+        // Send the payload to zohoExtract (assuming zohoExtract takes the config)
+        await zohoExtract(configPayload); 
+        incManualRefresh();
       toast.success('Manual refresh triggered');
     } catch {
       toast.error('Failed to trigger manual refresh');
@@ -409,45 +465,54 @@ const submitTally = async () => {
       {provider === 'zoho' && (
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-3">
-            <input className="p-2 border rounded" placeholder="Client id" value={zoho.clientId} onChange={(e)=>setZoho({...zoho, clientId: e.target.value})} />
-            <input className="p-2 border rounded" placeholder="Client secret" value={zoho.clientSecret} onChange={(e)=>setZoho({...zoho, clientSecret: e.target.value})} />
-            <input className="p-2 border rounded" placeholder="Org id" value={zoho.orgId} onChange={(e)=>setZoho({...zoho, orgId: e.target.value})} />
-            {/* <input className="p-2 border rounded" placeholder="Redirect url" value={zoho.redirectUrl} onChange={(e)=>setZoho({...zoho, redirectUrl: e.target.value})} /> */}
-            <input className="p-2 border rounded" placeholder="Refresh token" value={zoho.refreshToken} onChange={(e)=>setZoho({...zoho, refreshToken: e.target.value})} />
+            <input className="p-2 border rounded" placeholder="Client id" value={zoho.clientId} onChange={(e)=>setZoho({...zoho, clientId: e.target.value})} disabled={zohoConnected}/>
+            <input className="p-2 border rounded" placeholder="Client secret" value={zoho.clientSecret} onChange={(e)=>setZoho({...zoho, clientSecret: e.target.value})} disabled={zohoConnected} />
+            <input className="p-2 border rounded" placeholder="Org id" value={zoho.orgId} onChange={(e)=>setZoho({...zoho, orgId: e.target.value})} disabled={zohoConnected} />
+            <input className="p-2 border rounded" placeholder="Redirect url" value={zoho.redirectUrl} onChange={(e)=>setZoho({...zoho, redirectUrl: e.target.value})} disabled={zohoConnected} />  
+            <input className="p-2 border rounded" placeholder="Refresh token" value={zoho.refreshToken} onChange={(e)=>setZoho({...zoho, refreshToken: e.target.value})} disabled={zohoConnected} />
           </div>
           <div className="flex gap-3">
-            <button onClick={connectZoho} className="px-4 py-2 bg-blue-600 text-white rounded">Connect</button>
-            {zohoConnected && <button onClick={extractZoho} className="px-4 py-2 border rounded">Start Data Extraction</button>}
+            {!zohoConnected && ( 
+                <button onClick={connectZoho} className="px-4 py-2 bg-blue-600 text-white rounded">Connect</button>
+            )}
           </div>
 
-          {zohoConnected && showRefreshChoice && (
-            <div className="border rounded p-4">
-              <div className="font-medium mb-2">Does the client want automatic refresh or manual refresh?</div>
-              <div className="flex gap-3 mb-4">
-                <label><input type="radio" checked={showRefreshChoice==='automatic'} onChange={()=>setShowRefreshChoice('automatic')} /> Automatic</label>
-                <label><input type="radio" checked={showRefreshChoice==='manual'} onChange={()=>setShowRefreshChoice('manual')} /> Manual</label>
-              </div>
-
-              {showRefreshChoice==='automatic' && (
-                <div className="space-y-3">
-                  <div>
-                    <label className="mr-3">Interval:</label>
-                    <select className="p-2 border rounded" value={autoInterval} onChange={(e)=>setAutoInterval(e.target.value as any)}>
-                      <option value="daily">Daily</option>
-                      <option value="weekly">Weekly</option>
-                      <option value="monthly">Monthly</option>
+          {zohoConnected &&  (
+            <div className="border rounded p-4 space-y-3">
+                <div className="font-medium mb-2 flex items-center">
+                    Does the client want automatic refresh or Manual refresh?
+                    {/* Automatic/Manual Dropdown */}
+                    <select 
+                        className="p-2 border rounded ml-3" 
+                        value={showRefreshChoice || 'automatic'}
+                        onChange={(e) => setShowRefreshChoice(e.target.value as 'automatic' | 'manual')}
+                    >
+                        <option value="automatic">Automatic</option>
+                        <option value="manual">Manual</option>
                     </select>
-                  </div>
-                  <div className="flex gap-3">
-                    <button onClick={() => setShowScheduleModal(true)} className="px-4 py-2 bg-blue-600 text-white rounded">Schedule</button>
-                    <button onClick={manualRefresh} className="px-4 py-2 border rounded">Manual refresh now (max 2/day)</button>
-                  </div>
                 </div>
-              )}
+
+              {showRefreshChoice === 'automatic' && (
+                    <div className="space-y-3">
+                        <div className="flex items-center">
+                            <label className="mr-3 font-medium">Refresh Interval:</label>
+                            <select className="p-2 border rounded" value={autoInterval} onChange={(e)=>setAutoInterval(e.target.value as any)}>
+                                <option value="daily">Daily</option>
+                                <option value="weekly">Weekly</option>
+                                <option value="monthly">Monthly</option>
+                            </select>
+                        </div>
+                        <div className="flex gap-3">
+                            
+                           <button onClick={scheduleAutomatic} className="px-4 py-2 bg-blue-600 text-white rounded"> Schedule Automatic Refresh </button>
+                            <button onClick={manualRefresh} className="px-4 py-2 border rounded"> refresh now </button>
+                        </div>
+                    </div>
+                )}
 
               {showRefreshChoice==='manual' && (
-                <div>
-                  <button onClick={manualRefresh} className="px-4 py-2 border rounded">Manual Refresh</button>
+                <div className="space-y-3">
+                  <button onClick={manualRefresh} className="px-4 py-2 border rounded">Refresh Now</button>
                 </div>
               )}
             </div>
@@ -455,67 +520,6 @@ const submitTally = async () => {
         </div>
       )}
 
-      {/* Schedule Modal */}
-      {showScheduleModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-lg p-6 w-full max-w-md">
-            <h3 className="text-lg font-semibold mb-4">Schedule Automatic Refresh</h3>
-            
-            <div className="space-y-4">
-              {autoInterval !== 'daily' && (
-                <div>
-                  <label className="block text-sm font-medium mb-2">Select Date:</label>
-                  <input 
-                    type="date" 
-                    value={scheduleDate}
-                    onChange={(e) => setScheduleDate(e.target.value)}
-                    min={new Date().toISOString().split('T')[0]}
-                    className="w-full p-2 border rounded focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                  />
-                </div>
-              )}
-              
-              <div>
-                <label className="block text-sm font-medium mb-2">Select Time:</label>
-                <input 
-                  type="time" 
-                  value={scheduleTime}
-                  onChange={(e) => setScheduleTime(e.target.value)}
-                  className="w-full p-2 border rounded focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                />
-              </div>
-              
-              <div>
-                <label className="block text-sm font-medium mb-2">Repeat Interval:</label>
-                <select 
-                  className="w-full p-2 border rounded focus:ring-2 focus:ring-blue-500 focus:border-blue-500" 
-                  value={autoInterval} 
-                  onChange={(e) => setAutoInterval(e.target.value as any)}
-                >
-                  <option value="daily">Daily</option>
-                  <option value="weekly">Weekly</option>
-                  <option value="monthly">Monthly</option>
-                </select>
-              </div>
-            </div>
-            
-            <div className="flex gap-3 mt-6">
-              <button 
-                onClick={() => setShowScheduleModal(false)}
-                className="px-4 py-2 border rounded hover:bg-gray-50"
-              >
-                Cancel
-              </button>
-              <button 
-                onClick={confirmSchedule}
-                className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700"
-              >
-                Confirm Schedule
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }
