@@ -61,7 +61,6 @@ const elementCategories = {
     { type: "stripedBar", icon: BarChartHorizontal, label: "Striped Bar" },
     { type: "stackedColumn", icon: BarChart2, label: "Stacked Column" },
     { type: "line", icon: LineChart, label: "Line Chart" },
-    { type: "lineWithValues", icon: TrendingUp, label: "Line + Value" },
     { type: "area", icon: AreaChart, label: "Area Chart" },
     { type: "pie", icon: PieChart, label: "Pie Chart" },
     { type: "halfPie", icon: PieChartIcon, label: "Half Pie" },
