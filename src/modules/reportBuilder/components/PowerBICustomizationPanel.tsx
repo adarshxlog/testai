@@ -1,8 +1,8 @@
 // @ts-nocheck
-import React, { useState, useEffect } from 'react';
-import { X, Palette, BarChart3, Settings, Eye, EyeOff } from 'lucide-react';
-import ExcelColorPicker from './ExcelColorPicker';
-import DataColorsSection from './DataColorsSection';
+import React, { useState, useEffect } from "react";
+import { X, Palette, BarChart3, Settings, Eye, EyeOff } from "lucide-react";
+import ExcelColorPicker from "./ExcelColorPicker";
+import DataColorsSection from "./DataColorsSection";
 
 interface PowerBICustomizationPanelProps {
   selectedElement: any;
@@ -12,44 +12,49 @@ interface PowerBICustomizationPanelProps {
 
 // Default customizations for safe initialization
 const DEFAULT_CUSTOMIZATIONS = {
-  title: { text: 'Chart Title', visible: true, fontSize: 16, color: '#000000' },
+  title: { text: "Chart Title", visible: true, fontSize: 16, color: "#000000" },
   axisTitles: {
-    xAxis: { text: '', visible: true, fontSize: 12, color: '#000000' },
-    yAxis: { text: '', visible: true, fontSize: 12, color: '#000000' }
+    xAxis: { text: "", visible: true, fontSize: 12, color: "#000000" },
+    yAxis: { text: "", visible: true, fontSize: 12, color: "#000000" },
   },
   axisTicks: {
-    xAxis: { fontSize: 11, color: '#374151', fontWeight: 'normal' },
-    yAxis: { fontSize: 11, color: '#374151', fontWeight: 'normal' }
+    xAxis: { fontSize: 11, color: "#374151", fontWeight: "normal" },
+    yAxis: { fontSize: 11, color: "#374151", fontWeight: "normal" },
   },
-  gridlines: { visible: true, style: 'solid', color: '#e0e0e0' },
+  gridlines: { visible: true, style: "solid", color: "#e0e0e0" },
   logarithmicScale: false,
   invertRange: false,
   dynamicAxisRange: { enabled: false, paddingPercent: 10 },
   maxHeight: 0,
   axisVisibility: { xAxis: true, yAxis: true },
-  backgroundColor: '#ffffff',
-  titleColor: '#000000',
-  axisColor: '#000000',
-  legend: { visible: true, position: 'top', color: '#000000' },
+  backgroundColor: "#ffffff",
+  titleColor: "#000000",
+  axisColor: "#000000",
+  legend: { visible: true, position: "top", color: "#000000" },
   transparency: 1,
-  border: { radius: 0, color: '#000000', width: 1, visible: false },
-  shadow: { enabled: false, color: '#000000', blur: 4, offset: 2 },
-  dataColors: { primary: '#9694FF' },
+  border: { radius: 0, color: "#000000", width: 1, visible: false },
+  shadow: { enabled: false, color: "#000000", blur: 4, offset: 2 },
+  dataColors: { primary: "#9694FF" },
   dataColorMap: {},
-  tooltip: { backgroundColor: '#000000', transparency: 0.8 },
-  dataLabels: { visible: false, fontSize: 12, color: '#000000', position: 'top' },
+  tooltip: { backgroundColor: "#000000", transparency: 0.8 },
+  dataLabels: {
+    visible: false,
+    fontSize: 12,
+    color: "#000000",
+    position: "top",
+  },
   fontSizes: { axis: 12, labels: 12, title: 16 },
-  labelDensity: 'medium',
-  sorting: { field: 'none', direction: 'asc' },
-  valueFormat: { units: 'auto', decimals: 0 },
+  labelDensity: "medium",
+  sorting: { field: "none", direction: "asc" },
+  valueFormat: { units: "auto", decimals: 0 },
   drillThrough: { enabled: false },
   slicerSync: true,
-  tooltipText: '',
-  altText: '',
+  tooltipText: "",
+  altText: "",
   responsiveScaling: true,
-  concatLabels: { enabled: false, columns: [], separator: ' - ' },
-  smallMultiples: { enabled: false, groupBy: '' },
-  pivotLimits: { visibleRows: 0, visibleCols: 0 }
+  concatLabels: { enabled: false, columns: [], separator: " - " },
+  smallMultiples: { enabled: false, groupBy: "" },
+  pivotLimits: { visibleRows: 0, visibleCols: 0 },
 };
 
 function deepMerge(target: any, source: any): any {
@@ -57,7 +62,7 @@ function deepMerge(target: any, source: any): any {
   const out = { ...target } as any;
   Object.keys(source).forEach((k) => {
     const sv = (source as any)[k];
-    if (sv && typeof sv === 'object' && !Array.isArray(sv)) {
+    if (sv && typeof sv === "object" && !Array.isArray(sv)) {
       out[k] = deepMerge(out[k] || {}, sv);
     } else {
       out[k] = sv;
@@ -67,28 +72,29 @@ function deepMerge(target: any, source: any): any {
 }
 
 const firstNonEmpty = (...values: Array<string | undefined | null>) =>
-  values.find((value) => typeof value === 'string' && value.trim().length > 0);
+  values.find((value) => typeof value === "string" && value.trim().length > 0);
 
-const deriveAxisFallback = (selectedElement: any, axis: 'x' | 'y') => {
+const deriveAxisFallback = (selectedElement: any, axis: "x" | "y") => {
   if (!selectedElement) return undefined;
 
-  const axisItems = axis === 'x'
-    ? selectedElement.axisInfo?.xAxis
-    : selectedElement.axisInfo?.yAxis;
+  const axisItems =
+    axis === "x"
+      ? selectedElement.axisInfo?.xAxis
+      : selectedElement.axisInfo?.yAxis;
 
   const axisItem = Array.isArray(axisItems) ? axisItems[0] : undefined;
 
   const axisInfoLabel = firstNonEmpty(
     axisItem?.label,
     axisItem?.columnName,
-    typeof axisItem?.path === 'string'
-      ? axisItem.path.split('.').pop()
+    typeof axisItem?.path === "string"
+      ? axisItem.path.split(".").pop()
       : undefined
   );
 
   if (axisInfoLabel) return axisInfoLabel;
 
-  if (axis === 'x') {
+  if (axis === "x") {
     return firstNonEmpty(
       selectedElement.xAxisLabel,
       selectedElement.xAxisColumn,
@@ -113,7 +119,8 @@ const buildAxisConfig = (
 ) => {
   const merged = { ...defaults, ...(currentConfig || {}) };
   const userEdited = merged.__autoGenerated === false;
-  const hasText = typeof merged.text === 'string' && merged.text.trim().length > 0;
+  const hasText =
+    typeof merged.text === "string" && merged.text.trim().length > 0;
 
   let appliedFallback = false;
 
@@ -125,17 +132,22 @@ const buildAxisConfig = (
 
   return {
     axisConfig: merged,
-    appliedFallback
+    appliedFallback,
   };
 };
 
 const PowerBICustomizationPanel: React.FC<PowerBICustomizationPanelProps> = ({
   selectedElement,
   onCustomizationChange,
-  onClose
+  onClose,
 }) => {
-  const [activeTab, setActiveTab] = useState('axis');
+  const [activeTab, setActiveTab] = useState("axis");
   const [customizations, setCustomizations] = useState(DEFAULT_CUSTOMIZATIONS);
+
+  const isPieChart =
+    selectedElement?.type === "pie" ||
+    selectedElement?.type === "halfPie" ||
+    selectedElement?.type === "hollowPie";
 
   useEffect(() => {
     if (!selectedElement) {
@@ -148,32 +160,34 @@ const PowerBICustomizationPanel: React.FC<PowerBICustomizationPanelProps> = ({
       selectedElement.customizations || {}
     );
 
-    const xAxisFallback = deriveAxisFallback(selectedElement, 'x');
-    const yAxisFallback = deriveAxisFallback(selectedElement, 'y');
+    const xAxisFallback = deriveAxisFallback(selectedElement, "x");
+    const yAxisFallback = deriveAxisFallback(selectedElement, "y");
 
     const mergedAxisTitles = baseCustomizations.axisTitles || {
       xAxis: DEFAULT_CUSTOMIZATIONS.axisTitles.xAxis,
-      yAxis: DEFAULT_CUSTOMIZATIONS.axisTitles.yAxis
+      yAxis: DEFAULT_CUSTOMIZATIONS.axisTitles.yAxis,
     };
 
-    const { axisConfig: xAxisConfig, appliedFallback: xApplied } = buildAxisConfig(
-      DEFAULT_CUSTOMIZATIONS.axisTitles.xAxis,
-      mergedAxisTitles.xAxis,
-      xAxisFallback
-    );
+    const { axisConfig: xAxisConfig, appliedFallback: xApplied } =
+      buildAxisConfig(
+        DEFAULT_CUSTOMIZATIONS.axisTitles.xAxis,
+        mergedAxisTitles.xAxis,
+        xAxisFallback
+      );
 
-    const { axisConfig: yAxisConfig, appliedFallback: yApplied } = buildAxisConfig(
-      DEFAULT_CUSTOMIZATIONS.axisTitles.yAxis,
-      mergedAxisTitles.yAxis,
-      yAxisFallback
-    );
+    const { axisConfig: yAxisConfig, appliedFallback: yApplied } =
+      buildAxisConfig(
+        DEFAULT_CUSTOMIZATIONS.axisTitles.yAxis,
+        mergedAxisTitles.yAxis,
+        yAxisFallback
+      );
 
     const finalCustomizations = {
       ...baseCustomizations,
       axisTitles: {
         xAxis: xAxisConfig,
-        yAxis: yAxisConfig
-      }
+        yAxis: yAxisConfig,
+      },
     };
 
     setCustomizations(finalCustomizations);
@@ -184,19 +198,19 @@ const PowerBICustomizationPanel: React.FC<PowerBICustomizationPanelProps> = ({
   }, [selectedElement, onCustomizationChange]);
 
   const updateCustomization = (path: string, value: any) => {
-    if (path === 'axisTitles.xAxis.text' || path === 'axisTitles.yAxis.text') {
-      const axisKey = path.includes('xAxis') ? 'xAxis' : 'yAxis';
+    if (path === "axisTitles.xAxis.text" || path === "axisTitles.yAxis.text") {
+      const axisKey = path.includes("xAxis") ? "xAxis" : "yAxis";
       const newAxisTitles = {
         ...(customizations.axisTitles || {}),
         [axisKey]: {
           ...(customizations.axisTitles?.[axisKey] || {}),
           text: value,
-          __autoGenerated: false
-        }
+          __autoGenerated: false,
+        },
       };
       const newCustomizations = {
         ...customizations,
-        axisTitles: newAxisTitles
+        axisTitles: newAxisTitles,
       };
       setCustomizations(newCustomizations);
       onCustomizationChange(newCustomizations);
@@ -204,14 +218,14 @@ const PowerBICustomizationPanel: React.FC<PowerBICustomizationPanelProps> = ({
     }
 
     const newCustomizations = { ...customizations };
-    const keys = path.split('.');
+    const keys = path.split(".");
     let current = newCustomizations;
-    
+
     for (let i = 0; i < keys.length - 1; i++) {
       if (!current[keys[i]]) current[keys[i]] = {};
       current = current[keys[i]];
     }
-    
+
     current[keys[keys.length - 1]] = value;
     setCustomizations(newCustomizations);
     onCustomizationChange(newCustomizations);
@@ -223,17 +237,23 @@ const PowerBICustomizationPanel: React.FC<PowerBICustomizationPanelProps> = ({
   };
 
   const tabs = [
-    { id: 'axis', label: 'Axis & Layout', icon: BarChart3 },
-    { id: 'colors', label: 'Colors', icon: Palette },
-    { id: 'values', label: 'Value Display', icon: Settings },
-    { id: 'interactivity', label: 'Interactivity', icon: Settings }
-  ];
+  {
+    id: "axis",
+    label: isPieChart ? "Layout" : "Axis & Layout",
+    icon: BarChart3,
+  },
+  { id: "colors", label: "Colors", icon: Palette },
+  { id: "values", label: "Value Display", icon: Settings },
+  { id: "interactivity", label: "Interactivity", icon: Settings },
+];
 
   return (
     <div className="fixed top-0 right-0 w-96 h-full bg-white border-l border-gray-200 shadow-lg z-50 flex flex-col">
       {/* Header */}
       <div className="flex items-center justify-between p-4 border-b border-gray-200 bg-gray-50">
-        <h2 className="text-lg font-semibold text-gray-800">Chart Customization</h2>
+        <h2 className="text-lg font-semibold text-gray-800">
+          Chart Customization
+        </h2>
         <div className="flex items-center gap-2">
           <button
             onClick={resetCustomizations}
@@ -253,7 +273,7 @@ const PowerBICustomizationPanel: React.FC<PowerBICustomizationPanelProps> = ({
 
       {/* Tabs */}
       <div className="flex border-b border-gray-200">
-        {tabs.map(tab => {
+        {tabs.map((tab) => {
           const Icon = tab.icon;
           return (
             <button
@@ -261,8 +281,8 @@ const PowerBICustomizationPanel: React.FC<PowerBICustomizationPanelProps> = ({
               onClick={() => setActiveTab(tab.id)}
               className={`flex-1 flex items-center justify-center gap-1 px-2 py-3 text-xs font-medium transition-colors ${
                 activeTab === tab.id
-                  ? 'text-blue-600 border-b-2 border-blue-600 bg-blue-50'
-                  : 'text-gray-600 hover:text-gray-800 hover:bg-gray-50'
+                  ? "text-blue-600 border-b-2 border-blue-600 bg-blue-50"
+                  : "text-gray-600 hover:text-gray-800 hover:bg-gray-50"
               }`}
             >
               <Icon className="w-3 h-3" />
@@ -274,16 +294,21 @@ const PowerBICustomizationPanel: React.FC<PowerBICustomizationPanelProps> = ({
 
       {/* Content */}
       <div className="flex-1 overflow-y-auto p-4">
-        {activeTab === 'axis' && (
+          {activeTab === "axis" && (
           <div className="space-y-6">
+
             {/* Chart Title */}
             <div className="space-y-3">
-              <h3 className="text-sm font-semibold text-gray-800">Chart Title</h3>
+              <h3 className="text-sm font-semibold text-gray-800">
+                Chart Title
+              </h3>
               <div className="space-y-2">
                 <input
                   type="text"
-                  value={customizations.title?.text ?? 'Chart Title'}
-                  onChange={(e) => updateCustomization('title.text', e.target.value)}
+                  value={customizations.title?.text ?? "Chart Title"}
+                  onChange={(e) =>
+                    updateCustomization("title.text", e.target.value)
+                  }
                   className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
                   placeholder="Enter chart title"
                 />
@@ -292,41 +317,61 @@ const PowerBICustomizationPanel: React.FC<PowerBICustomizationPanelProps> = ({
                     type="checkbox"
                     id="title-visible"
                     checked={customizations.title?.visible !== false}
-                    onChange={(e) => updateCustomization('title.visible', e.target.checked)}
+                    onChange={(e) =>
+                      updateCustomization("title.visible", e.target.checked)
+                    }
                     className="rounded"
                   />
-                  <label htmlFor="title-visible" className="text-sm text-gray-700">Visible</label>
+                  <label
+                    htmlFor="title-visible"
+                    className="text-sm text-gray-700"
+                  >
+                    Visible
+                  </label>
                 </div>
                 <div className="flex items-center gap-2">
                   <label className="text-sm text-gray-700">Font Size:</label>
                   <input
                     type="number"
                     value={customizations.title?.fontSize || 16}
-                    onChange={(e) => updateCustomization('title.fontSize', Number(e.target.value))}
+                    onChange={(e) =>
+                      updateCustomization(
+                        "title.fontSize",
+                        Number(e.target.value)
+                      )
+                    }
                     className="w-20 px-2 py-1 border border-gray-300 rounded text-sm"
                     min="8"
                     max="32"
                   />
                 </div>
                 <ExcelColorPicker
-                  value={customizations.title?.color || '#000000'}
-                  onChange={(color) => updateCustomization('title.color', color)}
+                  value={customizations.title?.color || "#000000"}
+                  onChange={(color) =>
+                    updateCustomization("title.color", color)
+                  }
                   label="Title Color"
                 />
               </div>
             </div>
+             
+            {!isPieChart && (
+             <div className="space-y-4">
+               <h3 className="text-sm font-semibold text-gray-800">
+                Axis Titles
+               </h3>
 
-            {/* Axis Titles */}
-            <div className="space-y-4">
-              <h3 className="text-sm font-semibold text-gray-800">Axis Titles</h3>
-              
               {/* X-Axis Title */}
               <div className="space-y-2">
-                <label className="text-sm font-medium text-gray-700">X-Axis Title</label>
+                <label className="text-sm font-medium text-gray-700">
+                  X-Axis Title
+                </label>
                 <input
                   type="text"
                   value={customizations.axisTitles.xAxis.text}
-                  onChange={(e) => updateCustomization('axisTitles.xAxis.text', e.target.value)}
+                  onChange={(e) =>
+                    updateCustomization("axisTitles.xAxis.text", e.target.value)
+                  }
                   className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
                   placeholder="Enter X-axis title"
                 />
@@ -336,17 +381,32 @@ const PowerBICustomizationPanel: React.FC<PowerBICustomizationPanelProps> = ({
                       type="checkbox"
                       id="x-axis-visible"
                       checked={customizations.axisTitles.xAxis.visible}
-                      onChange={(e) => updateCustomization('axisTitles.xAxis.visible', e.target.checked)}
+                      onChange={(e) =>
+                        updateCustomization(
+                          "axisTitles.xAxis.visible",
+                          e.target.checked
+                        )
+                      }
                       className="rounded"
                     />
-                    <label htmlFor="x-axis-visible" className="text-sm text-gray-700">Visible</label>
+                    <label
+                      htmlFor="x-axis-visible"
+                      className="text-sm text-gray-700"
+                    >
+                      Visible
+                    </label>
                   </div>
                   <div className="flex items-center gap-2">
                     <label className="text-sm text-gray-700">Size:</label>
                     <input
                       type="number"
                       value={customizations.axisTitles.xAxis.fontSize}
-                      onChange={(e) => updateCustomization('axisTitles.xAxis.fontSize', Number(e.target.value))}
+                      onChange={(e) =>
+                        updateCustomization(
+                          "axisTitles.xAxis.fontSize",
+                          Number(e.target.value)
+                        )
+                      }
                       className="w-16 px-2 py-1 border border-gray-300 rounded text-sm"
                       min="8"
                       max="24"
@@ -354,19 +414,26 @@ const PowerBICustomizationPanel: React.FC<PowerBICustomizationPanelProps> = ({
                   </div>
                 </div>
                 <ExcelColorPicker
-                  value={customizations.axisTitles.xAxis.color || '#000000'}
-                  onChange={(color) => updateCustomization('axisTitles.xAxis.color', color)}
+                  value={customizations.axisTitles.xAxis.color || "#000000"}
+                  onChange={(color) =>
+                    updateCustomization("axisTitles.xAxis.color", color)
+                  }
                   label="X-Axis Color"
                 />
               </div>
 
               {/* Y-Axis Title */}
+              
               <div className="space-y-2">
-                <label className="text-sm font-medium text-gray-700">Y-Axis Title</label>
+                <label className="text-sm font-medium text-gray-700">
+                  Y-Axis Title
+                </label>
                 <input
                   type="text"
                   value={customizations.axisTitles.yAxis.text}
-                  onChange={(e) => updateCustomization('axisTitles.yAxis.text', e.target.value)}
+                  onChange={(e) =>
+                    updateCustomization("axisTitles.yAxis.text", e.target.value)
+                  }
                   className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
                   placeholder="Enter Y-axis title"
                 />
@@ -376,17 +443,32 @@ const PowerBICustomizationPanel: React.FC<PowerBICustomizationPanelProps> = ({
                       type="checkbox"
                       id="y-axis-visible"
                       checked={customizations.axisTitles.yAxis.visible}
-                      onChange={(e) => updateCustomization('axisTitles.yAxis.visible', e.target.checked)}
+                      onChange={(e) =>
+                        updateCustomization(
+                          "axisTitles.yAxis.visible",
+                          e.target.checked
+                        )
+                      }
                       className="rounded"
                     />
-                    <label htmlFor="y-axis-visible" className="text-sm text-gray-700">Visible</label>
+                    <label
+                      htmlFor="y-axis-visible"
+                      className="text-sm text-gray-700"
+                    >
+                      Visible
+                    </label>
                   </div>
                   <div className="flex items-center gap-2">
                     <label className="text-sm text-gray-700">Size:</label>
                     <input
                       type="number"
                       value={customizations.axisTitles.yAxis.fontSize}
-                      onChange={(e) => updateCustomization('axisTitles.yAxis.fontSize', Number(e.target.value))}
+                      onChange={(e) =>
+                        updateCustomization(
+                          "axisTitles.yAxis.fontSize",
+                          Number(e.target.value)
+                        )
+                      }
                       className="w-16 px-2 py-1 border border-gray-300 rounded text-sm"
                       min="8"
                       max="24"
@@ -394,28 +476,49 @@ const PowerBICustomizationPanel: React.FC<PowerBICustomizationPanelProps> = ({
                   </div>
                 </div>
                 <ExcelColorPicker
-                  value={customizations.axisTitles.yAxis.color || '#000000'}
-                  onChange={(color) => updateCustomization('axisTitles.yAxis.color', color)}
+                  value={customizations.axisTitles.yAxis.color || "#000000"}
+                  onChange={(color) =>
+                    updateCustomization("axisTitles.yAxis.color", color)
+                  }
                   label="Y-Axis Color"
                 />
               </div>
-            </div>
-
-            {/* Axis Tick Labels (Data Point Labels) */}
-            <div className="space-y-4">
-              <h3 className="text-sm font-semibold text-gray-800">Axis Tick Labels</h3>
-              <p className="text-xs text-gray-500">Customize the size and color of data values shown on axes (e.g., category names, numbers)</p>
               
+              
+            </div>
+            )}
+            
+            
+
+            
+
+            {!isPieChart && (
+            <div className="space-y-4">
+               <h3 className="text-sm font-semibold text-gray-800">
+                Axis Tick Labels
+               </h3>
+              <p className="text-xs text-gray-500">
+                Customize the size and color of data values shown on axes (e.g.,
+                category names, numbers)
+              </p>
+
               {/* X-Axis Tick Labels */}
               <div className="space-y-2 p-3 bg-gray-50 rounded-lg">
-                <label className="text-sm font-medium text-gray-700">X-Axis Labels (Categories)</label>
+                <label className="text-sm font-medium text-gray-700">
+                  X-Axis Labels (Categories)
+                </label>
                 <div className="flex items-center gap-4">
                   <div className="flex items-center gap-2">
                     <label className="text-sm text-gray-700">Size:</label>
                     <input
                       type="number"
                       value={customizations.axisTicks?.xAxis?.fontSize || 11}
-                      onChange={(e) => updateCustomization('axisTicks.xAxis.fontSize', Number(e.target.value))}
+                      onChange={(e) =>
+                        updateCustomization(
+                          "axisTicks.xAxis.fontSize",
+                          Number(e.target.value)
+                        )
+                      }
                       className="w-16 px-2 py-1 border border-gray-300 rounded text-sm"
                       min="8"
                       max="24"
@@ -424,8 +527,15 @@ const PowerBICustomizationPanel: React.FC<PowerBICustomizationPanelProps> = ({
                   <div className="flex items-center gap-2">
                     <label className="text-sm text-gray-700">Weight:</label>
                     <select
-                      value={customizations.axisTicks?.xAxis?.fontWeight || 'normal'}
-                      onChange={(e) => updateCustomization('axisTicks.xAxis.fontWeight', e.target.value)}
+                      value={
+                        customizations.axisTicks?.xAxis?.fontWeight || "normal"
+                      }
+                      onChange={(e) =>
+                        updateCustomization(
+                          "axisTicks.xAxis.fontWeight",
+                          e.target.value
+                        )
+                      }
                       className="px-2 py-1 border border-gray-300 rounded text-sm"
                     >
                       <option value="normal">Normal</option>
@@ -434,22 +544,31 @@ const PowerBICustomizationPanel: React.FC<PowerBICustomizationPanelProps> = ({
                   </div>
                 </div>
                 <ExcelColorPicker
-                  value={customizations.axisTicks?.xAxis?.color || '#374151'}
-                  onChange={(color) => updateCustomization('axisTicks.xAxis.color', color)}
+                  value={customizations.axisTicks?.xAxis?.color || "#374151"}
+                  onChange={(color) =>
+                    updateCustomization("axisTicks.xAxis.color", color)
+                  }
                   label="Label Color"
                 />
               </div>
 
               {/* Y-Axis Tick Labels */}
               <div className="space-y-2 p-3 bg-gray-50 rounded-lg">
-                <label className="text-sm font-medium text-gray-700">Y-Axis Labels (Values)</label>
+                <label className="text-sm font-medium text-gray-700">
+                  Y-Axis Labels (Values)
+                </label>
                 <div className="flex items-center gap-4">
                   <div className="flex items-center gap-2">
                     <label className="text-sm text-gray-700">Size:</label>
                     <input
                       type="number"
                       value={customizations.axisTicks?.yAxis?.fontSize || 11}
-                      onChange={(e) => updateCustomization('axisTicks.yAxis.fontSize', Number(e.target.value))}
+                      onChange={(e) =>
+                        updateCustomization(
+                          "axisTicks.yAxis.fontSize",
+                          Number(e.target.value)
+                        )
+                      }
                       className="w-16 px-2 py-1 border border-gray-300 rounded text-sm"
                       min="8"
                       max="24"
@@ -458,8 +577,15 @@ const PowerBICustomizationPanel: React.FC<PowerBICustomizationPanelProps> = ({
                   <div className="flex items-center gap-2">
                     <label className="text-sm text-gray-700">Weight:</label>
                     <select
-                      value={customizations.axisTicks?.yAxis?.fontWeight || 'normal'}
-                      onChange={(e) => updateCustomization('axisTicks.yAxis.fontWeight', e.target.value)}
+                      value={
+                        customizations.axisTicks?.yAxis?.fontWeight || "normal"
+                      }
+                      onChange={(e) =>
+                        updateCustomization(
+                          "axisTicks.yAxis.fontWeight",
+                          e.target.value
+                        )
+                      }
                       className="px-2 py-1 border border-gray-300 rounded text-sm"
                     >
                       <option value="normal">Normal</option>
@@ -468,26 +594,36 @@ const PowerBICustomizationPanel: React.FC<PowerBICustomizationPanelProps> = ({
                   </div>
                 </div>
                 <ExcelColorPicker
-                  value={customizations.axisTicks?.yAxis?.color || '#374151'}
-                  onChange={(color) => updateCustomization('axisTicks.yAxis.color', color)}
+                  value={customizations.axisTicks?.yAxis?.color || "#374151"}
+                  onChange={(color) =>
+                    updateCustomization("axisTicks.yAxis.color", color)
+                  }
                   label="Label Color"
                 />
               </div>
             </div>
-
+            )}
             {/* Gridlines */}
-            <div className="space-y-3">
-              <h3 className="text-sm font-semibold text-gray-800">Gridlines</h3>
+            {!isPieChart && (
+             <div className="space-y-3">
+             <h3 className="text-sm font-semibold text-gray-800"> Gridlines </h3>
               <div className="space-y-2">
                 <div className="flex items-center gap-2">
                   <input
                     type="checkbox"
                     id="gridlines-visible"
                     checked={customizations.gridlines.visible}
-                    onChange={(e) => updateCustomization('gridlines.visible', e.target.checked)}
+                    onChange={(e) =>
+                      updateCustomization("gridlines.visible", e.target.checked)
+                    }
                     className="rounded"
                   />
-                  <label htmlFor="gridlines-visible" className="text-sm text-gray-700">Show gridlines</label>
+                  <label
+                    htmlFor="gridlines-visible"
+                    className="text-sm text-gray-700"
+                  >
+                    Show gridlines
+                  </label>
                 </div>
                 {/* <div className="flex items-center gap-2">
                   <label className="text-sm text-gray-700">Style:</label>
@@ -503,8 +639,9 @@ const PowerBICustomizationPanel: React.FC<PowerBICustomizationPanelProps> = ({
                 </div> */}
               </div>
             </div>
+            )}
 
-            {/* Scale & Axis Range */}
+            {!isPieChart && (
             <div className="space-y-3">
               <h3 className="text-sm font-semibold text-gray-800">Scale</h3>
               <div className="flex items-center gap-2">
@@ -512,30 +649,48 @@ const PowerBICustomizationPanel: React.FC<PowerBICustomizationPanelProps> = ({
                   type="checkbox"
                   id="logarithmic-scale"
                   checked={customizations.logarithmicScale}
-                  onChange={(e) => updateCustomization('logarithmicScale', e.target.checked)}
+                  onChange={(e) =>
+                    updateCustomization("logarithmicScale", e.target.checked)
+                  }
                   className="rounded"
                 />
-                <label htmlFor="logarithmic-scale" className="text-sm text-gray-700">Logarithmic scale</label>
+                <label
+                  htmlFor="logarithmic-scale"
+                  className="text-sm text-gray-700"
+                >
+                  Logarithmic scale
+                </label>
               </div>
               <div className="flex items-center gap-2">
                 <input
                   type="checkbox"
                   id="invert-range"
                   checked={customizations.invertRange}
-                  onChange={(e) => updateCustomization('invertRange', e.target.checked)}
+                  onChange={(e) =>
+                    updateCustomization("invertRange", e.target.checked)
+                  }
                   className="rounded"
                 />
-                <label htmlFor="invert-range" className="text-sm text-gray-700">Invert range (smallest on top)</label>
+                <label htmlFor="invert-range" className="text-sm text-gray-700">
+                  Invert range (smallest on top)
+                </label>
               </div>
               <div className="flex items-center gap-2">
                 <input
                   type="checkbox"
                   id="dynamic-axis"
                   checked={customizations.dynamicAxisRange?.enabled}
-                  onChange={(e) => updateCustomization('dynamicAxisRange', { ...customizations.dynamicAxisRange, enabled: e.target.checked })}
+                  onChange={(e) =>
+                    updateCustomization("dynamicAxisRange", {
+                      ...customizations.dynamicAxisRange,
+                      enabled: e.target.checked,
+                    })
+                  }
                   className="rounded"
                 />
-                <label htmlFor="dynamic-axis" className="text-sm text-gray-700">Dynamic axis range</label>
+                <label htmlFor="dynamic-axis" className="text-sm text-gray-700">
+                  Dynamic axis range
+                </label>
               </div>
               {customizations.dynamicAxisRange?.enabled && (
                 <div className="flex items-center gap-2">
@@ -545,60 +700,109 @@ const PowerBICustomizationPanel: React.FC<PowerBICustomizationPanelProps> = ({
                     min={0}
                     max={50}
                     value={customizations.dynamicAxisRange.paddingPercent}
-                    onChange={(e) => updateCustomization('dynamicAxisRange', { ...customizations.dynamicAxisRange, paddingPercent: Number(e.target.value) })}
+                    onChange={(e) =>
+                      updateCustomization("dynamicAxisRange", {
+                        ...customizations.dynamicAxisRange,
+                        paddingPercent: Number(e.target.value),
+                      })
+                    }
                     className="w-20 px-2 py-1 border border-gray-300 rounded text-sm"
                   />
                 </div>
               )}
               <div className="flex items-center gap-2">
-                <label className="text-sm text-gray-700">Max area height (px):</label>
+                <label className="text-sm text-gray-700">
+                  Max area height (px):
+                </label>
                 <input
                   type="number"
                   min={0}
                   value={customizations.maxHeight || 0}
-                  onChange={(e) => updateCustomization('maxHeight', Number(e.target.value))}
+                  onChange={(e) =>
+                    updateCustomization("maxHeight", Number(e.target.value))
+                  }
                   className="w-24 px-2 py-1 border border-gray-300 rounded text-sm"
                   placeholder="e.g., 300"
                 />
               </div>
 
               {/* Concatenate Labels */}
-              <div className="space-y-2">
-                <h4 className="text-sm font-semibold text-gray-800">Concatenate Labels</h4>
+              {/* <div className="space-y-2">
+                <h4 className="text-sm font-semibold text-gray-800">
+                  Concatenate Labels
+                </h4>
                 <div className="flex items-center gap-2">
                   <input
                     type="checkbox"
                     id="concat-labels"
                     checked={customizations.concatLabels?.enabled}
-                    onChange={(e) => updateCustomization('concatLabels.enabled', e.target.checked)}
+                    onChange={(e) =>
+                      updateCustomization(
+                        "concatLabels.enabled",
+                        e.target.checked
+                      )
+                    }
                     className="rounded"
                   />
-                  <label htmlFor="concat-labels" className="text-sm text-gray-700">Enable</label>
+                  <label
+                    htmlFor="concat-labels"
+                    className="text-sm text-gray-700"
+                  >
+                    Enable
+                  </label>
                 </div>
                 {customizations.concatLabels?.enabled && (
                   <>
-                    <div className="text-xs text-gray-600">Select fields to combine</div>
+                    <div className="text-xs text-gray-600">
+                      Select fields to combine
+                    </div>
                     <div className="flex flex-wrap gap-2">
                       {(() => {
                         const x = selectedElement?.axisInfo?.xAxis || [];
                         const y = selectedElement?.axisInfo?.yAxis || [];
-                        const sample = (selectedElement?.data || selectedElement?.chartData?.rawData || [])[0] || {};
+                        const sample =
+                          (selectedElement?.data ||
+                            selectedElement?.chartData?.rawData ||
+                            [])[0] || {};
                         const extra = Object.keys(sample);
-                        const fields = [...x, ...y].map((c: any) => c?.columnName || (typeof c === 'string' ? c : c?.path?.split('.')?.pop())).filter(Boolean);
+                        const fields = [...x, ...y]
+                          .map(
+                            (c: any) =>
+                              c?.columnName ||
+                              (typeof c === "string"
+                                ? c
+                                : c?.path?.split(".")?.pop())
+                          )
+                          .filter(Boolean);
                         const uniq = Array.from(new Set([...fields, ...extra]));
                         return uniq;
                       })().map((name: any) => {
-                        const checked = (customizations.concatLabels.columns || []).includes(name);
+                        const checked = (
+                          customizations.concatLabels.columns || []
+                        ).includes(name);
                         return (
-                          <label key={name} className={`px-2 py-1 border rounded text-xs cursor-pointer ${checked ? 'bg-blue-100 border-blue-300' : 'bg-white border-gray-300'}`}>
+                          <label
+                            key={name}
+                            className={`px-2 py-1 border rounded text-xs cursor-pointer ${
+                              checked
+                                ? "bg-blue-100 border-blue-300"
+                                : "bg-white border-gray-300"
+                            }`}
+                          >
                             <input
                               type="checkbox"
                               className="mr-1"
                               checked={checked}
                               onChange={(e) => {
-                                const set = new Set(customizations.concatLabels.columns || []);
-                                if (e.target.checked) set.add(name); else set.delete(name);
-                                updateCustomization('concatLabels.columns', Array.from(set));
+                                const set = new Set(
+                                  customizations.concatLabels.columns || []
+                                );
+                                if (e.target.checked) set.add(name);
+                                else set.delete(name);
+                                updateCustomization(
+                                  "concatLabels.columns",
+                                  Array.from(set)
+                                );
                               }}
                             />
                             {name}
@@ -611,75 +815,186 @@ const PowerBICustomizationPanel: React.FC<PowerBICustomizationPanelProps> = ({
                       <input
                         type="text"
                         value={customizations.concatLabels.separator}
-                        onChange={(e) => updateCustomization('concatLabels.separator', e.target.value)}
+                        onChange={(e) =>
+                          updateCustomization(
+                            "concatLabels.separator",
+                            e.target.value
+                          )
+                        }
                         className="w-28 px-2 py-1 border border-gray-300 rounded text-sm"
                       />
                     </div>
                   </>
                 )}
-              </div>
+              </div> */}
 
               {/* Small Multiples */}
-              <div className="space-y-2">
-                <h4 className="text-sm font-semibold text-gray-800">Small Multiples</h4>
+              {/* <div className="space-y-2">
+                <h4 className="text-sm font-semibold text-gray-800">
+                  Small Multiples
+                </h4>
                 <div className="flex items-center gap-2">
                   <input
                     type="checkbox"
                     id="small-multiples"
                     checked={customizations.smallMultiples?.enabled}
-                    onChange={(e) => updateCustomization('smallMultiples.enabled', e.target.checked)}
+                    onChange={(e) =>
+                      updateCustomization(
+                        "smallMultiples.enabled",
+                        e.target.checked
+                      )
+                    }
                     className="rounded"
                   />
-                  <label htmlFor="small-multiples" className="text-sm text-gray-700">Enable</label>
+                  <label
+                    htmlFor="small-multiples"
+                    className="text-sm text-gray-700"
+                  >
+                    Enable
+                  </label>
                 </div>
                 {customizations.smallMultiples?.enabled && (
                   <div className="flex items-center gap-2">
                     <label className="text-sm text-gray-700">Group by</label>
                     <select
-                      value={customizations.smallMultiples.groupBy || ''}
-                      onChange={(e) => updateCustomization('smallMultiples.groupBy', e.target.value)}
+                      value={customizations.smallMultiples.groupBy || ""}
+                      onChange={(e) =>
+                        updateCustomization(
+                          "smallMultiples.groupBy",
+                          e.target.value
+                        )
+                      }
                       className="px-2 py-1 border border-gray-300 rounded text-sm"
                     >
                       <option value="">Select field</option>
                       {(() => {
-                        const sample = (selectedElement?.chartData?.rawData || selectedElement?.data || [])[0] || {};
-                        const keys = Object.keys(sample).filter(k => typeof (sample as any)[k] !== 'number');
-                        return keys.map(k => (<option key={k} value={k}>{k}</option>));
+                        const sample =
+                          (selectedElement?.chartData?.rawData ||
+                            selectedElement?.data ||
+                            [])[0] || {};
+                        const keys = Object.keys(sample).filter(
+                          (k) => typeof (sample as any)[k] !== "number"
+                        );
+                        return keys.map((k) => (
+                          <option key={k} value={k}>
+                            {k}
+                          </option>
+                        ));
                       })()}
                     </select>
                   </div>
                 )}
-              </div>
+              </div> */}
 
               {/* Pivot visible rows/cols (pivot only) */}
-              {selectedElement?.type === 'pivotTable' && (
+              {selectedElement?.type === "pivotTable" && (
                 <div className="space-y-2">
-                  <h4 className="text-sm font-semibold text-gray-800">Rows & Columns Setup</h4>
+                  <h4 className="text-sm font-semibold text-gray-800">
+                    Rows & Columns Setup
+                  </h4>
                   <div className="flex items-center gap-3">
-                    <label className="text-sm text-gray-700">Visible rows</label>
+                    <label className="text-sm text-gray-700">
+                      Visible rows
+                    </label>
                     <input
                       type="number"
                       min={0}
                       value={customizations.pivotLimits?.visibleRows || 0}
-                      onChange={(e) => updateCustomization('pivotLimits.visibleRows', Number(e.target.value))}
+                      onChange={(e) =>
+                        updateCustomization(
+                          "pivotLimits.visibleRows",
+                          Number(e.target.value)
+                        )
+                      }
                       className="w-20 px-2 py-1 border border-gray-300 rounded text-sm"
                     />
-                    <label className="text-sm text-gray-700">Visible cols</label>
+                    <label className="text-sm text-gray-700">
+                      Visible cols
+                    </label>
                     <input
                       type="number"
                       min={0}
                       value={customizations.pivotLimits?.visibleCols || 0}
-                      onChange={(e) => updateCustomization('pivotLimits.visibleCols', Number(e.target.value))}
+                      onChange={(e) =>
+                        updateCustomization(
+                          "pivotLimits.visibleCols",
+                          Number(e.target.value)
+                        )
+                      }
                       className="w-20 px-2 py-1 border border-gray-300 rounded text-sm"
                     />
                   </div>
                 </div>
               )}
             </div>
+            )}
           </div>
-        )}
+          )}
+        
+        {activeTab === "axis" && isPieChart && (
+  <div className="space-y-6">
 
-        {activeTab === 'colors' && (
+    {/* Chart Value (replaces Axis Titles for Pie) */}
+    <div className="space-y-3">
+      <h3 className="text-sm font-semibold text-gray-800">Value</h3>
+
+      <input
+        type="text"
+        value={customizations.axisTitles.xAxis.text}
+        onChange={(e) =>
+          updateCustomization("axisTitles.xAxis.text", e.target.value)
+        }
+        className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+        placeholder="Enter value label"
+      />
+
+      <div className="flex items-center gap-4">
+        <div className="flex items-center gap-2">
+          <input
+            type="checkbox"
+            checked={customizations.axisTitles.xAxis.visible}
+            onChange={(e) =>
+              updateCustomization(
+                "axisTitles.xAxis.visible",
+                e.target.checked
+              )
+            }
+            className="rounded"
+          />
+          <span className="text-sm text-gray-700">Visible</span>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <label className="text-sm text-gray-700">Size:</label>
+          <input
+            type="number"
+            value={customizations.axisTitles.xAxis.fontSize}
+            onChange={(e) =>
+              updateCustomization(
+                "axisTitles.xAxis.fontSize",
+                Number(e.target.value)
+              )
+            }
+            className="w-16 px-2 py-1 border border-gray-300 rounded text-sm"
+            min="8"
+            max="24"
+          />
+        </div>
+      </div>
+
+      <ExcelColorPicker
+        value={customizations.axisTitles.xAxis.color}
+        onChange={(color) =>
+          updateCustomization("axisTitles.xAxis.color", color)
+        }
+        label="Value Color"
+      />
+     </div>
+    </div>
+   )}
+
+
+        {activeTab === "colors" && (
           <div className="space-y-6">
             {/* Data Colors Section - New enhanced color picker */}
             <DataColorsSection
@@ -689,12 +1004,16 @@ const PowerBICustomizationPanel: React.FC<PowerBICustomizationPanelProps> = ({
             />
 
             {/* Background */}
-              <div className="space-y-3">
-              <h3 className="text-sm font-semibold text-gray-800">Background</h3>
+            <div className="space-y-3">
+              <h3 className="text-sm font-semibold text-gray-800">
+                Background
+              </h3>
               <div className="space-y-3">
                 <ExcelColorPicker
                   value={customizations.backgroundColor}
-                  onChange={(color) => updateCustomization('backgroundColor', color)}
+                  onChange={(color) =>
+                    updateCustomization("backgroundColor", color)
+                  }
                   label="Background Color"
                 />
                 <div className="space-y-2">
@@ -706,31 +1025,97 @@ const PowerBICustomizationPanel: React.FC<PowerBICustomizationPanelProps> = ({
                       max="1"
                       step="0.1"
                       value={customizations.transparency}
-                      onChange={(e) => updateCustomization('transparency', Number(e.target.value))}
+                      onChange={(e) =>
+                        updateCustomization(
+                          "transparency",
+                          Number(e.target.value)
+                        )
+                      }
                       className="flex-1"
                     />
-                    <span className="text-sm text-gray-600 w-12">{Math.round(customizations.transparency * 100)}%</span>
+                    <span className="text-sm text-gray-600 w-12">
+                      {Math.round(customizations.transparency * 100)}%
+                    </span>
                   </div>
-                    {/* Shadow */}
-                    <div className="flex items-center gap-2 mt-2">
-                      <input type="checkbox" id="shadow-enabled" checked={customizations.shadow?.enabled} onChange={(e) => updateCustomization('shadow.enabled', e.target.checked)} className="rounded"/>
-                      <label htmlFor="shadow-enabled" className="text-sm text-gray-700">Drop shadow</label>
+                  {/* Shadow */}
+                  <div className="flex items-center gap-2 mt-2">
+                    <input
+                      type="checkbox"
+                      id="shadow-enabled"
+                      checked={customizations.shadow?.enabled}
+                      onChange={(e) =>
+                        updateCustomization("shadow.enabled", e.target.checked)
+                      }
+                      className="rounded"
+                    />
+                    <label
+                      htmlFor="shadow-enabled"
+                      className="text-sm text-gray-700"
+                    >
+                      Drop shadow
+                    </label>
+                  </div>
+                  {customizations.shadow?.enabled && (
+                    <div className="flex items-center gap-2">
+                      <label className="text-sm text-gray-700">Blur</label>
+                      <input
+                        type="number"
+                        value={customizations.shadow.blur}
+                        onChange={(e) =>
+                          updateCustomization(
+                            "shadow.blur",
+                            Number(e.target.value)
+                          )
+                        }
+                        className="w-16 px-2 py-1 border rounded text-sm"
+                      />
+                      <label className="text-sm text-gray-700">Offset</label>
+                      <input
+                        type="number"
+                        value={customizations.shadow.offset}
+                        onChange={(e) =>
+                          updateCustomization(
+                            "shadow.offset",
+                            Number(e.target.value)
+                          )
+                        }
+                        className="w-16 px-2 py-1 border rounded text-sm"
+                      />
+                      <input
+                        type="color"
+                        value={customizations.shadow.color}
+                        onChange={(e) =>
+                          updateCustomization("shadow.color", e.target.value)
+                        }
+                        className="w-8 h-6"
+                      />
                     </div>
-                    {customizations.shadow?.enabled && (
-                      <div className="flex items-center gap-2">
-                        <label className="text-sm text-gray-700">Blur</label>
-                        <input type="number" value={customizations.shadow.blur} onChange={(e) => updateCustomization('shadow.blur', Number(e.target.value))} className="w-16 px-2 py-1 border rounded text-sm"/>
-                        <label className="text-sm text-gray-700">Offset</label>
-                        <input type="number" value={customizations.shadow.offset} onChange={(e) => updateCustomization('shadow.offset', Number(e.target.value))} className="w-16 px-2 py-1 border rounded text-sm"/>
-                        <input type="color" value={customizations.shadow.color} onChange={(e) => updateCustomization('shadow.color', e.target.value)} className="w-8 h-6"/>
-                      </div>
-                    )}
-                    {/* Border */}
-                    <div className="flex items-center gap-2 mt-2">
-                      <label className="text-sm text-gray-700">Border width</label>
-                      <input type="number" value={customizations.border.width} onChange={(e) => updateCustomization('border.width', Number(e.target.value))} className="w-16 px-2 py-1 border rounded text-sm"/>
-                      <input type="color" value={customizations.border.color} onChange={(e) => updateCustomization('border.color', e.target.value)} className="w-8 h-6"/>
-                    </div>
+                  )}
+                  {/* Border */}
+                  <div className="flex items-center gap-2 mt-2">
+                    <label className="text-sm text-gray-700">
+                      Border width
+                    </label>
+                    <input
+                      type="number"
+                      value={customizations.border.width}
+                      onChange={(e) =>
+                        updateCustomization(
+                          "border.width",
+                          Number(e.target.value)
+                        )
+                      }
+                      className="w-16 px-2 py-1 border rounded text-sm"
+                    />
+                    <input
+                      type="color"
+                      value={customizations.border.color}
+                      onChange={(e) =>
+                        updateCustomization("border.color", e.target.value)
+                      }
+                      className="w-8 h-6"
+                    />
+                  </div>
                 </div>
               </div>
             </div>
@@ -744,16 +1129,25 @@ const PowerBICustomizationPanel: React.FC<PowerBICustomizationPanelProps> = ({
                     type="checkbox"
                     id="legend-visible"
                     checked={customizations.legend.visible}
-                    onChange={(e) => updateCustomization('legend.visible', e.target.checked)}
+                    onChange={(e) =>
+                      updateCustomization("legend.visible", e.target.checked)
+                    }
                     className="rounded"
                   />
-                  <label htmlFor="legend-visible" className="text-sm text-gray-700">Show legend</label>
+                  <label
+                    htmlFor="legend-visible"
+                    className="text-sm text-gray-700"
+                  >
+                    Show legend
+                  </label>
                 </div>
                 <div className="flex items-center gap-2">
                   <label className="text-sm text-gray-700">Position:</label>
                   <select
                     value={customizations.legend.position}
-                    onChange={(e) => updateCustomization('legend.position', e.target.value)}
+                    onChange={(e) =>
+                      updateCustomization("legend.position", e.target.value)
+                    }
                     className="px-2 py-1 border border-gray-300 rounded text-sm"
                   >
                     <option value="top">Top</option>
@@ -767,27 +1161,41 @@ const PowerBICustomizationPanel: React.FC<PowerBICustomizationPanelProps> = ({
           </div>
         )}
 
-        {activeTab === 'values' && (
+        {activeTab === "values" && (
           <div className="space-y-6">
             {/* Data Labels */}
             <div className="space-y-3">
-              <h3 className="text-sm font-semibold text-gray-800">Data Labels</h3>
+              <h3 className="text-sm font-semibold text-gray-800">
+                Data Labels
+              </h3>
               <div className="space-y-2">
                 <div className="flex items-center gap-2">
                   <input
                     type="checkbox"
                     id="data-labels-visible"
                     checked={customizations.dataLabels.visible}
-                    onChange={(e) => updateCustomization('dataLabels.visible', e.target.checked)}
+                    onChange={(e) =>
+                      updateCustomization(
+                        "dataLabels.visible",
+                        e.target.checked
+                      )
+                    }
                     className="rounded"
                   />
-                  <label htmlFor="data-labels-visible" className="text-sm text-gray-700">Show data labels</label>
+                  <label
+                    htmlFor="data-labels-visible"
+                    className="text-sm text-gray-700"
+                  >
+                    Show data labels
+                  </label>
                 </div>
                 <div className="flex items-center gap-2">
                   <label className="text-sm text-gray-700">Position:</label>
                   <select
                     value={customizations.dataLabels.position}
-                    onChange={(e) => updateCustomization('dataLabels.position', e.target.value)}
+                    onChange={(e) =>
+                      updateCustomization("dataLabels.position", e.target.value)
+                    }
                     className="px-2 py-1 border border-gray-300 rounded text-sm"
                   >
                     <option value="top">Top</option>
@@ -800,14 +1208,21 @@ const PowerBICustomizationPanel: React.FC<PowerBICustomizationPanelProps> = ({
 
             {/* Font Sizes */}
             <div className="space-y-3">
-              <h3 className="text-sm font-semibold text-gray-800">Font Sizes</h3>
+              <h3 className="text-sm font-semibold text-gray-800">
+                Font Sizes
+              </h3>
               <div className="space-y-2">
                 <div className="flex items-center gap-2">
                   <label className="text-sm text-gray-700 w-20">Axis:</label>
                   <input
                     type="number"
                     value={customizations.fontSizes.axis}
-                    onChange={(e) => updateCustomization('fontSizes.axis', Number(e.target.value))}
+                    onChange={(e) =>
+                      updateCustomization(
+                        "fontSizes.axis",
+                        Number(e.target.value)
+                      )
+                    }
                     className="w-16 px-2 py-1 border border-gray-300 rounded text-sm"
                     min="8"
                     max="24"
@@ -818,7 +1233,12 @@ const PowerBICustomizationPanel: React.FC<PowerBICustomizationPanelProps> = ({
                   <input
                     type="number"
                     value={customizations.fontSizes.labels}
-                    onChange={(e) => updateCustomization('fontSizes.labels', Number(e.target.value))}
+                    onChange={(e) =>
+                      updateCustomization(
+                        "fontSizes.labels",
+                        Number(e.target.value)
+                      )
+                    }
                     className="w-16 px-2 py-1 border border-gray-300 rounded text-sm"
                     min="8"
                     max="24"
@@ -829,12 +1249,16 @@ const PowerBICustomizationPanel: React.FC<PowerBICustomizationPanelProps> = ({
 
             {/* Value Format */}
             <div className="space-y-3">
-              <h3 className="text-sm font-semibold text-gray-800">Value Format</h3>
+              <h3 className="text-sm font-semibold text-gray-800">
+                Value Format
+              </h3>
               <div className="flex items-center gap-2">
                 <label className="text-sm text-gray-700">Units:</label>
                 <select
                   value={customizations.valueFormat.units}
-                  onChange={(e) => updateCustomization('valueFormat.units', e.target.value)}
+                  onChange={(e) =>
+                    updateCustomization("valueFormat.units", e.target.value)
+                  }
                   className="px-2 py-1 border border-gray-300 rounded text-sm"
                 >
                   <option value="auto">Auto</option>
@@ -848,15 +1272,17 @@ const PowerBICustomizationPanel: React.FC<PowerBICustomizationPanelProps> = ({
           </div>
         )}
 
-        {activeTab === 'interactivity' && (
-          <div className="space-y-6">        
+        {activeTab === "interactivity" && (
+          <div className="space-y-6">
             {/* Tooltips */}
             <div className="space-y-3">
               <h3 className="text-sm font-semibold text-gray-800">Tooltips</h3>
               <div className="space-y-3">
                 <ExcelColorPicker
                   value={customizations.tooltip.backgroundColor}
-                  onChange={(color) => updateCustomization('tooltip.backgroundColor', color)}
+                  onChange={(color) =>
+                    updateCustomization("tooltip.backgroundColor", color)
+                  }
                   label="Tooltip Background"
                 />
                 <div className="space-y-2">
@@ -868,15 +1294,21 @@ const PowerBICustomizationPanel: React.FC<PowerBICustomizationPanelProps> = ({
                       max="1"
                       step="0.1"
                       value={customizations.tooltip.transparency}
-                      onChange={(e) => updateCustomization('tooltip.transparency', Number(e.target.value))}
+                      onChange={(e) =>
+                        updateCustomization(
+                          "tooltip.transparency",
+                          Number(e.target.value)
+                        )
+                      }
                       className="flex-1"
                     />
-                    <span className="text-sm text-gray-600 w-12">{Math.round(customizations.tooltip.transparency * 100)}%</span>
+                    <span className="text-sm text-gray-600 w-12">
+                      {Math.round(customizations.tooltip.transparency * 100)}%
+                    </span>
                   </div>
                 </div>
               </div>
             </div>
-
           </div>
         )}
       </div>

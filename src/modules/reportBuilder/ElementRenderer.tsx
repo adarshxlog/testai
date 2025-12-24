@@ -258,24 +258,58 @@ const getChartOptions = (period, xAxisLabel, yAxisLabel, customizations = null, 
       
 datalabels: {
         
-        display: (context) => {
+      display: (context) => {
           const chart = context.chart;
           const value = context.dataset.data[context.dataIndex];
+          const label = context.dataset.label;
 
-          // Logic for Pie charts
-          if (['pie', 'halfPie', 'hollowPie'].includes(chartType)) {
-            const total = chart.data.datasets[0].data.reduce((a, b) => a + b, 0);
-            if (total === 0) return false;
-            return (value / total) * 100 > 3;
-          }
+          // ... (Global visibility and Pie logic) ...
+          if (customizations?.dataLabels?.visible === false) { return false; }
+          if (['pie', 'halfPie', 'hollowPie'].includes(chartType)) { /* ... */ }
 
           
-          if (['stackedBar', 'stackedColumn'].includes(chartType)) {
-            const lastVisibleDatasetIndex = chart.data.datasets
-              .map((ds, i) => chart.isDatasetVisible(i))
-              .lastIndexOf(true);
-            return context.datasetIndex === lastVisibleDatasetIndex; 
-          }
+          // Logic for STACKED bars/columns
+          if (['stackedBar', 'stackedColumn'].includes(chartType)) { 
+            if (value === 0) { return false; }
+
+            // --- 1. Global Percentage Check (Relevance Filter) ---
+            const datasets = chart.data.datasets;
+            let globalYAxisTotal = 0; 
+            datasets.forEach((dataset, datasetIndex) => {
+                if (chart.isDatasetVisible(datasetIndex)) { 
+                    dataset.data.forEach(dataValue => {
+                        globalYAxisTotal += Math.abs(parseFloat(dataValue) || 0);
+                    });
+                }
+            });
+            if (globalYAxisTotal === 0) return false;
+
+            const segmentPercentageOfGlobal = (Math.abs(value) / globalYAxisTotal) * 100;
+            const minPercentageDisplay = 5; 
+            const passesPercentageCheck = segmentPercentageOfGlobal >= minPercentageDisplay;
+
+            // --- 2. Physical Pixel Height Check (Anti-Overlap Filter) ---
+            const meta = chart.getDatasetMeta(context.datasetIndex);
+            const element = meta.data[context.dataIndex];
+            
+            let segmentHeight = 0;
+            if (element && element.height) { 
+                segmentHeight = element.height;
+            } else if (element && element.base !== undefined && element.y !== undefined) {
+                 segmentHeight = Math.abs(element.y - element.base);
+            }
+            
+            const minPixelHeight = 15; // Label needs 15px of height
+            const passesPixelCheck = segmentHeight >= minPixelHeight;
+
+            const shouldDisplay = passesPercentageCheck && passesPixelCheck;
+
+            if (shouldDisplay) {
+                console.log(`[Datalabel Displayed] ${label} (${segmentPercentageOfGlobal.toFixed(2)}% Global) H: ${segmentHeight.toFixed(1)}px. Value: ${value.toLocaleString()}.`);
+            }
+            
+            return shouldDisplay; 
+          } 
 
           // Logic for standard (non-stacked) Bar charts
           if (['bar', 'stripedBar', 'barLine'].includes(chartType)) {
@@ -284,14 +318,13 @@ datalabels: {
 
           return false;
         },
-        
+
         formatter: (value, context) => {
           // Formatter for Pie charts
           if (['pie', 'halfPie', 'hollowPie'].includes(chartType)) {
-            const total = context.chart.data.datasets[0].data.reduce((a, b) => a + b, 0);
-            if (total === 0) return '0%';
-            const percentage = (value / total) * 100;
-            return percentage.toFixed(0) + '%';
+            const label = context.chart.data.labels?.[context.dataIndex] || '';
+            const MAX_CHARS = 20;
+            return label.length > MAX_CHARS ? label.slice(0, MAX_CHARS) + '…': label;
           }
 
           
@@ -1068,23 +1101,8 @@ if (!hasValidData) {
   }
 }
 
-// Apply ORDER BY
-if (orderBy && orderBy.column) {
-  const orderIndex = datasets.findIndex(dataset => dataset.label === orderBy.column);
-  if (orderIndex !== -1) {
-    const sortedIndices = labels.map((_, i) => i).sort((a, b) => {
-      const valueA = datasets[orderIndex].data[a];
-      const valueB = datasets[orderIndex].data[b];
-      return orderBy.direction === 'asc' ? valueA - valueB : valueB - valueA;
-    });
 
-    labels = sortedIndices.map(i => labels[i]);
-    datasets = datasets.map(dataset => ({
-      ...dataset,
-      data: sortedIndices.map(i => dataset.data[i])
-    }));
-  }
-}
+
 
 const newChartData = { labels, datasets, rawData: selectedData };
 setChartData(newChartData);
@@ -1862,6 +1880,13 @@ return [labels, datasets];
 
 const renderChart = () => {
 
+const normalizeColumnName = (col?: string) => {
+  if (!col) return col;
+  return col.includes('.') ? col.split('.').pop() : col;
+};
+
+
+
 const isDataEmpty = !chartData || chartData.labels.length === 0 || chartData.datasets.every(ds => ds.data.length === 0);
 const isChatbotChart = element.id && typeof element.id === 'string' && element.id.toString().includes('chart-');
 
@@ -1878,20 +1903,11 @@ const handlePageChange = (newPage) => {
     setCurrentPage(newPage);
   }
 };
+let processedChartData = chartData;
 
-// Slice the data for the current page
-const paginatedData = isPaginated ? (() => {
-  const startIndex = currentPage * ITEMS_PER_PAGE;
-  const endIndex = startIndex + ITEMS_PER_PAGE;
-  
-  return {
-    labels: chartData.labels.slice(startIndex, endIndex),
-    datasets: chartData.datasets.map(dataset => ({
-      ...dataset,
-      data: dataset.data.slice(startIndex, endIndex)
-    }))
-  };
-})() : chartData;
+
+
+
 
 const ChartComponent = {
   bar: Bar,
@@ -2244,7 +2260,7 @@ if (element.customizations) {
   // Apply data labels & positioning
   if (element.customizations.dataLabels) {
     if (finalOptions.plugins?.datalabels) {
-      const isStackedChart = ['stackedBar', 'stackedColumn'].includes(element.type);
+       const isStackedChart = ['stackedBar', 'stackedColumn'].includes(element.type);
       const showLabels = element.customizations.dataLabels.visible;
       
       // For stacked charts, use smart display logic that only shows labels on top of stack
@@ -2299,6 +2315,7 @@ if (element.customizations) {
       
       const formatValue = (num: number) => {
         if (isNaN(num)) return num;
+        
         if (units === 'none') return num.toLocaleString();
         if (units === 'auto') return formatAuto(num);
         if (units === 'K' || units === 'thousands') return (num / 1_000).toFixed(1) + 'K';
@@ -2306,8 +2323,8 @@ if (element.customizations) {
         if (units === 'B' || units === 'billions') return (num / 1_000_000_000).toFixed(1) + 'B';
         return num.toLocaleString();
       };
-      
-      if (isStackedChart) {
+
+       if (isStackedChart) {
         // For stacked charts, calculate and display the total sum of the stack
         finalOptions.plugins.datalabels.formatter = (value: any, context: any) => {
           const dataIndex = context.dataIndex;
@@ -2329,13 +2346,14 @@ if (element.customizations) {
       }
       
       // Position handling - stacked charts need special anchor/align to show at top of stack
+
       if (element.customizations.dataLabels.position) {
         const pos = element.customizations.dataLabels.position;
         if (isStackedChart) {
           // For stacked charts, always anchor at the end (top of stack) regardless of position setting
           // but adjust alignment based on user preference
           finalOptions.plugins.datalabels.anchor = 'end';
-          if (pos === 'top') {
+               if (pos === 'top') {
             finalOptions.plugins.datalabels.align = 'top';
           } else if (pos === 'center') {
             finalOptions.plugins.datalabels.align = 'end'; // Keep near top but centered on stack edge
@@ -2444,7 +2462,6 @@ if (element.customizations) {
 
 // Apply conditional formatting & data color mapping to chart data if customization options exist
 
-let processedChartData = chartData;
 if (customChartOptions && customChartOptions.conditionalFormatting && customChartOptions.conditionalFormatting.enabled && customChartOptions.conditionalFormatting.rules && customChartOptions.conditionalFormatting.rules.length > 0) {
   // Apply conditional formatting logic here
   processedChartData = {
@@ -2537,33 +2554,129 @@ if ((!element?.customizations?.dataColorMap || Object.keys(element.customization
 }
 
 // Apply sorting by field/value using processedChartData (mutable)
-if (element?.customizations?.sorting && processedChartData?.labels && processedChartData?.datasets?.length) {
-  const { field, direction } = element.customizations.sorting;
-  if (field && field !== 'none') {
-    let indices: number[] = [];
-    if (field === 'value') {
-      indices = processedChartData.labels.map((_: any, i: number) => i).sort((a: number, b: number) => {
-        const va = Number(processedChartData.datasets[0].data[a] || 0);
-        const vb = Number(processedChartData.datasets[0].data[b] || 0);
-        return (direction || 'asc') === 'asc' ? va - vb : vb - va;
-      });
-    } else {
-      indices = processedChartData.labels.map((_: any, i: number) => i).sort((a: number, b: number) => {
-        const la = String((processedChartData as any).labels[a] ?? '');
-        const lb = String((processedChartData as any).labels[b] ?? '');
-        return (direction || 'asc') === 'asc' ? la.localeCompare(lb) : lb.localeCompare(la);
-      });
-    }
-    processedChartData = {
-      ...processedChartData,
-      labels: indices.map(i => (processedChartData as any).labels[i]),
-      datasets: processedChartData.datasets.map((ds: any) => ({
-        ...ds,
-        data: indices.map(i => ds.data[i])
-      }))
-    } as any;
+// if (element?.customizations?.sorting && processedChartData?.labels && processedChartData?.datasets?.length) {
+//   const { field, direction } = element.customizations.sorting;
+//   if (field && field !== 'none') {
+//     let indices: number[] = [];
+//     if (field === 'value') {
+//       indices = processedChartData.labels.map((_: any, i: number) => i).sort((a: number, b: number) => {
+//         const va = Number(processedChartData.datasets[0].data[a] || 0);
+//         const vb = Number(processedChartData.datasets[0].data[b] || 0);
+//         return (direction || 'asc') === 'asc' ? va - vb : vb - va;
+//       });
+//     } else {
+//       indices = processedChartData.labels.map((_: any, i: number) => i).sort((a: number, b: number) => {
+//         const la = String((processedChartData as any).labels[a] ?? '');
+//         const lb = String((processedChartData as any).labels[b] ?? '');
+//         return (direction || 'asc') === 'asc' ? la.localeCompare(lb) : lb.localeCompare(la);
+//       });
+//     }
+//     processedChartData = {
+//       ...processedChartData,
+//       labels: indices.map(i => (processedChartData as any).labels[i]),
+//       datasets: processedChartData.datasets.map((ds: any) => ({
+//         ...ds,
+//         data: indices.map(i => ds.data[i])
+//       }))
+//     } as any;
+    
+//   }
+// }
+
+
+
+
+processedChartData?.datasets?.forEach((ds: any, idx: number) => {
+  console.log(`Dataset ${idx}`, {
+    label: ds.label,
+    type: ds.type,
+    dataSample: ds.data?.slice(0, 5),
+    isPercentage: ds.isPercentage,
+    backgroundColor: Array.isArray(ds.backgroundColor)
+      ? 'array'
+      : ds.backgroundColor,
+    borderColor: ds.borderColor,
+  });
+});
+
+
+
+
+
+const orderBy = element?.axisInfo?.orderBy;
+
+if (
+  orderBy?.column &&
+  orderBy?.direction &&
+  processedChartData?.labels?.length &&
+  processedChartData?.datasets?.length
+) {
+  const normalize = (v?: string) =>
+    typeof v === 'string'
+      ? v.split('.').pop()?.trim().toLowerCase()
+      : undefined;
+
+  const targetColumn = normalize(orderBy.column);
+
+  // Try to resolve dataset by label
+  let sortDatasetIndex = processedChartData.datasets.findIndex(
+    ds => normalize(ds.label) === targetColumn
+  );
+  const isLabelSort = sortDatasetIndex === -1;
+  // Fallback ONLY if not found
+  if (sortDatasetIndex === -1) {
+    sortDatasetIndex = 0;
   }
+
+  const indices = processedChartData.labels
+  .map((_, i) => i)
+  .sort((a, b) => {
+    // LABEL SORT (ledger_group, category, etc.)
+    if (isLabelSort) {
+      const la = String(processedChartData.labels[a] ?? '');
+      const lb = String(processedChartData.labels[b] ?? '');
+
+      return orderBy.direction === 'desc'
+        ? lb.localeCompare(la)
+        : la.localeCompare(lb);
+    }
+
+    // VALUE SORT (ledger_amount, sales, etc.)
+    const va = Number(
+      processedChartData.datasets[sortDatasetIndex].data[a] ?? 0
+    );
+    const vb = Number(
+      processedChartData.datasets[sortDatasetIndex].data[b] ?? 0
+    );
+
+    return orderBy.direction === 'desc' ? vb - va : va - vb;
+  });
+
+  processedChartData = {
+    ...processedChartData,
+    labels: indices.map(i => processedChartData.labels[i]),
+    datasets: processedChartData.datasets.map(ds => ({
+      ...ds,
+      data: indices.map(i => ds.data[i]),
+    })),
+  };
 }
+
+const finalChartData = isPaginated
+  ? (() => {
+      const startIndex = currentPage * ITEMS_PER_PAGE;
+      const endIndex = startIndex + ITEMS_PER_PAGE;
+      return {
+        labels: processedChartData.labels.slice(startIndex, endIndex),
+        datasets: processedChartData.datasets.map(ds => ({
+          ...ds,
+          data: ds.data.slice(startIndex, endIndex),
+        })),
+      };
+    })()
+  : processedChartData;
+
+
 
 if (element.type === "stackedBar" || element.type === "stackedColumn") {
   const colorMap = element?.customizations?.dataColorMap || {};
@@ -2639,6 +2752,9 @@ const pieChartData = {
 
 // Calculate total for percentage computation in pie legend
 const pieTotal = pieChartData.datasets[0].data.reduce((a, b) => a + b, 0);
+const stopPropagation = (e: React.SyntheticEvent) => {
+  e.stopPropagation();
+};
 
 const pieOptions = {
   ...chartSpecificOptions,
@@ -2648,6 +2764,7 @@ const pieOptions = {
       display: false, // Hide default legend, we'll show custom one
     },
     tooltip: {
+      enabled: false,
       ...chartSpecificOptions.plugins.tooltip,
       callbacks: {
         label: function(context) {
@@ -2668,9 +2785,40 @@ const pieOptions = {
 // Check if this is a pie chart type
 const isPieChartType = ['pie', 'halfPie', 'hollowPie'].includes(element.type);
 
+const formatValueByUnits = (value: any, units: string = 'auto') => {
+  const num = Number(value);
+  if (isNaN(num)) return value;
+
+  const trim = (n: number) =>
+    n.toFixed(2).replace(/\.?0+$/, '');
+
+  switch (units) {
+    case 'none':
+      return num.toLocaleString();
+
+    case 'K':
+    case 'thousands':
+      return trim(num / 1_000) + 'K';
+
+    case 'M':
+    case 'millions':
+      return trim(num / 1_000_000) + 'M';
+
+    case 'B':
+    case 'billions':
+      return trim(num / 1_000_000_000) + 'B';
+
+    case 'auto':
+    default:
+      if (Math.abs(num) >= 1_000_000_000) return trim(num / 1_000_000_000) + 'B';
+      if (Math.abs(num) >= 1_000_000) return trim(num / 1_000_000) + 'M';
+      if (Math.abs(num) >= 1_000) return trim(num / 1_000) + 'K';
+      return num.toLocaleString();
+  }
+};
+
 return (
-   <div 
-     className="relative w-full h-full overflow-visible"
+   <div className="relative w-full h-full overflow-hidden"
      style={{
        // Apply wrapper-level drop shadow to guarantee visibility even if inner card blends
        filter: element.customizations?.shadow?.enabled 
@@ -2679,7 +2827,7 @@ return (
      }}
    >
     {/* Main chart container */}
-    <div className="w-full h-full relative overflow-visible">
+    <div className="w-full h-full relative overflow-hidden">
       <div 
         id={`chart-${element.id}`} 
         className={`relative w-full h-full rounded-lg shadow-sm overflow-visible ${element.customizations?.backgroundColor ? 'custom-chart-background' : ''}`}
@@ -2716,10 +2864,15 @@ return (
               </div>
             ) : (
               <>
-                {/* Main chart */}
+                 {/* Main chart wrapper: flex for chart + legend side-by-side (scrollable container fix) */}
+                <div className={`flex w-full h-full ${isPieChartType ? 'items-center justify-center gap-4' : 'flex-col'}`}>
+                
+                  {/* Chart Canvas Container */}
+                  <div className={`flex items-center justify-center ${isPieChartType ? 'w-3/4 h-full' : 'w-full h-full'}`}>
                 {(() => {
                   // Final data just before render; force fill color when requested
-                  let renderData: any = ['pie', 'halfPie', 'hollowPie'].includes(element.type) ? pieChartData : (customChartOptions?.processedChartData || processedChartData);
+                  const isBarChart = ['bar', 'stackedBar', 'stackedColumn', 'stripedBar', 'barLine'].includes(element.type);
+                  let renderData: any =['pie', 'halfPie', 'hollowPie'].includes(element.type) ? pieChartData : finalChartData;
                   const hasRules = !!customChartOptions?.conditionalFormatting?.enabled;
                   const hasMap = !!(element?.customizations?.dataColorMap && Object.keys(element.customizations.dataColorMap).length > 0);
                   const chartColor = element?.customizations?.dataColors?.primary;
@@ -2745,6 +2898,7 @@ return (
                       })
                     } as any;
                   }
+                  
                   
                   // For stacked bar/column charts, apply colors per dataset (series)
                   if (isStackedChart && hasMap && renderData?.datasets) {
@@ -2795,93 +2949,84 @@ return (
                   }
                   
                   // For pie charts, render with custom legend on the right
-                  if (isPieChartType) {
-                    return (
-                      <div className="flex items-center justify-center w-full h-full gap-4">
-                        {/* Pie Chart */}
-                        <div className="w-3/4 h-full flex items-center justify-center">
-                          <ChartComponent
-                            key={`chart-${element.id}-${element.type}-${chartUpdateTrigger}`}
-                            ref={chartRef}
-                            data={renderData}
-                            options={pieOptions}
-                            redraw={false}
-                            {...(element.customizations?.altText ? { 'aria-label': element.customizations.altText } : {})}
-                          />
-                        </div>
-                        {/* Custom Legend with Values */}
-                        <div className="w-1/4 overflow-y-auto max-h-full">
-                          <div className="space-y-1.5">
-                            {pieChartData.labels.map((label: string, idx: number) => {
-                              const value = pieChartData.datasets[0].data[idx];
-                              const percentage = pieTotal > 0 ? ((value / pieTotal) * 100).toFixed(1) : '0';
-                              const bgColor = Array.isArray(pieChartData.datasets[0].backgroundColor) 
-                                ? pieChartData.datasets[0].backgroundColor[idx] 
-                                : pieChartData.datasets[0].backgroundColor;
-                              
-                              // Format value based on valueFormat customization
-                              const formatLegendValue = (val: any) => {
-                                const units = element.customizations?.valueFormat?.units || 'auto';
-                                const maxDecimals = 2;
-                                const num = Number(val);
+                 if (isPieChartType) {
+  return (
+    <div className="flex w-full h-full items-center gap-4">
+      
+      {/* ================= PIE CHART (NO SCROLL) ================= */}
+      <div className="flex-[5.6] h-full flex items-center justify-center">
+    <ChartComponent
+      key={`chart-${element.id}-${element.type}-${chartUpdateTrigger}`}
+      ref={chartRef}
+      data={renderData}
+      options={pieOptions}
+      redraw={false}
+      {...(element.customizations?.altText
+        ? { 'aria-label': element.customizations.altText }
+        : {})}
+    />
+  </div>
 
-                                if (isNaN(num)) return val;
+      {/* ================= SCROLLABLE LEGEND ONLY ================= */}
+      <div
+        className="w-42 h-full border-l pl-8 overscroll-contain"
+        onMouseDown={stopPropagation}
+        onPointerDown={stopPropagation}
+         onWheel={stopPropagation}
+        >
+        <div className="h-full overflow-y-auto pr-2 space-y-1.5">
 
-                                const formatNumber = (value: number, divisor = 1, suffix = '') => {
-                                  const formatted = (value / divisor)
-                                    .toFixed(maxDecimals)
-                                    .replace(/\.?0+$/, ''); // trim trailing zeros
-                                  return formatted + suffix;
-                                };
+          {pieChartData.labels.map((label: string, idx: number) => {
+            const value = pieChartData.datasets[0].data[idx];
+            const percentage =
+              pieTotal > 0
+                ? ((value / pieTotal) * 100).toFixed(1)
+                : '0';
 
-                                const formatAuto = (n: number) => {
-                                  const abs = Math.abs(n);
-                                  if (abs >= 1_000_000_000) return formatNumber(n, 1_000_000_000, 'B');
-                                  if (abs >= 1_000_000) return formatNumber(n, 1_000_000, 'M');
-                                  if (abs >= 1_000) return formatNumber(n, 1_000, 'K');
-                                  return formatNumber(n); // decimals even below 1K
-                                };
+            const bgColor = Array.isArray(
+              pieChartData.datasets[0].backgroundColor
+            )
+              ? pieChartData.datasets[0].backgroundColor[idx]
+              : pieChartData.datasets[0].backgroundColor;
 
-                                if (units === 'none') return formatNumber(num);
-                                if (units === 'auto') return formatAuto(num);
-                                if (units === 'K' || units === 'thousands') return formatNumber(num, 1_000, 'K');
-                                if (units === 'M' || units === 'millions') return formatNumber(num, 1_000_000, 'M');
-                                if (units === 'B' || units === 'billions') return formatNumber(num, 1_000_000_000, 'B');
 
-                                return formatNumber(num);
-                              };
+            return (
+              <div
+                key={idx}
+                className="flex items-center gap-2 px-2 py-1 rounded hover:bg-gray-50"
+              >
+                {/* Color */}
+                <div
+                  className="w-3 h-3 rounded-sm flex-shrink-0"
+                  style={{ backgroundColor: bgColor }}
+                />
 
-                              
-                              return (
-                                <div 
-                                  key={idx} 
-                                  className="flex items-center gap-1 py-1 px-1 mr-1 rounded hover:bg-gray-50 transition-colors"
-                                >
-                                  <div 
-                                    className="w-3 h-3 rounded-sm flex-shrink-0" 
-                                    style={{ backgroundColor: bgColor }}
-                                  />
-                                  <div className="flex-1 min-w-0">
-                                    <div className="text-xs font-medium text-gray-700 truncate" title={label}>
-                                      {label}
-                                    </div>
-                                  </div>
-                                  <div className="flex-shrink-0 text-right">
-                                    <span className="text-xs font-semibold text-gray-800">
-                                      {formatLegendValue(value)}
-                                    </span>
-                                    <span className="text-xs text-gray-500 ml-1">
-                                      ({percentage}%)
-                                    </span>
-                                  </div>
-                                </div>
-                              );
-                            })}
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  }
+                {/* LABEL (priority) */}
+                <div className="flex-1 min-w-0">
+                  <div
+                    className="text-xs font-medium text-gray-700 truncate"
+                    title={label}
+                  >
+                    {label}
+                  </div>
+                </div>
+
+                {/* VALUE */}
+                <div className="flex-shrink-0 text-right whitespace-nowrap">
+                  <span className="text-xs font-semibold text-gray-800">
+                    {formatValueByUnits(value, element.customizations?.valueFormat?.units)}
+                  </span>
+                </div>
+              </div>
+            );
+          })}
+
+        </div>
+      </div>
+    </div>
+  );
+}
+
                   
                   return (
        
@@ -2896,6 +3041,7 @@ return (
                     />
                   );
                 })()}
+                  
 
                 {/* Small multiples grid */}
                 {element.customizations?.smallMultiples?.enabled && element.customizations?.smallMultiples?.groupBy && Array.isArray(element.chartData?.rawData) && element.chartData.rawData.length > 0 && (
@@ -2928,6 +3074,8 @@ return (
                     })()}
                   </div>
                 )}
+                </div>
+                </div>
               </>
             )}
           </div>
