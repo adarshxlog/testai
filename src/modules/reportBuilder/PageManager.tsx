@@ -155,7 +155,7 @@ function PageManager({ pages, currentPageId, onPageAdd, onPageChange, onPageRemo
         </div>
       </div>
 
-      <style jsx>{`
+      <style >{`
         .custom-scrollbar::-webkit-scrollbar {
           width: 4px;
         }

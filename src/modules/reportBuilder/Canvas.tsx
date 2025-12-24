@@ -7,6 +7,8 @@ import { CircleX } from 'lucide-react';
 
 function Canvas({ elements, setElements, canvasSize, pageId, isActive, onElementSelect, showCustomizePanel, filteredData }) {
   const [hoveredElement, setHoveredElement] = useState(null);
+  const [focusedElementId, setFocusedElementId] = useState(null);
+  
   const [, drop] = useDrop(() => ({
     accept: 'element',
     drop: (item, monitor) => {
@@ -23,6 +25,7 @@ function Canvas({ elements, setElements, canvasSize, pageId, isActive, onElement
         type: item.type,
         position,
         size: { width: 400, height: 300 },
+        zIndex: elements.length + 1, 
       };
 
       setElements([...elements, newElement]);
@@ -37,9 +40,24 @@ function Canvas({ elements, setElements, canvasSize, pageId, isActive, onElement
 
   const handleElementRemove = (id) => {
     setElements(elements.filter(el => el.id !== id));
+    if (focusedElementId === id) {
+      setFocusedElementId(null);
+    }
   };
 
-  // Grid size in pixels
+  const bringToFront = (elementId) => {
+    setFocusedElementId(elementId);
+    
+    const maxZIndex = Math.max(...elements.map(el => el.zIndex || 0), 0);
+    
+    setElements(elements.map(el => 
+      el.id === elementId 
+        ? { ...el, zIndex: maxZIndex + 1 } 
+        : el
+    ));
+  };
+
+
   const gridSize = 15;
 
   return (
@@ -70,12 +88,27 @@ function Canvas({ elements, setElements, canvasSize, pageId, isActive, onElement
           boxShadow: '0 0 10px rgba(0,0,0,0.1)',
           display: isActive ? 'block' : 'none', // Hide inactive pages
         }}
+        onClick={(e) => {
+          if (e.target === e.currentTarget) {
+            setFocusedElementId(null);
+          }
+        }}
       >
-        {elements.map((element) => (
+        {elements.map((element, index) => (
           <Rnd
             key={element.id}
             size={{ width: element.size.width, height: element.size.height }}
             position={{ x: element.position.x, y: element.position.y }}
+            style={{ 
+              zIndex: element.zIndex || index + 1,
+              // outline: focusedElementId === element.id ? '1px shadow solid #3b82f6' : 'none',
+              boxShadow: focusedElementId === element.id
+                ? '0 0 6px 1px rgba(59, 130, 246, 0.7)'
+                : 'none',
+
+              outlineOffset: '2px',
+            }}
+            onDragStart={() => bringToFront(element.id)}
             onDragStop={(e, d) => {
               // Snap to grid
               const newX = Math.round(d.x / gridSize) * gridSize;
@@ -84,6 +117,7 @@ function Canvas({ elements, setElements, canvasSize, pageId, isActive, onElement
                 position: { x: newX, y: newY } 
               });
             }}
+            onResizeStart={() => bringToFront(element.id)}
             onResizeStop={(e, direction, ref, delta, position) => {
               // Snap size to grid
               const newWidth = Math.round(parseInt(ref.style.width, 10) / gridSize) * gridSize;
@@ -106,14 +140,21 @@ function Canvas({ elements, setElements, canvasSize, pageId, isActive, onElement
                 width: '100%', 
                 height: '100%',
                 backgroundColor: 'white',
-                boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
+                boxShadow: focusedElementId === element.id 
+                  ? '0 4px 12px rgba(59, 130, 246, 0.3)' 
+                  : '0 2px 4px rgba(0,0,0,0.1)',
                 borderRadius: '4px',
                 // Allow chart shadows to render outside card when enabled; otherwise keep original clipping
-                overflow: (element?.customizations && element.customizations.shadow?.enabled) ? 'visible' : 'hidden'
+                overflow: (element?.customizations && element.customizations.shadow?.enabled) ? 'visible' : 'hidden',
+                transition: 'box-shadow 0.2s ease',
               }}
               onMouseEnter={() => setHoveredElement(element.id)}
               onMouseLeave={() => setHoveredElement(null)}
-              onClick={() => onElementSelect && onElementSelect(element)}
+              onClick={(e) => {
+                e.stopPropagation();
+                bringToFront(element.id);
+                onElementSelect && onElementSelect(element);
+              }}
             >
               <ElementRenderer 
                 element={element} 
@@ -121,12 +162,20 @@ function Canvas({ elements, setElements, canvasSize, pageId, isActive, onElement
                 filteredData={element.filteredData || filteredData}
               />
               {hoveredElement === element.id && (
-                <div className="element-controls absolute top-2 right-2">
-                  <button type="button" className="bg-white rounded-md p-1 inline-flex items-center justify-center text-gray-400 hover:text-gray-500 hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-indigo-500"
-                  onClick={() => handleElementRemove(element.id)}>
+                <div className="element-controls absolute top-2 right-2" style={{ zIndex: 9999 }}>
+                  <button 
+                    type="button" 
+                    className="bg-white rounded-md p-1 inline-flex items-center justify-center text-gray-400 hover:text-gray-500 hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-indigo-500"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      e.preventDefault();
+                      handleElementRemove(element.id);
+                    }}
+                  >
                     <span className="sr-only">Close menu</span>
                     <svg className="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                      {/* <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /> */}
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M18 6L6 18M6 6l12 12" />
                     </svg>
                   </button>
                 </div>
