@@ -2244,26 +2244,61 @@ if (element.customizations) {
   // Apply data labels & positioning
   if (element.customizations.dataLabels) {
     if (finalOptions.plugins?.datalabels) {
-      finalOptions.plugins.datalabels.display = element.customizations.dataLabels.visible;
-      if (element.customizations.dataLabels.fontSize) {
+      const isStackedChart = ['stackedBar', 'stackedColumn'].includes(element.type);
+      const showLabels = element.customizations.dataLabels.visible;
+      
+      // For stacked charts, use smart display logic that only shows labels on top of stack
+      // to avoid overlapping/congestion on small stacks
+      if (isStackedChart) {
+        finalOptions.plugins.datalabels.display = (context: any) => {
+          if (!showLabels) return false;
+          const chart = context.chart;
+          const lastVisibleDatasetIndex = chart.data.datasets
+            .map((ds: any, i: number) => chart.isDatasetVisible(i))
+            .lastIndexOf(true);
+          return context.datasetIndex === lastVisibleDatasetIndex;
+        };
+      } else {
+        finalOptions.plugins.datalabels.display = showLabels;
+      }
+      
+      // For stacked charts, use dynamic font sizing based on bar width to prevent overflow
+      if (isStackedChart) {
+        const customFontSize = element.customizations.dataLabels.fontSize;
+        finalOptions.plugins.datalabels.font = (context: any) => {
+          const bar = context.chart.getDatasetMeta(context.datasetIndex).data[context.dataIndex];
+          if (!bar || bar.width < 5) return { size: 0 }; // Hide if bar is too narrow
+          
+          const maxFontSize = customFontSize || 11;
+          const minFontSize = 5;
+          const availableWidth = bar.width;
+          const dynamicSize = Math.floor((availableWidth - 5) / 1.2);
+          const finalSize = Math.max(minFontSize, Math.min(dynamicSize, maxFontSize));
+          
+          return {
+            size: finalSize,
+            family: 'Inter, sans-serif',
+          };
+        };
+      } else if (element.customizations.dataLabels.fontSize) {
         finalOptions.plugins.datalabels.font.size = element.customizations.dataLabels.fontSize;
       }
+      
       if (element.customizations.dataLabels.color) {
         finalOptions.plugins.datalabels.color = element.customizations.dataLabels.color;
       }
-      // Number shortening for label text
-      finalOptions.plugins.datalabels.formatter = (value: any) => {
-        const units = element.customizations?.valueFormat?.units || 'auto';
-        const num = Number(value);
-        if (isNaN(num)) return value;
-        
-        const formatAuto = (n: number) => {
-          if (Math.abs(n) >= 1_000_000_000) return (n / 1_000_000_000).toFixed(1) + 'B';
-          if (Math.abs(n) >= 1_000_000) return (n / 1_000_000).toFixed(1) + 'M';
-          if (Math.abs(n) >= 1_000) return (n / 1_000).toFixed(1) + 'K';
-          return n.toLocaleString();
-        };
-        
+      
+      // Number shortening for label text - for stacked charts, show the total sum
+      const units = element.customizations?.valueFormat?.units || 'auto';
+      const formatAuto = (n: number) => {
+        if (Math.abs(n) >= 1_000_000_000) return (n / 1_000_000_000).toFixed(1) + 'B';
+        if (Math.abs(n) >= 1_000_000) return (n / 1_000_000).toFixed(1) + 'M';
+        if (Math.abs(n) >= 1_000) return (n / 1_000).toFixed(1) + 'K';
+        return n.toLocaleString();
+      };
+      
+      const formatValue = (num: number) => {
+        if (isNaN(num)) return num;
         if (units === 'none') return num.toLocaleString();
         if (units === 'auto') return formatAuto(num);
         if (units === 'K' || units === 'thousands') return (num / 1_000).toFixed(1) + 'K';
@@ -2271,18 +2306,58 @@ if (element.customizations) {
         if (units === 'B' || units === 'billions') return (num / 1_000_000_000).toFixed(1) + 'B';
         return num.toLocaleString();
       };
+      
+      if (isStackedChart) {
+        // For stacked charts, calculate and display the total sum of the stack
+        finalOptions.plugins.datalabels.formatter = (value: any, context: any) => {
+          const dataIndex = context.dataIndex;
+          const datasets = context.chart.data.datasets;
+          let total = 0;
+          for (let i = 0; i < datasets.length; i++) {
+            if (context.chart.isDatasetVisible(i)) {
+              total += parseFloat(datasets[i].data[dataIndex]) || 0;
+            }
+          }
+          return formatValue(total);
+        };
+      } else {
+        finalOptions.plugins.datalabels.formatter = (value: any) => {
+          const num = Number(value);
+          if (isNaN(num)) return value;
+          return formatValue(num);
+        };
+      }
+      
+      // Position handling - stacked charts need special anchor/align to show at top of stack
       if (element.customizations.dataLabels.position) {
         const pos = element.customizations.dataLabels.position;
-        if (pos === 'top') {
+        if (isStackedChart) {
+          // For stacked charts, always anchor at the end (top of stack) regardless of position setting
+          // but adjust alignment based on user preference
           finalOptions.plugins.datalabels.anchor = 'end';
-          finalOptions.plugins.datalabels.align = 'top';
-        } else if (pos === 'bottom') {
-          finalOptions.plugins.datalabels.anchor = 'start';
-          finalOptions.plugins.datalabels.align = 'bottom';
-        } else if (pos === 'center') {
-          finalOptions.plugins.datalabels.anchor = 'center';
-          finalOptions.plugins.datalabels.align = 'center';
+          if (pos === 'top') {
+            finalOptions.plugins.datalabels.align = 'top';
+          } else if (pos === 'center') {
+            finalOptions.plugins.datalabels.align = 'end'; // Keep near top but centered on stack edge
+          } else {
+            finalOptions.plugins.datalabels.align = 'top';
+          }
+        } else {
+          if (pos === 'top') {
+            finalOptions.plugins.datalabels.anchor = 'end';
+            finalOptions.plugins.datalabels.align = 'top';
+          } else if (pos === 'bottom') {
+            finalOptions.plugins.datalabels.anchor = 'start';
+            finalOptions.plugins.datalabels.align = 'bottom';
+          } else if (pos === 'center') {
+            finalOptions.plugins.datalabels.anchor = 'center';
+            finalOptions.plugins.datalabels.align = 'center';
+          }
         }
+      } else if (isStackedChart) {
+        // Default position for stacked charts
+        finalOptions.plugins.datalabels.anchor = 'end';
+        finalOptions.plugins.datalabels.align = 'top';
       }
     }
   }
