@@ -29,9 +29,9 @@ import {
   Palette,
 } from "lucide-react"
 import PageManager from "./PageManager"
-import axios from "axios"
 import DraggableColumn from "./DraggableColumn"
 import ErrorModal from "./errorModals/ErrorModal"
+import { getTables, getTableColumnsWithTypes, fetchReportData } from "./apiRoutes/api"
 
 const DraggableElement = ({ type, icon: Icon, label, onAdd }) => {
   const [{ isDragging }, drag] = useDrag(() => ({
@@ -178,7 +178,7 @@ function Utilitybar({
   // }, [])
 
   useEffect(() => {
-      fetchTables()
+      fetchTablesData()
   }, [])
 
   useEffect(() => {
@@ -216,62 +216,31 @@ function Utilitybar({
   const filteredElements = elementCategories[activeCategory].filter((element) =>
     element.label.toLowerCase().includes(searchTerm.toLowerCase()),
   )
-  const validToken = localStorage.getItem('token');
-  const url = import.meta.env.VITE_API_BASE_URL;
 
-  // const fetchDatabases = async () => {
-  //   try {
-  //     const response = await axios.get(url + "/queryDB/tables", {
-  //       headers: {
-  //         Authorization: validToken,
-  //         'Content-Type': 'application/json',
-  //       },
-  //     });
-  
-  //     setDatabases(response.data.data.map((db) => ({ datname: db })));
-  //   } catch (error) {
-  //     console.error("Error fetching databases:", error);
-  //   }
-  // }
-  
-
-  const fetchTables = async () => {
+  const fetchTablesData = async () => {
     try {
-      const response = await axios.get(`${url}/queryDB/tables`, {
-        headers: {
-          Authorization: validToken,
-          'Content-Type': 'application/json',
-        },
-      });
-      console.log('Response data:', response.data);
+      const tablesData = await getTables();
+      console.log('Tables data:', tablesData);
 
-      if (Array.isArray(response.data.data)) {
-        setTables(response.data.data);
+      if (Array.isArray(tablesData)) {
+        setTables(tablesData);
       } else {
-        console.error("Expected an array in response.data.data, but got:", response.data.data);
+        console.error("Expected an array from getTables, but got:", tablesData);
       }
     } catch (error) {
       console.error("Error fetching tables:", error);
     }
   };
 
-  
-
   const fetchColumns = async (table) => {
     try {
-      const response = await axios.get(`${url}/queryDB/tables/${table}/columns-with-types`, {
-        headers: {
-          Authorization: validToken,
-          "Content-Type": "application/json",
-        },
-      });
-  
-      console.log("Response data:", response.data);
-  
-      if (Array.isArray(response.data.data)) {
+      const columnsData = await getTableColumnsWithTypes(table);
+      console.log("Columns data:", columnsData);
+
+      if (Array.isArray(columnsData)) {
         setColumns((prev) => ({
           ...prev,
-          [table]: response.data.data.map((col) => ({
+          [table]: columnsData.map((col) => ({
             column_name: col.column_name,
             data_type: col.data_type,
             detailed_type: col.detailed_type,
@@ -279,122 +248,59 @@ function Utilitybar({
           })),
         }));
       } else {
-        console.error("Expected an array in response.data.data, but got:", response.data.data);
+        console.error("Expected an array from getTableColumnsWithTypes, but got:", columnsData);
       }
     } catch (error) {
       console.error("Error fetching columns:", error);
     }
   };
-  
-  
 
   const fetchTableData = async () => {
     try {
-      const validToken = localStorage.getItem('token');
-      
-      // If no join is specified, use the simpler API endpoint
-      if (!joinType || !joinTable) {
-        const response = await axios.get(`${url}/queryDB/tables/${selectedTable}/data`, {
-          headers: {
-            Authorization: `${validToken}`,
-            "Content-Type": "application/json",
-          },
-        });
-        
-        if (response.data && Array.isArray(response.data.data)) {
-          if (response.data.data.length > 0) {
-            setTableData(response.data.data)
-            setIsNextDisabled(false)
-            console.log("Table data fetched:", response.data.data)
-            
-            // Pass data to pivot table if it's currently shown
-            if (showPivotTable && onPivotTableDataUpdate) {
-              onPivotTableDataUpdate(response.data.data);
-            }
-          } else {
-            console.log("No data found")
-            setTableData([])
-            setIsErrorModalVisible(true)
-            setIsNextDisabled(true)
-            setErrorMessage("No data found. Please check your query parameters.")
-          }
-        } else {
-          console.error("Invalid data format received:", response.data)
-          setTableData([])
-          setIsErrorModalVisible(true)
-          setIsNextDisabled(true)
-          setErrorMessage("Invalid data format received from the server.")
-        }
-        return;
-      }
-      
-      // For join queries, use the original API endpoint
-      const selectedColumns = {}
-      if (selectedTable && columns[selectedTable]) {
-        selectedColumns[selectedTable] = columns[selectedTable].map((col) => col.column_name)
-      }
-      if (joinTable && columns[joinTable]) {
-        selectedColumns[joinTable] = columns[joinTable].map((col) => col.column_name)
-      }
-  
-      const requestData = {
+      // Use the centralized API function that handles joins on the backend
+      const data = await fetchReportData({
         mainTable: selectedTable,
-        joinTable,
-        selectedColumns,
-        joinType,
-        joinCondition,
-        dateColumn,
-        startDate,
-        endDate,
-        dataType,
-      }
-  
-      const response = await axios.post(`${url}/queryDB/execute-query`, requestData, {
-        headers: {
-          Authorization: `${validToken}`,
-          "Content-Type": "application/json",
-        },
+        joinTable: joinTable || undefined,
+        columns,
+        joinType: joinType || undefined,
+        joinCondition: joinCondition || undefined,
+        dateColumn: dateColumn || undefined,
+        startDate: startDate || undefined,
+        endDate: endDate || undefined,
+        dataType: dataType || 'Default',
       });
-      
-      if (response.data && Array.isArray(response.data.data)) {
-        if (response.data.data.length > 0) {
-          setTableData(response.data.data)
-          setIsNextDisabled(false)
-          console.log("Table data fetched:", response.data.data)
-          
-          // Pass data to pivot table if it's currently shown
-          if (showPivotTable && onPivotTableDataUpdate) {
-            onPivotTableDataUpdate(response.data.data);
-          }
-        } else {
-          console.log("No data found")
-          setTableData([])
-          setIsErrorModalVisible(true)
-          setIsNextDisabled(true)
-          setErrorMessage("No data found. Please check your query parameters.")
+
+      if (Array.isArray(data) && data.length > 0) {
+        setTableData(data);
+        setIsNextDisabled(false);
+        console.log("Table data fetched:", data);
+
+        // Pass data to pivot table if it's currently shown
+        if (showPivotTable && onPivotTableDataUpdate) {
+          onPivotTableDataUpdate(data);
         }
       } else {
-        console.error("Invalid data format received:", response.data)
-        setTableData([])
-        setIsErrorModalVisible(true)
-        setIsNextDisabled(true)
-        setErrorMessage("Invalid data format received from the server.")
+        console.log("No data found");
+        setTableData([]);
+        setIsErrorModalVisible(true);
+        setIsNextDisabled(true);
+        setErrorMessage("No data found. Please check your query parameters.");
       }
     } catch (error) {
-      console.error("Error fetching table data:", error)
-      setTableData([])
-      setIsErrorModalVisible(true)
-      setIsNextDisabled(true)
+      console.error("Error fetching table data:", error);
+      setTableData([]);
+      setIsErrorModalVisible(true);
+      setIsNextDisabled(true);
       setErrorMessage(
-        error.response?.data?.details || error.response?.data?.error || "An error occurred while fetching data",
-      )
-  
+        error.response?.data?.details || error.response?.data?.error || error.message || "An error occurred while fetching data"
+      );
+
       // Clear table selection if table not found
       if (error.response?.data?.details?.includes("Table not found")) {
-        setSelectedTable("")
+        setSelectedTable("");
       }
     }
-  }
+  };
   
 
   const clearStateData = (currentStep) => {
@@ -762,23 +668,37 @@ function Utilitybar({
           </div>
         )
       case 3:
+        // Derive columns from the actual tableData returned from backend
+        const dataColumns = tableData && tableData.length > 0 
+          ? Object.keys(tableData[0]).map((colName) => {
+              // Try to find column metadata from the columns state
+              let dataType = 'text';
+              for (const [table, cols] of Object.entries(columns)) {
+                const found = cols.find((c) => c.column_name === colName);
+                if (found) {
+                  dataType = found.data_type;
+                  break;
+                }
+              }
+              return { column_name: colName, data_type: dataType };
+            })
+          : [];
+
         return (
           <div className="space-y-4 ">
             <h2 className="text-xl font-semibold">3: Draggable Columns</h2>
             {tableData && (
               <div className="mt-4 overflow-y-auto max-h-36">
                 <div className="grid grid-cols-1 gap-1">
-                  {Object.entries(columns).flatMap(([table, cols]) =>
-                    cols.map((column) => (
-                      <DraggableColumn
-                        key={`${table}.${column.column_name}`}
-                        column={column.column_name}
-                        dataType={column.data_type}
-                        tableName={table}
-                        data={tableData}
-                      />
-                    )),
-                  )}
+                  {dataColumns.map((column) => (
+                    <DraggableColumn
+                      key={column.column_name}
+                      column={column.column_name}
+                      dataType={column.data_type}
+                      tableName={selectedTable}
+                      data={tableData}
+                    />
+                  ))}
                 </div>
               </div>
             )}
