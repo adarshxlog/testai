@@ -261,54 +261,43 @@ datalabels: {
       display: (context) => {
           const chart = context.chart;
           const value = context.dataset.data[context.dataIndex];
-          const label = context.dataset.label;
 
-          // ... (Global visibility and Pie logic) ...
+          // Global visibility check
           if (customizations?.dataLabels?.visible === false) { return false; }
-          if (['pie', 'halfPie', 'hollowPie'].includes(chartType)) { /* ... */ }
+          if (['pie', 'halfPie', 'hollowPie'].includes(chartType)) { return true; }
 
           
-          // Logic for STACKED bars/columns
+          // Logic for STACKED bars/columns - only show labels that fit without overlap
           if (['stackedBar', 'stackedColumn'].includes(chartType)) { 
-            if (value === 0) { return false; }
+            if (value === 0 || value === null || value === undefined) { return false; }
 
-            // --- 1. Global Percentage Check (Relevance Filter) ---
-            const datasets = chart.data.datasets;
-            let globalYAxisTotal = 0; 
-            datasets.forEach((dataset, datasetIndex) => {
-                if (chart.isDatasetVisible(datasetIndex)) { 
-                    dataset.data.forEach(dataValue => {
-                        globalYAxisTotal += Math.abs(parseFloat(dataValue) || 0);
-                    });
-                }
-            });
-            if (globalYAxisTotal === 0) return false;
-
-            const segmentPercentageOfGlobal = (Math.abs(value) / globalYAxisTotal) * 100;
-            const minPercentageDisplay = 5; 
-            const passesPercentageCheck = segmentPercentageOfGlobal >= minPercentageDisplay;
-
-            // --- 2. Physical Pixel Height Check (Anti-Overlap Filter) ---
+            // Get the bar element to measure its physical size
             const meta = chart.getDatasetMeta(context.datasetIndex);
             const element = meta.data[context.dataIndex];
             
+            if (!element) return false;
+            
+            // Calculate segment height
             let segmentHeight = 0;
-            if (element && element.height) { 
-                segmentHeight = element.height;
-            } else if (element && element.base !== undefined && element.y !== undefined) {
-                 segmentHeight = Math.abs(element.y - element.base);
+            if (element.height !== undefined && element.height !== null) { 
+                segmentHeight = Math.abs(element.height);
+            } else if (element.base !== undefined && element.y !== undefined) {
+                segmentHeight = Math.abs(element.y - element.base);
             }
             
-            const minPixelHeight = 15; // Label needs 15px of height
-            const passesPixelCheck = segmentHeight >= minPixelHeight;
-
-            const shouldDisplay = passesPercentageCheck && passesPixelCheck;
-
-            if (shouldDisplay) {
-                console.log(`[Datalabel Displayed] ${label} (${segmentPercentageOfGlobal.toFixed(2)}% Global) H: ${segmentHeight.toFixed(1)}px. Value: ${value.toLocaleString()}.`);
-            }
+            // Calculate segment width
+            let segmentWidth = element.width || 0;
             
-            return shouldDisplay; 
+            // Minimum height required to display a label (font size + padding)
+            const fontSize = customizations?.dataLabels?.fontSize || 11;
+            const minPixelHeight = fontSize + 8; // Font size + some padding
+            const minPixelWidth = 20; // Minimum width for any label
+            
+            // Only display if segment is large enough to fit the label
+            const passesHeightCheck = segmentHeight >= minPixelHeight;
+            const passesWidthCheck = segmentWidth >= minPixelWidth;
+            
+            return passesHeightCheck && passesWidthCheck;
           } 
 
           // Logic for standard (non-stacked) Bar charts
@@ -328,18 +317,12 @@ datalabels: {
           }
 
           
+          // Formatter for stacked charts - show individual segment values, not sum
           if (['stackedBar', 'stackedColumn'].includes(chartType)) {
-            const dataIndex = context.dataIndex;
-            const datasets = context.chart.data.datasets;
-            let total = 0;
-            for (let i = 0; i < datasets.length; i++) {
-              if (context.chart.isDatasetVisible(i)) {
-                total += parseFloat(datasets[i].data[dataIndex]) || 0;
-              }
-            }
-            if (Math.abs(total) >= 1000000) return (total / 1000000).toFixed(1) + 'M';
-            if (Math.abs(total) >= 1000) return (total / 1000).toFixed(1) + 'K';
-            return total.toLocaleString();
+            // Format the individual segment value (not the total)
+            if (Math.abs(value) >= 1000000) return (value / 1000000).toFixed(1) + 'M';
+            if (Math.abs(value) >= 1000) return (value / 1000).toFixed(1) + 'K';
+            return value.toLocaleString();
           }
 
           // Default formatter for standard bars
@@ -377,8 +360,8 @@ datalabels: {
           };
         },
         anchor: (context) => {
-          // Position the sum label at the top of the stack
-          if (['stackedBar', 'stackedColumn'].includes(chartType)) return 'end';
+          // Position labels in the center of each segment for stacked charts
+          if (['stackedBar', 'stackedColumn'].includes(chartType)) return 'center';
           // Position standard bar labels based on value
           if (['bar', 'stripedBar', 'barLine'].includes(chartType)) {
             const value = context.dataset.data[context.dataIndex];
@@ -387,7 +370,8 @@ datalabels: {
           return 'center'; // Pie
         },
         align: (context) => {
-          if (['stackedBar', 'stackedColumn'].includes(chartType)) return 'top';
+          // Center align labels within each segment for stacked charts
+          if (['stackedBar', 'stackedColumn'].includes(chartType)) return 'center';
           if (['bar', 'stripedBar', 'barLine'].includes(chartType)) {
              const value = context.dataset.data[context.dataIndex];
             return value >= 0 ? 'top' : 'bottom';
@@ -2263,29 +2247,43 @@ if (element.customizations) {
        const isStackedChart = ['stackedBar', 'stackedColumn'].includes(element.type);
       const showLabels = element.customizations.dataLabels.visible;
       
-      // For stacked charts, use smart display logic that only shows labels on top of stack
-      // to avoid overlapping/congestion on small stacks
+      // For stacked charts, show labels on individual segments that have enough space
       if (isStackedChart) {
+        const customFontSize = element.customizations.dataLabels.fontSize || 11;
+        
         finalOptions.plugins.datalabels.display = (context: any) => {
           if (!showLabels) return false;
-          const chart = context.chart;
-          const lastVisibleDatasetIndex = chart.data.datasets
-            .map((ds: any, i: number) => chart.isDatasetVisible(i))
-            .lastIndexOf(true);
-          return context.datasetIndex === lastVisibleDatasetIndex;
+          
+          const value = context.dataset.data[context.dataIndex];
+          if (value === 0 || value === null || value === undefined) return false;
+          
+          
+          const meta = context.chart.getDatasetMeta(context.datasetIndex);
+          const element = meta.data[context.dataIndex];
+          
+          if (!element) return false;
+          
+          
+          let segmentHeight = 0;
+          if (element.height !== undefined && element.height !== null) { 
+            segmentHeight = Math.abs(element.height);
+          } else if (element.base !== undefined && element.y !== undefined) {
+            segmentHeight = Math.abs(element.y - element.base);
+          }
+          
+          const segmentWidth = element.width || 0;
+          
+          const minPixelHeight = customFontSize + 6; // + padding
+          const minPixelWidth = 20;
+          
+          return segmentHeight >= minPixelHeight && segmentWidth >= minPixelWidth;
         };
-      } else {
-        finalOptions.plugins.datalabels.display = showLabels;
-      }
-      
-      // For stacked charts, use dynamic font sizing based on bar width to prevent overflow
-      if (isStackedChart) {
-        const customFontSize = element.customizations.dataLabels.fontSize;
+        
         finalOptions.plugins.datalabels.font = (context: any) => {
           const bar = context.chart.getDatasetMeta(context.datasetIndex).data[context.dataIndex];
-          if (!bar || bar.width < 5) return { size: 0 }; // Hide if bar is too narrow
+          if (!bar || bar.width < 5) return { size: 0 };
           
-          const maxFontSize = customFontSize || 11;
+          const maxFontSize = customFontSize;
           const minFontSize = 5;
           const availableWidth = bar.width;
           const dynamicSize = Math.floor((availableWidth - 5) / 1.2);
@@ -2296,15 +2294,23 @@ if (element.customizations) {
             family: 'Inter, sans-serif',
           };
         };
-      } else if (element.customizations.dataLabels.fontSize) {
-        finalOptions.plugins.datalabels.font.size = element.customizations.dataLabels.fontSize;
+        
+        finalOptions.plugins.datalabels.anchor = 'center';
+        finalOptions.plugins.datalabels.align = 'center';
+        
+      } else {
+        finalOptions.plugins.datalabels.display = showLabels;
+        
+        if (element.customizations.dataLabels.fontSize) {
+          finalOptions.plugins.datalabels.font = { size: element.customizations.dataLabels.fontSize };
+        }
       }
       
       if (element.customizations.dataLabels.color) {
         finalOptions.plugins.datalabels.color = element.customizations.dataLabels.color;
       }
       
-      // Number shortening for label text - for stacked charts, show the total sum
+      // Number formatting for label text
       const units = element.customizations?.valueFormat?.units || 'auto';
       const formatAuto = (n: number) => {
         if (Math.abs(n) >= 1_000_000_000) return (n / 1_000_000_000).toFixed(1) + 'B';
@@ -2324,58 +2330,26 @@ if (element.customizations) {
         return num.toLocaleString();
       };
 
-       if (isStackedChart) {
-        // For stacked charts, calculate and display the total sum of the stack
-        finalOptions.plugins.datalabels.formatter = (value: any, context: any) => {
-          const dataIndex = context.dataIndex;
-          const datasets = context.chart.data.datasets;
-          let total = 0;
-          for (let i = 0; i < datasets.length; i++) {
-            if (context.chart.isDatasetVisible(i)) {
-              total += parseFloat(datasets[i].data[dataIndex]) || 0;
-            }
-          }
-          return formatValue(total);
-        };
-      } else {
-        finalOptions.plugins.datalabels.formatter = (value: any) => {
-          const num = Number(value);
-          if (isNaN(num)) return value;
-          return formatValue(num);
-        };
-      }
+      // For ALL charts (including stacked), show individual segment values, NOT sums
+      finalOptions.plugins.datalabels.formatter = (value: any) => {
+        const num = Number(value);
+        if (isNaN(num)) return value;
+        return formatValue(num);
+      };
       
-      // Position handling - stacked charts need special anchor/align to show at top of stack
-
-      if (element.customizations.dataLabels.position) {
+      // Position handling for non-stacked charts only
+      if (!isStackedChart && element.customizations.dataLabels.position) {
         const pos = element.customizations.dataLabels.position;
-        if (isStackedChart) {
-          // For stacked charts, always anchor at the end (top of stack) regardless of position setting
-          // but adjust alignment based on user preference
+        if (pos === 'top') {
           finalOptions.plugins.datalabels.anchor = 'end';
-               if (pos === 'top') {
-            finalOptions.plugins.datalabels.align = 'top';
-          } else if (pos === 'center') {
-            finalOptions.plugins.datalabels.align = 'end'; // Keep near top but centered on stack edge
-          } else {
-            finalOptions.plugins.datalabels.align = 'top';
-          }
-        } else {
-          if (pos === 'top') {
-            finalOptions.plugins.datalabels.anchor = 'end';
-            finalOptions.plugins.datalabels.align = 'top';
-          } else if (pos === 'bottom') {
-            finalOptions.plugins.datalabels.anchor = 'start';
-            finalOptions.plugins.datalabels.align = 'bottom';
-          } else if (pos === 'center') {
-            finalOptions.plugins.datalabels.anchor = 'center';
-            finalOptions.plugins.datalabels.align = 'center';
-          }
+          finalOptions.plugins.datalabels.align = 'top';
+        } else if (pos === 'bottom') {
+          finalOptions.plugins.datalabels.anchor = 'start';
+          finalOptions.plugins.datalabels.align = 'bottom';
+        } else if (pos === 'center') {
+          finalOptions.plugins.datalabels.anchor = 'center';
+          finalOptions.plugins.datalabels.align = 'center';
         }
-      } else if (isStackedChart) {
-        // Default position for stacked charts
-        finalOptions.plugins.datalabels.anchor = 'end';
-        finalOptions.plugins.datalabels.align = 'top';
       }
     }
   }
