@@ -2738,7 +2738,7 @@ const pieOptions = {
       display: false, // Hide default legend, we'll show custom one
     },
     tooltip: {
-      enabled: false,
+      enabled: true,
       ...chartSpecificOptions.plugins.tooltip,
       callbacks: {
         label: function(context) {

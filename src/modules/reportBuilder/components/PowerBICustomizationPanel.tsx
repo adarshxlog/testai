@@ -710,7 +710,7 @@ const PowerBICustomizationPanel: React.FC<PowerBICustomizationPanelProps> = ({
                   />
                 </div>
               )}
-              <div className="flex items-center gap-2">
+              {/* <div className="flex items-center gap-2">
                 <label className="text-sm text-gray-700">
                   Max area height (px):
                 </label>
@@ -724,7 +724,7 @@ const PowerBICustomizationPanel: React.FC<PowerBICustomizationPanelProps> = ({
                   className="w-24 px-2 py-1 border border-gray-300 rounded text-sm"
                   placeholder="e.g., 300"
                 />
-              </div>
+              </div> */}
 
               {/* Concatenate Labels */}
               {/* <div className="space-y-2">
@@ -935,7 +935,7 @@ const PowerBICustomizationPanel: React.FC<PowerBICustomizationPanelProps> = ({
   <div className="space-y-6">
 
     {/* Chart Value (replaces Axis Titles for Pie) */}
-    <div className="space-y-3">
+    {/* <div className="space-y-3">
       <h3 className="text-sm font-semibold text-gray-800">Value</h3>
 
       <input
@@ -989,7 +989,7 @@ const PowerBICustomizationPanel: React.FC<PowerBICustomizationPanelProps> = ({
         }
         label="Value Color"
       />
-     </div>
+     </div> */}
     </div>
    )}
 
@@ -1212,7 +1212,7 @@ const PowerBICustomizationPanel: React.FC<PowerBICustomizationPanelProps> = ({
                 Font Sizes
               </h3>
               <div className="space-y-2">
-                <div className="flex items-center gap-2">
+                {/* <div className="flex items-center gap-2">
                   <label className="text-sm text-gray-700 w-20">Axis:</label>
                   <input
                     type="number"
@@ -1227,7 +1227,7 @@ const PowerBICustomizationPanel: React.FC<PowerBICustomizationPanelProps> = ({
                     min="8"
                     max="24"
                   />
-                </div>
+                </div> */}
                 <div className="flex items-center gap-2">
                   <label className="text-sm text-gray-700 w-20">Labels:</label>
                   <input
