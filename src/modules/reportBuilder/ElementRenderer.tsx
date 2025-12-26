@@ -2756,6 +2756,29 @@ const pieOptions = {
   }),
 };
 
+if (element.customizations?.title?.color && pieOptions.plugins?.title) {
+  pieOptions.plugins.title.color = element.customizations.title.color;
+
+  // Also sync font color (Chart.js v4 compatibility)
+  pieOptions.plugins.title.font = {
+    ...pieOptions.plugins.title.font,
+    color: element.customizations.title.color,
+  };
+}
+
+if (element.customizations?.tooltip && pieOptions.plugins?.tooltip) {
+  const bg =
+    element.customizations.tooltip.backgroundColor || '#000000';
+
+  if (element.customizations.tooltip.transparency !== undefined) {
+    pieOptions.plugins.tooltip.backgroundColor = hexToRgba(
+      bg,
+      element.customizations.tooltip.transparency
+    );
+  } else {
+    pieOptions.plugins.tooltip.backgroundColor = bg;
+  }
+}
 // Check if this is a pie chart type
 const isPieChartType = ['pie', 'halfPie', 'hollowPie'].includes(element.type);
 
