@@ -1197,7 +1197,7 @@ const executeQueryAndPrepareChart = useCallback(async (sql: string, messageId: n
             normalizedText.includes(fieldName.toLowerCase()) &&
             (rawValue ? normalizedText.includes(rawValue) : false);
 
-          if (!alreadyMentioned) {
+          if (value === 0 ||!alreadyMentioned) {
             const formattedValue = formatInlineValue(value);
             processedText += `\n\n${fieldName}: ${formattedValue}`;
           }
