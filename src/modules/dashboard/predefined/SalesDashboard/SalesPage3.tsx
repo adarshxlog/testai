@@ -287,7 +287,7 @@ export default function SalesPage3() {
                     tickFormatter={(value) =>
                       formatCurrency(value, currencyFormat)
                     }
-                    fontSize={10}
+                    tick={{ fontSize: 10, dx: -15 }}
                   />
                 
                 

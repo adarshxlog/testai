@@ -323,11 +323,14 @@ export default function SalesPage1() {
     outerRadius,
     percent,
     index,
+    payload,
   }: any) => {
     const RADIAN = Math.PI / 180;
     const radius = outerRadius + 30; // Position label outside the pie
     const x = cx + radius * Math.cos(-midAngle * RADIAN);
     const y = cy + radius * Math.sin(-midAngle * RADIAN);
+
+    const displayLabel = payload.displayValue;
 
     if (percent < 0.005) return null; // Don't show label if slice is too small
 
@@ -341,7 +344,7 @@ export default function SalesPage1() {
         fontSize="12px"
         fontWeight="600"
       >
-        {`${(percent * 100).toFixed(1)}%`}
+        {displayLabel}
       </text>
     );
   };
@@ -607,7 +610,7 @@ export default function SalesPage1() {
                     <ResponsiveContainer width="100%" height="100%">
                       <ComposedChart
                         data={revenueComparisonData}
-                        margin={{ top: 20, right: 10, left: 10, bottom: 5 }}
+                        margin={{ top: 20, right: 23, left: 10, bottom: 5 }}
                       >
                         <XAxis
                           dataKey="month"
@@ -618,7 +621,7 @@ export default function SalesPage1() {
                         <YAxis
                           axisLine={false}
                           tickLine={false}
-                          tick={{ fontSize: 10 }}
+                          tick={{ fontSize: 10,dx:-15 }}
                           domain={[0, "dataMax + 10"]}
                           tickFormatter={(value) =>
                             formatCurrency(value, currencyFormat)
@@ -754,10 +757,10 @@ export default function SalesPage1() {
                           iconSize={10}
                           wrapperStyle={{ fontSize: "12px" }}
                           formatter={(value, entry: any) => {
-                            return `${value} (${formatCurrency(
-                              entry.payload.value,
-                              currencyFormat
-                            )})`;
+                             const total = regionData.reduce((sum, item) => sum + item.value, 0);
+                             const percentage = ((entry.payload.value / total) * 100).toFixed(1);
+                             return `${value} (${percentage}%)`; 
+                          
                           }}
                         />
                       </PieChart>
@@ -873,55 +876,80 @@ export default function SalesPage1() {
               </div>
             ) : (
               <ChartZoomWrapper zoom={dailySalesZoom}>
-                <ResponsiveContainer width="100%" height="100%">
-                  <LineChart
-                    data={dailyData.slice(0, 15)}
-                    margin={{ top: 40, right: 30, left: 40, bottom: 25 }}
+                <div
+                  style={{
+                    width: "100%",
+                    overflowX: dailyData.length > 15 ? "auto" : "hidden",
+                    overflowY: "hidden",
+                    height: "100%",
+                  }}
+                >
+                  <div
+                    style={{
+                      width:
+                        dailyData.length > 15
+                          ? `${dailyData.length * 60}px` 
+                          : "100%",
+                      
+                      height: "100%",
+                       minHeight: "100%",
+                     
+                    }}
                   >
-                    <XAxis
-                      dataKey="date"
-                      axisLine={false}
-                      tickLine={false}
-                      tick={{ fontSize: 10 }}
-                      angle={0}
-                      textAnchor="end"
-                      height={40}
-                    />
-                    <YAxis
-                      axisLine={true}
-                      tickLine={true}
-                      tick={{ fontSize: 10 }}
-                      domain={["dataMin - 5", "dataMax + 5"]}
-                      width={60}
-                      tickFormatter={(value) =>
-                        formatCurrency(value, currencyFormat)
-                      }
-                    />
-
-                    <Line
-                      type="linear"
-                      dataKey="value"
-                      stroke="#000000"
-                      strokeWidth={2}
-                      dot={{ fill: "#000000", strokeWidth: 2, r: 3 }}
-                      connectNulls={false}
-                    >
-                      <LabelList
-                        dataKey="value"
-                        position="top"
-                        offset={10}
-                        style={{
-                          fontSize: "0.7rem",
-                          fill: "#1E40AF",
-                          fontWeight: "700",
-                        }}
-                        formatter={(value: number) =>
-                          formatCurrency(value, currencyFormat)
-                        }
-                      />
-                    </Line>
-                  </LineChart>
-                </ResponsiveContainer>
+                    {/* FIX: Set a fixed height that matches the parent */}
+                    <ResponsiveContainer width="100%" height="100%"> 
+                      <LineChart
+                        data={dailyData} 
+                        margin={{ top: 40, right: 30, left: 40, bottom: 25 }}
+                      >
+                        
+                        <XAxis
+                          dataKey="date"
+                          axisLine={false}
+                          tickLine={false}
+                          tick={{ fontSize: 10 }}
+                          angle={-45}
+                          textAnchor="end"
+                          height={40}
+                          interval={0}
+                        />
+                        <YAxis
+                          axisLine={true}
+                          tickLine={true}
+                          tick={{ fontSize: 10,dx: -20}}
+                          domain={["dataMin - 5", "dataMax + 5"]}
+                          width={60}
+                          tickFormatter={(value) =>
+                            formatCurrency(value, currencyFormat)
+                          }
+                        />
+                        <Line
+                          type="linear"
+                          dataKey="value"
+                          stroke="#000000"
+                          strokeWidth={2}
+                          dot={{ fill: "#000000", strokeWidth: 2, r: 3 }}
+                          connectNulls={false}
+                        >
+                          <LabelList
+                            dataKey="value"
+                            position="top"
+                            offset={10}
+                            
+                            style={{
+                              fontSize: "0.7rem",
+                              fill: "#1E40AF",
+                              fontWeight: "700",
+                            }}
+                            formatter={(value: number) =>
+                              formatCurrency(value, currencyFormat)
+                            }
+                          />
+                        </Line>
+                      </LineChart>
+                    </ResponsiveContainer>
+                  </div>
+                </div>
               </ChartZoomWrapper>
             )}
           </div>

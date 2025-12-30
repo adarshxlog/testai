@@ -12,6 +12,7 @@ const FunnelChart = ({ data: propData }) => {
   const maxValue = Math.max(...data.map((item) => item.value))
   const minValue = Math.min(...data.map((item) => item.value))
   const minPercentage = ((minValue / maxValue) * 100).toFixed(1)
+  const maxBarWidth = 95 * (window.innerWidth / 500);
 
   return (
     <div className="w-full max-w-6xl mx-auto p-6 bg-white">
@@ -40,7 +41,7 @@ const FunnelChart = ({ data: propData }) => {
             {/* Chart area */}
             <div className="pl-8 relative">
               {/* Top 100% line */}
-              <div className="absolute -top-8 left-8" style={{ width: 95 * (window.innerWidth / 500) }}>
+              <div className="absolute -top-8 left-8" style={{ width: maxBarWidth }}>
                 <div className="flex justify-between items-center">
                   <div className="w-px h-4 bg-gray-400"></div>
                   <span className="text-sm text-gray-500 font-medium">100%</span>
@@ -69,7 +70,7 @@ const FunnelChart = ({ data: propData }) => {
                         {/* Value text */}
                         <span
                           className="font-semibold text-sm px-2"
-                          style={{ color: "#FFFFFF" }} // Explicit white text color for contrast
+                          style={{ color: "#000000" }} // Explicit white text color for contrast
                         >
                           {item.formattedValue || item.value.toLocaleString("en-US", {
                             minimumFractionDigits: 2,
@@ -86,8 +87,8 @@ const FunnelChart = ({ data: propData }) => {
               <div
                 className="absolute -bottom-8 left-7"
                 style={{
-                  width: `${(minValue / maxValue) * 372}px`,
-                  marginLeft: `${(500 - (minValue / maxValue) * 730) / 2}px`,
+                  width: `${(minValue / maxValue) * maxBarWidth}px`, 
+                  marginLeft: `${(maxBarWidth - (minValue / maxValue) * maxBarWidth) / 2}px`,
                 }}
               >
                 <div className="flex justify-between items-center">
