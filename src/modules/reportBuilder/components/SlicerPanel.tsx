@@ -95,6 +95,7 @@ const SlicerPanel: React.FC<SlicerPanelProps> = React.memo(({
   // No automatic re-filter here; child slicers send filtered dataset directly.
 
   const addSlicer = () => {
+    if (slicers.length >= 3) return;
     if (!newSlicerField) return;
 
     const fieldInfo = availableFields.find(f => f.field === newSlicerField);
@@ -129,16 +130,32 @@ const SlicerPanel: React.FC<SlicerPanelProps> = React.memo(({
     ));
   };
 
-  const handleSlicerFilterChange = (slicerId: string, filteredDataset: any[], appliedFilter: any) => {
-    // Store only filter descriptors (avoid embedding large datasets to prevent loops)
-    setActiveFilters(prev => {
-      const next = [...prev.filter(f => f.slicerId !== slicerId)];
-      if (appliedFilter) next.push({ slicerId, ...appliedFilter });
-      // Push the filtered dataset up immediately using the latest next filters
-      try { onFiltersChange(filteredDataset, next); } catch {}
-      return next;
-    });
-  };
+ const handleSlicerFilterChange = (slicerId, filteredDataset, appliedFilter) => {
+  setActiveFilters(prev => {
+    // Remove previous entry for this slicer
+    const next = prev.filter(f => f.slicerId !== slicerId);
+
+    
+    const hasActiveCriteria =
+      (appliedFilter?.filterType === 'categorical' && appliedFilter.selectedValues?.length > 0) ||
+      (appliedFilter?.filterType === 'numeric' &&
+        (appliedFilter.minValue != null || appliedFilter.maxValue != null)) ||
+      (appliedFilter?.filterType === 'date' &&
+        (appliedFilter.dateRange?.start || appliedFilter.dateRange?.end)) ||
+      (appliedFilter?.filterType === 'text' && appliedFilter.textSearch?.trim()) ||
+      (appliedFilter?.filterType === 'boolean' &&
+        appliedFilter.booleanValue !== null && appliedFilter.booleanValue !== undefined);
+
+    // Only push if something is truly active
+    if (hasActiveCriteria) {
+      next.push({ slicerId, ...appliedFilter });
+    }
+
+    onFiltersChange(filteredDataset, next);
+    return next;
+  });
+};
+
 
   const clearAllFilters = () => {
     setActiveFilters([]);
@@ -256,6 +273,7 @@ const SlicerPanel: React.FC<SlicerPanelProps> = React.memo(({
             size="sm"
             onClick={openAddSlicer}
             className="w-full"
+            disabled={slicers.length >= 3}
           >
             <Plus className="w-4 h-4 mr-2" />
             Add Slicer
@@ -275,6 +293,11 @@ const SlicerPanel: React.FC<SlicerPanelProps> = React.memo(({
                 onFilterChange={(filteredData, appliedFilter) => 
                   handleSlicerFilterChange(slicer.id, filteredData, appliedFilter)
                 }
+                onRequestDelete={(id) => {
+                  console.log('[PANEL] removing slicer', id);
+                  setSlicers(prev => prev.filter(s => s.id !== id));
+                  setActiveFilters(prev => prev.filter(f => f.slicerId !== id));
+                }}
                 isVisible={slicer.isVisible}
                 tableName={tableName}
                 allFilters={activeFilters}
@@ -290,15 +313,6 @@ const SlicerPanel: React.FC<SlicerPanelProps> = React.memo(({
                   title={slicer.isVisible ? 'Hide' : 'Show'}
                 >
                   {slicer.isVisible ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-7 w-7"
-                  onClick={() => removeSlicer(slicer.id)}
-                  title="Remove"
-                >
-                  <Trash2 className="w-4 h-4" />
                 </Button>
               </div>
             </div>
