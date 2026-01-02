@@ -25,7 +25,7 @@ function App() {
   const [showSlicerPanel, setShowSlicerPanel] = useState(false);
   const [showCustomizePanel, setShowCustomizePanel] = useState(false);
   const [selectedElement, setSelectedElement] = useState(null);
-  const [filteredData, setFilteredData] = useState([]);
+  const [filteredData, setFilteredData] = useState<any[] | undefined>(undefined);
   const [currentReportId, setCurrentReportId] = useState(null);
   const [currentReportName, setCurrentReportName] = useState('');
   const [currentTableName, setCurrentTableName] = useState('');
@@ -48,25 +48,10 @@ function App() {
     }
   };
 
-  const handleDataUpdate = (newData, allFilters) => {
-    // Avoid feedback loops by only updating when reference actually changes
-    setFilteredData(prev => (prev === newData ? prev : newData));
-    if (selectedElement) {
-      const selId = selectedElement.id;
-      // Update selectedElement shallowly without causing re-renders from identity churn
-      setSelectedElement(prev => (prev ? { ...prev, filteredData: newData, activeFilters: allFilters } : prev));
-      setPages(prevPages => prevPages.map(page => (
-        page.id === currentPageId
-          ? {
-              ...page,
-              elements: page.elements.map(el => (
-                el.id === selId ? { ...el, filteredData: newData, activeFilters: allFilters } : el
-              ))
-            }
-          : page
-      )));
-    }
-  };
+const handleDataUpdate = (newData) => {
+   setFilteredData(newData);
+};
+
 
   const handleElementAdd = (element) => {
     // Check if pivot table is being added
@@ -153,15 +138,6 @@ function App() {
     const currentPage = pages.find(page => page.id === pageId);
     if (currentPage) {
       const elementsWithData = newElements.filter(element => element.chartData || element.data);
-      if (elementsWithData.length > 0) {
-        // Use the first element with data for filteredData
-        const firstElementWithData = elementsWithData[0];
-        if (firstElementWithData.chartData) {
-          setFilteredData(firstElementWithData.chartData.rawData || []);
-        } else if (firstElementWithData.data) {
-          setFilteredData(firstElementWithData.data);
-        }
-      }
 
       if (selectedElement) {
         const updatedSelected = newElements.find(element => element.id === selectedElement.id);
@@ -261,6 +237,9 @@ function App() {
     // Clear pivot virtual selection when leaving pivot view
     setSelectedElement(null);
   };
+
+  const currentPage = pages.find(p => p.id === currentPageId);
+  const baseData = currentPage?.elements.find(el => Array.isArray(el.data))?.data ?? [];
 
   return (
     <DndProvider backend={HTML5Backend}>
@@ -375,15 +354,13 @@ function App() {
             currentReportName={currentReportName}
           />
         )}
-        {showSlicerPanel && selectedElement && (
+        {showSlicerPanel &&  (
           <SlicerPanel
-            data={selectedElement.filteredData || selectedElement.data || filteredData || []}
-            tableName={currentTableName}
-            onFiltersChange={handleDataUpdate}
-            isVisible={showSlicerPanel}
-            onToggleVisibility={() => setShowSlicerPanel(false)}
-            instanceId={selectedElement.id}
-            chartType={selectedElement.type}
+           data={baseData}
+           tableName={currentTableName}
+           onFiltersChange={handleDataUpdate}
+           isVisible={showSlicerPanel}
+           onToggleVisibility={() => setShowSlicerPanel(false)}
           />
         )}
       </div>
