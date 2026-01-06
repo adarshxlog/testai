@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Upload as UploadIcon } from 'lucide-react';
-import { uploadTally, confirmTallyInventory, zohoConnect, zohoExtract, zohoSchedule } from '@/services/integrations.api';
+import { Upload as UploadIcon, CheckCircle, Loader2, AlertCircle } from 'lucide-react';
+import { uploadTallyToS3AndGateway, TallyUploadResponse, zohoConnect, zohoExtract, zohoSchedule } from '@/services/integrations.api';
 import { toast } from 'react-toastify';
 
 type Provider = 'tally' | 'zoho';
@@ -33,10 +33,13 @@ export default function UploadPage() {
   const [company, setCompany] = useState('');
   const [client_id, setClientId] = useState('');
   const [uploading, setUploading] = useState(false);
-  const [uploadId, setUploadId] = useState<string | null>(null);
-  const [showInventoryModal, setShowInventoryModal] = useState(false);
-  const [inventoryApplies, setInventoryApplies] = useState<boolean | null>(null);
-  const [closingStockMonthly, setClosingStockMonthly] = useState<boolean | null>(null);
+  const [uploadStep, setUploadStep] = useState<'idle' | 'uploading' | 'step1' | 'step2' | 'completed' | 'error'>('idle');
+  const [uploadResponse, setUploadResponse] = useState<TallyUploadResponse | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string>('');
+  const [notes, setNotes] = useState('no note');
+  const [uploadedBy, setUploadedBy] = useState('');
+  const [inventoryModuleValid, setInventoryModuleValid] = useState<boolean>(true);
+  const [closingStockEntries, setClosingStockEntries] = useState<boolean>(false);
 
   const [tallyInfo1, setTallyInfo1] = useState<TallyInfo>({ 
     release: TALLY_RELEASE_OPTIONS[0].value, 
@@ -105,83 +108,119 @@ export default function UploadPage() {
 
 
 const submitTally = async () => {
-    try {
-        setUploading(true);
-        
-        
-        const config: any = {
-            client_id,
-            software_type: "tally",
-            details: {
-                period_in_years: duration === '2year' ? 2 : 1,
-                single_tally: duration === '1year' ? true : sameTally,
-                
-                
-                zip_files: {
-                    current_year: files[0].name, 
-                    previous_year: (duration === '2year' && !sameTally) ? file2!.name : undefined, 
-                },
-                
-                credentials: {
-                    current_year: {
-                        username: username,
-                        password: password,
-                        company: company,
-                        tally: {
-                            release: tallyInfo1.release,
-                            version: tallyInfo1.version,
-                            others: tallyInfo1.release === 'Others', 
-                        },
-                    },
-                },
-              
-            },
-        };
-
-        
-        if (duration === '2year' && !sameTally) {
-            config.details.credentials.previous_year = {
-                username: username,
-                password: password,
-                company: company,
-                tally: {
-                    release: tallyInfo2.release,
-                    version: tallyInfo2.version,
-                    others: tallyInfo2.release === 'Others', 
-                },
-            };
+    if (!client_id.trim()) {
+        toast.error('Please enter Client ID');
+        return;
+    }
+    if (!uploadedBy.trim()) {
+        toast.error('Please enter Uploaded By email');
+        return;
+    }
+    if (!files.length) {
+        toast.error('Please select current year file');
+        return;
+    }
+    if (duration === '2year' && !sameTally && !file2) {
+        toast.error('Please select previous year file');
+        return;
+    }
+    if (!username || !password || !company) {
+        toast.error('Please fill all credentials');
+        return;
+    }
+    if (!tallyInfo1.version) {
+        toast.error('Please enter Tally version');
+        return;
+    }
+    if (tallyInfo1.release === 'Others' && !tallyInfo1.customReleaseName) {
+        toast.error('Please enter custom release name');
+        return;
+    }
+    if (duration === '2year' && !sameTally) {
+        if (!tallyInfo2.version) {
+            toast.error('Please enter previous year Tally version');
+            return;
         }
-        
-       
-        const res = await uploadTally({ 
-            config: config, 
-            files: [...files, ...(duration === '2year' && !sameTally && file2 ? [file2!] : [])] 
-        }); 
-        
-        setUploadId(res.uploadId);
-        setShowInventoryModal(true);
-        toast.success(res.message || 'Upload received');
+        if (tallyInfo2.release === 'Others' && !tallyInfo2.customReleaseName) {
+            toast.error('Please enter previous year custom release name');
+            return;
+        }
+    }
+
+    setUploading(true);
+    setUploadStep('uploading');
+    setErrorMessage('');
+    setUploadResponse(null);
+
+    try {
+        const formData = new FormData();
+
+        // Add files
+        formData.append('files', files[0]);
+        if (duration === '2year' && !sameTally && file2) {
+            formData.append('files', file2);
+        }
+
+        // Add basic fields
+        formData.append('client_id', client_id);
+        formData.append('notes', notes);
+        formData.append('uploaded_by', uploadedBy);
+        formData.append('software_type', 'tally');
+        formData.append('period_in_years', duration === '2year' ? '2' : '1');
+        formData.append('single_tally', sameTally.toString());
+
+        // Add current year credentials
+        formData.append('current_year_username', username);
+        formData.append('current_year_password', password);
+        formData.append('current_year_company', company);
+        formData.append('current_year_release', tallyInfo1.release);
+        formData.append('current_year_version', tallyInfo1.version);
+        formData.append('current_year_others', tallyInfo1.others.toString());
+        if (tallyInfo1.customReleaseName) {
+            formData.append('current_year_custom_release', tallyInfo1.customReleaseName);
+        }
+
+        // Add previous year credentials if needed
+        if (duration === '2year' && !sameTally) {
+            formData.append('previous_year_username', username);
+            formData.append('previous_year_password', password);
+            formData.append('previous_year_company', company);
+            formData.append('previous_year_release', tallyInfo2.release);
+            formData.append('previous_year_version', tallyInfo2.version);
+            formData.append('previous_year_others', tallyInfo2.others.toString());
+            if (tallyInfo2.customReleaseName) {
+                formData.append('previous_year_custom_release', tallyInfo2.customReleaseName);
+            }
+        }
+
+        // Add options
+        formData.append('inventory_module_is_valid', inventoryModuleValid.toString());
+        formData.append('closing_stock_entries_included', closingStockEntries.toString());
+
+        // Show Step 1 progress
+        setUploadStep('step1');
+        toast.info('Step 1: Uploading file to S3...');
+
+        // Call API
+        const response = await uploadTallyToS3AndGateway(formData);
+
+        // Show Step 2 progress
+        setUploadStep('step2');
+        toast.info('Step 2: Processing with Tally Gateway...');
+
+        setUploadResponse(response);
+        setUploadStep('completed');
+        toast.success('Upload completed successfully!');
     } catch (e: any) {
-        toast.error(e?.response?.data?.message || 'Upload failed');
+        setUploadStep('error');
+        const errorMsg = e?.response?.data?.message || e?.message || 'Upload failed. Please try again.';
+        setErrorMessage(errorMsg);
+        toast.error(errorMsg);
     } finally {
         setUploading(false);
     }
 };
 
-  const confirmInventory = async (applies: boolean, monthly?: boolean) => {
-    if (!uploadId) return;
-    try {
-       const res = await confirmTallyInventory({ 
-                uploadId, 
-                inventory_module_is_valid: applies, 
-                closing_stock_entries_included: monthly
-            });
-      toast.success(res.message || 'Queued for processing');
-      setShowInventoryModal(false);
-    } catch (e: any) {
-      toast.error(e?.response?.data?.message || 'Failed to record inventory preference');
-    }
-  };
 
   const connectZoho = async () => {
     try {
@@ -260,8 +299,80 @@ const submitTally = async () => {
 
       {provider === 'tally' && (
         <div className="space-y-6">
+          {/* Progress Indicator */}
+          {uploadStep !== 'idle' && (
+            <div className="mb-6 p-4 bg-gray-50 rounded-lg">
+              <div className="flex items-center gap-4">
+                <div className="flex-1">
+                  <div className="flex items-center gap-2 mb-2">
+                    {uploadStep === 'step1' || uploadStep === 'step2' || uploadStep === 'completed' ? (
+                      <CheckCircle className="text-green-600" size={20} />
+                    ) : uploadStep === 'uploading' ? (
+                      <Loader2 className="animate-spin text-blue-600" size={20} />
+                    ) : (
+                      <AlertCircle className="text-red-600" size={20} />
+                    )}
+                    <span className="font-medium">Step 1: Upload to S3</span>
+                  </div>
+                  {uploadStep === 'step1' && (
+                    <div className="ml-7 text-sm text-gray-600">Uploading file to S3 bucket...</div>
+                  )}
+                </div>
+                <div className="flex-1">
+                  <div className="flex items-center gap-2 mb-2">
+                    {uploadStep === 'step2' || uploadStep === 'completed' ? (
+                      <CheckCircle className="text-green-600" size={20} />
+                    ) : uploadStep === 'uploading' || uploadStep === 'step1' ? (
+                      <Loader2 className="animate-spin text-blue-600" size={20} />
+                    ) : (
+                      <div className="w-5 h-5 border-2 border-gray-300 rounded-full" />
+                    )}
+                    <span className="font-medium">Step 2: Tally Gateway Processing</span>
+                  </div>
+                  {uploadStep === 'step2' && (
+                    <div className="ml-7 text-sm text-gray-600">Calling Tally Gateway API...</div>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Success Response */}
+          {uploadStep === 'completed' && uploadResponse && (
+            <div className="mb-6 p-4 bg-green-50 border border-green-200 rounded-lg">
+              <h3 className="font-semibold text-green-800 mb-2">Upload Successful!</h3>
+              <div className="text-sm text-green-700 space-y-1">
+                <p>
+                  <strong>Instance ID:</strong> {uploadResponse.step2.instanceId}
+                </p>
+                {uploadResponse.step2.updated_config?.process_id && (
+                  <p>
+                    <strong>Process ID:</strong> {uploadResponse.step2.updated_config.process_id}
+                  </p>
+                )}
+                <p>
+                  <strong>S3 URI:</strong> {uploadResponse.step1.s3Uri}
+                </p>
+              </div>
+            </div>
+          )}
+
+          {/* Error Message */}
+          {uploadStep === 'error' && errorMessage && (
+            <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg">
+              <h3 className="font-semibold text-red-800 mb-2">Upload Failed</h3>
+              <p className="text-sm text-red-700">{errorMessage}</p>
+            </div>
+          )}
+
           <div className="mb-4">
-            <input placeholder="Client ID" className="p-2 border rounded w-full" value={client_id} onChange={(e)=>setClientId(e.target.value)} />
+            <input placeholder="Client ID *" className="p-2 border rounded w-full" value={client_id} onChange={(e)=>setClientId(e.target.value)} />
+          </div>
+          <div className="mb-4">
+            <input placeholder="Uploaded By (Email) *" type="email" className="p-2 border rounded w-full" value={uploadedBy} onChange={(e)=>setUploadedBy(e.target.value)} />
+          </div>
+          <div className="mb-4">
+            <input placeholder="Notes" className="p-2 border rounded w-full" value={notes} onChange={(e)=>setNotes(e.target.value)} />
           </div>
          <div className="mb-4 flex items-center">
           <label className="mr-3 font-medium">Duration:</label>
@@ -288,10 +399,41 @@ const submitTally = async () => {
               </select>
             </div>
           )}
-          <div className=" space-y-3">
-                        <input placeholder="Username " className="p-2 border rounded w-full" value={username} onChange={(e) => setUsername(e.target.value)} />
-                        <input placeholder="Password " type="password" className="p-2 border rounded w-full" value={password} onChange={(e) => setPassword(e.target.value)} />
-                        <input placeholder="Company" className="p-2 border rounded w-full" value={company} onChange={(e) => setCompany(e.target.value)} />
+          <div className="mb-4 space-y-3">
+            <input placeholder="Username *" className="p-2 border rounded w-full" value={username} onChange={(e) => setUsername(e.target.value)} />
+            <input placeholder="Password *" type="password" className="p-2 border rounded w-full" value={password} onChange={(e) => setPassword(e.target.value)} />
+            <input placeholder="Company *" className="p-2 border rounded w-full" value={company} onChange={(e) => setCompany(e.target.value)} />
+          </div>
+
+          {/* Options */}
+          <div className="mb-4 border rounded p-4">
+            <h3 className="font-medium mb-3">Options</h3>
+            <div className="space-y-2">
+              <div className="flex items-center gap-3">
+                <input
+                  type="checkbox"
+                  id="inventoryModule"
+                  checked={inventoryModuleValid}
+                  onChange={(e) => setInventoryModuleValid(e.target.checked)}
+                  className="w-4 h-4"
+                />
+                <label htmlFor="inventoryModule" className="cursor-pointer">
+                  Inventory Module is Valid
+                </label>
+              </div>
+              <div className="flex items-center gap-3">
+                <input
+                  type="checkbox"
+                  id="closingStock"
+                  checked={closingStockEntries}
+                  onChange={(e) => setClosingStockEntries(e.target.checked)}
+                  className="w-4 h-4"
+                />
+                <label htmlFor="closingStock" className="cursor-pointer">
+                  Closing Stock Entries Included
+                </label>
+              </div>
+            </div>
           </div>
           {/* Single or first file */}
           <div className="border rounded p-4">
@@ -374,37 +516,15 @@ const submitTally = async () => {
             </div>
           )}
 
-          <button onClick={submitTally} disabled={uploading || !files.length || (duration==='2year' && !sameTally && !file2)} className="px-4 py-2 bg-blue-600 text-white rounded disabled:opacity-60">
-            {uploading ? 'Uploading...' : 'Upload'}
+          <button 
+            onClick={submitTally} 
+            disabled={uploading || uploadStep === 'step1' || uploadStep === 'step2' || !files.length || (duration==='2year' && !sameTally && !file2)} 
+            className="px-4 py-2 bg-blue-600 text-white rounded disabled:opacity-60 w-full"
+          >
+            {uploading || uploadStep === 'step1' || uploadStep === 'step2' ? 'Processing...' : 'Upload & Process'}
           </button>
-
-                    {showInventoryModal && (
-                        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center">
-                            <div className="bg-white rounded p-6 w-full max-w-md">
-                                {inventoryApplies === null ? (
-                                    <>
-                                        <div className="text-lg font-semibold mb-4">Does stock / inventory module apply for the uploaded company tally?</div>
-                                        <div className="flex gap-3">
-                                            <button onClick={()=>{setInventoryApplies(false); confirmInventory(false, null);}} className="px-4 py-2 border rounded">No</button>
-                                            <button onClick={()=> setInventoryApplies(true)} className="px-4 py-2 bg-blue-600 text-white rounded">Yes</button>
-                                        </div>
-                                    </>
-                                ) : inventoryApplies === true && closingStockMonthly === null ? (
-                                    <>
-                                        <div className="text-lg font-semibold mb-4">Closing stock balance updated by month ends?</div>
-                                        <div className="flex gap-3">
-                                            <button onClick={()=>{ setClosingStockMonthly(false); confirmInventory(true, false); }} className="px-4 py-2 border rounded">No</button>
-                                            <button onClick={()=>{ setClosingStockMonthly(true); confirmInventory(true, true); }} className="px-4 py-2 bg-blue-600 text-white rounded">Yes</button>
-                                        </div>
-                                    </>
-                                ) : (
-                                    <div className="text-green-700">We would Process the Data and give you an email when completed.</div>
-                                )}
-                            </div>
-                        </div>
-                    )}
-                </div>
-            )}
+        </div>
+      )}
 
       {provider === 'zoho' && (
         <div className="space-y-4">
