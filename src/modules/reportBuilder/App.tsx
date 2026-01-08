@@ -48,9 +48,25 @@ function App() {
     }
   };
 
-const handleDataUpdate = (newData) => {
-   setFilteredData(newData);
-};
+  const handleDataUpdate = (newData, allFilters) => {
+    // Avoid feedback loops by only updating when reference actually changes
+    setFilteredData(prev => (prev === newData ? prev : newData)); 
+    if (selectedElement) {
+      const selId = selectedElement.id;
+      // Update selectedElement shallowly without causing re-renders from identity churn
+      setSelectedElement(prev => (prev ? { ...prev, filteredData: newData, activeFilters: allFilters } : prev));
+      setPages(prevPages => prevPages.map(page => (
+        page.id === currentPageId
+          ? {
+              ...page,
+              elements: page.elements.map(el => (
+                el.id === selId ? { ...el, filteredData: newData, activeFilters: allFilters } : el
+              ))
+            }
+          : page
+      )));
+    }
+  };
 
 
   const handleElementAdd = (element) => {
@@ -138,6 +154,15 @@ const handleDataUpdate = (newData) => {
     const currentPage = pages.find(page => page.id === pageId);
     if (currentPage) {
       const elementsWithData = newElements.filter(element => element.chartData || element.data);
+      if (elementsWithData.length > 0) {
+        // Use the first element with data for filteredData
+        const firstElementWithData = elementsWithData[0];
+        if (firstElementWithData.chartData) {
+          setFilteredData(firstElementWithData.chartData.rawData || []);
+        } else if (firstElementWithData.data) {
+          setFilteredData(firstElementWithData.data);
+        }
+      }
 
       if (selectedElement) {
         const updatedSelected = newElements.find(element => element.id === selectedElement.id);
@@ -354,13 +379,15 @@ const handleDataUpdate = (newData) => {
             currentReportName={currentReportName}
           />
         )}
-        {showSlicerPanel &&  (
+        {showSlicerPanel && selectedElement && (
           <SlicerPanel
            data={baseData}
            tableName={currentTableName}
            onFiltersChange={handleDataUpdate}
            isVisible={showSlicerPanel}
            onToggleVisibility={() => setShowSlicerPanel(false)}
+            instanceId={selectedElement.id}
+            chartType={selectedElement.type}
           />
         )}
       </div>
