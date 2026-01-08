@@ -273,7 +273,7 @@ const SlicerPanel: React.FC<SlicerPanelProps> = React.memo(({
             size="sm"
             onClick={openAddSlicer}
             className="w-full"
-            disabled={slicers.length >= 3}
+            disabled={slicers.length >= 1}
           >
             <Plus className="w-4 h-4 mr-2" />
             Add Slicer
