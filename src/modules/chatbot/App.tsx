@@ -562,6 +562,19 @@ const handleSend = useCallback(async () => {
         currentMessages
       );
 
+      // Check for error in response
+      if (botResponse.error) {
+        await addMessage(currentChatId, {
+          sender: "bot",
+          content: botResponse.error,
+          metadata: {
+            hasData: false,
+            isError: true
+          }
+        });
+        return;
+      }
+
       // Show database loader briefly for visual feedback
       if (botResponse.data && botResponse.data.length > 0) {
         setShowDbLoader(true);
@@ -571,7 +584,11 @@ const handleSend = useCallback(async () => {
 
       // Compose final bot message text (no SQL display since it's handled by backend now)
       let botText = botResponse.chatMessage;
-      if (botResponse.showChart && botResponse.chartType && botResponse.dataPeriod) {
+      
+      // If data is empty, show a helpful message
+      if (!botResponse.data || botResponse.data.length === 0) {
+        botText = botResponse.chatMessage || "No data found for your query. Please try a different question or check if the data exists.";
+      } else if (botResponse.showChart && botResponse.chartType && botResponse.dataPeriod) {
         botText += `\n\n[Chart Type: ${botResponse.chartType}] [Period: ${botResponse.dataPeriod.from_} to ${botResponse.dataPeriod.to_}]`;
       }
 
@@ -736,6 +753,31 @@ const handleSend = useCallback(async () => {
           currentChatId, 
           previousMessages
         );
+
+        // Check for error in response
+        if (botResponse.error) {
+          if (hasBotResponse) {
+            const botMessageToUpdate = messages[botMessageIndex];
+            await chatAPI.updateMessage(botMessageToUpdate.guid, {
+              content: botResponse.error,
+              metadata: {
+                hasData: false,
+                isError: true
+              }
+            });
+          } else {
+            await addMessage(currentChatId, {
+              sender: "bot",
+              content: botResponse.error,
+              metadata: {
+                hasData: false,
+                isError: true
+              }
+            });
+          }
+          await refreshCurrentChat();
+          return;
+        }
         
         // Show database loader briefly for visual feedback
         if (botResponse.data && botResponse.data.length > 0) {
@@ -746,7 +788,11 @@ const handleSend = useCallback(async () => {
 
         // Compose final bot message text (no SQL display since it's handled by backend now)
         let botText = botResponse.chatMessage;
-        if (botResponse.showChart && botResponse.chartType && botResponse.dataPeriod) {
+        
+        // If data is empty, show a helpful message
+        if (!botResponse.data || botResponse.data.length === 0) {
+          botText = botResponse.chatMessage || "No data found for your query. Please try a different question or check if the data exists.";
+        } else if (botResponse.showChart && botResponse.chartType && botResponse.dataPeriod) {
           botText += `\n\n[Chart Type: ${botResponse.chartType}] [Period: ${botResponse.dataPeriod.from_} to ${botResponse.dataPeriod.to_}]`;
         }
 
@@ -852,6 +898,19 @@ const handleSend = useCallback(async () => {
           previousMessages
         );
 
+        // Check for error in response
+        if (botResponse.error) {
+          await chatAPI.updateMessage(botMessageToReplace.guid, {
+            content: botResponse.error,
+            metadata: {
+              hasData: false,
+              isError: true
+            }
+          });
+          await refreshCurrentChat();
+          return;
+        }
+
         // Show database loader briefly for visual feedback
         if (botResponse.data && botResponse.data.length > 0) {
           setShowDbLoader(true);
@@ -861,7 +920,11 @@ const handleSend = useCallback(async () => {
 
         // Compose final bot message text (no SQL display since it's handled by backend now)
         let botText = botResponse.chatMessage;
-        if (botResponse.showChart && botResponse.chartType && botResponse.dataPeriod) {
+        
+        // If data is empty, show a helpful message
+        if (!botResponse.data || botResponse.data.length === 0) {
+          botText = botResponse.chatMessage || "No data found for your query. Please try a different question or check if the data exists.";
+        } else if (botResponse.showChart && botResponse.chartType && botResponse.dataPeriod) {
           botText += `\n\n[Chart Type: ${botResponse.chartType}] [Period: ${botResponse.dataPeriod.from_} to ${botResponse.dataPeriod.to_}]`;
         }
 
