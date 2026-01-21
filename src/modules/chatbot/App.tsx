@@ -587,7 +587,7 @@ const handleSend = useCallback(async () => {
       
       // If data is empty, show a helpful message
       if (!botResponse.data || botResponse.data.length === 0) {
-        botText = botResponse.chatMessage || "No data found for your query. Please try a different question or check if the data exists.";
+        botText = "Data unavailable. Please try a different question.";
       } else if (botResponse.showChart && botResponse.chartType && botResponse.dataPeriod) {
         botText += `\n\n[Chart Type: ${botResponse.chartType}] [Period: ${botResponse.dataPeriod.from_} to ${botResponse.dataPeriod.to_}]`;
       }
@@ -791,7 +791,7 @@ const handleSend = useCallback(async () => {
         
         // If data is empty, show a helpful message
         if (!botResponse.data || botResponse.data.length === 0) {
-          botText = botResponse.chatMessage || "No data found for your query. Please try a different question or check if the data exists.";
+          botText = "Data unavailable. Please try a different question.";
         } else if (botResponse.showChart && botResponse.chartType && botResponse.dataPeriod) {
           botText += `\n\n[Chart Type: ${botResponse.chartType}] [Period: ${botResponse.dataPeriod.from_} to ${botResponse.dataPeriod.to_}]`;
         }
@@ -923,7 +923,7 @@ const handleSend = useCallback(async () => {
         
         // If data is empty, show a helpful message
         if (!botResponse.data || botResponse.data.length === 0) {
-          botText = botResponse.chatMessage || "No data found for your query. Please try a different question or check if the data exists.";
+          botText = "Data unavailable. Please try a different question.";
         } else if (botResponse.showChart && botResponse.chartType && botResponse.dataPeriod) {
           botText += `\n\n[Chart Type: ${botResponse.chartType}] [Period: ${botResponse.dataPeriod.from_} to ${botResponse.dataPeriod.to_}]`;
         }
