@@ -54,9 +54,9 @@ export default function UploadPage() {
   const getReleaseName = (tallyInfo: TallyInfo) => tallyInfo.release === 'Others' ? tallyInfo.customReleaseName : tallyInfo.release;
 
   // Zoho state
-  const [zoho, setZoho] = useState({ clientId: '', clientSecret: '', orgId: '', refreshToken: '',redirectUrl: '', });
+  const [zoho, setZoho] = useState({ clientId: '', clientSecret: '', orgId: '', refreshToken: '',redirectUrl: '', uploadedBy: '' });
   const [zohoConnected, setZohoConnected] = useState(false);
-  const [showRefreshChoice, setShowRefreshChoice] = useState<null | 'automatic' | 'manual'>(null);
+  const [showRefreshChoice, setShowRefreshChoice] = useState<null | 'automatic' | 'manual'>('manual');
   const [autoInterval, setAutoInterval] = useState<'daily' | 'weekly' | 'monthly'>('daily');
   
   // Manual refresh limit (2/day)
@@ -470,53 +470,45 @@ const submitTally = async () => {
             <input className="p-2 border rounded" placeholder="Org id" value={zoho.orgId} onChange={(e)=>setZoho({...zoho, orgId: e.target.value})} disabled={zohoConnected} />
             <input className="p-2 border rounded" placeholder="Redirect url" value={zoho.redirectUrl} onChange={(e)=>setZoho({...zoho, redirectUrl: e.target.value})} disabled={zohoConnected} />  
             <input className="p-2 border rounded" placeholder="Refresh token" value={zoho.refreshToken} onChange={(e)=>setZoho({...zoho, refreshToken: e.target.value})} disabled={zohoConnected} />
+            <input className="p-2 border rounded" placeholder="UploadedBy (email)" type="email" value={zoho.uploadedBy} onChange={(e)=>setZoho({...zoho, uploadedBy: e.target.value})} />
           </div>
-          <div className="flex gap-3">
-            {!zohoConnected && ( 
-                <button onClick={connectZoho} className="px-4 py-2 bg-blue-600 text-white rounded">Connect</button>
+          <div className="border rounded p-4 space-y-3">
+            <div className="font-medium mb-2 flex items-center">
+              Does the client want automatic refresh or Manual refresh?
+              {/* Automatic/Manual Dropdown */}
+              <select 
+                className="p-2 border rounded ml-3" 
+                value={showRefreshChoice || 'automatic'}
+                onChange={(e) => setShowRefreshChoice(e.target.value as 'automatic' | 'manual')}
+              >
+                <option value="automatic">Automatic</option>
+                <option value="manual">Manual</option>
+              </select>
+            </div>
+
+            {showRefreshChoice === 'automatic' && (
+              <div className="space-y-3">
+                <div className="flex items-center">
+                  <label className="mr-3 font-medium">Refresh Interval:</label>
+                  <select className="p-2 border rounded" value={autoInterval} onChange={(e)=>setAutoInterval(e.target.value as any)}>
+                    <option value="daily">Daily</option>
+                    <option value="weekly">Weekly</option>
+                    <option value="monthly">Monthly</option>
+                  </select>
+                </div>
+                <div className="flex gap-3">
+                  <button onClick={scheduleAutomatic} className="px-4 py-2 bg-blue-600 text-white rounded"> Schedule Automatic Refresh </button>
+                  <button onClick={manualRefresh} className="px-4 py-2 border rounded"> refresh now </button>
+                </div>
+              </div>
+            )}
+
+            {showRefreshChoice==='manual' && (
+              <div className="space-y-3">
+                <button onClick={manualRefresh} className="px-4 py-2 border rounded">Refresh Now</button>
+              </div>
             )}
           </div>
-
-          {zohoConnected &&  (
-            <div className="border rounded p-4 space-y-3">
-                <div className="font-medium mb-2 flex items-center">
-                    Does the client want automatic refresh or Manual refresh?
-                    {/* Automatic/Manual Dropdown */}
-                    <select 
-                        className="p-2 border rounded ml-3" 
-                        value={showRefreshChoice || 'automatic'}
-                        onChange={(e) => setShowRefreshChoice(e.target.value as 'automatic' | 'manual')}
-                    >
-                        <option value="automatic">Automatic</option>
-                        <option value="manual">Manual</option>
-                    </select>
-                </div>
-
-              {showRefreshChoice === 'automatic' && (
-                    <div className="space-y-3">
-                        <div className="flex items-center">
-                            <label className="mr-3 font-medium">Refresh Interval:</label>
-                            <select className="p-2 border rounded" value={autoInterval} onChange={(e)=>setAutoInterval(e.target.value as any)}>
-                                <option value="daily">Daily</option>
-                                <option value="weekly">Weekly</option>
-                                <option value="monthly">Monthly</option>
-                            </select>
-                        </div>
-                        <div className="flex gap-3">
-                            
-                           <button onClick={scheduleAutomatic} className="px-4 py-2 bg-blue-600 text-white rounded"> Schedule Automatic Refresh </button>
-                            <button onClick={manualRefresh} className="px-4 py-2 border rounded"> refresh now </button>
-                        </div>
-                    </div>
-                )}
-
-              {showRefreshChoice==='manual' && (
-                <div className="space-y-3">
-                  <button onClick={manualRefresh} className="px-4 py-2 border rounded">Refresh Now</button>
-                </div>
-              )}
-            </div>
-          )}
         </div>
       )}
 
