@@ -480,6 +480,7 @@ const Sidebar = () => {
       {/* Navigation */}
       <div className="flex-1 overflow-y-auto px-3">
         <div className={`${collapsed ? "p-1" : "p-2"}`}> 
+          {userProfile.role !== 'USER' ? (
           <Link
             to="/upload"
             className="flex items-center w-full p-2 mb-2 rounded-lg hover:bg-gray-100 bg-teal-200 transition-colors group text-gray-600"
@@ -497,6 +498,8 @@ const Sidebar = () => {
               Upload
             </span>
           </Link>
+          ):(null)
+          }
 
           {navigationItems.map((item) => {
             const isActive = location.pathname === item.path;
