@@ -1,11 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Upload as UploadIcon, CheckCircle, Loader2, AlertCircle } from 'lucide-react';
-import { uploadTallyToS3AndGateway, TallyUploadResponse, zohoConnect, zohoExtract, zohoSchedule,
-
-            
-  zohoSchedulerConnect,
-  zohoSchedulerTestConnection,
-  checkClientExists, } from '@/services/integrations.api';
+import { uploadTallyToS3AndGateway, TallyUploadResponse, zohoConnect, zohoExtract, zohoSchedule } from '@/services/integrations.api';
 import { toast } from 'react-toastify';
 
 type Provider = 'tally' | 'zoho';
@@ -296,68 +291,6 @@ const submitTally = async () => {
 };
 
 
-  const handleClientIdChange = async (value: string) => {
-    setClientId(value);
-    setClientExists(false);
-    setTallyClientExists(false);
-  };
-
-  useEffect(() => {
-    if (!client_id.trim()) {
-      setTallyClientExists(false);
-      return;
-    }
-
-    if (provider === 'tally') {
-      const timer = setTimeout(async () => {
-        try {
-          setCheckingClient(true);
-          await checkClientExists(client_id);
-          setTallyClientExists(true);
-        } catch (e: any) {
-          setTallyClientExists(false);
-          if (e.response?.status === 404) {
-            setWarningDialog({
-              isOpen: true,
-              message: 'Client doesn not exist. Please onboard the client before proceeding'
-            });
-          }
-        } finally {
-          setCheckingClient(false);
-        }
-      }, 5000);
-
-      return () => clearTimeout(timer);
-    }
-  }, [client_id, provider]);
-
-  useEffect(() => {
-    if (!client_id.trim()) {
-      setClientExists(false);
-      return;
-    }
-
-    const timer = setTimeout(async () => {
-      try {
-        setCheckingClient(true);
-        await checkClientExists(client_id);
-        setClientExists(true);
-      } catch (e: any) {
-        setClientExists(false);
-        if (e.response?.status === 404) {
-          setWarningDialog({
-            isOpen: true,
-            message: 'Client doesn not exist. Please onboard the client before proceeding'
-          });
-        }
-      } finally {
-        setCheckingClient(false);
-      }
-    }, 4000);
-
-    return () => clearTimeout(timer);
-  }, [client_id]);
-
   const connectZoho = async () => {
     console.log("SIMULATING ZOHO CONNECTION SUCCESS with:", zoho);
     await new Promise(resolve => setTimeout(resolve, 800)); 
@@ -521,9 +454,7 @@ const submitTally = async () => {
                     <span className="font-medium">Step 2: Tally Gateway Processing</span>
                   </div>
                   {uploadStep === 'step2' && (
-                    <div className="p-3 bg-green-50 border border-green-200 rounded-lg mt-2">
-                      <p className="text-sm text-green-700 font-medium">Mail will be sent upon completion.</p>
-                    </div>
+                    <div className="ml-7 text-sm text-gray-600">Calling Tally Gateway API...</div>
                   )}
                 </div>
               </div>

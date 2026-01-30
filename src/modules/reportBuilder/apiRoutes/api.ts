@@ -3,6 +3,134 @@ import apiClient from '@/modules/auth/services/apiClient';
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 const QUERYDB_BASE_URL = import.meta.env.VITE_QUERYDB_BASE_URL || API_BASE_URL;
 
+// ============================================
+// Tables & Columns API (for Report Builder data loading)
+// ============================================
+
+/**
+ * Fetch all accessible tables from the backend
+ */
+export const getTables = async () => {
+  try {
+    const response = await apiClient.get(`${QUERYDB_BASE_URL}/queryDB/tables`);
+    return response.data?.data ?? [];
+  } catch (error) {
+    console.error("Error fetching tables:", error);
+    throw error;
+  }
+};
+
+/**
+ * Fetch columns with their data types for a specific table
+ */
+export const getTableColumnsWithTypes = async (tableName: string) => {
+  try {
+    const response = await apiClient.get(
+      `${QUERYDB_BASE_URL}/queryDB/tables/${encodeURIComponent(tableName)}/columns-with-types`
+    );
+    return response.data?.data ?? [];
+  } catch (error) {
+    console.error(`Error fetching columns for table ${tableName}:`, error);
+    throw error;
+  }
+};
+
+/**
+ * Fetch data from a single table (no joins)
+ */
+export const getTableData = async (tableName: string) => {
+  try {
+    const response = await apiClient.get(
+      `${QUERYDB_BASE_URL}/queryDB/tables/${encodeURIComponent(tableName)}/data`
+    );
+    return response.data?.data ?? [];
+  } catch (error) {
+    console.error(`Error fetching data from table ${tableName}:`, error);
+    throw error;
+  }
+};
+
+/**
+ * Execute a query with optional join support
+ * This is the main data loading function that handles joins on the backend
+ */
+export interface ExecuteQueryParams {
+  mainTable: string;
+  joinTable?: string;
+  selectedColumns: { [key: string]: string[] };
+  joinType?: string;
+  joinCondition?: string;
+  dateColumn?: string;
+  startDate?: string;
+  endDate?: string;
+  dataType?: 'Default' | 'Monthly' | 'Yearly';
+  limit?: number;
+}
+
+export const executeQuery = async (params: ExecuteQueryParams) => {
+  try {
+    const response = await apiClient.post(
+      `${QUERYDB_BASE_URL}/queryDB/execute-query`,
+      params
+    );
+    return response.data?.data ?? [];
+  } catch (error) {
+    console.error("Error executing query:", error);
+    throw error;
+  }
+};
+
+/**
+ * Unified function to fetch data - handles both single table and join queries
+ * This is the recommended function to use for data loading in report builder
+ */
+export const fetchReportData = async (params: {
+  mainTable: string;
+  joinTable?: string;
+  columns: { [tableName: string]: Array<{ column_name: string; data_type: string }> };
+  joinType?: string;
+  joinCondition?: string;
+  dateColumn?: string;
+  startDate?: string;
+  endDate?: string;
+  dataType?: 'Default' | 'Monthly' | 'Yearly';
+  limit?: number;
+}) => {
+  const { mainTable, joinTable, columns, joinType, joinCondition, dateColumn, startDate, endDate, dataType, limit } = params;
+
+  // If no join is specified, use the simpler single table endpoint
+  if (!joinType || !joinTable) {
+    return await getTableData(mainTable);
+  }
+
+  // Build selectedColumns object from the columns data
+  const selectedColumns: { [key: string]: string[] } = {};
+  if (mainTable && columns[mainTable]) {
+    selectedColumns[mainTable] = columns[mainTable].map((col) => col.column_name);
+  }
+  if (joinTable && columns[joinTable]) {
+    selectedColumns[joinTable] = columns[joinTable].map((col) => col.column_name);
+  }
+
+  // Execute join query through the backend
+  return await executeQuery({
+    mainTable,
+    joinTable,
+    selectedColumns,
+    joinType,
+    joinCondition,
+    dateColumn,
+    startDate,
+    endDate,
+    dataType: dataType || 'Default',
+    limit,
+  });
+};
+
+// ============================================
+// Reports API
+// ============================================
+
 export const saveReport = async (name: string, data: any) => {
   try {
     const response = await apiClient.post('/reports', { name, data });

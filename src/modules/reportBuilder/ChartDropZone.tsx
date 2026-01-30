@@ -177,7 +177,7 @@ const ChartDropZone = ({ onDataSelect, chartType, axisInfo }) => {
         }`}
       >
         <p className="text-sm font-medium text-gray-700 mb-2">
-          {isPieChart ? 'A Axis' : 'X Axis'}
+          {isPieChart ? 'Categories / Groups' : 'X Axis'}
         </p>
         <div className="flex flex-wrap gap-2">
           {xAxis.map((col) => (
@@ -195,7 +195,7 @@ const ChartDropZone = ({ onDataSelect, chartType, axisInfo }) => {
           ))}
           {xAxis.length === 0 && (
             <p className="text-sm text-gray-500">
-              Drop columns here for {isPieChart ? 'A' : 'X'} axis
+             Drop columns here for {isPieChart ? 'Categories' : 'X'} axis
             </p>
           )}
         </div>
@@ -208,7 +208,7 @@ const ChartDropZone = ({ onDataSelect, chartType, axisInfo }) => {
         }`}
       >
         <p className="text-sm font-medium text-gray-700 mb-2">
-          {isPieChart ? 'B Axis' : 'Y Axis'}
+          {isPieChart ? 'Values / Measures' : 'Y Axis'}
         </p>
         <div className="flex flex-wrap gap-2">
           {yAxis.map((col) => (
@@ -226,7 +226,8 @@ const ChartDropZone = ({ onDataSelect, chartType, axisInfo }) => {
           ))}
           {yAxis.length === 0 && (
             <p className="text-sm text-gray-500">
-              Drop columns here for {isPieChart ? 'B' : 'Y'} axis
+              Drop columns here for {isPieChart ? 'Values' : 'Y'} axis
+
             </p>
           )}
         </div>

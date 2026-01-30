@@ -25,7 +25,7 @@ function App() {
   const [showSlicerPanel, setShowSlicerPanel] = useState(false);
   const [showCustomizePanel, setShowCustomizePanel] = useState(false);
   const [selectedElement, setSelectedElement] = useState(null);
-  const [filteredData, setFilteredData] = useState([]);
+  const [filteredData, setFilteredData] = useState<any[] | undefined>(undefined);
   const [currentReportId, setCurrentReportId] = useState(null);
   const [currentReportName, setCurrentReportName] = useState('');
   const [currentTableName, setCurrentTableName] = useState('');
@@ -50,7 +50,7 @@ function App() {
 
   const handleDataUpdate = (newData, allFilters) => {
     // Avoid feedback loops by only updating when reference actually changes
-    setFilteredData(prev => (prev === newData ? prev : newData));
+    setFilteredData(prev => (prev === newData ? prev : newData)); 
     if (selectedElement) {
       const selId = selectedElement.id;
       // Update selectedElement shallowly without causing re-renders from identity churn
@@ -67,6 +67,7 @@ function App() {
       )));
     }
   };
+
 
   const handleElementAdd = (element) => {
     // Check if pivot table is being added
@@ -262,6 +263,9 @@ function App() {
     setSelectedElement(null);
   };
 
+  const currentPage = pages.find(p => p.id === currentPageId);
+  const baseData = currentPage?.elements.find(el => Array.isArray(el.data))?.data ?? [];
+
   return (
     <DndProvider backend={HTML5Backend}>
       <div className="app">
@@ -377,11 +381,11 @@ function App() {
         )}
         {showSlicerPanel && selectedElement && (
           <SlicerPanel
-            data={selectedElement.filteredData || selectedElement.data || filteredData || []}
-            tableName={currentTableName}
-            onFiltersChange={handleDataUpdate}
-            isVisible={showSlicerPanel}
-            onToggleVisibility={() => setShowSlicerPanel(false)}
+           data={baseData}
+           tableName={currentTableName}
+           onFiltersChange={handleDataUpdate}
+           isVisible={showSlicerPanel}
+           onToggleVisibility={() => setShowSlicerPanel(false)}
             instanceId={selectedElement.id}
             chartType={selectedElement.type}
           />
