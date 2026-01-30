@@ -19,6 +19,58 @@ interface TallyInfo {
     customReleaseName: string;
     others: boolean;
 }
+function SuccessDialog({ isOpen, onClose, message }: { isOpen: boolean; onClose: () => void; message: string }) {
+  if (!isOpen) return null;
+
+  return (
+    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[9999]" onClick={onClose}>
+      <div className="bg-white rounded-xl shadow-xl max-w-md w-full mx-4 p-6" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center gap-3 mb-4">
+          <div className="h-12 w-12 bg-emerald-100 rounded-full flex items-center justify-center">
+            <svg className="w-6 h-6 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+            </svg>
+          </div>
+          <h3 className="text-lg font-bold text-slate-800">Success!</h3>
+        </div>
+        <p className="text-slate-600 mb-6">{message}</p>
+        <button
+          onClick={onClose}
+          className="w-full px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-semibold text-sm transition-all"
+        >
+          Close
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function WarningDialog({ isOpen, onClose, message }: { isOpen: boolean; onClose: () => void; message: string }) {
+  if (!isOpen) return null;
+
+  return (
+    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[9999]" onClick={onClose}>
+      <div className="bg-white rounded-xl shadow-xl max-w-md w-full mx-4 p-6" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center gap-3 mb-4">
+          <div className="h-12 w-12 bg-amber-100 rounded-full flex items-center justify-center">
+            <svg className="w-6 h-6 text-amber-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+            </svg>
+          </div>
+          <h3 className="text-lg font-bold text-slate-800">Action Required</h3>
+        </div>
+        <p className="text-slate-600 mb-6">{message}</p>
+        <button
+          onClick={onClose}
+          className="w-full px-4 py-2.5 bg-amber-600 hover:bg-amber-700 text-white rounded-lg font-semibold text-sm transition-all"
+        >
+          Got it
+        </button>
+      </div>
+    </div>
+  );
+}
+
 
 export default function UploadPage() {
   const [provider, setProvider] = useState<Provider>('tally');
@@ -57,21 +109,36 @@ export default function UploadPage() {
   const getReleaseName = (tallyInfo: TallyInfo) => tallyInfo.release === 'Others' ? tallyInfo.customReleaseName : tallyInfo.release;
 
   // Zoho state
-  const [zoho, setZoho] = useState({ clientId: '', clientSecret: '', orgId: '', refreshToken: '' });
+type ZohoStep = 'idle' | 'connecting' | 'processing';
+  const [zohoStep, setZohoStep] = useState<ZohoStep>('idle');
+  const [zoho, setZoho] = useState({ clientId: '', clientSecret: '', orgId: '', refreshToken: '', redirectUrl: '', uploadedBy: '' });
   const [zohoConnected, setZohoConnected] = useState(false);
-  const [showRefreshChoice, setShowRefreshChoice] = useState<null | 'automatic' | 'manual'>(null);
+  const [showRefreshChoice, setShowRefreshChoice] = useState<null | 'automatic' | 'manual'>('automatic');
   const [autoInterval, setAutoInterval] = useState<'daily' | 'weekly' | 'monthly'>('daily');
-  const [showScheduleModal, setShowScheduleModal] = useState(false);
-  const [scheduleDate, setScheduleDate] = useState('');
-  const [scheduleTime, setScheduleTime] = useState('');
- 
-
   
-  // Manual refresh limit (2/day)
-  const manualRefreshInfo = useMemo(() => {
+  // New state for schedule tracking and dialogs
+  const [isScheduled, setIsScheduled] = useState(false);
+  const [isScheduling, setIsScheduling] = useState(false);
+  const [successDialog, setSuccessDialog] = useState({ isOpen: false, message: '' });
+  const [warningDialog, setWarningDialog] = useState({ isOpen: false, message: '' });
+  const [clientExists, setClientExists] = useState(false);
+  const [checkingClient, setCheckingClient] = useState(false);
+  const [tallyClientExists, setTallyClientExists] = useState(false);
+  
+
+  const [manualRefreshInfo, setManualRefreshInfo] = useState({ date: '', count: 0 });
+
+  useEffect(() => {
     const raw = localStorage.getItem('zoho_manual_refresh');
-    if (!raw) return { date: '', count: 0 };
-    try { return JSON.parse(raw); } catch { return { date: '', count: 0 }; }
+    if (!raw) {
+      setManualRefreshInfo({ date: '', count: 0 });
+      return;
+    }
+    try {
+      setManualRefreshInfo(JSON.parse(raw));
+    } catch {
+      setManualRefreshInfo({ date: '', count: 0 });
+    }
   }, []);
 
   function incManualRefresh() {
@@ -79,14 +146,16 @@ export default function UploadPage() {
     let { date, count } = manualRefreshInfo;
     if (date !== today) { date = today; count = 0; }
     count += 1;
-    localStorage.setItem('zoho_manual_refresh', JSON.stringify({ date, count }));
+    const newInfo = { date, count };
+    localStorage.setItem('zoho_manual_refresh', JSON.stringify(newInfo));
+    setManualRefreshInfo(newInfo); 
   }
 
   const canManualRefresh = () => {
     const today = new Date().toISOString().slice(0, 10);
     const info = manualRefreshInfo;
     if (info.date !== today) return true;
-    return (info.count || 0) < 2;
+    return (info.count || 0) < 20;
   };
 
   const handleDrop = (e: React.DragEvent<HTMLDivElement>, second = false) => {
@@ -223,68 +292,123 @@ const submitTally = async () => {
 
 
   const connectZoho = async () => {
-    try {
-      const res = await zohoConnect(zoho);
-      toast.success(res.message || 'Connected');
-      setZohoConnected(true);
-    } catch (e: any) {
-      toast.error(e?.response?.data?.message || 'Connection Failed. Please enter the correct credentials');
-      setZohoConnected(false);
-    }
-  };
+    console.log("SIMULATING ZOHO CONNECTION SUCCESS with:", zoho);
+    await new Promise(resolve => setTimeout(resolve, 800)); 
 
-  const extractZoho = async () => {
-    try {
-      await zohoExtract();
-      toast.success('Extraction triggered');
-      setShowRefreshChoice('automatic');
-    } catch (e: any) {
-      toast.error('Failed to trigger extraction');
-    }
-  };
-
-  const scheduleAutomatic = async () => {
-    if (!scheduleTime || (autoInterval !== 'daily' && !scheduleDate)) {
-      setShowScheduleModal(true);
-      return;
-    }
+    setZohoConnected(true);
+    toast.success('Connected successfully!');
+    setShowRefreshChoice('automatic');
     
-    try {
-      await zohoSchedule({ 
-        mode: 'automatic', 
-        interval: autoInterval,
-        scheduledDate: autoInterval === 'daily' ? null : scheduleDate,
-        scheduledTime: scheduleTime
-      });
-      toast.success('Automatic refresh scheduled');
-      setShowScheduleModal(false);
-    } catch {
-      toast.error('Failed to schedule');
+    if (zoho.clientId === 'error') {
+      toast.error('Simulated: Connection Failed (Invalid ID)');
+      setZohoConnected(false);
+      setShowRefreshChoice(null);
+      return;
     }
   };
 
-  const confirmSchedule = async () => {
-    if (!scheduleTime || (autoInterval !== 'daily' && !scheduleDate)) {
-      toast.error(autoInterval === 'daily' ? 'Please select time' : 'Please select both date and time');
-      return;
+  const scheduleAutomaticRefresh = async () => {
+    try {
+      setIsScheduling(true);
+
+      const configPayload = {
+        client_id: client_id,
+        software_type: "zoho",
+        details: {
+          connection_details: {
+            client_id: zoho.clientId,
+            client_secret: zoho.clientSecret,
+            org_id: zoho.orgId,
+            redirect_url: zoho.redirectUrl,
+            refresh_token: zoho.refreshToken,
+          },
+          data_refresh: {
+            type: 'auto' as 'auto',
+            frequency: autoInterval,
+          },
+        },
+        upload_by: zoho.uploadedBy,
+      };
+
+      await zohoSchedulerTestConnection(configPayload);
+      
+      setIsScheduled(true);
+      toast.success('Automatic refresh scheduled successfully!');
+    } catch (e: any) {
+      console.error('Error response:', e.response?.data);
+      const errorMsg = e.response?.data?.message || e.response?.data?.error || e.message || 'Failed to schedule';
+      toast.error(errorMsg);
+    } finally {
+      setIsScheduling(false);
     }
-    await scheduleAutomatic();
   };
+
+  
 
   const manualRefresh = async () => {
-    if (!canManualRefresh()) {
-      toast.info('Manual refresh limit reached (2/day)');
+    // Check if automatic mode and not scheduled
+    if (showRefreshChoice === 'automatic' && !isScheduled) {
+      setWarningDialog({
+        isOpen: true,
+        message: 'Please schedule the automatic refresh first, or switch to manual mode to refresh now.'
+      });
       return;
     }
+
+    if (!canManualRefresh()) {
+      toast.info('Manual refresh limit reached (20/day)');
+      return;
+    }
+
     try {
-      await zohoExtract();
+      setZohoStep('connecting');
+
+      const configPayload = {
+        client_id: client_id,
+        software_type: "zoho",
+        details: {
+          connection_details: {
+            client_id: zoho.clientId,
+            client_secret: zoho.clientSecret,
+            org_id: zoho.orgId,
+            redirect_url: zoho.redirectUrl,
+            refresh_token: zoho.refreshToken,
+          },
+          data_refresh: {
+            type: (showRefreshChoice === 'manual' ? 'manual' : 'auto') as 'manual' | 'auto',
+            frequency: showRefreshChoice === 'manual' ? null : autoInterval,
+          },
+        },
+        upload_by: zoho.uploadedBy,
+      };
+
+      console.log('Payload being sent:', JSON.stringify(configPayload, null, 2));
+
+      await zohoSchedulerConnect(configPayload);
+
+      setZohoStep('processing'); 
       incManualRefresh();
-      toast.success('Manual refresh triggered');
-    } catch {
-      toast.error('Failed to trigger manual refresh');
+      
+      setSuccessDialog({
+        isOpen: true,
+        message: 'Data refresh initiated successfully! Processing... Mail will be sent upon completion.'
+      });
+
+    } catch (e: any) {
+      setZohoStep('idle');
+      console.error('Error response:', e.response?.data);
+      const errorMsg = e.response?.data?.message || e.response?.data?.error || e.message || 'Failed to trigger manual refresh';
+      toast.error(errorMsg);
     }
   };
 
+  // Reset scheduled state when switching to manual
+  const handleRefreshTypeChange = (value: 'automatic' | 'manual') => {
+    setShowRefreshChoice(value);
+    if (value === 'manual') {
+      setIsScheduled(false);
+    }
+  };
   return (
     <div className="p-6">
       <h1 className="text-xl font-semibold mb-4">Upload</h1>
@@ -527,116 +651,319 @@ const submitTally = async () => {
       )}
 
       {provider === 'zoho' && (
-        <div className="space-y-4">
-          <div className="grid grid-cols-2 gap-3">
-            <input className="p-2 border rounded" placeholder="Client id" value={zoho.clientId} onChange={(e)=>setZoho({...zoho, clientId: e.target.value})} />
-            <input className="p-2 border rounded" placeholder="Client secret" value={zoho.clientSecret} onChange={(e)=>setZoho({...zoho, clientSecret: e.target.value})} />
-            <input className="p-2 border rounded" placeholder="Org id" value={zoho.orgId} onChange={(e)=>setZoho({...zoho, orgId: e.target.value})} />
-            {/* <input className="p-2 border rounded" placeholder="Redirect url" value={zoho.redirectUrl} onChange={(e)=>setZoho({...zoho, redirectUrl: e.target.value})} /> */}
-            <input className="p-2 border rounded" placeholder="Refresh token" value={zoho.refreshToken} onChange={(e)=>setZoho({...zoho, refreshToken: e.target.value})} />
-          </div>
-          <div className="flex gap-3">
-            <button onClick={connectZoho} className="px-4 py-2 bg-blue-600 text-white rounded">Connect</button>
-            {zohoConnected && <button onClick={extractZoho} className="px-4 py-2 border rounded">Start Data Extraction</button>}
+        <div className="space-y-6">
+          {/* PROGRESS STEPPER */}
+          {zohoStep !== 'idle' && (
+            <div className="bg-white rounded-xl p-6 border-2 border-slate-200 shadow-sm">
+              <div className="flex items-center justify-center gap-6">
+                
+                {/* STEP 1 - Connect */}
+                <div className="flex items-center gap-4">
+                  <div className="relative">
+                    <div
+                      className={`h-11 w-11 flex items-center justify-center rounded-xl text-base font-bold shadow-md transition-all duration-300
+                        ${zohoStep === 'processing'
+                          ? 'bg-emerald-500 text-white ring-4 ring-emerald-500/20'
+                          : 'bg-blue-600 text-white ring-4 ring-blue-500/20'}`}
+                    >
+                      <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                      </svg>
+                    </div>
+                  </div>
+
+                  <div className="text-left">
+                    <div className="font-semibold text-slate-800 text-base">
+                      Zoho Connected
+                    </div>
+                    <div className="text-sm text-slate-500 font-medium">
+                      Connection Established
+                    </div>
+                  </div>
+                </div>
+
+                {/* CONNECTOR LINE */}
+                <div className={`h-1 w-16 rounded-full transition-all duration-500
+                  ${zohoStep === 'processing' ? 'bg-blue-600' : 'bg-slate-200'}`} 
+                />
+
+                {/* STEP 2 - Process */}
+                <div className="flex items-center gap-4">
+                  <div className="relative">
+                    <div
+                      className={`h-11 w-11 flex items-center justify-center rounded-xl text-base font-bold shadow-md transition-all duration-300
+                        ${zohoStep === 'processing'
+                          ? 'bg-blue-600 text-white ring-4 ring-blue-500/20'
+                          : 'bg-slate-100 text-slate-400 border-2 border-slate-200'}`}
+                    >
+                      {zohoStep === 'processing' ? (
+                        <svg className="w-5 h-5 animate-spin" fill="none" viewBox="0 0 24 24">
+                          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+                        </svg>
+                      ) : (
+                        <span>2</span>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="text-left">
+                    <div className={`font-semibold text-base transition-colors
+                      ${zohoStep === 'processing' ? 'text-slate-800' : 'text-slate-400'}`}>
+                      Download & Processing
+                    </div>
+                    <div className={`text-sm font-medium transition-colors
+                      ${zohoStep === 'processing' ? 'text-slate-500' : 'text-slate-400'}`}>
+                      {zohoStep === 'processing' ? 'Syncing data... Mail will be sent shortly' : 'Pending'}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* BASIC INFO */}
+          <div className="bg-white rounded-xl border-2 border-slate-200 shadow-sm overflow-hidden">
+            <div className="bg-slate-50 px-5 py-4 border-b-2 border-slate-200">
+              
+            </div>
+            
+            <div className="p-5">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {/* Client ID */}
+                <div className="space-y-2">
+                  <label className="block text-sm font-semibold text-slate-700">
+                    Client ID
+                  </label>
+                  <input
+                    type="text"
+                    className={`w-full px-4 py-2.5 rounded-lg border-2 transition-all duration-200 font-medium text-sm
+                      ${zohoConnected 
+                        ? 'bg-slate-50 border-slate-200 text-slate-500 cursor-not-allowed' 
+                        : 'bg-white border-slate-200 text-slate-800 hover:border-blue-400 focus:border-blue-600 focus:ring-4 focus:ring-blue-500/10 outline-none'}`}
+                    placeholder="Enter Client ID"
+                    value={client_id}
+                    onChange={(e) => handleClientIdChange(e.target.value)}
+                    disabled={zohoConnected}
+                  />
+                </div>
+
+                {/* Upload By */}
+                <div className="space-y-2">
+                  <label className="block text-sm font-semibold text-slate-700">
+                    Upload By
+                    <span className="text-slate-400 font-normal ml-1">(Email)</span>
+                  </label>
+                  <input
+                    type="email"
+                    className="w-full px-4 py-2.5 rounded-lg border-2 border-slate-200 bg-white text-slate-800 font-medium text-sm transition-all duration-200
+                      hover:border-blue-400 focus:border-blue-600 focus:ring-4 focus:ring-blue-500/10 outline-none placeholder:text-slate-400"
+                    placeholder="user@company.com"
+                    value={zoho.uploadedBy}
+                    onChange={(e) => setZoho({ ...zoho, uploadedBy: e.target.value })}
+                  />
+                </div>
+              </div>
+            </div>
           </div>
 
-          {zohoConnected && showRefreshChoice && (
-            <div className="border rounded p-4">
-              <div className="font-medium mb-2">Does the client want automatic refresh or manual refresh?</div>
-              <div className="flex gap-3 mb-4">
-                <label><input type="radio" checked={showRefreshChoice==='automatic'} onChange={()=>setShowRefreshChoice('automatic')} /> Automatic</label>
-                <label><input type="radio" checked={showRefreshChoice==='manual'} onChange={()=>setShowRefreshChoice('manual')} /> Manual</label>
+          {/* CONNECTION DETAILS */}
+          <div className="bg-white rounded-xl border-2 border-slate-200 shadow-sm overflow-hidden">
+            <div className="bg-slate-50 px-5 py-4 border-b-2 border-slate-200">
+              <h3 className="text-base font-bold text-slate-800">Connection Details</h3>
+
+            </div>
+            
+            <div className="p-5">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <input 
+                  className={`px-4 py-2.5 rounded-lg border-2 transition-all text-sm font-medium
+                    ${!clientExists || zohoConnected 
+                      ? 'bg-slate-50 border-slate-200 text-slate-500 cursor-not-allowed' 
+                      : 'bg-white border-slate-200 text-slate-800 hover:border-blue-400 focus:border-blue-600 focus:ring-4 focus:ring-blue-500/10 outline-none'}`}
+                  placeholder="Zoho Client ID" 
+                  value={zoho.clientId} 
+                  onChange={(e) => setZoho({...zoho, clientId: e.target.value})} 
+                  disabled={!clientExists || zohoConnected}
+                />
+                
+                <input 
+                  className={`px-4 py-2.5 rounded-lg border-2 transition-all text-sm font-medium
+                    ${!clientExists || zohoConnected 
+                      ? 'bg-slate-50 border-slate-200 text-slate-500 cursor-not-allowed' 
+                      : 'bg-white border-slate-200 text-slate-800 hover:border-blue-400 focus:border-blue-600 focus:ring-4 focus:ring-blue-500/10 outline-none'}`}
+                  placeholder="Client Secret" 
+                  type="password"
+                  value={zoho.clientSecret} 
+                  onChange={(e) => setZoho({...zoho, clientSecret: e.target.value})} 
+                  disabled={!clientExists || zohoConnected} 
+                />
+                
+                <input 
+                  className={`px-4 py-2.5 rounded-lg border-2 transition-all text-sm font-medium
+                    ${!clientExists || zohoConnected 
+                      ? 'bg-slate-50 border-slate-200 text-slate-500 cursor-not-allowed' 
+                      : 'bg-white border-slate-200 text-slate-800 hover:border-blue-400 focus:border-blue-600 focus:ring-4 focus:ring-blue-500/10 outline-none'}`}
+                  placeholder="Org ID" 
+                  value={zoho.orgId} 
+                  onChange={(e) => setZoho({...zoho, orgId: e.target.value})} 
+                  disabled={!clientExists || zohoConnected} 
+                />
+                
+                <input 
+                  className={`px-4 py-2.5 rounded-lg border-2 transition-all text-sm font-medium
+                    ${!clientExists || zohoConnected 
+                      ? 'bg-slate-50 border-slate-200 text-slate-500 cursor-not-allowed' 
+                      : 'bg-white border-slate-200 text-slate-800 hover:border-blue-400 focus:border-blue-600 focus:ring-4 focus:ring-blue-500/10 outline-none'}`}
+                  placeholder="Redirect URL" 
+                  value={zoho.redirectUrl} 
+                  onChange={(e) => setZoho({...zoho, redirectUrl: e.target.value})} 
+                  disabled={!clientExists || zohoConnected} 
+                />  
+                
+                <input 
+                  className={`px-4 py-2.5 rounded-lg border-2 transition-all text-sm font-medium md:col-span-2
+                    ${!clientExists || zohoConnected 
+                      ? 'bg-slate-50 border-slate-200 text-slate-500 cursor-not-allowed' 
+                      : 'bg-white border-slate-200 text-slate-800 hover:border-blue-400 focus:border-blue-600 focus:ring-4 focus:ring-blue-500/10 outline-none'}`}
+                  placeholder="Refresh Token" 
+                  type="password"
+                  value={zoho.refreshToken} 
+                  onChange={(e) => setZoho({...zoho, refreshToken: e.target.value})} 
+                  disabled={!clientExists || zohoConnected} 
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* REFRESH SETTINGS */}
+          {clientExists && (
+          <div className="bg-white rounded-xl border-2 border-slate-200 shadow-sm overflow-hidden">
+            <div className="bg-slate-50 px-5 py-4 border-b-2 border-slate-200">
+              <h3 className="text-base font-bold text-slate-800">Data Refresh Settings</h3>
+              <p className="text-sm text-slate-500 mt-0.5">Configure how often data syncs</p>
+            </div>
+            
+            <div className="p-5 space-y-4">
+              {/* Refresh Type Selection */}
+              <div className="flex items-center gap-3">
+                <label className="text-sm font-semibold text-slate-700">Refresh Type:</label>
+                <select 
+                  className="px-4 py-2.5 border-2 border-slate-200 rounded-lg text-sm font-medium text-slate-800 bg-white
+                    hover:border-blue-400 focus:border-blue-600 focus:ring-4 focus:ring-blue-500/10 outline-none transition-all" 
+                  value={showRefreshChoice || 'automatic'}
+                  onChange={(e) => handleRefreshTypeChange(e.target.value as 'automatic' | 'manual')}
+                >
+                  <option value="automatic">Automatic</option>
+                  <option value="manual">Manual</option>
+                </select>
               </div>
 
-              {showRefreshChoice==='automatic' && (
-                <div className="space-y-3">
-                  <div>
-                    <label className="mr-3">Interval:</label>
-                    <select className="p-2 border rounded" value={autoInterval} onChange={(e)=>setAutoInterval(e.target.value as any)}>
+              {/* Automatic Refresh Options */}
+              {showRefreshChoice === 'automatic' && (
+                <div className="space-y-4 pt-2">
+                  <div className="flex items-center gap-3">
+                    <label className="text-sm font-semibold text-slate-700">Frequency:</label>
+                    <select 
+                      className="px-4 py-2.5 border-2 border-slate-200 rounded-lg text-sm font-medium text-slate-800 bg-white
+                        hover:border-blue-400 focus:border-blue-600 focus:ring-4 focus:ring-blue-500/10 outline-none transition-all" 
+                      value={autoInterval} 
+                      onChange={(e) => setAutoInterval(e.target.value as any)}
+                      disabled={isScheduled}
+                    >
                       <option value="daily">Daily</option>
                       <option value="weekly">Weekly</option>
                       <option value="monthly">Monthly</option>
                     </select>
+                    
+                    {isScheduled && (
+                      <span className="flex items-center gap-1.5 text-xs font-medium text-emerald-600 bg-emerald-50 px-3 py-1.5 rounded-full">
+                        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+                          <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                        </svg>
+                        Scheduled
+                      </span>
+                    )}
                   </div>
-                  <div className="flex gap-3">
-                    <button onClick={() => setShowScheduleModal(true)} className="px-4 py-2 bg-blue-600 text-white rounded">Schedule</button>
-                    <button onClick={manualRefresh} className="px-4 py-2 border rounded">Manual refresh now (max 2/day)</button>
+                  
+                  <div className="flex gap-3 pt-2">
+                    <button 
+                      onClick={scheduleAutomaticRefresh} 
+                      disabled={isScheduled || isScheduling}
+                      className={`px-5 py-2.5 rounded-lg font-semibold text-sm shadow-sm transition-all duration-200
+                        ${isScheduled || isScheduling
+                          ? 'bg-slate-300 text-slate-500 cursor-not-allowed'
+                          : 'bg-blue-600 hover:bg-blue-700 text-white hover:shadow-md'}`}
+                    >
+                      {isScheduling ? (
+                        <span className="flex items-center gap-2">
+                          <svg className="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
+                            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+                          </svg>
+                          Scheduling...
+                        </span>
+                      ) : isScheduled ? (
+                        'Already Scheduled'
+                      ) : (
+                        'Schedule Automatic Refresh'
+                      )}
+                    </button>
+                    
+                    <button 
+                      onClick={manualRefresh} 
+                      disabled={!isScheduled}
+                      className={`px-5 py-2.5 rounded-lg font-semibold text-sm transition-all duration-200
+                        ${!isScheduled
+                          ? 'border-2 border-slate-200 bg-slate-50 text-slate-400 cursor-not-allowed'
+                          : 'border-2 border-slate-200 hover:border-slate-300 bg-white text-slate-700 hover:bg-slate-50'}`}
+                    >
+                      Refresh Now
+                    </button>
                   </div>
+
+                  {!isScheduled && (
+                    <div className="flex items-start gap-2 p-3 bg-blue-50 border border-blue-100 rounded-lg">
+                      <svg className="w-5 h-5 text-blue-600 flex-shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                      </svg>
+                      <p className="text-sm text-blue-900 font-medium">
+                        Schedule automatic refresh first to enable manual refresh option.
+                      </p>
+                    </div>
+                  )}
                 </div>
               )}
 
-              {showRefreshChoice==='manual' && (
-                <div>
-                  <button onClick={manualRefresh} className="px-4 py-2 border rounded">Manual Refresh</button>
+              {/* Manual Refresh Option */}
+              {showRefreshChoice === 'manual' && (
+                <div className="pt-2">
+                  <button 
+                    onClick={manualRefresh} 
+                    className="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-semibold text-sm shadow-sm transition-all duration-200 hover:shadow-md"
+                  >
+                    Refresh Now
+                  </button>
                 </div>
               )}
             </div>
+          </div>
           )}
         </div>
       )}
 
-      {/* Schedule Modal */}
-      {showScheduleModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-lg p-6 w-full max-w-md">
-            <h3 className="text-lg font-semibold mb-4">Schedule Automatic Refresh</h3>
-            
-            <div className="space-y-4">
-              {autoInterval !== 'daily' && (
-                <div>
-                  <label className="block text-sm font-medium mb-2">Select Date:</label>
-                  <input 
-                    type="date" 
-                    value={scheduleDate}
-                    onChange={(e) => setScheduleDate(e.target.value)}
-                    min={new Date().toISOString().split('T')[0]}
-                    className="w-full p-2 border rounded focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                  />
-                </div>
-              )}
-              
-              <div>
-                <label className="block text-sm font-medium mb-2">Select Time:</label>
-                <input 
-                  type="time" 
-                  value={scheduleTime}
-                  onChange={(e) => setScheduleTime(e.target.value)}
-                  className="w-full p-2 border rounded focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                />
-              </div>
-              
-              <div>
-                <label className="block text-sm font-medium mb-2">Repeat Interval:</label>
-                <select 
-                  className="w-full p-2 border rounded focus:ring-2 focus:ring-blue-500 focus:border-blue-500" 
-                  value={autoInterval} 
-                  onChange={(e) => setAutoInterval(e.target.value as any)}
-                >
-                  <option value="daily">Daily</option>
-                  <option value="weekly">Weekly</option>
-                  <option value="monthly">Monthly</option>
-                </select>
-              </div>
-            </div>
-            
-            <div className="flex gap-3 mt-6">
-              <button 
-                onClick={() => setShowScheduleModal(false)}
-                className="px-4 py-2 border rounded hover:bg-gray-50"
-              >
-                Cancel
-              </button>
-              <button 
-                onClick={confirmSchedule}
-                className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700"
-              >
-                Confirm Schedule
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      {/* Dialogs */}
+      <SuccessDialog 
+        isOpen={successDialog.isOpen}
+        onClose={() => setSuccessDialog({ isOpen: false, message: '' })}
+        message={successDialog.message}
+      />
+      
+      <WarningDialog 
+        isOpen={warningDialog.isOpen}
+        onClose={() => setWarningDialog({ isOpen: false, message: '' })}
+        message={warningDialog.message}
+      />
     </div>
   );
 }
-

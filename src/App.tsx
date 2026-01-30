@@ -22,6 +22,7 @@ import { FeatureAccessProvider } from '@/contexts/FeatureAccessContext';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import authService from '@/modules/auth/services/authService';
 import CustomExpressions from '@/components/admin-page/customExpressions/page';
+import { ToastContainer } from 'react-toastify';
 
 import { useTokenRefresh } from '@/hooks/useTokenRefresh';
 
@@ -149,6 +150,7 @@ const App = () => {
           </Routes>
         </FeatureAccessProvider>
       </ChatProvider>
+    <ToastContainer position="top-right" autoClose={3000} hideProgressBar={false} newestOnTop={false} closeOnClick rtl={false} pauseOnFocusLoss draggable pauseOnHover />
     </Router>
   );
 };
