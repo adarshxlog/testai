@@ -57,14 +57,6 @@ interface TallyUploadPayload {
     files: File[]; // The file objects
 }
 
-
-
-
-interface TallyUploadPayload {
-    config: TallyConfigPayload; // The structured JSON object
-    files: File[]; // The file objects
-}
-
 interface ZohoConfigPayload {
   client_id: string;
   software_type: string; // "zoho"
@@ -149,25 +141,48 @@ export async function zohoSchedule(payload: ZohoConfigPayload) {
   return data;
 }
 
-// New Tally Upload API with S3 and Tally Gateway integration
-export interface TallyUploadResponse {
-  step1: {
-    success: boolean;
-    s3Uri?: string;
-    message: string;
-  };
-  step2: {
-    instanceId: string;
-    updated_config: any;
-  };
-}
+export async function zohoSchedulerConnect(payload: ZohoConfigPayload) {
+  const { data } = await axios.post(
+    `${ZOHO_SCHEDULER_BASE_URL}/connect`,
+    payload,
+    {
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': ZOHO_SCHEDULER_API_KEY,
+        accept: 'application/json',
+      },
+    },
+  );
 
-export async function uploadTallyToS3AndGateway(formData: FormData): Promise<TallyUploadResponse> {
-  // Don't set Content-Type manually - axios will set it automatically with boundary for FormData
-  // This ensures the Authorization header from the interceptor is preserved
-  const { data } = await api.post('/file-upload/tally', formData, {
-    timeout: 120000, // 2 minutes timeout for file upload and processing
-  });
   return data;
 }
 
+export async function zohoSchedulerTestConnection(payload: ZohoConfigPayload) {
+  const { data } = await axios.post(
+    `${ZOHO_SCHEDULER_BASE_URL}/test-connection`,
+    payload,
+    {
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': ZOHO_SCHEDULER_API_KEY,
+        accept: 'application/json',
+      },
+    },
+  );
+
+  return data;
+}
+
+export async function checkClientExists(clientId: string) {
+  const { data } = await axios.get(
+    `${ZOHO_SCHEDULER_BASE_URL}/client/${clientId}`,
+    {
+      headers: {
+        'x-api-key': ZOHO_SCHEDULER_API_KEY,
+        accept: 'application/json',
+      },
+    },
+  );
+
+  return data;
+}

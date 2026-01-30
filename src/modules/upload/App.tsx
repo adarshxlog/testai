@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Upload as UploadIcon, CheckCircle, Loader2, AlertCircle } from 'lucide-react';
-import { uploadTallyToS3AndGateway, TallyUploadResponse, zohoConnect, zohoExtract, zohoSchedule } from '@/services/integrations.api';
+import { uploadTallyToS3AndGateway, TallyUploadResponse, zohoConnect, zohoExtract, zohoSchedule, zohoSchedulerConnect, zohoSchedulerTestConnection } from '@/services/integrations.api';
 import { toast } from 'react-toastify';
 
 type Provider = 'tally' | 'zoho';
@@ -156,6 +156,12 @@ type ZohoStep = 'idle' | 'connecting' | 'processing';
     const info = manualRefreshInfo;
     if (info.date !== today) return true;
     return (info.count || 0) < 20;
+  };
+
+   const handleClientIdChange = async (value: string) => {
+    setClientId(value);
+    setClientExists(false);
+    setTallyClientExists(false);
   };
 
   const handleDrop = (e: React.DragEvent<HTMLDivElement>, second = false) => {
