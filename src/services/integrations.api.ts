@@ -11,6 +11,9 @@ api.interceptors.request.use((config) => {
   }
   return config;
 });
+
+const ZOHO_SCHEDULER_BASE_URL = import.meta.env.VITE_ZOHO_SCHEDULER_URL;
+const ZOHO_SCHEDULER_API_KEY = import.meta.env.VITE_ZOHO_SCHEDULER_API_KEY;
 interface TallyConfigPayload {
   client_id?: string;
   software_type: string; // "tally"
@@ -55,21 +58,22 @@ interface TallyUploadPayload {
 }
 
 interface ZohoConfigPayload {
-    client_id: string;
-    software_type: string; // "zoho"
-    details: {
-        connection_details: {
-            client_id: string;
-            client_secret: string;
-            org_id: string;
-            redirect_url: string;
-            refresh_token: string;
-        };
-        data_refresh: {
-            type: 'auto' | 'manual';
-            frequency?: 'daily' | 'weekly' | 'monthly';
-        };
+  client_id: string;
+  software_type: string; // "zoho"
+  details: {
+    connection_details: {
+      client_id: string;
+      client_secret: string;
+      org_id: string;
+      redirect_url: string;
+      refresh_token: string;
     };
+    data_refresh: {
+      type: 'auto' | 'manual';
+      frequency: 'daily' | 'weekly' | 'monthly' | null;
+    };
+  };
+  upload_by: string;
 }
 
 export async function uploadTally(payload: TallyUploadPayload) {
@@ -114,3 +118,55 @@ export async function zohoSchedule(payload: ZohoConfigPayload) {
   const { data } = await api.post('/integrations/zoho/schedule', payload);
   return data;
 }
+
+
+export async function zohoSchedulerConnect(payload: ZohoConfigPayload) {
+  const { data } = await axios.post(
+    `${ZOHO_SCHEDULER_BASE_URL}/connect`,
+    payload,
+    {
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': ZOHO_SCHEDULER_API_KEY,
+        accept: 'application/json',
+      },
+    },
+  );
+
+  return data;
+}
+
+export async function zohoSchedulerTestConnection(payload: ZohoConfigPayload) {
+  const { data } = await axios.post(
+    `${ZOHO_SCHEDULER_BASE_URL}/test-connection`,
+    payload,
+    {
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': ZOHO_SCHEDULER_API_KEY,
+        accept: 'application/json',
+      },
+    },
+  );
+
+  return data;
+}
+
+export async function checkClientExists(clientId: string) {
+  const { data } = await axios.get(
+    `${ZOHO_SCHEDULER_BASE_URL}/client/${clientId}`,
+    {
+      headers: {
+        'x-api-key': ZOHO_SCHEDULER_API_KEY,
+        accept: 'application/json',
+      },
+    },
+  );
+
+  return data;
+}
+
+
+
+
+  
