@@ -133,7 +133,10 @@ const QuickChartDropZoneComponent = ({ onDataSelect, chartType, axisInfo }) => {
     drop: (item) => {
       const analysis = analyzeColumn(item.data, item.columnPath);
       const newXAxis = [...xAxis];
-      
+      if (isPieChart && newXAxis.length >= 1) {
+      return;
+      }
+     
       // REMOVED: if (!newXAxis.some(x => x.path === item.columnPath)) {
       // Now allows multiple columns to be dropped
       const axisConfig = {
@@ -146,6 +149,7 @@ const QuickChartDropZoneComponent = ({ onDataSelect, chartType, axisInfo }) => {
       };
       
       newXAxis.push(axisConfig);
+      
       setXAxis(newXAxis);
       setDroppedData(item.data);
       
@@ -179,6 +183,11 @@ const QuickChartDropZoneComponent = ({ onDataSelect, chartType, axisInfo }) => {
         grouping: 'none',
         aggregation: analysis.dataType === 'numeric' ? 'sum' : 'count'
       };
+
+      if (isPieChart) {
+      axisConfig.aggregation = analysis.dataType === 'numeric' ? 'sum' : 'count';
+     }
+
       
       newYAxis.push(axisConfig);
       setYAxis(newYAxis);
@@ -259,7 +268,7 @@ const QuickChartDropZoneComponent = ({ onDataSelect, chartType, axisInfo }) => {
   }, [currentAxisConfig, xAxis, yAxis]);
 
   const openConfigModal = useCallback((item, axis, index) => {
-    setTempGrouping(item.grouping || 'none');
+    setTempGrouping(isPieChart ? 'none' : (item.grouping || 'none'));
     setTempAggregation(item.aggregation || '');
     setCurrentAxisConfig({ ...item, axis, index });
     setShowAggregationModal(true);
@@ -342,7 +351,7 @@ const QuickChartDropZoneComponent = ({ onDataSelect, chartType, axisInfo }) => {
       ref={dropX}
       className={`p-4 border-2 border-dashed ${isOverX ? "border-blue-400 bg-blue-50" : "border-gray-300"} rounded-lg min-h-[120px]`}
     >
-      <h3 className="font-medium text-gray-700 mb-2">X-Axis (Categories/Groups)</h3>
+      <h3 className="font-medium text-gray-700 mb-2">{isPieChart ? 'Categories / Groups' : 'X-Axis (Categories/Groups)'}</h3>
       <div className="min-h-[80px] flex flex-wrap gap-2">
         {xAxis.map((item, index) => (
           <div key={`x-${index}-${item.path}`} className="bg-white border border-gray-300 rounded p-2 text-sm relative">
@@ -394,7 +403,7 @@ const QuickChartDropZoneComponent = ({ onDataSelect, chartType, axisInfo }) => {
       ref={dropY}
       className={`p-4 border-2 border-dashed ${isOverY ? "border-green-400 bg-green-50" : "border-gray-300"} rounded-lg min-h-[120px]`}
     >
-      <h3 className="font-medium text-gray-700 mb-2">Y-Axis (Values/Measures)</h3>
+      <h3 className="font-medium text-gray-700 mb-2">{isPieChart ? 'Values / Measures' : 'Y-Axis (Values/Measures)'}</h3>
       <div className="min-h-[80px] flex flex-wrap gap-2">
         {yAxis.map((item, index) => (
           <div key={`y-${index}-${item.path}`} className="bg-white border border-gray-300 rounded p-2 text-sm relative">
@@ -491,6 +500,7 @@ const QuickChartDropZoneComponent = ({ onDataSelect, chartType, axisInfo }) => {
       {/* Only show Stack By for stackedColumn */}
       {chartType === 'stackedColumn' && StackByDisplay}
 
+    {!isPieChart && (
       <div className="mb-4">
         <label className="block text-sm font-medium text-gray-700 mb-2">
           Order Results By
@@ -519,15 +529,16 @@ const QuickChartDropZoneComponent = ({ onDataSelect, chartType, axisInfo }) => {
           </select>
         </div>
       </div>
-
-      <button
-        onClick={handleDisplayGraph}
-        disabled={!droppedData || !xAxis.length || !yAxis.length}
-        className="w-full bg-blue-600 text-white py-4 px-6 rounded-lg font-semibold text-lg hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors shadow-md"
-      >
-        Generate Chart
-      </button>
-
+    )}
+   <div className={isPieChart ? "mt-48" : "mt-4"}>
+    <button
+    onClick={handleDisplayGraph}
+    disabled={!droppedData || !xAxis.length || !yAxis.length}
+    className="w-full bg-blue-600 text-white py-4 px-6 rounded-lg font-semibold text-lg hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors shadow-md"
+     >
+     Generate Chart
+    </button>
+   </div>
       {/* Modal rendered conditionally like ChartDropZone */}
       {showAggregationModal && currentAxisConfig && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
@@ -551,7 +562,7 @@ const QuickChartDropZoneComponent = ({ onDataSelect, chartType, axisInfo }) => {
             </div>
 
             {/* Only show grouping strategy for X-axis */}
-            {currentAxisConfig.axis === 'x' && (
+            {currentAxisConfig.axis === 'x' && !isPieChart && (
               <div className="mb-4">
                 <label className="block text-sm font-medium text-gray-700 mb-2">
                   Grouping Strategy

@@ -420,7 +420,7 @@ const SalesPage4: React.FC = () => {
               key: "currentSales", 
               label: "Current Month Sales", 
               align: "right",
-              render: (value, row) => value ? (
+               render: (value, row) => (value !== null && value !== undefined && value !== "") ? (
                 <div className="flex items-center justify-end">
                   <span className="font-mono mr-1">₹{formatCurrency(value, currencyFormat)}</span>
                   <TrendIcon avgSales={row.avgSalesRaw} currentSales={row.currentSalesRaw} />

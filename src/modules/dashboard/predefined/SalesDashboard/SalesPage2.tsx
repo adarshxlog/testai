@@ -188,11 +188,11 @@ export default function SalesPage2() {
     value: item.avgSales,
   }));
   const top10CustomerData = formattedCustomerGrowth
-    .sort((a, b) => b.currentYear - a.currentYear)
-    .slice(0, 10);
+    .sort((a, b) => b.currentYear - a.currentYear);
+    
   const top10CustomeravgData = formattedAverageSales
-    .sort((a, b) => b.value - a.value)
-    .slice(0, 10);
+    .sort((a, b) => b.value - a.value);
+    
 
   const headerGradient = getChartGradient(0, 2);
   const secondaryHeaderGradient = getChartGradient(2, 4);
@@ -236,10 +236,28 @@ export default function SalesPage2() {
             <ChartZoomWrapper>
               <div className="h-full">
                 {formattedCustomerGrowth.length > 0 ? (
+                  <div
+                  style={{
+                    width: "100%",
+                    overflowX: formattedCustomerGrowth.length> 10 ? "auto" : "hidden",
+                    overflowY: "hidden",
+                    height: "90%", // Match parent h-96
+                  }}
+                >
+                  <div
+                    style={{
+                      width:
+                        formattedCustomerGrowth.length > 10
+                          ? `${formattedCustomerGrowth.length * 140}px` // Dynamic width
+                          : "100%",
+                      height: "100%",
+                       
+                    }}
+                  >
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart
                       data={top10CustomerData}
-                      margin={{ top: 40, right: 30, left: 40, bottom: 40 }}
+                      margin={{ top: 40, right: 40, left: 30, bottom: 10 }}
                       barCategoryGap="20%"
                     >
                       <CartesianGrid
@@ -384,6 +402,8 @@ export default function SalesPage2() {
                       </Bar>
                     </BarChart>
                   </ResponsiveContainer>
+                  </div>
+                </div>
                 ) : (
                   <div className="flex items-center justify-center h-full text-gray-500">
                     <div className="text-center">
@@ -438,10 +458,28 @@ export default function SalesPage2() {
             <ChartZoomWrapper zoom={averageSalesZoom}>
               <div className="h-full">
                 {formattedAverageSales.length > 0 ? (
+                  <div
+                  style={{
+                    width: "100%",
+                    overflowX: formattedAverageSales.length > 8 ? "auto" : "hidden",
+                    overflowY: "hidden",
+                    height: "80%", 
+                  }}
+                >
+                  <div
+                    style={{
+                      width:
+                        formattedAverageSales.length > 8
+                          ? `${formattedAverageSales.length * 140}px` // Dynamic width
+                          : "100%",
+                      height: "100%",
+                      minHeight: "450px",
+                    }}
+                  >
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart
                       data={top10CustomeravgData}
-                      margin={{ top: 20, right: 30, left: 40, bottom: 120 }}
+                      margin={{ top: 20, right: 30, left: 40, bottom: 80 }}
                       barGap={0}
                       barCategoryGap={30}
                     >
@@ -494,6 +532,8 @@ export default function SalesPage2() {
                       </Bar>
                     </BarChart>
                   </ResponsiveContainer>
+                  </div>
+                </div>
                 ) : (
                   <div className="flex items-center justify-center h-full text-gray-500">
                     <div className="text-center">

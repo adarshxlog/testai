@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { Trash2 } from 'lucide-react';
 import { useFieldValues } from '@/hooks/useFieldValues';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -24,6 +25,7 @@ interface SlicerProps {
   data: any[];
   filterType: 'categorical' | 'numeric' | 'date' | 'boolean' | 'text';
   onFilterChange: (filteredData: any[], appliedFilters: any) => void;
+  onRequestDelete?: (id: string) => void;
   isVisible?: boolean;
   onToggleVisibility?: () => void;
   style?: React.CSSProperties;
@@ -49,6 +51,7 @@ const Slicer: React.FC<SlicerProps> = React.memo(({
   data,
   filterType,
   onFilterChange,
+  onRequestDelete,
   isVisible = true,
   onToggleVisibility,
   style,
@@ -330,6 +333,30 @@ const Slicer: React.FC<SlicerProps> = React.memo(({
     }));
   };
 
+  const handleDelete = () => {
+  console.log('[SLICER] delete clicked', id);
+
+  // 1️⃣ EXACT same logic as Clear All
+  setFilterState(prev => ({
+    ...prev,
+    selectedValues: [],
+    minValue: undefined,
+    maxValue: undefined,
+    dateRange: undefined,
+    booleanValue: null,
+    textSearch: ''
+  }));
+
+  // 2️⃣ Force filter recalculation using existing pipeline
+  onFilterChange(data, null);
+
+  // 3️⃣ AFTER clearing, ask parent to remove slicer
+  requestAnimationFrame(() => {
+    onRequestDelete?.(id);
+  });
+};
+
+
   const handleNumericRangeChange = (type: 'min' | 'max', value: string) => {
     const numValue = value === '' ? undefined : Number(value);
     setFilterState(prev => ({
@@ -387,14 +414,24 @@ const Slicer: React.FC<SlicerProps> = React.memo(({
             )}
           </div>
           <div className="flex items-center gap-1">
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setFilterState(prev => ({ ...prev, isExpanded: !prev.isExpanded }))}
+           <Button
+            variant="ghost"
+            size="icon"
+            onClick={handleDelete}
+            title="Remove slicer"
+          >
+           <Trash2 className="w-4 h-4" />
+          </Button>
+
+           <Button
+           variant="ghost"
+           size="sm"
+            onClick={() => setFilterState(prev => ({ ...prev, isExpanded: !prev.isExpanded }))}
             >
-              {filterState.isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
-            </Button>
-          </div>
+            {filterState.isExpanded ? <ChevronUp /> : <ChevronDown />}
+           </Button>
+         </div>
+
         </div>
       </CardHeader>
       {filterState.isExpanded && (

@@ -367,6 +367,155 @@ const ChatbotPage: React.FC = () => {
     return favoriteConversations[conversationKey] || false;
   }, [currentMessages, favoriteConversations]);
 
+  // Helper function to get chart colors
+  const getChartColor = useCallback((index: number, alpha: number) => {
+    const colors = [
+      `rgba(75, 192, 192, ${alpha})`,
+      `rgba(255, 99, 132, ${alpha})`,
+      `rgba(255, 159, 64, ${alpha})`,
+      `rgba(153, 102, 255, ${alpha})`,
+      `rgba(25, 25, 112, ${alpha})`, 
+    ];
+    return colors[index % colors.length];
+  }, []);
+
+  // Prepare chart data directly from backend response (new architecture)
+  const prepareChartDataFromResponse = useCallback((botResponse: ChatbotResponse, messageId: number) => {
+    const data = botResponse.data;
+    if (!data || !Array.isArray(data) || data.length === 0) {
+      setChartData(prev => ({ ...prev, [messageId]: null }));
+      return;
+    }
+
+    const showChart = botResponse.showChart !== false;
+    const dateFrom = botResponse.dataPeriod?.from_ || null;
+    const dateTo = botResponse.dataPeriod?.to_ || null;
+
+    const processedData: any = {
+      id: `data-${messageId}-${Date.now()}`,
+      rawData: data,
+      timestamp: Date.now(),
+      datePeriod: dateFrom && dateTo ? { from: dateFrom, to: dateTo } : null,
+      showChart: showChart,
+    };
+
+    if (showChart) {
+      let chartDataForProcessing = data;
+      const {
+        xAxis,
+        yAxis,
+        series,
+        chartType: rawChartType,
+        has_explicit_limit
+      } = botResponse;
+
+      let xAxisField = Array.isArray(xAxis) && xAxis.length > 0 ? xAxis[0] : xAxis || null;
+      const sampleRow = chartDataForProcessing[0] || {};
+
+      if (!xAxisField) {
+        xAxisField =
+          Object.keys(sampleRow).find((key) => typeof sampleRow[key] === 'string') ||
+          Object.keys(sampleRow)[0] ||
+          'category';
+      }
+
+      if (xAxisField === 'category') {
+        chartDataForProcessing = chartDataForProcessing.map((row, idx) => ({
+          ...row,
+          category: row.category ?? `Item ${idx + 1}`,
+        }));
+      }
+
+      let yAxisColumns =
+        Array.isArray(yAxis) && yAxis.length > 0
+          ? yAxis.filter(Boolean)
+          : yAxis
+            ? [yAxis]
+            : [];
+
+      if (!yAxisColumns.length && sampleRow) {
+        yAxisColumns = Object.keys(sampleRow).filter((key) => {
+          if (key === xAxisField) return false;
+          const value = sampleRow[key];
+          return typeof value === 'number' || (!isNaN(parseFloat(value)) && isFinite(parseFloat(value)));
+        });
+      }
+
+      const seriesColumn = Array.isArray(series) && series.length > 0 ? series[0] : series || null;
+      const chartType = normalizeChartType(rawChartType);
+
+      if (has_explicit_limit === false && chartType !== 'line' && xAxisField && yAxisColumns.length > 0) {
+        const totals = chartDataForProcessing.reduce((acc, row) => {
+          const key = row[xAxisField];
+          acc[key] = (acc[key] || 0) + (parseFloat(row[yAxisColumns[0]]) || 0);
+          return acc;
+        }, {});
+        const top25Keys = Object.keys(totals)
+          .sort((a, b) => totals[b] - totals[a])
+          .slice(0, 25);
+        chartDataForProcessing = chartDataForProcessing.filter((row) => top25Keys.includes(row[xAxisField]));
+      }
+
+      if (chartType === 'stackedBar' && seriesColumn && xAxisField && yAxisColumns.length > 0) {
+        const labels = [...new Set(chartDataForProcessing.map((row) => row[xAxisField]))].sort();
+        const seriesValues = [...new Set(chartDataForProcessing.map((row) => row[seriesColumn]))].sort();
+        processedData.data = {
+          labels,
+          datasets: seriesValues.map((seriesName, index) => ({
+            label: seriesName,
+            data: labels.map((label) => {
+              const row = chartDataForProcessing.find(
+                (r) => r[xAxisField] === label && r[seriesColumn] === seriesName
+              );
+              return row ? parseFloat(row[yAxisColumns[0]]) || 0 : 0;
+            }),
+            backgroundColor: getChartColor(index, 0.8),
+            stack: 'stack1',
+          })),
+        };
+      } else if (xAxisField && yAxisColumns.length > 0) {
+        processedData.data = {
+          labels: chartDataForProcessing.map((row) => {
+            const value = row[xAxisField];
+            const sampleXValue = String(value);
+            if (/^\d{4}-\d{2}-\d{2}/.test(sampleXValue)) {
+              try {
+                const date = new Date(value);
+                const day = String(date.getDate()).padStart(2, '0');
+                const month = String(date.getMonth() + 1).padStart(2, '0');
+                const year = String(date.getFullYear()).slice(-2);
+                return `${day}/${month}/${year}`;
+              } catch (e) {
+                return value;
+              }
+            }
+            return value;
+          }),
+          datasets: yAxisColumns.map((col, idx) => ({
+            label: col,
+            data: chartDataForProcessing.map((row) => parseFloat(row[col]) || 0),
+            backgroundColor: getChartColor(idx, 0.7),
+            borderColor: getChartColor(idx, 1),
+            borderWidth: 1,
+          })),
+        };
+      }
+
+      processedData.type = chartType || 'bar';
+      processedData.xAxisColumn = xAxisField;
+      processedData.yAxisColumns = yAxisColumns;
+
+      const sampleXValue =
+        xAxisField && chartDataForProcessing[0] ? String(chartDataForProcessing[0][xAxisField]) : '';
+      processedData.isDateAxis = /^\d{4}-\d{2}-\d{2}/.test(sampleXValue);
+    }
+
+    setChartData(prev => ({ 
+      ...prev, 
+      [messageId]: processedData
+    }));
+  }, [getChartColor]);
+
 const handleSend = useCallback(async () => {
     if (input.trim() === "" || isLoading || !currentChatId) return;
     
@@ -406,35 +555,49 @@ const handleSend = useCallback(async () => {
         content: currentInputValue
       });
 
-      // Get bot response
+      // Get bot response - now includes data directly from backend
       const botResponse: ChatbotResponse = await sendChatMessage(
         currentInputValue, 
         currentChatId, 
         currentMessages
       );
 
-      // Show database loader if eventQuery exists
-      if (botResponse.eventQuery) {
+      // Check for error in response
+      if (botResponse.error) {
+        await addMessage(currentChatId, {
+          sender: "bot",
+          content: botResponse.error,
+          metadata: {
+            hasData: false,
+            isError: true
+          }
+        });
+        return;
+      }
+
+      // Show database loader briefly for visual feedback
+      if (botResponse.data && botResponse.data.length > 0) {
         setShowDbLoader(true);
-        await new Promise(resolve => setTimeout(resolve, 1200));
+        await new Promise(resolve => setTimeout(resolve, 800));
         setShowDbLoader(false);
       }
 
-      // Compose final bot message text
+      // Compose final bot message text (no SQL display since it's handled by backend now)
       let botText = botResponse.chatMessage;
-      if (botResponse.eventQuery) {
-        botText += `\n\n[Executing Database Call]\n\`\`\`sql\n${botResponse.eventQuery}\n\`\`\``;
-      }
-      if (botResponse.showChart && botResponse.chartType && botResponse.dataPeriod) {
+      
+      // If data is empty, show a helpful message
+      if (!botResponse.data || botResponse.data.length === 0) {
+        botText = "Data unavailable. Please try a different question.";
+      } else if (botResponse.showChart && botResponse.chartType && botResponse.dataPeriod) {
         botText += `\n\n[Chart Type: ${botResponse.chartType}] [Period: ${botResponse.dataPeriod.from_} to ${botResponse.dataPeriod.to_}]`;
       }
 
-      // Add bot message to database with proper metadata
-      await addMessage(currentChatId, {
+      // Add bot message to database with proper metadata including the data
+      const newBotMessage = await addMessage(currentChatId, {
         sender: "bot",
         content: botText,
         metadata: {
-          hasQuery: !!botResponse.eventQuery,
+          hasData: botResponse.data && botResponse.data.length > 0,
           chartType: botResponse.chartType,
           dataPeriod: botResponse.dataPeriod,
           showChart: botResponse.showChart,
@@ -442,9 +605,18 @@ const handleSend = useCallback(async () => {
           xAxis: botResponse.xAxis,
           yAxis: botResponse.yAxis,
           series: botResponse.series,
-          has_explicit_limit: botResponse.has_explicit_limit
+          has_explicit_limit: botResponse.has_explicit_limit,
+          // Store the data in metadata for persistence
+          responseData: botResponse.data
         }
       });
+
+      // Immediately prepare chart data for the new message
+      // The message index will be currentMessageCount + 1 (after user message)
+      const newBotMessageIndex = currentMessageCount + 1;
+      if (botResponse.data && botResponse.data.length > 0) {
+        prepareChartDataFromResponse(botResponse, newBotMessageIndex);
+      }
 
     } catch (error) {
       console.error("Error sending message:", error);
@@ -455,7 +627,7 @@ const handleSend = useCallback(async () => {
     } finally {
       setIsLoading(false);
     }
-  }, [input, currentChatId, currentMessages, addMessage, isLoading]);
+  }, [input, currentChatId, currentMessages, addMessage, isLoading, prepareChartDataFromResponse]);
 
   const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
     if (e.key === 'Enter' && !e.shiftKey) {
@@ -581,19 +753,46 @@ const handleSend = useCallback(async () => {
           currentChatId, 
           previousMessages
         );
+
+        // Check for error in response
+        if (botResponse.error) {
+          if (hasBotResponse) {
+            const botMessageToUpdate = messages[botMessageIndex];
+            await chatAPI.updateMessage(botMessageToUpdate.guid, {
+              content: botResponse.error,
+              metadata: {
+                hasData: false,
+                isError: true
+              }
+            });
+          } else {
+            await addMessage(currentChatId, {
+              sender: "bot",
+              content: botResponse.error,
+              metadata: {
+                hasData: false,
+                isError: true
+              }
+            });
+          }
+          await refreshCurrentChat();
+          return;
+        }
         
-        // Show database loader if eventQuery exists
-        if (botResponse.eventQuery) {
+        // Show database loader briefly for visual feedback
+        if (botResponse.data && botResponse.data.length > 0) {
           setShowDbLoader(true);
-          await new Promise(resolve => setTimeout(resolve, 1200));
+          await new Promise(resolve => setTimeout(resolve, 800));
           setShowDbLoader(false);
         }
 
+        // Compose final bot message text (no SQL display since it's handled by backend now)
         let botText = botResponse.chatMessage;
-        if (botResponse.eventQuery) {
-          botText += `\n\n[Executing Database Call]\n\`\`\`sql\n${botResponse.eventQuery}\n\`\`\``;
-        }
-        if (botResponse.showChart && botResponse.chartType && botResponse.dataPeriod) {
+        
+        // If data is empty, show a helpful message
+        if (!botResponse.data || botResponse.data.length === 0) {
+          botText = "Data unavailable. Please try a different question.";
+        } else if (botResponse.showChart && botResponse.chartType && botResponse.dataPeriod) {
           botText += `\n\n[Chart Type: ${botResponse.chartType}] [Period: ${botResponse.dataPeriod.from_} to ${botResponse.dataPeriod.to_}]`;
         }
 
@@ -603,7 +802,7 @@ const handleSend = useCallback(async () => {
           await chatAPI.updateMessage(botMessageToUpdate.guid, {
             content: botText,
             metadata: {
-              hasQuery: !!botResponse.eventQuery,
+              hasData: botResponse.data && botResponse.data.length > 0,
               chartType: botResponse.chartType,
               datePeriod: botResponse.dataPeriod,
               showChart: botResponse.showChart,
@@ -611,16 +810,22 @@ const handleSend = useCallback(async () => {
               xAxis: botResponse.xAxis,
               yAxis: botResponse.yAxis,
               series: botResponse.series,
-              has_explicit_limit: botResponse.has_explicit_limit
+              has_explicit_limit: botResponse.has_explicit_limit,
+              responseData: botResponse.data
             }
           });
+          
+          // Prepare chart data for the updated message
+          if (botResponse.data && botResponse.data.length > 0) {
+            prepareChartDataFromResponse(botResponse, botMessageIndex);
+          }
         } else {
           // Create new bot response if none exists
           await addMessage(currentChatId, {
             sender: "bot",
             content: botText,
             metadata: {
-              hasQuery: !!botResponse.eventQuery,
+              hasData: botResponse.data && botResponse.data.length > 0,
               chartType: botResponse.chartType,
               datePeriod: botResponse.dataPeriod,
               showChart: botResponse.showChart,
@@ -628,9 +833,15 @@ const handleSend = useCallback(async () => {
               xAxis: botResponse.xAxis,
               yAxis: botResponse.yAxis,
               series: botResponse.series,
-              has_explicit_limit: botResponse.has_explicit_limit
+              has_explicit_limit: botResponse.has_explicit_limit,
+              responseData: botResponse.data
             }
           });
+          
+          // Prepare chart data for new message
+          if (botResponse.data && botResponse.data.length > 0) {
+            prepareChartDataFromResponse(botResponse, botMessageIndex);
+          }
         }
 
         // Refresh the current chat to get the updated messages
@@ -649,7 +860,7 @@ const handleSend = useCallback(async () => {
         setIsLoading(false);
       }
     }
-  }, [editingMessageId, editText, currentChatId, messages, addMessage, refreshCurrentChat, isLoading, toast]);
+  }, [editingMessageId, editText, currentChatId, messages, addMessage, refreshCurrentChat, isLoading, toast, prepareChartDataFromResponse]);
 
   const [regeneratingMessageIndex, setRegeneratingMessageIndex] = useState<number | null>(null);
 
@@ -687,19 +898,33 @@ const handleSend = useCallback(async () => {
           previousMessages
         );
 
-        // Show database loader if eventQuery exists
-        if (botResponse.eventQuery) {
+        // Check for error in response
+        if (botResponse.error) {
+          await chatAPI.updateMessage(botMessageToReplace.guid, {
+            content: botResponse.error,
+            metadata: {
+              hasData: false,
+              isError: true
+            }
+          });
+          await refreshCurrentChat();
+          return;
+        }
+
+        // Show database loader briefly for visual feedback
+        if (botResponse.data && botResponse.data.length > 0) {
           setShowDbLoader(true);
-          await new Promise(resolve => setTimeout(resolve, 1200));
+          await new Promise(resolve => setTimeout(resolve, 800));
           setShowDbLoader(false);
         }
 
-        // Compose final bot message text
+        // Compose final bot message text (no SQL display since it's handled by backend now)
         let botText = botResponse.chatMessage;
-        if (botResponse.eventQuery) {
-          botText += `\n\n[Executing Database Call]\n\`\`\`sql\n${botResponse.eventQuery}\n\`\`\``;
-        }
-        if (botResponse.showChart && botResponse.chartType && botResponse.dataPeriod) {
+        
+        // If data is empty, show a helpful message
+        if (!botResponse.data || botResponse.data.length === 0) {
+          botText = "Data unavailable. Please try a different question.";
+        } else if (botResponse.showChart && botResponse.chartType && botResponse.dataPeriod) {
           botText += `\n\n[Chart Type: ${botResponse.chartType}] [Period: ${botResponse.dataPeriod.from_} to ${botResponse.dataPeriod.to_}]`;
         }
 
@@ -707,13 +932,23 @@ const handleSend = useCallback(async () => {
         await chatAPI.updateMessage(botMessageToReplace.guid, {
           content: botText,
           metadata: {
-            hasQuery: !!botResponse.eventQuery,
+            hasData: botResponse.data && botResponse.data.length > 0,
             chartType: botResponse.chartType,
             datePeriod: botResponse.dataPeriod,
             showChart: botResponse.showChart,
-            relevantColumns: botResponse.relevantColumns || []
+            relevantColumns: botResponse.relevantColumns || [],
+            xAxis: botResponse.xAxis,
+            yAxis: botResponse.yAxis,
+            series: botResponse.series,
+            has_explicit_limit: botResponse.has_explicit_limit,
+            responseData: botResponse.data
           }
         });
+        
+        // Prepare chart data for the regenerated message
+        if (botResponse.data && botResponse.data.length > 0) {
+          prepareChartDataFromResponse(botResponse, index);
+        }
         
         // Refresh the current chat to get the updated message
         await refreshCurrentChat();
@@ -735,7 +970,7 @@ const handleSend = useCallback(async () => {
         setIsLoading(false);
       }
     }
-  }, [currentChatId, messages, refreshCurrentChat, isLoading]);
+  }, [currentChatId, messages, refreshCurrentChat, isLoading, prepareChartDataFromResponse]);
 
   const handleThumbsUp = useCallback(async (messageId: string) => {
     try {
@@ -780,8 +1015,6 @@ const handleSend = useCallback(async () => {
       });
     }
   }, [currentMessages, likedMessages, toast]);
-
-  
 
 const executeQueryAndPrepareChart = useCallback(async (sql: string, messageId: number) => {
     if (!sql) return;
@@ -971,7 +1204,7 @@ const executeQueryAndPrepareChart = useCallback(async (sql: string, messageId: n
     } finally {
       setFetchingChartData(prev => ({ ...prev, [messageId]: false }));
     }
-}, [messages, fetchingChartData]); // Corrected dependency array
+}, [messages, fetchingChartData, getChartColor]);
   const detectAppropriateChartType = (xAxisColumn, yAxisColumns, data) => {
     const isDateLike = data.some(row => 
       row[xAxisColumn] && !isNaN(Date.parse(String(row[xAxisColumn])))
@@ -990,19 +1223,6 @@ const executeQueryAndPrepareChart = useCallback(async (sql: string, messageId: n
     }
   };
 
-  // Helper function to get chart colors
-  const getChartColor = (index, alpha) => {
-    const colors = [
-      `rgba(75, 192, 192, ${alpha})`,
-      `rgba(255, 99, 132, ${alpha})`,
-      `rgba(255, 159, 64, ${alpha})`,
-      `rgba(153, 102, 255, ${alpha})`,
-      `rgba(25, 25, 112, ${alpha})`, 
-    ];
-    return colors[index % colors.length];
-  };
-
-
   // Create a mapping between message IDs and SQL queries
   const [messageQueries, setMessageQueries] = useState<Record<number, string>>({});
 
@@ -1018,12 +1238,34 @@ const executeQueryAndPrepareChart = useCallback(async (sql: string, messageId: n
       // 2. We haven't already processed it in this cycle
       // 3. We don't have chart data for it yet
       // 4. We're not currently fetching data for it
-      // 5. The message has SQL content
       if (message.sender === "bot" && 
           !processedThisCycle.has(message.guid) && 
           chartData[index] === undefined && 
           !fetchingChartData[index]) {
         
+        // NEW ARCHITECTURE: Check if message has responseData in metadata
+        if (message.metadata?.responseData && Array.isArray(message.metadata.responseData)) {
+          processedThisCycle.add(message.guid);
+          // Reconstruct the ChatbotResponse from metadata
+          const botResponse = {
+            data: message.metadata.responseData,
+            chatMessage: message.content,
+            toFormat: message.metadata.toFormat ?? false,
+            showChart: message.metadata.showChart ?? false,
+            dataPeriod: message.metadata.datePeriod || null,
+            chartType: message.metadata.chartType || null,
+            relevantColumns: message.metadata.relevantColumns || [],
+            xAxis: message.metadata.xAxis || null,
+            yAxis: message.metadata.yAxis || null,
+            series: message.metadata.series || null,
+            interval: message.metadata.interval || null,
+            has_explicit_limit: message.metadata.has_explicit_limit ?? false,
+          };
+          prepareChartDataFromResponse(botResponse, index);
+          return;
+        }
+        
+        // OLD ARCHITECTURE: Check for SQL in message content (for backward compatibility)
         const sqlMatch = message.content?.match(/```sql\n([\s\S]*?)\n```/); 
         const sqlQuery = sqlMatch ? sqlMatch[1].trim() : null;
         
@@ -1033,7 +1275,7 @@ const executeQueryAndPrepareChart = useCallback(async (sql: string, messageId: n
         }
       }
     });
-  }, [messages, chartData, fetchingChartData, executeQueryAndPrepareChart]);
+  }, [messages, chartData, fetchingChartData, executeQueryAndPrepareChart, prepareChartDataFromResponse]);
 
   const renderMessageContent = (text: string, messageId: number) => {
 
@@ -1045,16 +1287,20 @@ const executeQueryAndPrepareChart = useCallback(async (sql: string, messageId: n
       return <div className="whitespace-pre-wrap text-base leading-relaxed">{text}</div>;
     }
 
-    // Extract SQL query
+    // Extract SQL query (for backward compatibility with old messages)
     const sqlMatch = text.match(/```sql\n([\s\S]*?)\n```/);
     const sqlQuery = sqlMatch ? sqlMatch[1] : null; 
 
-     if (sqlQuery && chartData[messageId] === null && !fetchingChartData[messageId]) {
-    return <div className="text-gray-700">The Data is not available</div>;
+    // Check if message has data (new architecture) or SQL (old architecture)
+    const message = messages[messageId];
+    const hasData = message?.metadata?.hasData || message?.metadata?.responseData?.length > 0;
+    
+    // Show "Data not available" if we expected data but got none
+    if ((sqlQuery || hasData) && chartData[messageId] === null && !fetchingChartData[messageId]) {
+      return <div className="text-gray-700">The Data is not available</div>;
     }
     
     // Extract showChart info from the message metadata
-    const message = messages[messageId];
     const shouldShowChart = message?.metadata?.showChart !== false; // Default to true if not specified
 
     // --- START OF CORRECTED LOGIC ---
@@ -1197,7 +1443,7 @@ const executeQueryAndPrepareChart = useCallback(async (sql: string, messageId: n
             normalizedText.includes(fieldName.toLowerCase()) &&
             (rawValue ? normalizedText.includes(rawValue) : false);
 
-          if (!alreadyMentioned) {
+          if (value === 0 ||!alreadyMentioned) {
             const formattedValue = formatInlineValue(value);
             processedText += `\n\n${fieldName}: ${formattedValue}`;
           }

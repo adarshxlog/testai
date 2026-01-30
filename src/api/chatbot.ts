@@ -1,13 +1,21 @@
 //@ts-nocheck
 export interface ChatbotResponse {
-  eventQuery: string | null;
+  data: any[];
   chatMessage: string;
+  toFormat: boolean;
   showChart: boolean;
   dataPeriod: {
     from_: string;
     to_: string;
   } | null;
   chartType: string | null;
+  relevantColumns: string[];
+  xAxis: string | string[] | null;
+  yAxis: string | string[] | null;
+  series: string | string[] | null;
+  interval: string | null;
+  has_explicit_limit: boolean;
+  error?: string;
 }
 
 export async function sendChatMessage(
@@ -21,10 +29,14 @@ export async function sendChatMessage(
       options: ""
     };
 
-    const response = await fetch(`${import.meta.env.VITE_CHATBOT_BASE_URL}/chatbot`, {
+    const token = localStorage.getItem('token');
+    const apiUrl = `${import.meta.env.VITE_API_BASE_URL}/queryDB/chat-query`;
+    
+    const response = await fetch(apiUrl, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
+        'Authorization': token || '',
       },
       body: JSON.stringify(payload),
     });
@@ -39,11 +51,18 @@ export async function sendChatMessage(
     console.error('Error in chat request:', error);
     // Return a fallback response
     return {
-      eventQuery: null,
+      data: [],
       chatMessage: "Sorry, I couldn't process your request. Please try again.",
+      toFormat: false,
       showChart: false,
       dataPeriod: null,
-      chartType: null
+      chartType: null,
+      relevantColumns: [],
+      xAxis: null,
+      yAxis: null,
+      series: null,
+      interval: null,
+      has_explicit_limit: false
     };
   }
 }

@@ -55,47 +55,7 @@ isChatbotChart = false,
 dateRange = { start: null, end: null },
 onDownloadChart // Add this prop
 }) => {
-const [showCalendar, setShowCalendar] = useState(false);
-
-const DateRangeButton = () => {
-const [isOpen, setIsOpen] = useState(false);
-
-return (
-  <div className="relative">
-    <button
-      onClick={() => setIsOpen(!isOpen)}
-      className="bg-white border border-gray-200 rounded-md py-1 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
-    >
-      {dateRange.start && dateRange.end
-        ? `${dateRange.start} - ${dateRange.end}`
-        : "Select Date Range"
-      }
-    </button>
-    
-    {isOpen && (
-      <div className="absolute left-0 mt-2 z-30 flex flex-col gap-1 p-2 bg-white rounded-lg shadow-lg ">
-        <DateRangeCalendar
-          onDateRangeChange={(range) => {
-            onDateRangeChange(range);
-            setIsOpen(false);
-          }}
-        />
-        {dateRange.start && dateRange.end && (
-          <button
-            onClick={() => {
-              onDateRangeChange({ start: null, end: null });
-              setIsOpen(false);
-            }}
-            className=" px-3 py-1.5 bg-red-500 text-white text-sm font-semibold rounded-md hover:bg-red-600 transition-colors"
-          >
-            Clear Range
-          </button>
-        )}
-      </div>
-    )}
-  </div>
-);
-};
+const [isCalendarOpen, setIsCalendarOpen] = useState(false);
 
 return (
 <div className="absolute  right-10 flex items-center gap-2 ">
@@ -111,7 +71,41 @@ Download
 </button>
 )}
 
-{hasDateColumn && <DateRangeButton />}
+{hasDateColumn && (
+  <div className="relative">
+    <button
+      onClick={() => setIsCalendarOpen(!isCalendarOpen)}
+      className="bg-white border border-gray-200 rounded-md py-1 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+    >
+      {dateRange.start && dateRange.end
+        ? `${dateRange.start} - ${dateRange.end}`
+        : "Select Date Range"
+      }
+    </button>
+    
+    {isCalendarOpen && (
+      <div className="absolute left-0 mt-2 z-30 flex flex-col gap-1 p-2 bg-white rounded-lg shadow-lg ">
+        <DateRangeCalendar
+          onDateRangeChange={(range) => {
+            onDateRangeChange(range);
+            setIsCalendarOpen(false);
+          }}
+        />
+        {dateRange.start && dateRange.end && (
+          <button
+            onClick={() => {
+              onDateRangeChange({ start: null, end: null });
+              setIsCalendarOpen(false);
+            }}
+            className=" px-3 py-1.5 bg-red-500 text-white text-sm font-semibold rounded-md hover:bg-red-600 transition-colors"
+          >
+            Clear Range
+          </button>
+        )}
+      </div>
+    )}
+  </div>
+)}
   
    {hasDateColumn && <div className="relative">
     <select 
@@ -264,24 +258,47 @@ const getChartOptions = (period, xAxisLabel, yAxisLabel, customizations = null, 
       
 datalabels: {
         
-        display: (context) => {
+      display: (context) => {
           const chart = context.chart;
           const value = context.dataset.data[context.dataIndex];
 
-          // Logic for Pie charts
-          if (['pie', 'halfPie', 'hollowPie'].includes(chartType)) {
-            const total = chart.data.datasets[0].data.reduce((a, b) => a + b, 0);
-            if (total === 0) return false;
-            return (value / total) * 100 > 3;
-          }
+          // Global visibility check
+          if (customizations?.dataLabels?.visible === false) { return false; }
+          if (['pie', 'halfPie', 'hollowPie'].includes(chartType)) { return true; }
 
           
-          if (['stackedBar', 'stackedColumn'].includes(chartType)) {
-            const lastVisibleDatasetIndex = chart.data.datasets
-              .map((ds, i) => chart.isDatasetVisible(i))
-              .lastIndexOf(true);
-            return context.datasetIndex === lastVisibleDatasetIndex; 
-          }
+          // Logic for STACKED bars/columns - only show labels that fit without overlap
+          if (['stackedBar', 'stackedColumn'].includes(chartType)) { 
+            if (value === 0 || value === null || value === undefined) { return false; }
+
+            // Get the bar element to measure its physical size
+            const meta = chart.getDatasetMeta(context.datasetIndex);
+            const element = meta.data[context.dataIndex];
+            
+            if (!element) return false;
+            
+            // Calculate segment height
+            let segmentHeight = 0;
+            if (element.height !== undefined && element.height !== null) { 
+                segmentHeight = Math.abs(element.height);
+            } else if (element.base !== undefined && element.y !== undefined) {
+                segmentHeight = Math.abs(element.y - element.base);
+            }
+            
+            // Calculate segment width
+            let segmentWidth = element.width || 0;
+            
+            // Minimum height required to display a label (font size + padding)
+            const fontSize = customizations?.dataLabels?.fontSize || 11;
+            const minPixelHeight = fontSize + 8; // Font size + some padding
+            const minPixelWidth = 20; // Minimum width for any label
+            
+            // Only display if segment is large enough to fit the label
+            const passesHeightCheck = segmentHeight >= minPixelHeight;
+            const passesWidthCheck = segmentWidth >= minPixelWidth;
+            
+            return passesHeightCheck && passesWidthCheck;
+          } 
 
           // Logic for standard (non-stacked) Bar charts
           if (['bar', 'stripedBar', 'barLine'].includes(chartType)) {
@@ -290,29 +307,22 @@ datalabels: {
 
           return false;
         },
-        
+
         formatter: (value, context) => {
           // Formatter for Pie charts
           if (['pie', 'halfPie', 'hollowPie'].includes(chartType)) {
-            const total = context.chart.data.datasets[0].data.reduce((a, b) => a + b, 0);
-            if (total === 0) return '0%';
-            const percentage = (value / total) * 100;
-            return percentage.toFixed(0) + '%';
+            const label = context.chart.data.labels?.[context.dataIndex] || '';
+            const MAX_CHARS = 20;
+            return label.length > MAX_CHARS ? label.slice(0, MAX_CHARS) + '…': label;
           }
 
           
+          // Formatter for stacked charts - show individual segment values, not sum
           if (['stackedBar', 'stackedColumn'].includes(chartType)) {
-            const dataIndex = context.dataIndex;
-            const datasets = context.chart.data.datasets;
-            let total = 0;
-            for (let i = 0; i < datasets.length; i++) {
-              if (context.chart.isDatasetVisible(i)) {
-                total += parseFloat(datasets[i].data[dataIndex]) || 0;
-              }
-            }
-            if (Math.abs(total) >= 1000000) return (total / 1000000).toFixed(1) + 'M';
-            if (Math.abs(total) >= 1000) return (total / 1000).toFixed(1) + 'K';
-            return total.toLocaleString();
+            // Format the individual segment value (not the total)
+            if (Math.abs(value) >= 1000000) return (value / 1000000).toFixed(1) + 'M';
+            if (Math.abs(value) >= 1000) return (value / 1000).toFixed(1) + 'K';
+            return value.toLocaleString();
           }
 
           // Default formatter for standard bars
@@ -350,8 +360,8 @@ datalabels: {
           };
         },
         anchor: (context) => {
-          // Position the sum label at the top of the stack
-          if (['stackedBar', 'stackedColumn'].includes(chartType)) return 'end';
+          // Position labels in the center of each segment for stacked charts
+          if (['stackedBar', 'stackedColumn'].includes(chartType)) return 'center';
           // Position standard bar labels based on value
           if (['bar', 'stripedBar', 'barLine'].includes(chartType)) {
             const value = context.dataset.data[context.dataIndex];
@@ -360,7 +370,8 @@ datalabels: {
           return 'center'; // Pie
         },
         align: (context) => {
-          if (['stackedBar', 'stackedColumn'].includes(chartType)) return 'top';
+          // Center align labels within each segment for stacked charts
+          if (['stackedBar', 'stackedColumn'].includes(chartType)) return 'center';
           if (['bar', 'stripedBar', 'barLine'].includes(chartType)) {
              const value = context.dataset.data[context.dataIndex];
             return value >= 0 ? 'top' : 'bottom';
@@ -1074,23 +1085,8 @@ if (!hasValidData) {
   }
 }
 
-// Apply ORDER BY
-if (orderBy && orderBy.column) {
-  const orderIndex = datasets.findIndex(dataset => dataset.label === orderBy.column);
-  if (orderIndex !== -1) {
-    const sortedIndices = labels.map((_, i) => i).sort((a, b) => {
-      const valueA = datasets[orderIndex].data[a];
-      const valueB = datasets[orderIndex].data[b];
-      return orderBy.direction === 'asc' ? valueA - valueB : valueB - valueA;
-    });
 
-    labels = sortedIndices.map(i => labels[i]);
-    datasets = datasets.map(dataset => ({
-      ...dataset,
-      data: sortedIndices.map(i => dataset.data[i])
-    }));
-  }
-}
+
 
 const newChartData = { labels, datasets, rawData: selectedData };
 setChartData(newChartData);
@@ -1868,6 +1864,13 @@ return [labels, datasets];
 
 const renderChart = () => {
 
+const normalizeColumnName = (col?: string) => {
+  if (!col) return col;
+  return col.includes('.') ? col.split('.').pop() : col;
+};
+
+
+
 const isDataEmpty = !chartData || chartData.labels.length === 0 || chartData.datasets.every(ds => ds.data.length === 0);
 const isChatbotChart = element.id && typeof element.id === 'string' && element.id.toString().includes('chart-');
 
@@ -1884,20 +1887,11 @@ const handlePageChange = (newPage) => {
     setCurrentPage(newPage);
   }
 };
+let processedChartData = chartData;
 
-// Slice the data for the current page
-const paginatedData = isPaginated ? (() => {
-  const startIndex = currentPage * ITEMS_PER_PAGE;
-  const endIndex = startIndex + ITEMS_PER_PAGE;
-  
-  return {
-    labels: chartData.labels.slice(startIndex, endIndex),
-    datasets: chartData.datasets.map(dataset => ({
-      ...dataset,
-      data: dataset.data.slice(startIndex, endIndex)
-    }))
-  };
-})() : chartData;
+
+
+
 
 const ChartComponent = {
   bar: Bar,
@@ -2185,6 +2179,46 @@ if (element.customizations) {
     }
   }
 
+  // Apply axis tick label customizations (individual X and Y axis styling)
+  if (element.customizations.axisTicks) {
+    // X-Axis tick labels
+    if (element.customizations.axisTicks.xAxis && finalOptions.scales?.x?.ticks) {
+      if (element.customizations.axisTicks.xAxis.fontSize) {
+        finalOptions.scales.x.ticks.font = {
+          ...finalOptions.scales.x.ticks.font,
+          size: element.customizations.axisTicks.xAxis.fontSize
+        };
+      }
+      if (element.customizations.axisTicks.xAxis.color) {
+        finalOptions.scales.x.ticks.color = element.customizations.axisTicks.xAxis.color;
+      }
+      if (element.customizations.axisTicks.xAxis.fontWeight) {
+        finalOptions.scales.x.ticks.font = {
+          ...finalOptions.scales.x.ticks.font,
+          weight: element.customizations.axisTicks.xAxis.fontWeight
+        };
+      }
+    }
+    // Y-Axis tick labels
+    if (element.customizations.axisTicks.yAxis && finalOptions.scales?.y?.ticks) {
+      if (element.customizations.axisTicks.yAxis.fontSize) {
+        finalOptions.scales.y.ticks.font = {
+          ...finalOptions.scales.y.ticks.font,
+          size: element.customizations.axisTicks.yAxis.fontSize
+        };
+      }
+      if (element.customizations.axisTicks.yAxis.color) {
+        finalOptions.scales.y.ticks.color = element.customizations.axisTicks.yAxis.color;
+      }
+      if (element.customizations.axisTicks.yAxis.fontWeight) {
+        finalOptions.scales.y.ticks.font = {
+          ...finalOptions.scales.y.ticks.font,
+          weight: element.customizations.axisTicks.yAxis.fontWeight
+        };
+      }
+    }
+  }
+
   // Apply scale customizations
   if (element.customizations.scale) {
     if (element.customizations.scale.logarithmic && finalOptions.scales?.y) {
@@ -2210,31 +2244,101 @@ if (element.customizations) {
   // Apply data labels & positioning
   if (element.customizations.dataLabels) {
     if (finalOptions.plugins?.datalabels) {
-      finalOptions.plugins.datalabels.display = element.customizations.dataLabels.visible;
-      if (element.customizations.dataLabels.fontSize) {
-        finalOptions.plugins.datalabels.font.size = element.customizations.dataLabels.fontSize;
+       const isStackedChart = ['stackedBar', 'stackedColumn'].includes(element.type);
+      const showLabels = element.customizations.dataLabels.visible;
+      
+      // For stacked charts, show labels on individual segments that have enough space
+      if (isStackedChart) {
+        const customFontSize = element.customizations.dataLabels.fontSize || 11;
+        
+        finalOptions.plugins.datalabels.display = (context: any) => {
+          if (!showLabels) return false;
+          
+          const value = context.dataset.data[context.dataIndex];
+          if (value === 0 || value === null || value === undefined) return false;
+          
+          
+          const meta = context.chart.getDatasetMeta(context.datasetIndex);
+          const element = meta.data[context.dataIndex];
+          
+          if (!element) return false;
+          
+          
+          let segmentHeight = 0;
+          if (element.height !== undefined && element.height !== null) { 
+            segmentHeight = Math.abs(element.height);
+          } else if (element.base !== undefined && element.y !== undefined) {
+            segmentHeight = Math.abs(element.y - element.base);
+          }
+          
+          const segmentWidth = element.width || 0;
+          
+          const minPixelHeight = customFontSize + 6; // + padding
+          const minPixelWidth = 20;
+          
+          return segmentHeight >= minPixelHeight && segmentWidth >= minPixelWidth;
+        };
+        
+        finalOptions.plugins.datalabels.font = (context: any) => {
+          const bar = context.chart.getDatasetMeta(context.datasetIndex).data[context.dataIndex];
+          if (!bar || bar.width < 5) return { size: 0 };
+          
+          const maxFontSize = customFontSize;
+          const minFontSize = 5;
+          const availableWidth = bar.width;
+          const dynamicSize = Math.floor((availableWidth - 5) / 1.2);
+          const finalSize = Math.max(minFontSize, Math.min(dynamicSize, maxFontSize));
+          
+          return {
+            size: finalSize,
+            family: 'Inter, sans-serif',
+          };
+        };
+        
+        finalOptions.plugins.datalabels.anchor = 'center';
+        finalOptions.plugins.datalabels.align = 'center';
+        
+      } else {
+        finalOptions.plugins.datalabels.display = showLabels;
+        
+        if (element.customizations.dataLabels.fontSize) {
+          finalOptions.plugins.datalabels.font = { size: element.customizations.dataLabels.fontSize };
+        }
       }
+      
       if (element.customizations.dataLabels.color) {
         finalOptions.plugins.datalabels.color = element.customizations.dataLabels.color;
       }
-      // Number shortening for label text
-      finalOptions.plugins.datalabels.formatter = (value: any) => {
-        const units = element.customizations?.valueFormat?.units || 'auto';
-        const num = Number(value);
-        if (isNaN(num)) return value;
-        const formatAuto = (n: number) => {
-          if (n >= 1_000_000_000) return (n / 1_000_000_000).toFixed(1) + 'B';
-          if (n >= 1_000_000) return (n / 1_000_000).toFixed(1) + 'M';
-          if (n >= 1_000) return (n / 1_000).toFixed(1) + 'K';
-          return n.toLocaleString();
-        };
+      
+      // Number formatting for label text
+      const units = element.customizations?.valueFormat?.units || 'auto';
+      const formatAuto = (n: number) => {
+        if (Math.abs(n) >= 1_000_000_000) return (n / 1_000_000_000).toFixed(1) + 'B';
+        if (Math.abs(n) >= 1_000_000) return (n / 1_000_000).toFixed(1) + 'M';
+        if (Math.abs(n) >= 1_000) return (n / 1_000).toFixed(1) + 'K';
+        return n.toLocaleString();
+      };
+      
+      const formatValue = (num: number) => {
+        if (isNaN(num)) return num;
+        
+        if (units === 'none') return num.toLocaleString();
         if (units === 'auto') return formatAuto(num);
-        if (units === 'K') return (num / 1_000).toFixed(1) + 'K';
-        if (units === 'M') return (num / 1_000_000).toFixed(1) + 'M';
-        if (units === 'B') return (num / 1_000_000_000).toFixed(1) + 'B';
+        if (units === 'K' || units === 'thousands') return (num / 1_000).toFixed(1) + 'K';
+        if (units === 'M' || units === 'millions') return (num / 1_000_000).toFixed(1) + 'M';
+        if (units === 'B' || units === 'billions') return (num / 1_000_000_000).toFixed(1) + 'B';
         return num.toLocaleString();
       };
-      if (element.customizations.dataLabels.position) {
+
+      // For ALL charts (including stacked), show individual segment values, NOT sums
+      finalOptions.plugins.datalabels.formatter = (value: any) => {
+        const num = Number(value);
+        if (isNaN(num)) return value;
+        return formatValue(num);
+      };
+      
+      // Position handling for non-stacked charts only
+      if (!isStackedChart && element.customizations.dataLabels.position) {
         const pos = element.customizations.dataLabels.position;
         if (pos === 'top') {
           finalOptions.plugins.datalabels.anchor = 'end';
@@ -2264,21 +2368,30 @@ if (element.customizations) {
     }
   }
   
-  
   // Label density & units
   if (element.customizations.valueFormat?.units && finalOptions.scales?.y?.ticks) {
     const units = element.customizations.valueFormat.units;
-    finalOptions.scales.y.ticks.callback = function(value: any) {
-      const num = Number(value);
-      if (units === 'auto') {
-        if (num >= 1_000_000_000) return (num / 1_000_000_000).toFixed(1) + 'B';
-        if (num >= 1_000_000) return (num / 1_000_000).toFixed(1) + 'M';
-        if (num >= 1_000) return (num / 1_000).toFixed(1) + 'K';
-      } else if (units === 'K') return (num / 1_000).toFixed(1) + 'K';
-      else if (units === 'M') return (num / 1_000_000).toFixed(1) + 'M';
-      else if (units === 'B') return (num / 1_000_000_000).toFixed(1) + 'B';
-      return num.toLocaleString();
-    } as any;
+    // Only apply custom formatting if not 'none'
+    if (units !== 'none') {
+      finalOptions.scales.y.ticks.callback = function(value: any) {
+        const num = Number(value);
+        if (isNaN(num)) return value;
+        
+        if (units === 'auto') {
+          if (Math.abs(num) >= 1_000_000_000) return (num / 1_000_000_000).toFixed(1) + 'B';
+          if (Math.abs(num) >= 1_000_000) return (num / 1_000_000).toFixed(1) + 'M';
+          if (Math.abs(num) >= 1_000) return (num / 1_000).toFixed(1) + 'K';
+          return num.toLocaleString();
+        } else if (units === 'K' || units === 'thousands') {
+          return (num / 1_000).toFixed(1) + 'K';
+        } else if (units === 'M' || units === 'millions') {
+          return (num / 1_000_000).toFixed(1) + 'M';
+        } else if (units === 'B' || units === 'billions') {
+          return (num / 1_000_000_000).toFixed(1) + 'B';
+        }
+        return num.toLocaleString();
+      } as any;
+    }
   }
   if (element.customizations.labelDensity && finalOptions.scales?.x?.ticks) {
     finalOptions.scales.x.ticks.maxTicksLimit = element.customizations.labelDensity === 'low' ? 5 : element.customizations.labelDensity === 'medium' ? 10 : undefined;
@@ -2323,7 +2436,6 @@ if (element.customizations) {
 
 // Apply conditional formatting & data color mapping to chart data if customization options exist
 
-let processedChartData = chartData;
 if (customChartOptions && customChartOptions.conditionalFormatting && customChartOptions.conditionalFormatting.enabled && customChartOptions.conditionalFormatting.rules && customChartOptions.conditionalFormatting.rules.length > 0) {
   // Apply conditional formatting logic here
   processedChartData = {
@@ -2366,15 +2478,26 @@ if (customChartOptions && customChartOptions.conditionalFormatting && customChar
 // Apply category color mapping (for categorical datasets like bar/line labels)
 if (element?.customizations?.dataColorMap && processedChartData?.labels && processedChartData?.datasets?.length) {
   const colorMap = element.customizations.dataColorMap as any;
+  const isLineChart = ['line', 'lineWithValues', 'area'].includes(element.type);
+  const isBarLineChart = element.type === 'barLine';
   processedChartData = {
     ...processedChartData,
-    datasets: processedChartData.datasets.map((ds: any) => {
+    datasets: processedChartData.datasets.map((ds: any, idx: number) => {
       const baseColor = element?.customizations?.dataColors?.primary || ds.backgroundColor || 'rgba(150,150,255,0.7)';
       const bg = (processedChartData.labels || []).map((label: any) => {
         const key = String(label);
         return colorMap[key] || baseColor;
       });
-      return { ...ds, backgroundColor: bg, borderColor: bg, borderWidth: 0 };
+      // For barLine charts, non-first datasets are lines
+      const isLineDataset = isLineChart || (isBarLineChart && idx > 0);
+      return { 
+        ...ds, 
+        backgroundColor: isLineDataset ? (element.type === 'area' ? `${baseColor}40` : 'transparent') : bg, 
+        borderColor: bg, 
+        borderWidth: isLineDataset ? 2 : (ds.borderWidth || 0),
+        // Preserve the type property for barLine charts
+        ...(isBarLineChart && { type: idx === 0 ? 'bar' : 'line' })
+      };
     })
   } as any;
 }
@@ -2385,61 +2508,226 @@ if ((!element?.customizations?.dataColorMap || Object.keys(element.customization
   && element?.customizations?.dataColors?.primary
   && processedChartData?.datasets?.length) {
   const col = element.customizations.dataColors.primary as string;
+  const isLineChart = ['line', 'lineWithValues', 'area'].includes(element.type);
+  const isBarLineChart = element.type === 'barLine';
   processedChartData = {
     ...processedChartData,
-    datasets: processedChartData.datasets.map((ds: any) => ({ ...ds, backgroundColor: col, borderColor: col, borderWidth: 0 }))
+    datasets: processedChartData.datasets.map((ds: any, idx: number) => {
+      // For barLine charts, preserve line type for non-first datasets
+      const isLineDataset = isLineChart || (isBarLineChart && idx > 0);
+      return { 
+        ...ds, 
+        backgroundColor: isLineDataset ? (element.type === 'area' ? `${col}40` : 'transparent') : col, 
+        borderColor: col, 
+        borderWidth: isLineDataset ? 2 : (ds.borderWidth || 0),
+        // Preserve the type property for barLine charts
+        ...(isBarLineChart && { type: idx === 0 ? 'bar' : 'line' })
+      };
+    })
   } as any;
 }
 
 // Apply sorting by field/value using processedChartData (mutable)
-if (element?.customizations?.sorting && processedChartData?.labels && processedChartData?.datasets?.length) {
-  const { field, direction } = element.customizations.sorting;
-  if (field && field !== 'none') {
-    let indices: number[] = [];
-    if (field === 'value') {
-      indices = processedChartData.labels.map((_: any, i: number) => i).sort((a: number, b: number) => {
-        const va = Number(processedChartData.datasets[0].data[a] || 0);
-        const vb = Number(processedChartData.datasets[0].data[b] || 0);
-        return (direction || 'asc') === 'asc' ? va - vb : vb - va;
-      });
-    } else {
-      indices = processedChartData.labels.map((_: any, i: number) => i).sort((a: number, b: number) => {
-        const la = String((processedChartData as any).labels[a] ?? '');
-        const lb = String((processedChartData as any).labels[b] ?? '');
-        return (direction || 'asc') === 'asc' ? la.localeCompare(lb) : lb.localeCompare(la);
-      });
-    }
-    processedChartData = {
-      ...processedChartData,
-      labels: indices.map(i => (processedChartData as any).labels[i]),
-      datasets: processedChartData.datasets.map((ds: any) => ({
-        ...ds,
-        data: indices.map(i => ds.data[i])
-      }))
-    } as any;
-  }
-}
+// if (element?.customizations?.sorting && processedChartData?.labels && processedChartData?.datasets?.length) {
+//   const { field, direction } = element.customizations.sorting;
+//   if (field && field !== 'none') {
+//     let indices: number[] = [];
+//     if (field === 'value') {
+//       indices = processedChartData.labels.map((_: any, i: number) => i).sort((a: number, b: number) => {
+//         const va = Number(processedChartData.datasets[0].data[a] || 0);
+//         const vb = Number(processedChartData.datasets[0].data[b] || 0);
+//         return (direction || 'asc') === 'asc' ? va - vb : vb - va;
+//       });
+//     } else {
+//       indices = processedChartData.labels.map((_: any, i: number) => i).sort((a: number, b: number) => {
+//         const la = String((processedChartData as any).labels[a] ?? '');
+//         const lb = String((processedChartData as any).labels[b] ?? '');
+//         return (direction || 'asc') === 'asc' ? la.localeCompare(lb) : lb.localeCompare(la);
+//       });
+//     }
+//     processedChartData = {
+//       ...processedChartData,
+//       labels: indices.map(i => (processedChartData as any).labels[i]),
+//       datasets: processedChartData.datasets.map((ds: any) => ({
+//         ...ds,
+//         data: indices.map(i => ds.data[i])
+//       }))
+//     } as any;
+    
+//   }
+// }
 
-if (element.type === "stackedBar" || element.type === "stackedColumn") {
+
+
+
+processedChartData?.datasets?.forEach((ds: any, idx: number) => {
+  console.log(`Dataset ${idx}`, {
+    label: ds.label,
+    type: ds.type,
+    dataSample: ds.data?.slice(0, 5),
+    isPercentage: ds.isPercentage,
+    backgroundColor: Array.isArray(ds.backgroundColor)
+      ? 'array'
+      : ds.backgroundColor,
+    borderColor: ds.borderColor,
+  });
+});
+
+
+
+
+
+const orderBy = element?.axisInfo?.orderBy;
+
+if (
+  orderBy?.column &&
+  orderBy?.direction &&
+  processedChartData?.labels?.length &&
+  processedChartData?.datasets?.length
+) {
+  const normalize = (v?: string) =>
+    typeof v === 'string'
+      ? v.split('.').pop()?.trim().toLowerCase()
+      : undefined;
+
+  const targetColumn = normalize(orderBy.column);
+
+  // Try to resolve dataset by label
+  let sortDatasetIndex = processedChartData.datasets.findIndex(
+    ds => normalize(ds.label) === targetColumn
+  );
+  const isLabelSort = sortDatasetIndex === -1;
+  // Fallback ONLY if not found
+  if (sortDatasetIndex === -1) {
+    sortDatasetIndex = 0;
+  }
+
+  const indices = processedChartData.labels
+  .map((_, i) => i)
+  .sort((a, b) => {
+    // LABEL SORT (ledger_group, category, etc.)
+    if (isLabelSort) {
+      const la = String(processedChartData.labels[a] ?? '');
+      const lb = String(processedChartData.labels[b] ?? '');
+
+      return orderBy.direction === 'desc'
+        ? lb.localeCompare(la)
+        : la.localeCompare(lb);
+    }
+
+    // VALUE SORT (ledger_amount, sales, etc.)
+    const va = Number(
+      processedChartData.datasets[sortDatasetIndex].data[a] ?? 0
+    );
+    const vb = Number(
+      processedChartData.datasets[sortDatasetIndex].data[b] ?? 0
+    );
+
+    return orderBy.direction === 'desc' ? vb - va : va - vb;
+  });
+
   processedChartData = {
     ...processedChartData,
-    datasets: processedChartData.datasets.map((ds, idx) => ({
+    labels: indices.map(i => processedChartData.labels[i]),
+    datasets: processedChartData.datasets.map(ds => ({
       ...ds,
-      stack: "stack1",
-      backgroundColor: colorPalette[idx % colorPalette.length],
+      data: indices.map(i => ds.data[i]),
     })),
   };
+}
+
+const finalChartData = isPaginated
+  ? (() => {
+      const startIndex = currentPage * ITEMS_PER_PAGE;
+      const endIndex = startIndex + ITEMS_PER_PAGE;
+      return {
+        labels: processedChartData.labels.slice(startIndex, endIndex),
+        datasets: processedChartData.datasets.map(ds => ({
+          ...ds,
+          data: ds.data.slice(startIndex, endIndex),
+        })),
+      };
+    })()
+  : processedChartData;
+
+
+
+if (element.type === "stackedBar" || element.type === "stackedColumn") {
+  const colorMap = element?.customizations?.dataColorMap || {};
+  const hasCustomColors = Object.keys(colorMap).length > 0;
+  
+  processedChartData = {
+    ...processedChartData,
+    datasets: processedChartData.datasets.map((ds, idx) => {
+      const datasetLabel = ds.label || `Series ${idx + 1}`;
+      const customColor = hasCustomColors ? colorMap[datasetLabel] : null;
+      
+      return {
+        ...ds,
+        stack: "stack1",
+        backgroundColor: customColor || colorPalette[idx % colorPalette.length],
+        borderColor: customColor || colorPalette[idx % colorPalette.length],
+      };
+    }),
+  };
+}
+
+// Apply custom colors for line/area charts with multiple datasets
+if (['line', 'lineWithValues', 'area'].includes(element.type) && processedChartData?.datasets?.length > 1) {
+  const colorMap = element?.customizations?.dataColorMap || {};
+  const hasCustomColors = Object.keys(colorMap).length > 0;
+  
+  if (hasCustomColors) {
+    processedChartData = {
+      ...processedChartData,
+      datasets: processedChartData.datasets.map((ds, idx) => {
+        const datasetLabel = ds.label || `Series ${idx + 1}`;
+        const customColor = colorMap[datasetLabel];
+        
+        if (customColor) {
+          return {
+            ...ds,
+            borderColor: customColor,
+            backgroundColor: element.type === 'area' ? `${customColor}40` : 'transparent',
+            pointBackgroundColor: customColor,
+          };
+        }
+        return ds;
+      }),
+    };
+  }
 }
 
 const pieChartData = {
   labels: chartData.labels,
   datasets: [{
     data: chartData.datasets[0].data,
-    backgroundColor: getUniqueColors(chartData.datasets[0].data.length),
+    backgroundColor: (() => {
+      // Check if we have custom colors from the dataColorMap
+      const colorMap = element?.customizations?.dataColorMap || {};
+      const hasCustomColors = Object.keys(colorMap).length > 0;
+      
+      if (hasCustomColors) {
+        // Use custom colors from the color map
+        return chartData.labels.map((label: string, idx: number) => {
+          const key = String(label);
+          return colorMap[key] || colorPalette[idx % colorPalette.length];
+        });
+      }
+      
+      // Fall back to unique generated colors
+      return getUniqueColors(chartData.datasets[0].data.length);
+    })(),
     borderColor: 'rgba(255, 255, 255, 1)',
     borderWidth: 2,
     isPercentage: chartData.datasets[0].isPercentage,
   }],
+};
+
+// Calculate total for percentage computation in pie legend
+const pieTotal = pieChartData.datasets[0].data.reduce((a, b) => a + b, 0);
+const stopPropagation = (e: React.SyntheticEvent) => {
+  e.stopPropagation();
 };
 
 const pieOptions = {
@@ -2447,10 +2735,10 @@ const pieOptions = {
   plugins: {
     ...chartSpecificOptions.plugins,
     legend: {
-      ...chartSpecificOptions.plugins.legend,
-      position: 'bottom',
+      display: false, // Hide default legend, we'll show custom one
     },
     tooltip: {
+      enabled: true,
       ...chartSpecificOptions.plugins.tooltip,
       callbacks: {
         label: function(context) {
@@ -2468,9 +2756,66 @@ const pieOptions = {
   }),
 };
 
+if (element.customizations?.title?.color && pieOptions.plugins?.title) {
+  pieOptions.plugins.title.color = element.customizations.title.color;
+
+  // Also sync font color (Chart.js v4 compatibility)
+  pieOptions.plugins.title.font = {
+    ...pieOptions.plugins.title.font,
+    color: element.customizations.title.color,
+  };
+}
+
+if (element.customizations?.tooltip && pieOptions.plugins?.tooltip) {
+  const bg =
+    element.customizations.tooltip.backgroundColor || '#000000';
+
+  if (element.customizations.tooltip.transparency !== undefined) {
+    pieOptions.plugins.tooltip.backgroundColor = hexToRgba(
+      bg,
+      element.customizations.tooltip.transparency
+    );
+  } else {
+    pieOptions.plugins.tooltip.backgroundColor = bg;
+  }
+}
+// Check if this is a pie chart type
+const isPieChartType = ['pie', 'halfPie', 'hollowPie'].includes(element.type);
+
+const formatValueByUnits = (value: any, units: string = 'auto') => {
+  const num = Number(value);
+  if (isNaN(num)) return value;
+
+  const trim = (n: number) =>
+    n.toFixed(2).replace(/\.?0+$/, '');
+
+  switch (units) {
+    case 'none':
+      return num.toLocaleString();
+
+    case 'K':
+    case 'thousands':
+      return trim(num / 1_000) + 'K';
+
+    case 'M':
+    case 'millions':
+      return trim(num / 1_000_000) + 'M';
+
+    case 'B':
+    case 'billions':
+      return trim(num / 1_000_000_000) + 'B';
+
+    case 'auto':
+    default:
+      if (Math.abs(num) >= 1_000_000_000) return trim(num / 1_000_000_000) + 'B';
+      if (Math.abs(num) >= 1_000_000) return trim(num / 1_000_000) + 'M';
+      if (Math.abs(num) >= 1_000) return trim(num / 1_000) + 'K';
+      return num.toLocaleString();
+  }
+};
+
 return (
-   <div 
-     className="relative w-full h-full overflow-visible"
+   <div className="relative w-full h-full overflow-hidden"
      style={{
        // Apply wrapper-level drop shadow to guarantee visibility even if inner card blends
        filter: element.customizations?.shadow?.enabled 
@@ -2479,7 +2824,7 @@ return (
      }}
    >
     {/* Main chart container */}
-    <div className="w-full h-full relative overflow-visible">
+    <div className="w-full h-full relative overflow-hidden">
       <div 
         id={`chart-${element.id}`} 
         className={`relative w-full h-full rounded-lg shadow-sm overflow-visible ${element.customizations?.backgroundColor ? 'custom-chart-background' : ''}`}
@@ -2516,31 +2861,69 @@ return (
               </div>
             ) : (
               <>
-                {/* Main chart */}
+                 {/* Main chart wrapper: flex for chart + legend side-by-side (scrollable container fix) */}
+                <div className={`flex w-full h-full ${isPieChartType ? 'items-center justify-center gap-4' : 'flex-col'}`}>
+                
+                  {/* Chart Canvas Container */}
+                  <div className={`flex items-center justify-center ${isPieChartType ? 'w-3/4 h-full' : 'w-full h-full'}`}>
                 {(() => {
                   // Final data just before render; force fill color when requested
-                  let renderData: any = ['pie', 'halfPie', 'hollowPie'].includes(element.type) ? pieChartData : (customChartOptions?.processedChartData || processedChartData);
+                  const isBarChart = ['bar', 'stackedBar', 'stackedColumn', 'stripedBar', 'barLine'].includes(element.type);
+                  let renderData: any =['pie', 'halfPie', 'hollowPie'].includes(element.type) ? pieChartData : finalChartData;
                   const hasRules = !!customChartOptions?.conditionalFormatting?.enabled;
                   const hasMap = !!(element?.customizations?.dataColorMap && Object.keys(element.customizations.dataColorMap).length > 0);
                   const chartColor = element?.customizations?.dataColors?.primary;
+                  const isStackedChart = element.type === 'stackedBar' || element.type === 'stackedColumn';
+                  
+                  // Apply single primary color if set and no other overrides
+                  const isLineType = ['line', 'lineWithValues', 'area'].includes(element.type);
+                  const isBarLineType = element.type === 'barLine';
                   if (!['pie', 'halfPie', 'hollowPie'].includes(element.type) && chartColor && !hasRules && !hasMap && renderData?.datasets) {
                     renderData = {
                       ...renderData,
-                      datasets: renderData.datasets.map((ds: any) => ({
-                        ...ds,
-                        backgroundColor: chartColor,
-                        borderColor: chartColor,
-                        borderWidth: 0
-                      }))
+                      datasets: renderData.datasets.map((ds: any, idx: number) => {
+                        // For barLine charts, non-first datasets are lines
+                        const isLineDataset = isLineType || (isBarLineType && idx > 0);
+                        return {
+                          ...ds,
+                          backgroundColor: isLineDataset ? (element.type === 'area' ? `${chartColor}40` : 'transparent') : chartColor,
+                          borderColor: chartColor,
+                          borderWidth: isLineDataset ? 2 : (ds.borderWidth || 0),
+                          // Preserve the type property for barLine charts
+                          ...(isBarLineType && { type: idx === 0 ? 'bar' : 'line' })
+                        };
+                      })
                     } as any;
                   }
-                  // If category mapping exists, overlay it here so it wins last
-                  if (!['pie', 'halfPie', 'hollowPie'].includes(element.type) && hasMap && renderData?.datasets) {
+                  
+                  
+                  // For stacked bar/column charts, apply colors per dataset (series)
+                  if (isStackedChart && hasMap && renderData?.datasets) {
+                    const colorMap = element.customizations.dataColorMap as any;
+                    renderData = {
+                      ...renderData,
+                      datasets: renderData.datasets.map((ds: any, idx: number) => {
+                        const datasetLabel = ds.label || `Series ${idx + 1}`;
+                        const customColor = colorMap[datasetLabel];
+                        const fallbackColor = colorPalette[idx % colorPalette.length];
+                        const finalColor = customColor || fallbackColor;
+                        return {
+                          ...ds,
+                          backgroundColor: finalColor,
+                          borderColor: finalColor,
+                          borderWidth: 1,
+                          stack: 'stack1'
+                        };
+                      })
+                    } as any;
+                  }
+                  // For non-stacked charts, apply category mapping if exists
+                  else if (!['pie', 'halfPie', 'hollowPie'].includes(element.type) && !isStackedChart && hasMap && renderData?.datasets) {
                     const colorMap = element.customizations.dataColorMap as any;
                     const base = chartColor || (renderData.datasets[0]?.backgroundColor as any) || '#9694FF';
                     renderData = {
                       ...renderData,
-                      datasets: renderData.datasets.map((ds: any) => {
+                      datasets: renderData.datasets.map((ds: any, dsIdx: number) => {
                         const baseFill = Array.isArray(ds.backgroundColor) ? ds.backgroundColor : undefined;
                         const bg = (renderData.labels || []).map((label: any, idx: number) => {
                           const key = String(label);
@@ -2548,23 +2931,114 @@ return (
                           if (mapped) return mapped;
                           return baseFill ? (baseFill[idx] || base) : base;
                         });
-                        return { ...ds, backgroundColor: bg, borderColor: bg, borderWidth: 0 };
+                        // For barLine charts, non-first datasets are lines
+                        const isLineDataset = isLineType || (isBarLineType && dsIdx > 0);
+                        return { 
+                          ...ds, 
+                          backgroundColor: isLineDataset ? (element.type === 'area' ? `${base}40` : 'transparent') : bg, 
+                          borderColor: bg, 
+                          borderWidth: isLineDataset ? 2 : (ds.borderWidth || 0),
+                          // Preserve the type property for barLine charts
+                          ...(isBarLineType && { type: dsIdx === 0 ? 'bar' : 'line' })
+                        };
                       })
                     } as any;
                   }
+                  
+                  // For pie charts, render with custom legend on the right
+                 if (isPieChartType) {
+  return (
+    <div className="flex w-full h-full items-center gap-4">
+      
+      {/* ================= PIE CHART (NO SCROLL) ================= */}
+      <div className="flex-[5.6] h-full flex items-center justify-center">
+    <ChartComponent
+      key={`chart-${element.id}-${element.type}-${chartUpdateTrigger}`}
+      ref={chartRef}
+      data={renderData}
+      options={pieOptions}
+      redraw={false}
+      {...(element.customizations?.altText
+        ? { 'aria-label': element.customizations.altText }
+        : {})}
+    />
+  </div>
+
+      {/* ================= SCROLLABLE LEGEND ONLY ================= */}
+      <div
+        className="w-42 h-full border-l pl-8 overscroll-contain"
+        onMouseDown={stopPropagation}
+        onPointerDown={stopPropagation}
+         onWheel={stopPropagation}
+        >
+        <div className="h-full overflow-y-auto pr-2 space-y-1.5">
+
+          {pieChartData.labels.map((label: string, idx: number) => {
+            const value = pieChartData.datasets[0].data[idx];
+            const percentage =
+              pieTotal > 0
+                ? ((value / pieTotal) * 100).toFixed(1)
+                : '0';
+
+            const bgColor = Array.isArray(
+              pieChartData.datasets[0].backgroundColor
+            )
+              ? pieChartData.datasets[0].backgroundColor[idx]
+              : pieChartData.datasets[0].backgroundColor;
+
+
+            return (
+              <div
+                key={idx}
+                className="flex items-center gap-2 px-2 py-1 rounded hover:bg-gray-50"
+              >
+                {/* Color */}
+                <div
+                  className="w-3 h-3 rounded-sm flex-shrink-0"
+                  style={{ backgroundColor: bgColor }}
+                />
+
+                {/* LABEL (priority) */}
+                <div className="flex-1 min-w-0">
+                  <div
+                    className="text-xs font-medium text-gray-700 truncate"
+                    title={label}
+                  >
+                    {label}
+                  </div>
+                </div>
+
+                {/* VALUE */}
+                <div className="flex-shrink-0 text-right whitespace-nowrap">
+                  <span className="text-xs font-semibold text-gray-800">
+                    {formatValueByUnits(value, element.customizations?.valueFormat?.units)}
+                  </span>
+                </div>
+              </div>
+            );
+          })}
+
+        </div>
+      </div>
+    </div>
+  );
+}
+
+                  
                   return (
        
                 <ChartComponent
                   key={`chart-${element.id}-${element.type}-${chartUpdateTrigger}`}
                   ref={chartRef}
                   data={renderData}
-                  options={['pie', 'halfPie', 'hollowPie'].includes(element.type) ? pieOptions : finalOptions}
+                  options={finalOptions}
                   redraw={false}
                   {...(element.customizations?.altText ? { 'aria-label': element.customizations.altText } : {})}
                   style={{ maxHeight: element.customizations?.maxHeight && element.customizations.maxHeight > 0 ? `${element.customizations.maxHeight}px` : undefined }}
                     />
                   );
                 })()}
+                  
 
                 {/* Small multiples grid */}
                 {element.customizations?.smallMultiples?.enabled && element.customizations?.smallMultiples?.groupBy && Array.isArray(element.chartData?.rawData) && element.chartData.rawData.length > 0 && (
@@ -2597,6 +3071,8 @@ return (
                     })()}
                   </div>
                 )}
+                </div>
+                </div>
               </>
             )}
           </div>
@@ -2651,32 +3127,74 @@ if (!showDropZone && chartData ) {
 }
 };
 
+// Update the detectDateColumns function to check only axis columns
 const detectDateColumns = () => {
-// If no chart data is available, return false
-if (!originalChartData || !originalChartData.labels || originalChartData.labels.length === 0) {
-return false;
-}
+  // If no chart data or axis info is available, return false
+  if (!originalChartData || !originalChartData.labels || originalChartData.labels.length === 0) {
+    return false;
+  }
 
-// Check if any labels have date-like format
-const dateRegex = /^\d{4}-\d{2}(-\d{2})?$|^\d{2}\/\d{2}\/\d{4}$|^\d{2}\/\d{2}\/\d{2}$|^\d{2}-\d{2}-\d{4}$/;
-const hasDateLabels = originalChartData.labels.some(label => 
-  typeof label === 'string' && dateRegex.test(label)
-);
+  // NEW: Check the actual data assigned to axes, not all data
+  // Get the column names from axisInfo
+  const xAxisColumns = Array.isArray(axisInfo?.xAxis) 
+    ? axisInfo.xAxis.map(x => x.columnName || x.label || x.path?.split('.').pop()).filter(Boolean)
+    : [];
 
-// If we have access to raw data (for chatbot charts), check there too
-if (element.chartData && element.chartData.rawData) {
-  const sample = element.chartData.rawData[0];
-  if (sample) {
-    for (const key in sample) {
-      const value = String(sample[key]);
-      if (dateRegex.test(value)) {
-        return true;
+  const yAxisColumns = Array.isArray(axisInfo?.yAxis)
+    ? axisInfo.yAxis.map(y => y.columnName || y.label || y.path?.split('.').pop()).filter(Boolean)
+    : [];
+
+  // Combine all axis columns
+  const axisColumns = [...xAxisColumns, ...yAxisColumns];
+
+  // If we have raw data from the source, check those specific columns
+  if (element.data && Array.isArray(element.data) && element.data.length > 0) {
+    const sampleRow = element.data[0];
+    
+    // Check if any of the axis columns contain date values
+    for (const columnName of axisColumns) {
+      if (columnName in sampleRow) {
+        const value = sampleRow[columnName];
+        if (value && typeof value === 'string') {
+          // Check various date formats
+          const dateRegex = /^\d{4}-\d{2}(-\d{2})?$|^\d{2}\/\d{2}\/\d{4}$|^\d{2}\/\d{2}\/\d{2}$|^\d{2}-\d{2}-\d{4}$/;
+          if (dateRegex.test(value)) {
+            console.log(`Date column detected: ${columnName} with value: ${value}`);
+            return true;
+          }
+          
+          // Try parsing as a date
+          const parsedDate = new Date(value);
+          if (!isNaN(parsedDate.getTime()) && value.match(/\d{4}/)) {
+            console.log(`Date column detected (parsed): ${columnName} with value: ${value}`);
+            return true;
+          }
+        }
       }
     }
   }
-}
 
-return hasDateLabels;
+  // Fallback: Check if labels themselves are dates (for already processed chart data)
+  const dateRegex = /^\d{4}-\d{2}(-\d{2})?$|^\d{2}\/\d{2}\/\d{4}$|^\d{2}\/\d{2}\/\d{2}$|^\d{2}-\d{2}-\d{4}$/;
+  const hasDateLabels = originalChartData.labels.some(label => 
+    typeof label === 'string' && dateRegex.test(label)
+  );
+
+  if (hasDateLabels) {
+    console.log('Date detected in chart labels');
+    return hasDateLabels;
+  }
+
+  // Additional check: If the x-axis column name suggests it's a date
+  const dateNamePattern = /(date|time|day|month|year|period|timestamp|created|updated)_?(at)?/i;
+  const hasDateColumnName = xAxisColumns.some(col => dateNamePattern.test(col));
+  
+  if (hasDateColumnName) {
+    console.log('Date column detected by name pattern:', xAxisColumns);
+    return true;
+  }
+
+  return false;
 };
 
 switch (element.type) {

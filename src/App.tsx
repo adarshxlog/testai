@@ -7,6 +7,7 @@ import ResetPassword from '@/modules/auth/ResetPassword';
 import { Dashboard } from '@/modules/dashboard/App';
 import ChatbotPage from '@/modules/chatbot/App';
 import ReportBuilder from '@/modules/reportBuilder/App';
+import UploadPage from '@/modules/upload/App';
 import AdminDashboard from "@/modules/admin/App";
 import RolesPage from '@/modules/admin/roles/page';
 import PoliciesPage from '@/modules/admin/policies/page';
@@ -21,6 +22,7 @@ import { FeatureAccessProvider } from '@/contexts/FeatureAccessContext';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import authService from '@/modules/auth/services/authService';
 import CustomExpressions from '@/components/admin-page/customExpressions/page';
+import { ToastContainer } from 'react-toastify';
 
 import { useTokenRefresh } from '@/hooks/useTokenRefresh';
 
@@ -121,6 +123,15 @@ const App = () => {
                 } 
               />
 
+              <Route 
+                path="/upload" 
+                element={
+                  <ProtectedRoute route="/upload">
+                    <UploadPage />
+                  </ProtectedRoute>
+                } 
+              />
+
               {/* Admin Section - Always accessible for admins */}
               <Route path="/dashboard/admin" element={<AdminDashboard />}>
                 <Route path="roles" element={<RolesPage />} />
@@ -139,6 +150,7 @@ const App = () => {
           </Routes>
         </FeatureAccessProvider>
       </ChatProvider>
+    <ToastContainer position="top-right" autoClose={3000} hideProgressBar={false} newestOnTop={false} closeOnClick rtl={false} pauseOnFocusLoss draggable pauseOnHover />
     </Router>
   );
 };
