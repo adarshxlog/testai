@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Upload as UploadIcon, CheckCircle, Loader2, AlertCircle } from 'lucide-react';
-import { uploadTallyToS3AndGateway, TallyUploadResponse, zohoConnect, zohoExtract, zohoSchedule, zohoSchedulerConnect, zohoSchedulerTestConnection } from '@/services/integrations.api';
+import { uploadTallyToS3AndGateway, TallyUploadResponse, zohoConnect, zohoExtract, zohoSchedule, zohoSchedulerConnect, zohoSchedulerTestConnection,checkClientExists } from '@/services/integrations.api';
 import { toast } from 'react-toastify';
 
 type Provider = 'tally' | 'zoho';
@@ -295,6 +295,37 @@ const submitTally = async () => {
         setUploading(false);
     }
 };
+useEffect(() => {
+    if (!client_id.trim()) {
+      setClientExists(false);
+      setTallyClientExists(false);
+      return;
+    }
+
+    const timer = setTimeout(async () => {
+      try {
+        setCheckingClient(true);
+        await checkClientExists(client_id);
+        setClientExists(true);
+        if (provider === 'tally') {
+          setTallyClientExists(true);
+        }
+      } catch (e: any) {
+        setClientExists(false);
+        setTallyClientExists(false);
+        if (e.response?.status === 404) {
+          setWarningDialog({
+            isOpen: true,
+            message: 'Client does not exist. Please onboard the client before proceeding'
+          });
+        }
+      } finally {
+        setCheckingClient(false);
+      }
+    }, 3000);
+
+    return () => clearTimeout(timer);
+  }, [client_id, provider]);
 
 
   const connectZoho = async () => {
