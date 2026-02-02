@@ -72,8 +72,7 @@ const Slicer: React.FC<SlicerProps> = React.memo(({
 
   // Refs to prevent infinite loops
   const isApplyingRef = useRef(false);
-  const prevFilterStateRef = useRef<string>('');
-  const prevAllFiltersRef = useRef<string>('');
+  const prevFilterStateRef = useRef<string | null>(null); // null means never applied yet
 
   // Extract unique values from the data for this field (fallback)
   const uniqueValues = useMemo(() => {
@@ -178,24 +177,17 @@ const Slicer: React.FC<SlicerProps> = React.memo(({
   }), [filterState.selectedValues, filterState.minValue, filterState.maxValue, filterState.dateRange, filterState.booleanValue, filterState.textSearch]);
 
   useEffect(() => {
-    // Prevent infinite loops by checking if we're already applying or if nothing changed
-    const currentAllFiltersKey = allFiltersKey;
-    
-    // Only run if THIS slicer's filterState changed, not if other slicers changed
-    if (prevFilterStateRef.current === filterStateKey && prevAllFiltersRef.current === currentAllFiltersKey) {
-      return;
+    // Only run if THIS slicer's filterState actually changed
+    // This prevents cascading updates from other slicers' changes
+    if (prevFilterStateRef.current === filterStateKey) {
+      return; // No change in our filter state, skip
     }
     
-    // If only allFilters changed but not our own state, skip to prevent cascade
-    if (prevFilterStateRef.current === filterStateKey && prevAllFiltersRef.current !== currentAllFiltersKey) {
-      prevAllFiltersRef.current = currentAllFiltersKey;
-      return;
-    }
-    
-    prevFilterStateRef.current = filterStateKey;
-    prevAllFiltersRef.current = currentAllFiltersKey;
-    
+    // Prevent re-entry while already applying
     if (isApplyingRef.current) return;
+    
+    // Update ref BEFORE async operation to prevent race conditions
+    prevFilterStateRef.current = filterStateKey;
     isApplyingRef.current = true;
 
     const runApply = async () => {
@@ -348,7 +340,10 @@ const Slicer: React.FC<SlicerProps> = React.memo(({
     runApply().finally(() => {
       isApplyingRef.current = false;
     });
-  }, [filterStateKey, tableName, allFiltersKey]);
+    // Only run when this slicer's filterState changes - NOT when allFilters changes
+    // allFilters is read inside the effect but shouldn't trigger re-runs
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filterStateKey, tableName]);
 
   const handleValueToggle = (value: string) => {
     setFilterState(prev => ({

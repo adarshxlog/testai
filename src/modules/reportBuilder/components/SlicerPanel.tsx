@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -48,7 +48,6 @@ const SlicerPanel: React.FC<SlicerPanelProps> = React.memo(({
   const [slicers, setSlicers] = useState<SlicerConfig[]>([]);
   const [activeFilters, setActiveFilters] = useState<any[]>([]);
   const [showAddSlicer, setShowAddSlicer] = useState(false);
-  const isUpdatingRef = useRef(false);
   const [newSlicerField, setNewSlicerField] = useState('');
   const [newSlicerType, setNewSlicerType] = useState<'categorical' | 'numeric' | 'date' | 'boolean' | 'text'>('categorical');
   const { fields: fieldsFromApi, loading: loadingFields } = useDatasetFields(tableName);
@@ -140,10 +139,6 @@ const SlicerPanel: React.FC<SlicerPanelProps> = React.memo(({
 
   // Use useCallback to prevent handleSlicerFilterChange from being recreated on every render
   const handleSlicerFilterChange = useCallback((slicerId: string, filteredDataset: any[], appliedFilter: any) => {
-    // Prevent re-entry while updating
-    if (isUpdatingRef.current) return;
-    isUpdatingRef.current = true;
-    
     setActiveFilters(prev => {
       // Remove previous entry for this slicer
       const next = prev.filter(f => f.slicerId !== slicerId);
@@ -166,7 +161,6 @@ const SlicerPanel: React.FC<SlicerPanelProps> = React.memo(({
       // Call onFiltersChange outside of setState to avoid batching issues
       setTimeout(() => {
         onFiltersChange(filteredDataset, next);
-        isUpdatingRef.current = false;
       }, 0);
       
       return next;
