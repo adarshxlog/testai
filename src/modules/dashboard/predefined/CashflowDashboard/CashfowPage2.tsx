@@ -11,6 +11,7 @@ import { ChartZoomWrapper } from "../../../../components/dashboard/ChartZoomWrap
 import { ZoomControls } from "../../../../components/dashboard/ZoomControls"
 
 import DashboardFilters, { type CurrencyFormat, formatCurrency } from "../components/DashboardFilters"
+import { useDashboardFilters } from "@/contexts/DashboardFiltersContext"
 
 const CustomLabel = (props: any, currencyFormat: CurrencyFormat) => {
   const { x, y, width, height, value } = props;
@@ -106,15 +107,14 @@ export default function CashflowPage2() {
   const [dashboardData, setDashboardData] = useState<CashflowData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [currencyFormat, setCurrencyFormat] = useState<CurrencyFormat>("lakhs")
+
+  // Filter states from context
+  const { selectedYears, selectedMonths, currencyFormat, setSelectedYears, setSelectedMonths, setCurrencyFormat } = useDashboardFilters('cashflow-page-2');
 
   // Create a wrapper component for CustomLabel that has access to currencyFormat
   const CustomLabelWithFormat = (props: any) => {
     return CustomLabel(props, currencyFormat);
   };
-
-  const [selectedMonths, setSelectedMonths] = useState<number[]>([0]);; // Current month
-   const [selectedYears, setSelectedYears] = useState<number[]>([0]); // 0 means "All"
 
   const [selectedReceiptsYear, setSelectedReceiptsYear] = useState<number>(
     new Date().getFullYear()

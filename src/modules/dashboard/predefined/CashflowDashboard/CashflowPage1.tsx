@@ -8,21 +8,16 @@ import DashboardFilters, {
   formatCurrency,
 } from "../components/DashboardFilters";
 import { dashboardAPI, type CashflowData } from "@/services/dashboard.api";
+import { useDashboardFilters } from "@/contexts/DashboardFiltersContext";
 
 export default function CashflowPage() {
   const [dashboardData, setDashboardData] = useState<CashflowData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set());
-  const [currencyFormat, setCurrencyFormat] = useState<CurrencyFormat>("lakhs");
 
-  const today = new Date();
-  const [selectedMonths, setSelectedMonths] = useState<number[]>([
-    today.getMonth() + 1,
-  ]);
-  const [selectedYears, setSelectedYears] = useState<number[]>([
-    today.getFullYear(),
-  ]);
+  // Filter states from context
+  const { selectedYears, selectedMonths, currencyFormat, setSelectedYears, setSelectedMonths, setCurrencyFormat } = useDashboardFilters('cashflow-page-1');
 
   // Extract month keys dynamically from API response
   const extractMonthKeysFromData = (data: CashflowData | null): string[] => {
