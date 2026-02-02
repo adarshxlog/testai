@@ -1737,6 +1737,125 @@ const executeQueryAndPrepareChart = useCallback(async (sql: string, messageId: n
           const periodInfoRegex = /\[Period:.*?\]/g;
           messageText = messageText.replace(periodInfoRegex, '');
           
+          // Replace dynamic placeholders like {month}, {total_revenue} with actual values from data
+          const result = chartData[i];
+          const resultData = result?.rawData;
+          if (resultData && resultData.length > 0 && messageText.includes('{')) {
+            const firstRow = resultData[0];
+            messageText = messageText.replace(/\{([^}]+)\}/g, (match, placeholder) => {
+              const [key, format] = placeholder.split(':');
+              const lowerKey = key.toLowerCase().trim();
+              
+              if (Object.prototype.hasOwnProperty.call(firstRow, lowerKey)) {
+                let value = firstRow[lowerKey];
+                
+                if (typeof value === 'string' && !isNaN(parseFloat(value)) && isFinite(parseFloat(value))) {
+                  value = parseFloat(value);
+                }
+                
+                if (typeof value === 'number' && format) {
+                  const formatMatch = format.match(/\.(\d+)f/);
+                  if (formatMatch && formatMatch[1]) {
+                    const decimalPlaces = parseInt(formatMatch[1], 10);
+                    return value.toLocaleString('en-US', {
+                      minimumFractionDigits: decimalPlaces,
+                      maximumFractionDigits: decimalPlaces,
+                    });
+                  }
+                }
+                
+                if (typeof value === 'number') {
+                  if (Number.isInteger(value)) {
+                    return value.toLocaleString('en-US', { maximumFractionDigits: 0 });
+                  } else {
+                    return value.toLocaleString('en-US', {
+                      minimumFractionDigits: 2,
+                      maximumFractionDigits: 2
+                    });
+                  }
+                }
+                
+                if (lowerKey === 'month' && typeof value === 'string' && /^\d{4}-\d{2}$/.test(value)) {
+                  return new Date(`${value}-02`).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+                }
+                
+                if (lowerKey === 'total_revenue' && typeof value === 'number') {
+                  return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(value);
+                }
+                
+                return value != null ? String(value) : '';
+              }
+              return match;
+            });
+          }
+          
+          // Auto-extract and display single numeric values from result data
+          const isSingleValueResult = resultData && resultData.length === 1;
+          if (isSingleValueResult && resultData && resultData.length === 1) {
+            const firstRow = resultData[0];
+            const importantFieldPattern = /(amount|total|sum|count|balance|revenue|inflow|outflow|cash|position|value|net|profit|loss|expense|income)/i;
+            const importantNamePattern = /(name|person|customer|vendor|product|item|category|type|description|title|label|state|region|city|country|location|area|zone|district)/i;
+            
+            const fieldsToDisplay = Object.entries(firstRow).filter(([key, value]) => {
+              if (value === null || value === undefined) {
+                return importantFieldPattern.test(key) || importantNamePattern.test(key);
+              }
+              if (typeof value === 'number') return true;
+              if (typeof value === 'string') {
+                const trimmedValue = value.trim();
+                if (trimmedValue === '') return false;
+                if (!isNaN(Number(trimmedValue)) && isFinite(Number(trimmedValue))) {
+                  return true;
+                }
+                if (importantNamePattern.test(key)) {
+                  return true;
+                }
+              }
+              return false;
+            });
+            
+            const formatInlineValue = (value: unknown): string => {
+              if (value === null || value === undefined) {
+                return 'Not available';
+              }
+              if (typeof value === 'number') {
+                return Number.isInteger(value)
+                  ? value.toLocaleString('en-US', { maximumFractionDigits: 0 })
+                  : value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+              }
+              if (typeof value === 'string') {
+                const trimmedValue = value.trim();
+                if (trimmedValue === '') {
+                  return 'Not available';
+                }
+                const numericValue = Number(trimmedValue);
+                if (!isNaN(numericValue) && isFinite(numericValue)) {
+                  return Number.isInteger(numericValue)
+                    ? numericValue.toLocaleString('en-US', { maximumFractionDigits: 0 })
+                    : numericValue.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                }
+                return trimmedValue;
+              }
+              return String(value);
+            };
+            
+            if (fieldsToDisplay.length > 0) {
+              fieldsToDisplay.forEach(([key, value]) => {
+                const fieldName = key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+                const rawValue = value === null || value === undefined ? '' : value.toString().toLowerCase();
+                const normalizedText = messageText.toLowerCase();
+                const alreadyMentioned =
+                  normalizedText.includes(fieldName.toLowerCase()) &&
+                  (rawValue ? normalizedText.includes(rawValue) : false);
+                
+                if (value === 0 || !alreadyMentioned) {
+                  const formattedValue = formatInlineValue(value);
+                  messageText += `\n\n${fieldName}: ${formattedValue}`;
+                }
+              });
+            }
+          }
+          
           messageText = messageText.trim();
         }
         
@@ -1785,10 +1904,20 @@ const executeQueryAndPrepareChart = useCallback(async (sql: string, messageId: n
         // Update yPosition based on number of text lines
         yPosition += textLines.length * lineHeight + 10;
         
-        // Check if this message has a chart
+        // Check if this message has a chart that should be displayed
+        // Skip chart rendering for single value results or when showChart is false
+        const result = chartData[i];
+        const resultData = result?.rawData;
+        const isSingleValueResult = resultData && resultData.length === 1;
+        const shouldShowChart = result?.showChart !== false;
+        const hasValidChartData = result?.data && result?.data?.labels && result?.data?.labels.length > 0;
+        
         const hasChart = message.sender === "bot" && 
                         chartData[i] && 
-                        chartData[i] !== null;
+                        chartData[i] !== null &&
+                        shouldShowChart &&
+                        !isSingleValueResult &&
+                        hasValidChartData;
         
         // If this message has a chart, render it directly
         if (hasChart) {
