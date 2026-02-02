@@ -1807,33 +1807,140 @@ const executeQueryAndPrepareChart = useCallback(async (sql: string, messageId: n
           
           yPosition += lineHeight + 5;
           
-          try {
-            // Create canvas element with higher resolution for chart rendering
-            const canvas = document.createElement('canvas');
+          // Check if this is a table/pivotTable type - render as table instead of chart
+          const chartTypeForExport = chartData[i].type;
+          const isTableType = chartTypeForExport === 'table' || chartTypeForExport === 'pivotTable';
+          
+          if (isTableType && chartData[i].rawData && chartData[i].rawData.length > 0) {
+            // Render table data in PDF
+            const tableRawData = chartData[i].rawData;
+            const columns = Object.keys(tableRawData[0]);
+            const maxColumns = 7;
+            const maxRows = 5;
             
-            // Set higher resolution but maintain the aspect ratio from the UI
-            const scale = window.devicePixelRatio * 1.5; // Slightly reduced scaling for better fit
+            // Truncate column names if more than 7 columns
+            const displayColumns = columns.slice(0, maxColumns);
+            const hasMoreColumns = columns.length > maxColumns;
             
-            // Use a 16:9 aspect ratio which is common for charts
-            canvas.width = 1600; 
-            canvas.height = 900;
-            canvas.style.width = '800px'; 
-            canvas.style.height = '450px';
-            document.body.appendChild(canvas);
-
-            // Set canvas context to have higher resolution
-            const ctx = canvas.getContext('2d');
-            if (ctx) {
-              ctx.scale(scale, scale); // Scale the context for higher resolution
+            // Truncate rows if more than 5
+            const displayRows = tableRawData.slice(0, maxRows);
+            const hasMoreRows = tableRawData.length > maxRows;
+            
+            // Calculate column width
+            const tableWidth = pdfWidth - 2 * pageMargin - 20;
+            const colWidth = tableWidth / (displayColumns.length + (hasMoreColumns ? 1 : 0));
+            const rowHeight = 18;
+            
+            // Check if we need a new page for the table
+            const tableHeight = (displayRows.length + 1) * rowHeight + 30;
+            if (yPosition + tableHeight > pdfHeight - pageMargin) {
+              pdf.addPage();
+              yPosition = pageMargin + 20;
             }
             
-            const { Chart, registerables } = await import('chart.js');
-            Chart.register(...registerables);
+            // Draw table header
+            pdf.setFillColor(240, 240, 240);
+            pdf.rect(pageMargin, yPosition, tableWidth, rowHeight, 'F');
+            pdf.setFont("helvetica", "bold");
+            pdf.setFontSize(9);
+            pdf.setTextColor(50);
             
-            const chart = new Chart(canvas, {
-              type: chartData[i].type, 
-              data: chartData[i].data, 
-              options: {
+            let xPos = pageMargin + 3;
+            displayColumns.forEach((col) => {
+              const displayCol = col.length > 12 ? col.substring(0, 12) + '...' : col;
+              pdf.text(displayCol, xPos, yPosition + 12);
+              xPos += colWidth;
+            });
+            if (hasMoreColumns) {
+              pdf.text('...', xPos, yPosition + 12);
+            }
+            
+            yPosition += rowHeight;
+            
+            // Draw table rows
+            pdf.setFont("helvetica", "normal");
+            pdf.setFontSize(8);
+            pdf.setTextColor(80);
+            
+            displayRows.forEach((row, rowIdx) => {
+              // Alternate row background
+              if (rowIdx % 2 === 0) {
+                pdf.setFillColor(250, 250, 250);
+                pdf.rect(pageMargin, yPosition, tableWidth, rowHeight, 'F');
+              }
+              
+              xPos = pageMargin + 3;
+              displayColumns.forEach((col) => {
+                let cellValue = row[col] != null ? String(row[col]) : '';
+                cellValue = cellValue.length > 15 ? cellValue.substring(0, 15) + '...' : cellValue;
+                pdf.text(cellValue, xPos, yPosition + 12);
+                xPos += colWidth;
+              });
+              if (hasMoreColumns) {
+                pdf.text('...', xPos, yPosition + 12);
+              }
+              
+              yPosition += rowHeight;
+            });
+            
+            // Show "more rows" indicator
+            if (hasMoreRows) {
+              pdf.setFont("helvetica", "italic");
+              pdf.setFontSize(8);
+              pdf.setTextColor(120);
+              pdf.text(`... and ${tableRawData.length - maxRows} more rows`, pageMargin, yPosition + 10);
+              yPosition += 20;
+            }
+            
+            yPosition += 10;
+            
+          } else {
+            // Render as chart
+            try {
+              // Create canvas element with higher resolution for chart rendering
+              const canvas = document.createElement('canvas');
+              
+              // Set higher resolution but maintain the aspect ratio from the UI
+              const scale = window.devicePixelRatio * 1.5; // Slightly reduced scaling for better fit
+              
+              // Use a 16:9 aspect ratio which is common for charts
+              canvas.width = 1600; 
+              canvas.height = 900;
+              canvas.style.width = '1200px'; 
+              canvas.style.height = '675px';
+              document.body.appendChild(canvas);
+
+              // Set canvas context to have higher resolution
+              const ctx = canvas.getContext('2d');
+              if (ctx) {
+                ctx.scale(scale, scale); // Scale the context for higher resolution
+              }
+              
+              const { Chart, registerables } = await import('chart.js');
+              Chart.register(...registerables);
+              
+              // Map custom chart types to valid Chart.js types
+              let validChartType = chartData[i].type;
+              const isPieType = ['pie', 'halfPie', 'hollowPie'].includes(validChartType);
+              
+              if (validChartType === 'halfPie') {
+                validChartType = 'pie';
+              } else if (validChartType === 'hollowPie') {
+                validChartType = 'doughnut';
+              } else if (validChartType === 'stackedBar' || validChartType === 'stripedBar') {
+                validChartType = 'bar';
+              } else if (validChartType === 'stackedColumn') {
+                validChartType = 'bar';
+              } else if (validChartType === 'barLine') {
+                validChartType = 'bar'; // Will use mixed chart later if needed
+              } else if (validChartType === 'lineWithValues') {
+                validChartType = 'line';
+              } else if (validChartType === 'area') {
+                validChartType = 'line';
+              }
+              
+              // Build chart options based on chart type
+              const chartOptions: any = {
                 responsive: false,
                 animation: false,  
                 devicePixelRatio: scale, 
@@ -1842,12 +1949,12 @@ const executeQueryAndPrepareChart = useCallback(async (sql: string, messageId: n
                     position: 'top',
                     labels: {
                       font: {
-                        size: 12, 
+                        size: 24, 
                         family: 'Arial',
                       },
-                      padding: 15,
+                      padding: 20,
                       color: '#333',
-                      boxWidth: 10,
+                      boxWidth: 14,
                       usePointStyle: true,
                     },
                   },
@@ -1856,9 +1963,24 @@ const executeQueryAndPrepareChart = useCallback(async (sql: string, messageId: n
                   },
                   tooltip: {
                     enabled: false,
+                  },
+                  datalabels: {
+                    display: false, // Disable data point labels
                   }
                 },
-                scales: {
+                layout: {
+                  padding: {
+                    top: 10,
+                    right: 20,
+                    bottom: 10,
+                    left: 10
+                  }
+                },
+              };
+              
+              // Add scales only for non-pie charts
+              if (!isPieType) {
+                chartOptions.scales = {
                   x: {
                     display: true,
                     grid: {
@@ -1867,12 +1989,20 @@ const executeQueryAndPrepareChart = useCallback(async (sql: string, messageId: n
                     },
                     ticks: {
                       font: {
-                        size: 10, 
+                        size: 22, 
                         weight: 'normal',
                       },
                       color: '#333',
                       maxRotation: 45,
                       minRotation: 0,
+                      callback: function(value: any, index: number, ticks: any) {
+                        // Get the label value
+                        const label = this.getLabelForValue(value);
+                        if (typeof label === 'string' && label.length > 21) {
+                          return label.substring(0, 21) + '...';
+                        }
+                        return label;
+                      }
                     },
                   },
                   y: {
@@ -1880,28 +2010,20 @@ const executeQueryAndPrepareChart = useCallback(async (sql: string, messageId: n
                     beginAtZero: true,
                     grid: {
                       display: true,
-                      color: '#E5E5E5',
+                      color: 'rgba(200, 200, 200, 0.4)', // Faded grid lines
                       drawBorder: true,
                     },
                     ticks: {
                       font: {
-                        size: 10, 
+                        size: 22, 
                         weight: 'normal',
                       },
                       color: '#333',
                       precision: 0,
                     },
                   },
-                },
-                layout: {
-                  padding: {
-                    top: 5,
-                    right: 15,
-                    bottom: 5,
-                    left: 5
-                  }
-                },
-                elements: {
+                };
+                chartOptions.elements = {
                   line: {
                     tension: 0.3,
                     borderWidth: 2,
@@ -1915,44 +2037,50 @@ const executeQueryAndPrepareChart = useCallback(async (sql: string, messageId: n
                     borderWidth: 1,
                     borderColor: '#fff',
                   }
-                },
+                };
               }
-            });
+              
+              const chart = new Chart(canvas, {
+                type: validChartType, 
+                data: chartData[i].data, 
+                options: chartOptions
+              });
             
-            // Wait for chart rendering to complete
-            await new Promise(resolve => setTimeout(resolve, 500));
-            
-            // Get image from canvas with higher quality setting
-            const chartImgData = canvas.toDataURL('image/png', 1.0);
-            
-            // Clean up
-            chart.destroy();
-            document.body.removeChild(canvas);
-            
-            const chartWidth = (pdfWidth - 2 * pageMargin) * 0.7; 
-            
-            const aspectRatio = canvas.height / canvas.width;
-            const chartHeight = chartWidth * aspectRatio;
-            
-            pdf.addImage(
-              chartImgData,
-              'PNG',
-              pageMargin,
-              yPosition,
-              chartWidth,
-              chartHeight,
-              undefined,
-              'NONE' 
-            );
-            
-            yPosition += chartHeight + 20;
-            
-          } catch (error) {
-            console.error('Error rendering chart for PDF:', error);
-            
-            pdf.setTextColor(200, 0, 0);
-            pdf.text("Chart could not be included due to an error.", pageMargin, yPosition);
-            yPosition += lineHeight + 10;
+              // Wait for chart rendering to complete
+              await new Promise(resolve => setTimeout(resolve, 500));
+              
+              // Get image from canvas with higher quality setting
+              const chartImgData = canvas.toDataURL('image/png', 1.0);
+              
+              // Clean up
+              chart.destroy();
+              document.body.removeChild(canvas);
+              
+              const chartWidth = pdfWidth - 2 * pageMargin - 20; // Full width with small right margin
+              
+              const aspectRatio = canvas.height / canvas.width;
+              const chartHeight = chartWidth * aspectRatio;
+              
+              pdf.addImage(
+                chartImgData,
+                'PNG',
+                pageMargin,
+                yPosition,
+                chartWidth,
+                chartHeight,
+                undefined,
+                'NONE' 
+              );
+              
+              yPosition += chartHeight + 20;
+              
+            } catch (error) {
+              console.error('Error rendering chart for PDF:', error);
+              
+              pdf.setTextColor(200, 0, 0);
+              pdf.text("Chart could not be included due to an error.", pageMargin, yPosition);
+              yPosition += lineHeight + 10;
+            }
           }
         }
         
