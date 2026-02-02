@@ -14,6 +14,7 @@ import { ZoomControls } from "../../../../components/dashboard/ZoomControls"
 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import DashboardFilters, { CurrencyFormat, formatCurrency } from "../components/DashboardFilters"
+import { useDashboardFilters } from "@/contexts/DashboardFiltersContext"
 
 export default function SalesPage3() {
   const [dashboardData, setDashboardData] = useState<SalesData | null>(null)
@@ -21,10 +22,17 @@ export default function SalesPage3() {
   const [error, setError] = useState<string | null>(null)
   const [pieChartZoom, setPieChartZoom] = useState(1);
   const [lineChartZoom, setLineChartZoom] = useState(1);
-  const currentDate = new Date();
-  const [selectedYears, setSelectedYears] = useState<number[]>([0]);; // 0 means "All"
-  const [selectedMonths, setSelectedMonths] = useState<number[]>([0]);; // 0 means "All"
-  const [currencyFormat, setCurrencyFormat] = useState<CurrencyFormat>("thousands")
+  
+  // Use persisted filters from context with unique page ID
+  const {
+    selectedYears,
+    selectedMonths,
+    currencyFormat,
+    setSelectedYears,
+    setSelectedMonths,
+    setCurrencyFormat,
+  } = useDashboardFilters('sales-page-3');
+
   const [topCustomerCount, setTopCustomerCount] = useState(5)
   const [bottomCustomerCount, setBottomCustomerCount] = useState(5)
 

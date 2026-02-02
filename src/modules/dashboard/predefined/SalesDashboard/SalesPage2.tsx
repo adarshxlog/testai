@@ -26,6 +26,7 @@ import {
   CHART_TEXT_SUBTLE,
   CHART_GRID_STROKE,
 } from "../../theme/colors";
+import { useDashboardFilters } from "@/contexts/DashboardFiltersContext";
 
 interface CustomerGrowth {
   name: string;
@@ -90,10 +91,17 @@ export default function SalesPage2() {
   const [dashboardData, setDashboardData] = useState<SalesData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [currencyFormat, setCurrencyFormat] =
-    useState<CurrencyFormat>("thousands");
-    const [selectedMonths, setSelectedMonths] = useState<number[]>([0]);// [0] means "All"
-    const [selectedYears, setSelectedYears] = useState<number[]>([0]); // [0] means "All"/ 0 means "All"
+  
+  // Use persisted filters from context with unique page ID
+  const {
+    selectedYears,
+    selectedMonths,
+    currencyFormat,
+    setSelectedYears,
+    setSelectedMonths,
+    setCurrencyFormat,
+  } = useDashboardFilters('sales-page-2');
+
   const [lastUpdated, setLastUpdated] = useState<Date>(new Date());
   const [customerGrowthZoom, setCustomerGrowthZoom] = useState(1);
   const [averageSalesZoom, setAverageSalesZoom] = useState(1);
@@ -219,6 +227,7 @@ export default function SalesPage2() {
         onRefresh={fetchDashboardData}
         loading={loading}
         dashboardType="sales"
+        hideAllYearOption={true}
       />
 
       <div className="space-y-4">

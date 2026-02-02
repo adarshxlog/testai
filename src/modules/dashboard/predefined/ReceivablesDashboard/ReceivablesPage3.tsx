@@ -31,6 +31,7 @@ import DrillDownTable from "@/components/common/DrillDownTable";
 import DashboardFilters, { type CurrencyFormat } from "../components/DashboardFilters";
 import { ChartZoomWrapper } from "../../../../components/dashboard/ChartZoomWrapper";
 import { ZoomControls } from "../../../../components/dashboard/ZoomControls";
+import { useDashboardFilters } from "@/contexts/DashboardFiltersContext";
 
 export default function ReceivablesPage3() {
   const [dashboardData, setDashboardData] = useState<ReceivablesData | null>(
@@ -39,9 +40,8 @@ export default function ReceivablesPage3() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const currentDate = new Date("2025-09-23T15:38:00Z"); // 03:38 PM IST, September 23, 2025
-  const [currencyFormat, setCurrencyFormat] = useState<CurrencyFormat>("lakhs");
-  const [selectedMonths, setSelectedMonths] = useState<number[]>([0]);// Current month
-   const [selectedYears, setSelectedYears] = useState<number[]>([0]); // 0 means "All"
+  // Filter states from context
+  const { selectedYears, selectedMonths, currencyFormat, setSelectedYears, setSelectedMonths, setCurrencyFormat } = useDashboardFilters('receivables-page-3');
 
 
   // Format the last updated date

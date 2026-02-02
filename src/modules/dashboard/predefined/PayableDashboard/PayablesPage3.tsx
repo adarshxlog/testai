@@ -9,17 +9,16 @@ import {
 } from "lucide-react";
 import DrillDownTable from "@/components/common/DrillDownTable";
 import DashboardFilters, { formatCurrency, type CurrencyFormat } from '../components/DashboardFilters';
+import { useDashboardFilters } from "@/contexts/DashboardFiltersContext";
 
 export default function PayablesPage3() {
   const [dashboardData, setDashboardData] = useState<PayablesData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // filters
-  const [selectedMonths, setSelectedMonths] = useState<number[]>([0]);// Current month
-   const [selectedYears, setSelectedYears] = useState<number[]>([0]); // September
+  // Filter states from context
+  const { selectedYears, selectedMonths, currencyFormat, setSelectedYears, setSelectedMonths, setCurrencyFormat } = useDashboardFilters('payables-page-3');
   const [vendor, setVendor] = useState<string>("All");
-  const [currencyFormat, setCurrencyFormat] = useState<CurrencyFormat>('thousands');
   // Fetch data on filter changes
   useEffect(() => {
     fetchDashboardData();

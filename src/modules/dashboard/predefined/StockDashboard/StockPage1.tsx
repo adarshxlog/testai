@@ -14,6 +14,7 @@ import DashboardFilters, {
   formatCurrency,
   type CurrencyFormat,
 } from "../components/DashboardFilters";
+import { useDashboardFilters } from "@/contexts/DashboardFiltersContext";
 
 export default function StockPage1() {
   const [dashboardData, setDashboardData] = useState<StocksData | null>(null);
@@ -23,10 +24,8 @@ export default function StockPage1() {
   const [topQtyCount, setTopQtyCount] = useState(10);
   const [topValueCount, setTopValueCount] = useState(10);
 
-  const [currencyFormat, setCurrencyFormat] = useState<CurrencyFormat>("lakhs");
-  const [selectedMonths, setSelectedMonths] = useState<number[]>([0]);; // Current month
-
-   const [selectedYears, setSelectedYears] = useState<number[]>([0]); // 0 means "All"
+  // Filter states from context
+  const { selectedYears, selectedMonths, currencyFormat, setSelectedYears, setSelectedMonths, setCurrencyFormat } = useDashboardFilters('stock-page-1');
 
 
   useEffect(() => {

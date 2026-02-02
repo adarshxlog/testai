@@ -19,6 +19,7 @@ import TablesPage from '@/components/admin-page/tables/page';
 import FeatureManagement from '@/components/admin-page/featureManagement/page';
 import { ChatProvider } from '@/contexts/ChatContext';
 import { FeatureAccessProvider } from '@/contexts/FeatureAccessContext';
+import { DashboardFiltersProvider } from '@/contexts/DashboardFiltersContext';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import authService from '@/modules/auth/services/authService';
 import CustomExpressions from '@/components/admin-page/customExpressions/page';
@@ -63,6 +64,7 @@ const App = () => {
     <Router>
       <ChatProvider>
         <FeatureAccessProvider>
+          <DashboardFiltersProvider>
           <Routes>
             {/* Public Routes */}
             <Route 
@@ -147,6 +149,7 @@ const App = () => {
             {/* Catch all route */}
             <Route path="*" element={<Navigate to="/login" replace />} />
           </Routes>
+          </DashboardFiltersProvider>
         </FeatureAccessProvider>
       </ChatProvider>
     </Router>

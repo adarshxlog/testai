@@ -7,16 +7,14 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { dashboardAPI, type ReceivablesData } from "@/services/dashboard.api"
 
 import DashboardFilters, { type CurrencyFormat, formatCurrency } from "../components/DashboardFilters"
+import { useDashboardFilters } from "@/contexts/DashboardFiltersContext"
 
 export default function ReceivablesPage1() {
     const [dashboardData, setDashboardData] = useState<ReceivablesData | null>(null)
     const [loading, setLoading] = useState(true)
     const [error, setError] = useState<string | null>(null)
-    const [currencyFormat, setCurrencyFormat] = useState<CurrencyFormat>("lakhs")
-    // Date selection state - Default to "All" (0 means all)
-    const [selectedMonths, setSelectedMonths] = useState<number[]>([0]);; // Current month
-   const [selectedYears, setSelectedYears] = useState<number[]>([0]); // 0 means "All"
-// 0 means "All"
+    // Filter states from context
+    const { selectedYears, selectedMonths, currencyFormat, setSelectedYears, setSelectedMonths, setCurrencyFormat } = useDashboardFilters('receivables-page-1')
 
     const [topCustomerCount, setTopCustomerCount] = useState(10);
     const [topInvoiceCount, setTopInvoiceCount] = useState(10);

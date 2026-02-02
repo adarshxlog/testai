@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { Trash2 } from 'lucide-react';
 import { useFieldValues } from '@/hooks/useFieldValues';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -70,6 +70,11 @@ const Slicer: React.FC<SlicerProps> = React.memo(({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Refs to prevent infinite loops
+  const isApplyingRef = useRef(false);
+  const prevFilterStateRef = useRef<string>('');
+  const prevAllFiltersRef = useRef<string>('');
+
   // Extract unique values from the data for this field (fallback)
   const uniqueValues = useMemo(() => {
     if (serverValues && serverValues.type === 'string') {
@@ -102,6 +107,9 @@ const Slicer: React.FC<SlicerProps> = React.memo(({
   }, [uniqueValues]);
 
   // Load distinct values/min-max from backend when tableName is available
+  // Memoize the stringified version to prevent unnecessary recalculations
+  const allFiltersKey = useMemo(() => JSON.stringify(allFilters || []), [allFilters]);
+  
   const cascadeFilters = useMemo(() => {
     const result: any[] = [];
     for (const f of (allFilters || [])) {
@@ -130,7 +138,7 @@ const Slicer: React.FC<SlicerProps> = React.memo(({
       }
     }
     return result;
-  }, [JSON.stringify(allFilters), id]);
+  }, [allFiltersKey, id]);
 
   const { data: fetchedValues, loading: valuesLoading, error: valuesError } = useFieldValues({
     tableName, field, filters: cascadeFilters, page, pageSize, search: filterState.searchTerm,
@@ -159,7 +167,37 @@ const Slicer: React.FC<SlicerProps> = React.memo(({
   }, [uniqueValues, filterState.searchTerm, serverValues]);
 
   // Apply filters and optionally fetch filtered dataset from backend
+  // Memoize filterState key for comparison
+  const filterStateKey = useMemo(() => JSON.stringify({
+    selectedValues: filterState.selectedValues,
+    minValue: filterState.minValue,
+    maxValue: filterState.maxValue,
+    dateRange: filterState.dateRange,
+    booleanValue: filterState.booleanValue,
+    textSearch: filterState.textSearch,
+  }), [filterState.selectedValues, filterState.minValue, filterState.maxValue, filterState.dateRange, filterState.booleanValue, filterState.textSearch]);
+
   useEffect(() => {
+    // Prevent infinite loops by checking if we're already applying or if nothing changed
+    const currentAllFiltersKey = allFiltersKey;
+    
+    // Only run if THIS slicer's filterState changed, not if other slicers changed
+    if (prevFilterStateRef.current === filterStateKey && prevAllFiltersRef.current === currentAllFiltersKey) {
+      return;
+    }
+    
+    // If only allFilters changed but not our own state, skip to prevent cascade
+    if (prevFilterStateRef.current === filterStateKey && prevAllFiltersRef.current !== currentAllFiltersKey) {
+      prevAllFiltersRef.current = currentAllFiltersKey;
+      return;
+    }
+    
+    prevFilterStateRef.current = filterStateKey;
+    prevAllFiltersRef.current = currentAllFiltersKey;
+    
+    if (isApplyingRef.current) return;
+    isApplyingRef.current = true;
+
     const runApply = async () => {
       // Build applied filter descriptor
       const applied = {
@@ -307,8 +345,10 @@ const Slicer: React.FC<SlicerProps> = React.memo(({
         onFilterChange(filteredData, applied);
       }
     };
-    runApply();
-  }, [filterState, tableName, JSON.stringify(allFilters)]);
+    runApply().finally(() => {
+      isApplyingRef.current = false;
+    });
+  }, [filterStateKey, tableName, allFiltersKey]);
 
   const handleValueToggle = (value: string) => {
     setFilterState(prev => ({

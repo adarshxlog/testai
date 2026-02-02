@@ -6,6 +6,7 @@ import { Loader2, TrendingUp } from "lucide-react";
 import { ChartZoomWrapper } from "../../../../components/dashboard/ChartZoomWrapper";
 import { ZoomControls } from "../../../../components/dashboard/ZoomControls";
 import DashboardFilters, { CurrencyFormat, formatCurrency } from "../components/DashboardFilters"
+import { useDashboardFilters } from "@/contexts/DashboardFiltersContext"
 
 export default function CollectionsPage() {
   const [dashboardData, setDashboardData] = useState<CollectionsData | null>(
@@ -13,10 +14,8 @@ export default function CollectionsPage() {
   );
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [selectedMonths, setSelectedMonths] = useState<number[]>([0]);; // Current month
-   const [selectedYears, setSelectedYears] = useState<number[]>([0]); // 0 means "All"
-
-  const [currencyFormat, setCurrencyFormat] = useState<CurrencyFormat>("lakhs");
+  // Filter states from context
+  const { selectedYears, selectedMonths, currencyFormat, setSelectedYears, setSelectedMonths, setCurrencyFormat } = useDashboardFilters('collections-page-2');
   const [trendZoom, setTrendZoom] = useState(1);
   const [customerZoom, setCustomerZoom] = useState(1);
 

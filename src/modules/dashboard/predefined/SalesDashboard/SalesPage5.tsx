@@ -7,6 +7,7 @@ import { Loader2 } from 'lucide-react';
 import DashboardFilters, { formatCurrency } from '../components/DashboardFilters';
 import { ChartZoomWrapper } from '../../../../components/dashboard/ChartZoomWrapper';
 import { ZoomControls } from '../../../../components/dashboard/ZoomControls';
+import { useDashboardFilters } from '@/contexts/DashboardFiltersContext';
 
 
 // Register Chart.js components
@@ -56,10 +57,17 @@ const CreditNotesPage: React.FC = () => {
   const [dashboardData, setDashboardData] = useState<SalesData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [currencyFormat, setCurrencyFormat] = useState<"none" | "thousands" | "lakhs" | "crores">("thousands");
-  const [selectedMonths, setSelectedMonths] = useState<number[]>([0]);; // 0 means "All"
-   const [selectedYears, setSelectedYears] = useState<number[]>([0]); // 0 means "All"
- // 0 means "All"
+  
+  // Use persisted filters from context with unique page ID
+  const {
+    selectedYears,
+    selectedMonths,
+    currencyFormat,
+    setSelectedYears,
+    setSelectedMonths,
+    setCurrencyFormat,
+  } = useDashboardFilters('sales-page-5');
+
   const [lastUpdated, setLastUpdated] = useState<Date>(new Date());
   const [customerChartZoom, setCustomerChartZoom] = useState(1);
   const [salespersonChartZoom, setSalespersonChartZoom] = useState(1);
