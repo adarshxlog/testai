@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -51,6 +51,10 @@ const SlicerPanel: React.FC<SlicerPanelProps> = React.memo(({
   const [newSlicerField, setNewSlicerField] = useState('');
   const [newSlicerType, setNewSlicerType] = useState<'categorical' | 'numeric' | 'date' | 'boolean' | 'text'>('categorical');
   const { fields: fieldsFromApi, loading: loadingFields } = useDatasetFields(tableName);
+  
+  // Prevent initial restoration from triggering filter updates
+  const isInitializedRef = useRef(false);
+  const isRestoringRef = useRef(false);
 
   // Reset form when opening add slicer
   const openAddSlicer = () => {
@@ -74,17 +78,25 @@ const SlicerPanel: React.FC<SlicerPanelProps> = React.memo(({
     // Restore slicers state per chart/table and per element
     const key = `slicerState:${String(chartType || 'any')}:${String(instanceId || tableName || 'local')}`;
     try {
+      isRestoringRef.current = true;
       const saved = localStorage.getItem(key);
       if (saved) {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed?.slicers)) setSlicers(parsed.slicers);
-        if (Array.isArray(parsed?.activeFilters)) setActiveFilters(parsed.activeFilters);
+        // Don't restore activeFilters - let the slicers recalculate on mount
+        // This prevents stale filter state from being applied
       }
     } catch {}
+    // Mark as initialized after a short delay to allow slicers to mount
+    setTimeout(() => {
+      isRestoringRef.current = false;
+      isInitializedRef.current = true;
+    }, 100);
   }, [tableName, chartType, instanceId]);
 
   useEffect(() => {
-    // Persist state
+    // Persist state - but only after initialization
+    if (!isInitializedRef.current) return;
     const key = `slicerState:${String(chartType || 'any')}:${String(instanceId || tableName || 'local')}`;
     const payload = { slicers, activeFilters };
     try { localStorage.setItem(key, JSON.stringify(payload)); } catch {}
@@ -123,9 +135,17 @@ const SlicerPanel: React.FC<SlicerPanelProps> = React.memo(({
     setSlicers(prev => prev.filter(s => s.id !== slicerId));
     setActiveFilters(prev => {
       const next = prev.filter(f => f.slicerId !== slicerId);
-      // Notify parent about filter removal
+      // Notify parent about filter removal - if no filters remain, pass original data
+      // Use setTimeout to ensure state update is committed first
       setTimeout(() => {
-        onFiltersChange(data, next);
+        if (next.length === 0) {
+          // No more active filters - reset to original data
+          onFiltersChange(data, []);
+        } else {
+          // Reapply remaining filters - trigger recalculation by passing current filtered state
+          // The remaining slicers will handle the filtering
+          onFiltersChange(data, next);
+        }
       }, 0);
       return next;
     });
@@ -168,13 +188,16 @@ const SlicerPanel: React.FC<SlicerPanelProps> = React.memo(({
   }, [onFiltersChange]);
 
 
-  const clearAllFilters = () => {
+  const clearAllFilters = useCallback(() => {
     setActiveFilters([]);
-  };
+    // Notify parent to reset to original data with empty filters
+    setTimeout(() => {
+      onFiltersChange(data, []);
+    }, 0);
+  }, [data, onFiltersChange]);
 
-  const getActiveFilterCount = () => {
-    return activeFilters.length;
-  };
+  // Memoize active filter count to prevent unnecessary re-renders
+  const activeFilterCount = useMemo(() => activeFilters.length, [activeFilters]);
 
   if (!isVisible) return null;
 
@@ -184,14 +207,14 @@ const SlicerPanel: React.FC<SlicerPanelProps> = React.memo(({
         <div className="flex items-center gap-2">
           <Filter className="w-5 h-5" />
           <h2 className="text-lg font-semibold text-gray-800">Slicers</h2>
-          {getActiveFilterCount() > 0 && (
+          {activeFilterCount > 0 && (
             <span className="px-2 py-1 text-xs bg-blue-100 text-blue-800 rounded-full">
-              {getActiveFilterCount()} active
+              {activeFilterCount} active
             </span>
           )}
         </div>
         <div className="flex items-center gap-1">
-          {getActiveFilterCount() > 0 && (
+          {activeFilterCount > 0 && (
             <Button
               variant="ghost"
               size="sm"
@@ -347,7 +370,7 @@ const SlicerPanel: React.FC<SlicerPanelProps> = React.memo(({
         )}
 
         {/* Active Filters Summary */}
-        {getActiveFilterCount() > 0 && (
+        {activeFilterCount > 0 && (
           <div className="pt-4 border-t">
             <h4 className="text-sm font-medium mb-2">Active Filters</h4>
             <div className="space-y-1">

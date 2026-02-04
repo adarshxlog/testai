@@ -17,7 +17,7 @@ function App() {
   const [showLoadModal, setShowLoadModal] = useState(false);
   const [showSaveModal, setShowSaveModal] = useState(false);
   const [pages, setPages] = useState([
-    { id: 1, elements: [], canvasSize: { width: 1200, height: 800 } }
+    { id: 1, elements: [], canvasSize: { width: 1600, height: 1000 } }
   ]);
   const [currentPageId, setCurrentPageId] = useState(1);
   const [showPivotTable, setShowPivotTable] = useState(false);
@@ -26,6 +26,7 @@ function App() {
   const [showCustomizePanel, setShowCustomizePanel] = useState(false);
   const [selectedElement, setSelectedElement] = useState(null);
   const [filteredData, setFilteredData] = useState<any[] | undefined>(undefined);
+  const [globalFilters, setGlobalFilters] = useState<any[]>([]); // Store active filters globally
   const [currentReportId, setCurrentReportId] = useState(null);
   const [currentReportName, setCurrentReportName] = useState('');
   const [currentTableName, setCurrentTableName] = useState('');
@@ -49,22 +50,36 @@ function App() {
   };
 
   const handleDataUpdate = (newData, allFilters) => {
-    // Avoid feedback loops by only updating when reference actually changes
-    setFilteredData(prev => (prev === newData ? prev : newData)); 
+    // Store filters globally
+    setGlobalFilters(allFilters || []);
+    
+    // Update filteredData for all charts - use stable reference check
+    setFilteredData(prev => {
+      if (prev === newData) return prev;
+      // If newData is null/undefined and we have active filters being cleared, reset
+      if (!newData && (!allFilters || allFilters.length === 0)) {
+        return undefined; // This will cause charts to use their original data
+      }
+      return newData;
+    });
+    
+    // Apply filtered data to ALL elements on the current page (global filter effect)
+    setPages(prevPages => prevPages.map(page => (
+      page.id === currentPageId
+        ? {
+            ...page,
+            elements: page.elements.map(el => ({
+              ...el,
+              filteredData: newData,
+              activeFilters: allFilters
+            }))
+          }
+        : page
+    )));
+    
+    // Also update selectedElement if it exists
     if (selectedElement) {
-      const selId = selectedElement.id;
-      // Update selectedElement shallowly without causing re-renders from identity churn
-      setSelectedElement(prev => (prev ? { ...prev, filteredData: newData, activeFilters: allFilters } : prev));
-      setPages(prevPages => prevPages.map(page => (
-        page.id === currentPageId
-          ? {
-              ...page,
-              elements: page.elements.map(el => (
-                el.id === selId ? { ...el, filteredData: newData, activeFilters: allFilters } : el
-              ))
-            }
-          : page
-      )));
+      setSelectedElement(prev => prev ? { ...prev, filteredData: newData, activeFilters: allFilters } : prev);
     }
   };
 
@@ -111,7 +126,7 @@ function App() {
     setPages([...pages, { 
       id: newPageId, 
       elements: [], 
-      canvasSize: { width: 1200, height: 800 } 
+      canvasSize: { width: 1600, height: 1000 } 
     }]);
     setCurrentPageId(newPageId);
   };
@@ -193,7 +208,7 @@ function App() {
     setCurrentReportId(null);
     setCurrentReportName('');
     // Reset to default state
-    setPages([{ id: 1, elements: [], canvasSize: { width: 1200, height: 800 } }]);
+    setPages([{ id: 1, elements: [], canvasSize: { width: 1600, height: 1000 } }]);
     setCurrentPageId(1);
     setSelectedElement(null);
     setFilteredData([]);
@@ -379,15 +394,15 @@ function App() {
             currentReportName={currentReportName}
           />
         )}
-        {showSlicerPanel && selectedElement && (
+        {showSlicerPanel && (
           <SlicerPanel
            data={baseData}
            tableName={currentTableName}
            onFiltersChange={handleDataUpdate}
            isVisible={showSlicerPanel}
            onToggleVisibility={() => setShowSlicerPanel(false)}
-            instanceId={selectedElement.id}
-            chartType={selectedElement.type}
+            instanceId={`page-${currentPageId}`}
+            chartType="global"
           />
         )}
       </div>

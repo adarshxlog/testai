@@ -369,27 +369,29 @@ const Slicer: React.FC<SlicerProps> = React.memo(({
   };
 
   const handleDelete = () => {
-  console.log('[SLICER] delete clicked', id);
+    console.log('[SLICER] delete clicked', id);
 
-  // 1️⃣ EXACT same logic as Clear All
-  setFilterState(prev => ({
-    ...prev,
-    selectedValues: [],
-    minValue: undefined,
-    maxValue: undefined,
-    dateRange: undefined,
-    booleanValue: null,
-    textSearch: ''
-  }));
+    // 1️⃣ Clear all filter state
+    setFilterState({
+      selectedValues: [],
+      searchTerm: '',
+      isExpanded: true,
+      minValue: undefined,
+      maxValue: undefined,
+      dateRange: undefined,
+      booleanValue: null,
+      textSearch: ''
+    });
 
-  // 2️⃣ Force filter recalculation using existing pipeline
-  onFilterChange(data, null);
+    // 2️⃣ Reset the prevFilterStateRef so the effect doesn't think we're at the same state
+    prevFilterStateRef.current = null;
 
-  // 3️⃣ AFTER clearing, ask parent to remove slicer
-  requestAnimationFrame(() => {
-    onRequestDelete?.(id);
-  });
-};
+    // 3️⃣ Notify parent to remove this slicer - the parent will recalculate with remaining filters
+    // Use requestAnimationFrame to ensure state updates are flushed first
+    requestAnimationFrame(() => {
+      onRequestDelete?.(id);
+    });
+  };
 
 
   const handleNumericRangeChange = (type: 'min' | 'max', value: string) => {
