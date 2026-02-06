@@ -6,6 +6,7 @@ import { Loader2, ZoomIn, ZoomOut, RotateCcw, ArrowUp, ArrowDown, ChevronRight, 
 import { dashboardAPI, SalesData } from '@/services/dashboard.api'
 import DashboardFilters, { formatCurrency, formatDisplayValue, formatLargeNumber } from "../components/DashboardFilters";
 import { getChartGradient, CHART_TEXT_SUBTLE } from "../../theme/colors";
+import { useDashboardFilters } from "@/contexts/DashboardFiltersContext";
 // Chart Zoom Wrapper Component
 const ChartZoomWrapper = ({ children }) => {
   const [zoom, setZoom] = useState(100)
@@ -215,9 +216,17 @@ const SalesPage4: React.FC = () => {
   const [dashboardData, setDashboardData] = useState<SalesData | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  const [currencyFormat, setCurrencyFormat] = useState<"none" | "thousands" | "lakhs" | "crores">("thousands")
-  const [selectedMonths, setSelectedMonths] = useState<number[]>([0]);
-  const [selectedYears, setSelectedYears] = useState<number[]>([0]); // 0 means "All"
+  
+  // Use persisted filters from context with unique page ID
+  const {
+    selectedYears,
+    selectedMonths,
+    currencyFormat,
+    setSelectedYears,
+    setSelectedMonths,
+    setCurrencyFormat,
+  } = useDashboardFilters('sales-page-4');
+
   const [lastUpdated, setLastUpdated] = useState<Date>(new Date())
 
   useEffect(() => {

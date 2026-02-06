@@ -30,18 +30,23 @@ import DashboardFilters, {
   formatDisplayValue,
 } from "../components/DashboardFilters";
 import { useLastUpdated } from "@/hooks/useLastUpdated";
+import { useDashboardFilters } from "@/contexts/DashboardFiltersContext";
 
 export default function SalesPage1() {
   const [dashboardData, setDashboardData] = useState<SalesData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [currencyFormat, setCurrencyFormat] = useState<CurrencyFormat>("lakhs");
   const { lastUpdatedKey, updateLastUpdated } = useLastUpdated();
 
-  // Date selection state - Default to "All" (0 means all)
-  const currentDate = new Date();
-  const [selectedMonths, setSelectedMonths] = useState<number[]>([0]); // [0] means "All"
-  const [selectedYears, setSelectedYears] = useState<number[]>([0]); // [0] means "All"
+  // Use persisted filters from context with unique page ID
+  const {
+    selectedYears,
+    selectedMonths,
+    currencyFormat,
+    setSelectedYears,
+    setSelectedMonths,
+    setCurrencyFormat,
+  } = useDashboardFilters('sales-page-1');
 
   const [monthlySalesZoom, setMonthlySalesZoom] = useState(1);
   const [revenueComparisonZoom, setRevenueComparisonZoom] = useState(1);
@@ -691,6 +696,7 @@ export default function SalesPage1() {
               loading={loading}
               dashboardType="sales"
               refreshTrigger={refreshTrigger}
+              hideAllYearOption={true}
             />
             <div className="flex flex-col lg:grid lg:grid-cols-6 gap-2">
               {/* Sales by Region - PIE CHART */}

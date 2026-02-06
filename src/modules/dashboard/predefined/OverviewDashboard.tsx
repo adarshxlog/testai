@@ -26,6 +26,7 @@ import {
 } from "@/components/ui/select";
 
 import { dashboardAPI, OverviewDashboardData } from "@/services/dashboard.api";
+import { useDashboardFilters } from "@/contexts/DashboardFiltersContext";
 
 interface OverviewDashboardProps {
   onFeatureRefresh?: () => void;
@@ -42,9 +43,8 @@ export default function OverviewDashboard({ onFeatureRefresh }: OverviewDashboar
   const defaultMonth = currentDate.getMonth() + 1;
   const defaultYear = currentDate.getFullYear();
 
-  // Change to arrays for multi-select
-  const [selectedMonths, setSelectedMonths] = useState<number[]>([0]);
-  const [selectedYears, setSelectedYears] = useState<number[]>([0]);
+  // Filter states from context
+  const { selectedYears, selectedMonths, setSelectedYears, setSelectedMonths } = useDashboardFilters('overview-dashboard');
 
   // For dropdown open/close
   const [isMonthDropdownOpen, setIsMonthDropdownOpen] = useState(false);

@@ -5,6 +5,7 @@ import { useState, useEffect } from "react"
 import { TrendingUp, TrendingDown, Loader2 } from "lucide-react"
 import { dashboardAPI, SalesData } from "@/services/dashboard.api"
 import DashboardFilters, { formatCurrency } from '../components/DashboardFilters';
+import { useDashboardFilters } from "@/contexts/DashboardFiltersContext";
 
 // Interface for Revenue Comparison data with dynamic month keys
 interface CustomerRevenueComparisonRaw {
@@ -52,10 +53,17 @@ export default function SalesPage6() {
   const [dashboardData, setDashboardData] = useState<SalesData | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  const [currencyFormat, setCurrencyFormat] = useState<"none" | "thousands" | "lakhs" | "crores">("thousands")
-  const [selectedMonths, setSelectedMonths] = useState<number[]>([0]);;// 0 means "All"
-   const [selectedYears, setSelectedYears] = useState<number[]>([0]); // 0 means "All"
- // 0 means "All"
+  
+  // Use persisted filters from context with unique page ID
+  const {
+    selectedYears,
+    selectedMonths,
+    currencyFormat,
+    setSelectedYears,
+    setSelectedMonths,
+    setCurrencyFormat,
+  } = useDashboardFilters('sales-page-6');
+
   const [lastUpdated, setLastUpdated] = useState<Date>(new Date())
 
   useEffect(() => {
@@ -139,6 +147,7 @@ export default function SalesPage6() {
           onCurrencyFormatChange={setCurrencyFormat}
           onRefresh={handleRefresh}
           dashboardType="sales"
+          hideAllYearOption={true}
         />
         
         {/* Customer Revenue Comparison Table */}

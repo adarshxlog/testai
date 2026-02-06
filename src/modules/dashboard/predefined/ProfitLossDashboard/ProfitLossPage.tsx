@@ -7,6 +7,7 @@ import DashboardFilters, {
   type CurrencyFormat,
   formatCurrency,
 } from "../components/DashboardFilters";
+import { useDashboardFilters } from "@/contexts/DashboardFiltersContext";
 
 // Types
 interface FinancialData {
@@ -36,12 +37,11 @@ export default function ProfitLossPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set())
-  const [currencyFormat, setCurrencyFormat] = useState<CurrencyFormat>("lakhs")
+
+  // Filter states from context
+  const { selectedYears, selectedMonths, currencyFormat, setSelectedYears, setSelectedMonths, setCurrencyFormat } = useDashboardFilters('profitloss-page-1');
 
   const today = new Date();
-  // Initialize with current month and year for limitSelection mode
-  const [selectedMonths, setSelectedMonths] = useState<number[]>([today.getMonth() + 1]);
-  const [selectedYears, setSelectedYears] = useState<number[]>([today.getFullYear()]);
 
   const monthAbbrs = [
     "jan",
