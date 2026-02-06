@@ -108,8 +108,6 @@ export default function DashboardFilters({
   const baseYear = 2021;
   const currentYear = new Date().getFullYear();
   const yearOptions = [
-    // Only include "All" option if not hidden
-    ...(hideAllYearOption ? [] : [{ value: 0, label: "All" }]),
     ...Array.from({ length: currentYear - baseYear + 1 }, (_, i) => ({
       value: currentYear - i,
       label: (currentYear - i).toString(),
