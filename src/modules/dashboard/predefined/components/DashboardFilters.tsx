@@ -82,6 +82,8 @@ interface DashboardFiltersProps {
   dashboardType?: string;
   refreshTrigger?: number;
   limitSelection?: boolean;
+  /** Hide the "All" option from year dropdown (for year comparison dashboards) */
+  hideAllYearOption?: boolean;
 }
 
 export default function DashboardFilters({
@@ -96,6 +98,7 @@ export default function DashboardFilters({
   dashboardType,
   limitSelection = false,
   refreshTrigger,
+  hideAllYearOption = false,
 }: DashboardFiltersProps) {
   const [isYearDropdownOpen, setIsYearDropdownOpen] = useState(false);
   const [isMonthDropdownOpen, setIsMonthDropdownOpen] = useState(false);
@@ -105,7 +108,6 @@ export default function DashboardFilters({
   const baseYear = 2021;
   const currentYear = new Date().getFullYear();
   const yearOptions = [
-    { value: 0, label: "All" },
     ...Array.from({ length: currentYear - baseYear + 1 }, (_, i) => ({
       value: currentYear - i,
       label: (currentYear - i).toString(),
@@ -113,7 +115,6 @@ export default function DashboardFilters({
   ];
 
   const monthOptions = [
-    { value: 0, label: "All" },
     { value: 1, label: "January" },
     { value: 2, label: "February" },
     { value: 3, label: "March" },
