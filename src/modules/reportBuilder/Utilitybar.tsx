@@ -27,6 +27,7 @@ import {
   Plus,
   Filter,
   Palette,
+  RotateCcw,
 } from "lucide-react"
 import PageManager from "./PageManager"
 import DraggableColumn from "./DraggableColumn"
@@ -151,6 +152,7 @@ function Utilitybar({
   onToggleCustomizePanel,
   currentReportId,
   onSelectedTableChange,
+  onResetCharts,
 }) {
   const [searchTerm, setSearchTerm] = useState("")
   const [activeCategory, setActiveCategory] = useState("charts")
@@ -768,6 +770,15 @@ function Utilitybar({
         >
           <Filter className="w-4 h-4" />
           <span>Slicer</span>
+        </button>
+
+        <button
+          onClick={onResetCharts}
+          className="flex items-center border-2 rounded-xl text-sm px-2 mx-0.5 h-8 space-x-1 bg-red-50 hover:bg-red-200 focus:bg-red-400"
+          title="Reset all charts to original data (removes all filters)"
+        >
+          <RotateCcw className="w-4 h-4" />
+          <span>Reset</span>
         </button>
 
         <button
