@@ -558,9 +558,16 @@ setIsInitialized(true);
 
 // Reprocess chart data when filtered data changes (with guard to prevent loops)
 const lastFilterSigRef = useRef<string>('');
+// Store a deep copy of the original raw data for reset purposes
+const originalDataRef = useRef<any[] | null>(null);
+useEffect(() => {
+  if (data && data.length > 0 && !originalDataRef.current) {
+    originalDataRef.current = JSON.parse(JSON.stringify(data));
+  }
+}, [data]);
+
 useEffect(() => {
   if (!isInitialized) return;
-  if (!filteredData || filteredData.length === 0) return;
   if (!axisInfo || Object.keys(axisInfo).length === 0) return;
 
   const { xAxis, yAxis } = axisInfo;
@@ -568,8 +575,22 @@ useEffect(() => {
   const yAxisArray = Array.isArray(yAxis) ? yAxis : [yAxis].filter(Boolean);
   if (xAxisArray.length === 0 || yAxisArray.length === 0) return;
 
-  // Fingerprint the filtered dataset to avoid reprocessing the same data repeatedly
-  const filterSig = `${filteredData.length}|${Object.keys(filteredData[0] || {}).join(',')}`;
+  // When filteredData is cleared (undefined/null/empty), revert to original data
+  if (!filteredData || filteredData.length === 0) {
+    const originalData = originalDataRef.current || data;
+    if (originalData && originalData.length > 0) {
+      console.log("Filters cleared — reverting chart to original data");
+      lastFilterSigRef.current = '';
+      processChartData(originalData, axisInfo);
+      setChartUpdateTrigger((v) => v + 1);
+    }
+    return;
+  }
+
+  // Fingerprint with a hash of first+last row values for more accuracy
+  const firstRow = JSON.stringify(filteredData[0] || {});
+  const lastRow = JSON.stringify(filteredData[filteredData.length - 1] || {});
+  const filterSig = `${filteredData.length}|${firstRow}|${lastRow}`;
   if (lastFilterSigRef.current === filterSig) return;
   lastFilterSigRef.current = filterSig;
 

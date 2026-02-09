@@ -49,28 +49,54 @@ function App() {
     }
   };
 
-  const handleDataUpdate = (newData, allFilters) => {
-    // Store filters globally
-    setGlobalFilters(allFilters || []);
-    
-    // Update filteredData for all charts - use stable reference check
-    setFilteredData(prev => {
-      if (prev === newData) return prev;
-      // If newData is null/undefined and we have active filters being cleared, reset
-      if (!newData && (!allFilters || allFilters.length === 0)) {
-        return undefined; // This will cause charts to use their original data
-      }
-      return newData;
-    });
-    
-    // Apply filtered data to ALL elements on the current page (global filter effect)
+  // Hard reset: clears all filters, filteredData, and forces charts back to original data
+  const handleResetCharts = () => {
+    setFilteredData(undefined);
+    setGlobalFilters([]);
+    // Clear filteredData and activeFilters from all elements on current page
     setPages(prevPages => prevPages.map(page => (
       page.id === currentPageId
         ? {
             ...page,
             elements: page.elements.map(el => ({
               ...el,
-              filteredData: newData,
+              filteredData: undefined,
+              activeFilters: []
+            }))
+          }
+        : page
+    )));
+    if (selectedElement) {
+      setSelectedElement(prev => prev ? { ...prev, filteredData: undefined, activeFilters: [] } : prev);
+    }
+    // Close slicer panel so the slicers themselves get unmounted/re-initialized
+    setShowSlicerPanel(false);
+  };
+
+  const handleDataUpdate = (newData, allFilters) => {
+    // Store filters globally
+    setGlobalFilters(allFilters || []);
+    
+    // Update filteredData for all charts - use stable reference check
+    setFilteredData(prev => {
+      // When all filters are cleared, reset to undefined so charts revert to original data
+      if (!allFilters || allFilters.length === 0) {
+        return undefined;
+      }
+      if (prev === newData) return prev;
+      return newData;
+    });
+    
+    // Apply filtered data to ALL elements on the current page (global filter effect)
+    // When filters are cleared, set filteredData to undefined so charts revert
+    const elementFilteredData = (!allFilters || allFilters.length === 0) ? undefined : newData;
+    setPages(prevPages => prevPages.map(page => (
+      page.id === currentPageId
+        ? {
+            ...page,
+            elements: page.elements.map(el => ({
+              ...el,
+              filteredData: elementFilteredData,
               activeFilters: allFilters
             }))
           }
@@ -365,6 +391,7 @@ function App() {
             onToggleCustomizePanel={handleToggleCustomizePanel}
             currentReportId={currentReportId}
             onSelectedTableChange={setCurrentTableName}
+            onResetCharts={handleResetCharts}
           />
         </div>
         {showExportModal && (

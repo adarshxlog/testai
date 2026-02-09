@@ -329,8 +329,7 @@ const SlicerPanel: React.FC<SlicerPanelProps> = React.memo(({
                 }
                 onRequestDelete={(id) => {
                   console.log('[PANEL] removing slicer', id);
-                  setSlicers(prev => prev.filter(s => s.id !== id));
-                  setActiveFilters(prev => prev.filter(f => f.slicerId !== id));
+                  removeSlicer(id);
                 }}
                 isVisible={slicer.isVisible}
                 tableName={tableName}
