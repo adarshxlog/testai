@@ -191,7 +191,10 @@ function App() {
       )
     );
     
-    // Update filteredData and selectedElement based on current page elements
+    // Update selectedElement based on current page elements
+    // NOTE: Do NOT set filteredData here — the slicer system is the sole owner of filteredData.
+    // Setting it here caused a bug where element updates after slicer clearing would override
+    // the undefined state, preventing charts from reverting to original data.
     const currentPage = pages.find(page => page.id === pageId);
     if (currentPage) {
       const elementsWithData = newElements.filter(element => element.chartData || element.data);
@@ -204,7 +207,6 @@ function App() {
           setFilteredData(firstElementWithData.data);
         }
       }
-
       if (selectedElement) {
         const updatedSelected = newElements.find(element => element.id === selectedElement.id);
         if (updatedSelected) {

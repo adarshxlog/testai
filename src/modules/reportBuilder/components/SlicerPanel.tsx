@@ -5,10 +5,10 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
-import { 
-  Filter, 
-  Plus, 
-  Settings, 
+import {
+  Filter,
+  Plus,
+  Settings,
   Eye,
   EyeOff,
   Trash2,
@@ -51,7 +51,7 @@ const SlicerPanel: React.FC<SlicerPanelProps> = React.memo(({
   const [newSlicerField, setNewSlicerField] = useState('');
   const [newSlicerType, setNewSlicerType] = useState<'categorical' | 'numeric' | 'date' | 'boolean' | 'text'>('categorical');
   const { fields: fieldsFromApi, loading: loadingFields } = useDatasetFields(tableName);
-  
+
   // Prevent initial restoration from triggering filter updates
   const isInitializedRef = useRef(false);
   const isRestoringRef = useRef(false);
@@ -86,7 +86,7 @@ const SlicerPanel: React.FC<SlicerPanelProps> = React.memo(({
         // Don't restore activeFilters - let the slicers recalculate on mount
         // This prevents stale filter state from being applied
       }
-    } catch {}
+    } catch { }
     // Mark as initialized after a short delay to allow slicers to mount
     setTimeout(() => {
       isRestoringRef.current = false;
@@ -99,7 +99,7 @@ const SlicerPanel: React.FC<SlicerPanelProps> = React.memo(({
     if (!isInitializedRef.current) return;
     const key = `slicerState:${String(chartType || 'any')}:${String(instanceId || tableName || 'local')}`;
     const payload = { slicers, activeFilters };
-    try { localStorage.setItem(key, JSON.stringify(payload)); } catch {}
+    try { localStorage.setItem(key, JSON.stringify(payload)); } catch { }
   }, [slicers, activeFilters, tableName, chartType, instanceId]);
 
   // fields fetched via hook
@@ -113,10 +113,10 @@ const SlicerPanel: React.FC<SlicerPanelProps> = React.memo(({
     const fieldInfo = availableFields.find(f => f.field === newSlicerField);
     if (!fieldInfo) return;
 
-    const inferredType = (fieldInfo.type === 'number' ? 'numeric' 
-      : fieldInfo.type === 'date' ? 'date' 
-      : fieldInfo.type === 'boolean' ? 'boolean' 
-      : 'categorical') as any; // treat string/text as categorical
+    const inferredType = (fieldInfo.type === 'number' ? 'numeric'
+      : fieldInfo.type === 'date' ? 'date'
+        : fieldInfo.type === 'boolean' ? 'boolean'
+          : 'categorical') as any; // treat string/text as categorical
     const newSlicer: SlicerConfig = {
       id: `slicer-${Date.now()}`,
       title: newSlicerField.charAt(0).toUpperCase() + newSlicerField.slice(1),
@@ -141,6 +141,39 @@ const SlicerPanel: React.FC<SlicerPanelProps> = React.memo(({
         if (next.length === 0) {
           // No more active filters - reset to original data
           onFiltersChange(data, []);
+
+          // Workaround: simulate clicks to force re-render
+          setTimeout(() => {
+            console.log("[SlicerPanel] Simulating clicks to fix chart render...");
+
+            // 1. Click canvas background
+            const canvas = document.querySelector('.canvas');
+            if (canvas) {
+              const rect = canvas.getBoundingClientRect();
+              const cx = rect.left + rect.width / 2;
+              const cy = rect.top + rect.height / 2;
+              ['mousedown', 'mouseup', 'click'].forEach(eventType => {
+                canvas.dispatchEvent(new MouseEvent(eventType, {
+                  bubbles: true, cancelable: true, view: window,
+                  clientX: cx, clientY: cy
+                }));
+              });
+            }
+
+            // 2. Click a chart element if available
+            const element = document.querySelector('.canvas-element');
+            if (element) {
+              const rect = element.getBoundingClientRect();
+              const cx = rect.left + rect.width / 2;
+              const cy = rect.top + rect.height / 2;
+              ['mousedown', 'mouseup', 'click'].forEach(eventType => {
+                element.dispatchEvent(new MouseEvent(eventType, {
+                  bubbles: true, cancelable: true, view: window,
+                  clientX: cx, clientY: cy
+                }));
+              });
+            }
+          }, 150);
         } else {
           // Reapply remaining filters - trigger recalculation by passing current filtered state
           // The remaining slicers will handle the filtering
@@ -152,7 +185,7 @@ const SlicerPanel: React.FC<SlicerPanelProps> = React.memo(({
   }, [data, onFiltersChange]);
 
   const toggleSlicerVisibility = (slicerId: string) => {
-    setSlicers(prev => prev.map(s => 
+    setSlicers(prev => prev.map(s =>
       s.id === slicerId ? { ...s, isVisible: !s.isVisible } : s
     ));
   };
@@ -182,7 +215,7 @@ const SlicerPanel: React.FC<SlicerPanelProps> = React.memo(({
       setTimeout(() => {
         onFiltersChange(filteredDataset, next);
       }, 0);
-      
+
       return next;
     });
   }, [onFiltersChange]);
@@ -243,8 +276,8 @@ const SlicerPanel: React.FC<SlicerPanelProps> = React.memo(({
               <div className="space-y-3">
                 <div>
                   <Label className="text-sm font-medium">Field</Label>
-                  <Select 
-                    value={newSlicerField} 
+                  <Select
+                    value={newSlicerField}
                     onValueChange={(value) => {
                       setNewSlicerField(value);
                       // Auto-detect filter type based on field
@@ -324,7 +357,7 @@ const SlicerPanel: React.FC<SlicerPanelProps> = React.memo(({
                 field={slicer.field}
                 data={data}
                 filterType={slicer.filterType}
-                onFilterChange={(filteredData, appliedFilter) => 
+                onFilterChange={(filteredData, appliedFilter) =>
                   handleSlicerFilterChange(slicer.id, filteredData, appliedFilter)
                 }
                 onRequestDelete={(id) => {
@@ -335,7 +368,7 @@ const SlicerPanel: React.FC<SlicerPanelProps> = React.memo(({
                 tableName={tableName}
                 allFilters={activeFilters}
               />
-              
+
               {/* Slicer Controls */}
               <div className="absolute top-2 right-2 flex items-center gap-2">
                 <Button
@@ -375,11 +408,11 @@ const SlicerPanel: React.FC<SlicerPanelProps> = React.memo(({
             <div className="space-y-1">
               {activeFilters.map((filter, index) => (
                 <div key={index} className="text-xs text-gray-600">
-                  <span className="font-medium">{filter.field}:</span> {filter.filterType === 'categorical' 
+                  <span className="font-medium">{filter.field}:</span> {filter.filterType === 'categorical'
                     ? `${filter.selectedValues?.length || 0} values selected`
                     : filter.filterType === 'numeric'
-                    ? `${filter.minValue || '∞'} - ${filter.maxValue || '∞'}`
-                    : `${filter.dateRange?.start?.toLocaleDateString() || '∞'} - ${filter.dateRange?.end?.toLocaleDateString() || '∞'}`
+                      ? `${filter.minValue || '∞'} - ${filter.maxValue || '∞'}`
+                      : `${filter.dateRange?.start?.toLocaleDateString() || '∞'} - ${filter.dateRange?.end?.toLocaleDateString() || '∞'}`
                   }
                 </div>
               ))}
