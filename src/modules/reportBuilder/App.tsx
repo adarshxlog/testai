@@ -198,7 +198,15 @@ function App() {
     const currentPage = pages.find(page => page.id === pageId);
     if (currentPage) {
       const elementsWithData = newElements.filter(element => element.chartData || element.data);
-
+      if (elementsWithData.length > 0) {
+        // Use the first element with data for filteredData
+        const firstElementWithData = elementsWithData[0];
+        if (firstElementWithData.chartData) {
+          setFilteredData(firstElementWithData.chartData.rawData || []);
+        } else if (firstElementWithData.data) {
+          setFilteredData(firstElementWithData.data);
+        }
+      }
       if (selectedElement) {
         const updatedSelected = newElements.find(element => element.id === selectedElement.id);
         if (updatedSelected) {
