@@ -1907,20 +1907,22 @@ const executeQueryAndPrepareChart = useCallback(async (sql: string, messageId: n
         // Check if this message has a chart that should be displayed
         // Skip chart rendering for single value results or when showChart is false
         const result = chartData[i];
+        console.log('ADarsh Checking chart rendering for message index:', i, 'with chartData:', result);
         const resultData = result?.rawData;
         const isSingleValueResult = resultData && resultData.length === 1;
         const shouldShowChart = result?.showChart !== false;
         const hasValidChartData = result?.data && result?.data?.labels && result?.data?.labels.length > 0;
         
-        const hasChart = message.sender === "bot" && 
+        const hasChartTypeData = message.sender === "bot" && 
                         chartData[i] && 
                         chartData[i] !== null &&
-                        shouldShowChart &&
-                        !isSingleValueResult &&
-                        hasValidChartData;
+                        // shouldShowChart &&
+                        !isSingleValueResult ;
+                        // &&
+                        // hasValidChartData;
         
         // If this message has a chart, render it directly
-        if (hasChart) {
+        if (hasChartTypeData) {
           // Check if we need a new page for the chart
           if (yPosition + 280 > pdfHeight - pageMargin) { // Reduced height requirement
             pdf.addPage();
@@ -1937,10 +1939,12 @@ const executeQueryAndPrepareChart = useCallback(async (sql: string, messageId: n
           yPosition += lineHeight + 5;
           
           // Check if this is a table/pivotTable type - render as table instead of chart
-          const chartTypeForExport = chartData[i].type;
+          const chartTypeForExport = chartData[i].type || (chartData[i].rawData.length > 0 && chartData[i].showChart === false ? 'table' : 'unknown');
+          // console.log('Processing chart for export, so heres the chartData', chartData);
+          // console.log('Exporting chart of type: ----- testing today', chartTypeForExport);
           const isTableType = chartTypeForExport === 'table' || chartTypeForExport === 'pivotTable';
-          
-          if (isTableType && chartData[i].rawData && chartData[i].rawData.length > 0) {
+          // console.log('Is table type: for the i - th chart', isTableType , ' ======   i value here: ',i);
+          if (isTableType && chartData[i].rawData && chartData[i].rawData.length > 0 && !hasValidChartData) {
             // Render table data in PDF
             const tableRawData = chartData[i].rawData;
             const columns = Object.keys(tableRawData[0]);
@@ -2023,7 +2027,7 @@ const executeQueryAndPrepareChart = useCallback(async (sql: string, messageId: n
             
             yPosition += 10;
             
-          } else {
+          } else if(hasValidChartData) {
             // Render as chart
             try {
               // Create canvas element with higher resolution for chart rendering
@@ -2210,6 +2214,12 @@ const executeQueryAndPrepareChart = useCallback(async (sql: string, messageId: n
               pdf.text("Chart could not be included due to an error.", pageMargin, yPosition);
               yPosition += lineHeight + 10;
             }
+          } else {
+            // If chart data is not valid, show a placeholder message
+            pdf.setTextColor(150);
+            pdf.setFont("helvetica", "italic");
+            pdf.text("Chart data is not available for this message.", pageMargin, yPosition);
+            yPosition += lineHeight + 10;
           }
         }
         
