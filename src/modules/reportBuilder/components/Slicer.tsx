@@ -110,6 +110,7 @@ const Slicer: React.FC<SlicerProps> = React.memo(({
   const allFiltersKey = useMemo(() => JSON.stringify(allFilters || []), [allFilters]);
   
   const cascadeFilters = useMemo(() => {
+    console.log('\n Inside client filter cascade logic, allFilters: \n', allFilters);
     const result: any[] = [];
     for (const f of (allFilters || [])) {
       if (!f || !f.field || f.slicerId === id) continue;
@@ -118,6 +119,8 @@ const Slicer: React.FC<SlicerProps> = React.memo(({
           result.push({ field: f.field, operator: 'in', values: f.selectedValues });
         }
       } else if (f.filterType === 'numeric') {
+        console.log('\n Were dealing with CLIENT-FALLBACK-SIDE Filter Adding numeric filter from other slicer to payload: \n', f.field, f.minValue, f.maxValue);
+
         if (typeof f.minValue === 'number' && typeof f.maxValue === 'number') {
           result.push({ field: f.field, operator: 'between', min: f.minValue, max: f.maxValue });
         }
@@ -257,6 +260,7 @@ const Slicer: React.FC<SlicerProps> = React.memo(({
         if (f.filterType === 'categorical' && Array.isArray(f.selectedValues) && f.selectedValues.length > 0) {
           payloadFiltersFromOthers.push({ field: f.field, operator: 'in', values: f.selectedValues });
         } else if (f.filterType === 'numeric' && typeof f.minValue === 'number' && typeof f.maxValue === 'number') {
+          console.log('\n Were dealing with SERVER-SIDE Filter Adding numeric filter from other slicer to payload: \n', f.field, f.minValue, f.maxValue);
           payloadFiltersFromOthers.push({ field: f.field, operator: 'between', min: f.minValue, max: f.maxValue });
         } else if (f.filterType === 'date') {
           const start = f.dateRange?.start ? new Date(f.dateRange.start).toISOString() : undefined;
