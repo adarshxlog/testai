@@ -223,16 +223,36 @@ export default function SalesPage1() {
 
     // Backend already filters data based on selections, so use all received data
 
-    // Get all unique years from the filtered data
-    const years = [...new Set(filteredData.map((r) => r.year))].sort();
+    // Determine current year from user selection, not from data
+    // This prevents previous year data from being displayed as current year
+    // when the selected year has no data
+    const dataYears = [...new Set(filteredData.map((r) => r.year))].sort();
 
-    if (years.length === 0) return [];
+    if (dataYears.length === 0) return [];
 
-    const currentYear = Math.max(...years);
+    let currentYear: number;
+    if (!selectedYears.includes(0) && selectedYears.length > 0) {
+      // Use the max of user-selected years as the "current year"
+      currentYear = Math.max(...selectedYears);
+    } else {
+      // "All" years selected — use max year from data
+      currentYear = Math.max(...dataYears);
+    }
     const previousYear = currentYear - 1;
 
+    // Check if current year actually has data
+    const currentYearHasData = filteredData.some((item) => item.year === currentYear);
+    const previousYearHasData = filteredData.some((item) => item.year === previousYear);
+
+    // If neither year has data, return empty
+    if (!currentYearHasData && !previousYearHasData) return [];
+
     // Get all months that have data in either year from filtered data
-    const allMonths = [...new Set(filteredData.map((r) => r.month))].sort(
+    // Include months from both current and previous year
+    const relevantData = filteredData.filter(
+      (r) => r.year === currentYear || r.year === previousYear
+    );
+    const allMonths = [...new Set(relevantData.map((r) => r.month))].sort(
       (a, b) => a - b
     );
 
@@ -307,6 +327,10 @@ export default function SalesPage1() {
   const regionData = processRegionData();
   const dailyData = processDailyData();
   const currentDaySales = getCurrentDaySales();
+
+  // Check if current year has any data in the revenue comparison
+  const currentYearHasRevenueData = revenueComparisonData.length > 0 &&
+    revenueComparisonData.some((d) => d.current !== null);
 
   // Log monthly sales data whenever filters change
   console.log("Monthly Sales Trend Data:", {
@@ -611,69 +635,83 @@ export default function SalesPage1() {
                     No data available
                   </div>
                 ) : (
-                  <ChartZoomWrapper zoom={revenueComparisonZoom}>
-                    <ResponsiveContainer width="100%" height="100%">
-                      <ComposedChart
-                        data={revenueComparisonData}
-                        margin={{ top: 20, right: 23, left: 10, bottom: 5 }}
-                      >
-                        <XAxis
-                          dataKey="month"
-                          axisLine={false}
-                          tickLine={false}
-                          tick={{ fontSize: 10 }}
-                        />
-                        <YAxis
-                          axisLine={false}
-                          tickLine={false}
-                          tick={{ fontSize: 10,dx:-15 }}
-                          domain={[0, "dataMax + 10"]}
-                          tickFormatter={(value) =>
-                            formatCurrency(value, currencyFormat)
-                          }
-                        />
-
-                        {/* Previous Year - Area Chart */}
-                        <Area
-                          type="monotone"
-                          dataKey="previous"
-                          stroke="#D1C4E9"
-                          fill="#f7e4fcff"
-                          fillOpacity={0.6}
-                          strokeWidth={1}
-                          dot={{ fill: "#D1C4E9", strokeWidth: 1, r: 3 }}
-                          connectNulls={false}
+                  <div className="relative w-full h-full">
+                    {/* {!currentYearHasRevenueData && (
+                      <div className="absolute inset-0 flex items-center justify-center z-10 pointer-events-none">
+                        <span className="bg-white/80 text-gray-500 text-xs font-medium px-3 py-1 rounded-full border border-gray-200 shadow-sm">
+                          No data for current year
+                        </span>
+                      </div>
+                    )} */}
+                    <ChartZoomWrapper zoom={revenueComparisonZoom}>
+                      <ResponsiveContainer width="100%" height="100%">
+                        <ComposedChart
+                          data={revenueComparisonData}
+                          margin={{ top: 20, right: 23, left: 10, bottom: 5 }}
                         >
-                          <LabelList
-                            content={<CustomLabel dataKey="previous" />}
+                          <XAxis
+                            dataKey="month"
+                            axisLine={false}
+                            tickLine={false}
+                            tick={{ fontSize: 10 }}
                           />
-                        </Area>
+                          <YAxis
+                            axisLine={false}
+                            tickLine={false}
+                            tick={{ fontSize: 10,dx:-15 }}
+                            domain={[0, "dataMax + 10"]}
+                            tickFormatter={(value) =>
+                              formatCurrency(value, currencyFormat)
+                            }
+                          />
 
-                        {/* Current Year - Line Chart (overlapping) */}
-                        <Line
-                          type="monotone"
-                          dataKey="current"
-                          stroke="#1F2937"
-                          strokeWidth={2}
-                          dot={{ fill: "#1F2937", strokeWidth: 2, r: 3 }}
-                          connectNulls={false}
-                        >
-                          <LabelList
-                            content={<CustomLabel dataKey="current" />}
-                          />
-                        </Line>
-                      </ComposedChart>
-                    </ResponsiveContainer>
-                  </ChartZoomWrapper>
+                          {/* Previous Year - Area Chart */}
+                          <Area
+                            type="monotone"
+                            dataKey="previous"
+                            stroke="#D1C4E9"
+                            fill="#f7e4fcff"
+                            fillOpacity={0.6}
+                            strokeWidth={1}
+                            dot={{ fill: "#D1C4E9", strokeWidth: 1, r: 3 }}
+                            connectNulls={false}
+                          >
+                            <LabelList
+                              content={<CustomLabel dataKey="previous" />}
+                            />
+                          </Area>
+
+                          {/* Current Year - Line Chart (only render if current year has data) */}
+                          {currentYearHasRevenueData && (
+                            <Line
+                              type="monotone"
+                              dataKey="current"
+                              stroke="#1F2937"
+                              strokeWidth={2}
+                              dot={{ fill: "#1F2937", strokeWidth: 2, r: 3 }}
+                              connectNulls={false}
+                            >
+                              <LabelList
+                                content={<CustomLabel dataKey="current" />}
+                              />
+                            </Line>
+                          )}
+                        </ComposedChart>
+                      </ResponsiveContainer>
+                    </ChartZoomWrapper>
+                  </div>
                 )}
               </div>
               <div className="flex justify-center gap-4 mt-2">
-                <div className="flex items-center gap-1">
-                  <div className="w-3 h-3 rounded-full bg-gray-800"></div>
-                  <span className="text-xs text-gray-600">
-                    Current Year (Line)
-                  </span>
-                </div>
+                {/* {currentYearHasRevenueData && ( */}
+                  <div className="flex items-center gap-1">
+                    <div className="w-3 h-3 rounded-full bg-gray-800"></div>
+                    <span className="text-xs text-gray-600">
+                      {/* Current Year (Line) */}
+                      {!currentYearHasRevenueData ? "No Data for current year" : "Current Year (Line)"}
+                    </span>
+                  </div>
+                {/* )} */}
                 <div className="flex items-center gap-1">
                   <div className="w-3 h-3 rounded-sm bg-purple-300"></div>
                   <span className="text-xs text-gray-600">
