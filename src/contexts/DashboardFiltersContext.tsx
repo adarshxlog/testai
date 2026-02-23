@@ -8,10 +8,10 @@ interface DashboardPageFilters {
   currencyFormat: CurrencyFormat;
 }
 
-// Default filter settings
+// Default filter settings — no auto-selection; user must pick year/month explicitly
 const defaultFilters: DashboardPageFilters = {
-  selectedYears: [new Date().getFullYear()], // Default to current year (not "All")
-  selectedMonths: [0], // Default to "All" months
+  selectedYears: [],
+  selectedMonths: [],
   currencyFormat: 'lakhs',
 };
 
@@ -25,8 +25,8 @@ interface DashboardFiltersContextType {
 // Create context
 const DashboardFiltersContext = createContext<DashboardFiltersContextType | undefined>(undefined);
 
-// Storage key
-const STORAGE_KEY = 'dashboardFiltersState';
+// Storage key — bumped to v2 so previously cached auto-selected values are cleared
+const STORAGE_KEY = 'dashboardFiltersState_v2';
 
 // Provider component
 export const DashboardFiltersProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
