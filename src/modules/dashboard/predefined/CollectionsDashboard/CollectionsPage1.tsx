@@ -28,10 +28,7 @@ export default function CollectionsPage1() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   // Filter states from context
-  const { selectedYears: selectedYearsArray, selectedMonths, currencyFormat, setSelectedYears: setSelectedYearsArray, setSelectedMonths, setCurrencyFormat } = useDashboardFilters('collections-page-1')
-  // Convert array to single value for backward compatibility
-  const selectedYears = selectedYearsArray.length > 0 ? selectedYearsArray[0] : 0
-  const setSelectedYears = (year: number) => setSelectedYearsArray([year])
+  const { selectedYears, selectedMonths, currencyFormat, setSelectedYears, setSelectedMonths, setCurrencyFormat } = useDashboardFilters('collections-page-1')
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null)
   const [monthlyTrendZoom, setMonthlyTrendZoom] = useState(1);
   const [salesVsCollectionZoom, setSalesVsCollectionZoom] = useState(1);
