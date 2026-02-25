@@ -63,8 +63,8 @@ export default function PayablesPage() {
       setLoading(true);
       setError(null);
       const response = await dashboardAPI.getPayablesDashboard(
-        selectedYears,
-        selectedMonths
+        selectedMonths,
+        selectedYears
       );
       setDashboardData(response.data);
       setLastUpdated(new Date());

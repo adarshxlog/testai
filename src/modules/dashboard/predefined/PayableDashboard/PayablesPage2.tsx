@@ -25,7 +25,7 @@ export default function PayablesPage2() {
     try {
       setLoading(true)
       setError(null)
-      const response = await dashboardAPI.getPayablesDashboard(selectedYears, selectedMonths)
+      const response = await dashboardAPI.getPayablesDashboard(selectedMonths, selectedYears)
       setDashboardData(response.data)
     
     } catch (err: any) {
