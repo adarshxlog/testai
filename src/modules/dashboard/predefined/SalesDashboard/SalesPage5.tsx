@@ -165,11 +165,24 @@ const CreditNotesPage: React.FC = () => {
     ],
   };
 
-  // Calculate min values for chart scales based on data
-  const getMinValue = (data: number[]) => {
-    if (data.length === 0) return -250000;
+  // Calculate dynamic scale for chart based on data
+  const getDynamicScale = (data: number[]) => {
+    if (data.length === 0) return { min: 0, max: 250000 };
+
+    const maxValue = Math.max(...data);
     const minValue = Math.min(...data);
-    return minValue < 0 ? minValue * 1.1 : -250000; // Add 10% padding for negative values
+
+    // Check if all values are positive or negative
+    if (minValue >= 0) {
+      // All positive values
+      return { min: 0, max: maxValue * 1.1 }; // Add 10% padding
+    } else if (maxValue <= 0) {
+      // All negative values
+      return { min: minValue * 1.1, max: 0 }; // Add 10% padding
+    } else {
+      // Mixed positive and negative
+      return { min: minValue * 1.1, max: maxValue * 1.1 };
+    }
   };
 
 
@@ -185,8 +198,7 @@ const CreditNotesPage: React.FC = () => {
     },
     scales: {
       y: {
-        min: getMinValue(customerSummaryData.map(item => item.totalCnAmount)),
-        max: 0,
+        ...getDynamicScale(customerSummaryData.map(item => item.totalCnAmount)),
         ticks: {
           callback: (value: number) => formatCurrency(Math.abs(value), currencyFormat),
           color: '#000000',
@@ -238,7 +250,7 @@ const CreditNotesPage: React.FC = () => {
       ...chartOptions.scales,
       y: {
         ...chartOptions.scales.y,
-        min: getMinValue(salespersonSummaryData.map(item => item.cnTotalAmount)),
+        ...getDynamicScale(salespersonSummaryData.map(item => item.cnTotalAmount)),
       },
     },
   };
