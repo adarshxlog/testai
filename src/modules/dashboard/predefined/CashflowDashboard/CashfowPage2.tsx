@@ -773,6 +773,14 @@ export default function CashflowPage2() {
                         tickFormatter={(value) => formatCurrency(value, currencyFormat)}
                         allowDecimals={false}
                         tickCount={5}
+                        label={{
+                          value: "Ledger Amount",
+                          angle: -90,
+                          position: "insideLeft",
+                          offset: -10,
+                          fontSize: 12,
+                          style: { textAnchor: 'middle' }
+                        }}
                       />
                      
                       <Bar dataKey="value">
