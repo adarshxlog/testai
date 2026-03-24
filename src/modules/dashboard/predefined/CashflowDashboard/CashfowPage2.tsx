@@ -30,7 +30,7 @@ const CustomLabel = (props: any, currencyFormat: CurrencyFormat) => {
         fontSize="12"
         fontWeight="500"
       >
-        {formatCurrency(Math.abs(value), currencyFormat)}
+        {formatCurrency(value, currencyFormat)}
       </text>
     );
   } else {
@@ -44,7 +44,7 @@ const CustomLabel = (props: any, currencyFormat: CurrencyFormat) => {
         fontSize="12"
         fontWeight="500"
       >
-        {formatCurrency(Math.abs(value), currencyFormat)}
+        {formatCurrency(value, currencyFormat)}
       </text>
     );
   }
@@ -325,6 +325,30 @@ export default function CashflowPage2() {
           color: "#20a7db",
         },
       ]);
+  };
+
+  // Calculate proper Y-axis domain for waterfall chart
+  const getWaterfallDomain = (data: any[]) => {
+    if (data.length === 0) return [0, 0];
+
+    const values = data.map(d => d.value);
+    const maxValue = Math.max(...values);
+    const minValue = Math.min(...values);
+
+    // Add 20% padding to ensure proper spacing
+    const range = Math.abs(maxValue - minValue);
+    const padding = range > 0 ? range * 0.3 : Math.abs(minValue) * 0.3;
+
+    // If all values are negative
+    if (maxValue <= 0) {
+      return [minValue - padding, 0];
+    }
+    // If all values are positive
+    if (minValue >= 0) {
+      return [0, maxValue + padding];
+    }
+    // Mixed values
+    return [minValue - padding, maxValue + padding];
   };
 
   const receiptsData = processReceiptsData();
@@ -742,11 +766,13 @@ export default function CashflowPage2() {
                         minTickGap={10}
                       />
                       <YAxis
+                        domain={getWaterfallDomain(waterfallData)}
                         axisLine={false}
                         tickLine={false}
                         tick={{ fontSize: 12 }}
                         tickFormatter={(value) => formatCurrency(value, currencyFormat)}
                         allowDecimals={false}
+                        tickCount={5}
                       />
                      
                       <Bar dataKey="value">
