@@ -138,13 +138,13 @@ const DrillDownTable = ({ data, columns, title, colorTheme, maxHeight, maxItems,
         </h3>
       </div>
       <div className="overflow-hidden">
-        <div style={{ maxHeight }} className="overflow-y-auto">
+        <div style={{ maxHeight }} className="overflow-y-auto overflow-x-auto">
           <table className="w-full text-sm border-collapse">
             <thead className="bg-gray-200 sticky top-0">
               <tr>
-                <th className="px-3 py-3 text-left font-semibold border border-gray-300 w-8"></th>
+                <th className="px-2 sm:px-3 py-2 sm:py-3 text-left font-semibold border border-gray-300 w-8"></th>
                 {columns.map((col, index) => (
-                  <th key={index} className={`px-3 py-3 font-semibold border border-gray-300 ${col.align === 'right' ? 'text-right' : 'text-left'}`}>
+                  <th key={index} className={`px-2 sm:px-3 py-2 sm:py-3 font-semibold border border-gray-300 text-xs sm:text-sm whitespace-nowrap ${col.align === 'right' ? 'text-right' : 'text-left'}`}>
                     {col.label}
                   </th>
                 ))}
@@ -161,7 +161,7 @@ const DrillDownTable = ({ data, columns, title, colorTheme, maxHeight, maxItems,
                 data.slice(0, maxItems).map((row, index) => (
                   <React.Fragment key={row.id}>
                     <tr className={getRowColor(index)} onClick={() => toggleRow(row.id)} style={{ cursor: 'pointer' }}>
-                      <td className="px-3 py-2 border border-gray-300 text-center">
+                      <td className="px-2 sm:px-3 py-2 border border-gray-300 text-center">
                         {row.children && row.children.length > 0 && (
                           expandedRows.has(row.id) ? 
                           <ChevronDown className="w-4 h-4 text-gray-600" /> : 
@@ -169,16 +169,16 @@ const DrillDownTable = ({ data, columns, title, colorTheme, maxHeight, maxItems,
                         )}
                       </td>
                       {columns.map((col, colIndex) => (
-                        <td key={colIndex} className={`px-3 py-2 border border-gray-300 ${col.align === 'right' ? 'text-right' : 'text-left'}`}>
+                        <td key={colIndex} className={`px-2 sm:px-3 py-2 border border-gray-300 text-xs sm:text-sm ${col.align === 'right' ? 'text-right' : 'text-left'}`}>
                           {col.render ? col.render(row[col.key], row) : row[col.key]}
                         </td>
                       ))}
                     </tr>
                     {expandedRows.has(row.id) && row.children && row.children.map((child, childIndex) => (
                       <tr key={child.id} className="bg-blue-50">
-                        <td className="px-3 py-2 border border-gray-300"></td>
+                        <td className="px-2 sm:px-3 py-2 border border-gray-300"></td>
                         {columns.map((col, colIndex) => (
-                          <td key={colIndex} className={`px-3 py-2 border border-gray-300 ${col.align === 'right' ? 'text-right' : 'text-left'}`}>
+                          <td key={colIndex} className={`px-2 sm:px-3 py-2 border border-gray-300 text-xs sm:text-sm ${col.align === 'right' ? 'text-right' : 'text-left'}`}>
                             {col.render ? col.render(child[col.key], child) : child[col.key]}
                           </td>
                         ))}
@@ -357,7 +357,7 @@ const SalesPage4: React.FC = () => {
   const totalCurrentMonthRevenue = currentMonthSales.reduce((sum, item) => sum + item.totalAmountSum, 0)
 
   return (
-    <div className="p-4 bg-gray-100 min-h-screen">
+    <div className="p-2 sm:p-4 bg-gray-100 min-h-screen">
       {/* Header with Filters */}
       <DashboardFilters
         selectedMonths={selectedMonths}
@@ -452,7 +452,7 @@ const SalesPage4: React.FC = () => {
               Salesperson Sales for Current Month
             </h3>
           </div>
-          <div className="p-4 h-96">
+          <div className="p-4 h-72 sm:h-96">
             <ChartZoomWrapper>
               <div className="h-full">
                 {salesPersonData.length === 0 ? (
@@ -542,8 +542,8 @@ const SalesPage4: React.FC = () => {
         </div>
 
         {/* Data Summary */}
-        <div className="bg-white border border-gray-300 p-3 rounded-lg">
-          <div className="text-xs text-gray-600">
+        <div className="bg-white border border-gray-300 p-3 rounded-lg overflow-x-auto">
+          <div className="text-xs text-gray-600 min-w-max">
             <span className="font-medium text-gray-800">Data Summary:</span>
             <span className="ml-2">Current Month Sales: {currentMonthSales.length} records</span>
             <span className="ml-4">Customer Comparisons: {comparisonData.length} customers</span>

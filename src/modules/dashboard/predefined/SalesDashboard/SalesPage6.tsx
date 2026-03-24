@@ -135,7 +135,7 @@ export default function SalesPage6() {
   const sortedData = [...rawData].sort((a, b) => b.total - a.total)
 
   return (
-    <div className="p-4 bg-gray-50 h-[85vh] overflow-auto">
+    <div className="p-2 sm:p-4 bg-gray-50 min-h-screen sm:h-[85vh] overflow-auto">
       <div className="max-w-7xl mx-auto">
         <DashboardFilters
           selectedMonths={selectedMonths}
@@ -153,13 +153,13 @@ export default function SalesPage6() {
         {/* Customer Revenue Comparison Table */}
         <div className="w-full overflow-hidden bg-white rounded-lg shadow-sm border border-gray-200">
           <div className="gradient-primary text-white p-4">
-            <h2 className="text-lg font-semibold text-center">
+            <h2 className="text-sm sm:text-lg font-semibold text-center">
               Customer Revenue Comparison : Current Month vs Previous Month
             </h2>
           </div>
           <div
             style={{
-              height: "calc(70vh)",
+              height: "calc(60vh)",
               backgroundColor: "#ffffff !important",
               background: "#ffffff !important",
               overflow: "auto",
@@ -199,7 +199,7 @@ export default function SalesPage6() {
                 border-radius: 4px;
               }
             `}</style>
-            <table className="w-full text-sm revenue-table">
+            <table className="w-full text-xs sm:text-sm revenue-table min-w-[500px]">
               <thead>
                 <tr>
                   <th className="text-left p-3 font-semibold border-r">Customer Name</th>
