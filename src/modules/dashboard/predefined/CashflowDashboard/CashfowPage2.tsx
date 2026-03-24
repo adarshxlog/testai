@@ -334,7 +334,7 @@ export default function CashflowPage2() {
  
 
   return (
-    <div className="p-6 space-y-6 bg-gray-50 min-h-screen">
+    <div className="p-2 sm:p-6 space-y-4 sm:space-y-6 bg-gray-50 min-h-screen">
       {/* Dashboard Filters */}
       <DashboardFilters
         selectedYears={selectedYears}
@@ -348,11 +348,11 @@ export default function CashflowPage2() {
         dashboardType="cashflow"
       />
       {/* Top Row - Receipts and Payments */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 sm:gap-6">
         {/* MoM Receipts Chart */}
         <div className="bg-white rounded-lg border shadow">
           <div className="gradient-primary text-white p-2 rounded-t-lg flex justify-between items-center">
-            <h2 className="text-lg font-semibold">
+            <h2 className="text-sm sm:text-base font-semibold">
               MoM Receipts by Ledger Group
             </h2>
            
@@ -362,9 +362,9 @@ export default function CashflowPage2() {
               onReset={resetReceiptsZoom}
             />
           </div>
-          <div className="p-4 flex">
+          <div className="p-2 sm:p-4 flex flex-col">
             <div className="flex-1">
-              <ChartContainer config={receiptsConfig} className="h-[300px] -ml-8">
+              <ChartContainer config={receiptsConfig} className="h-[260px] sm:h-[300px] -ml-4 sm:-ml-8">
                 {receiptsData.length === 0 ? (
                   <div className="flex flex-col items-center justify-center w-full h-full text-gray-400 text-lg font-medium">
                     <svg
@@ -492,30 +492,22 @@ export default function CashflowPage2() {
                 )}
               </ChartContainer>
             </div>
-            {/* Legend on the right */}
-            <div className="-ml-4 text-sm flex flex-col justify-center">
-              <div className="font-medium text-gray-600 mb-3">
-                Ledger Secondary Group
-              </div>
-              <div className="space-y-2 text-xs">
-                {Object.entries(receiptsConfig).map(([key, config]) => (
-                  <div key={key} className="flex items-center gap-2">
-                    <div
-                      className="w-3 h-3 rounded-full"
-                      style={{ backgroundColor: config.color }}
-                    ></div>
-                    <span>{config.label}</span>
-                  </div>
-                ))}
-              </div>
+            {/* Legend below chart on mobile */}
+            <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs">
+              {Object.entries(receiptsConfig).map(([key, config]) => (
+                <div key={key} className="flex items-center gap-1">
+                  <div className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ backgroundColor: config.color }}></div>
+                  <span className="text-gray-600">{config.label}</span>
+                </div>
+              ))}
             </div>
           </div>
         </div>
 
-        {/* MoM Payments Chart - SHOWING CURRENT ASSETS VALUES INSIDE BARS */}
+        {/* MoM Payments Chart */}
         <div className="bg-white rounded-lg border shadow">
           <div className="gradient-primary text-white p-2 rounded-t-lg flex justify-between items-center">
-            <h2 className="text-lg font-semibold">
+            <h2 className="text-sm sm:text-base font-semibold">
               MoM Payments by Ledger Group
             </h2>
         
@@ -525,9 +517,9 @@ export default function CashflowPage2() {
               onReset={resetPaymentsZoom}
             />
           </div>
-          <div className="p-4 flex">
+          <div className="p-2 sm:p-4 flex flex-col">
             <div className="flex-1">
-              <ChartContainer config={paymentsConfig} className="h-[300px] -ml-8">
+              <ChartContainer config={paymentsConfig} className="h-[260px] sm:h-[300px] -ml-4 sm:-ml-8">
                 {paymentsData.length === 0 ? (
                   <div className="flex flex-col items-center justify-center w-full h-full text-gray-400 text-lg font-medium">
                     <svg
@@ -655,22 +647,14 @@ export default function CashflowPage2() {
                 )}
               </ChartContainer>
             </div>
-            {/* Legend on the right */}
-            <div className="-ml-4 text-sm flex flex-col justify-center">
-              <div className="font-medium text-gray-600 mb-3">
-                Ledger Secondary Group
-              </div>
-              <div className="space-y-2 text-xs">
-                {Object.entries(paymentsConfig).map(([key, config]) => (
-                  <div key={key} className="flex items-center gap-2">
-                    <div
-                      className="w-3 h-3 rounded-full"
-                      style={{ backgroundColor: config.color }}
-                    ></div>
-                    <span>{config.label}</span>
-                  </div>
-                ))}
-              </div>
+            {/* Legend below chart on mobile */}
+            <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs">
+              {Object.entries(paymentsConfig).map(([key, config]) => (
+                <div key={key} className="flex items-center gap-1">
+                  <div className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ backgroundColor: config.color }}></div>
+                  <span className="text-gray-600">{config.label}</span>
+                </div>
+              ))}
             </div>
           </div>
         </div>
@@ -688,7 +672,7 @@ export default function CashflowPage2() {
             onReset={resetWaterfallZoom}
           />
         </div>
-        <div className="p-6 flex flex-col lg:flex-row">
+        <div className="p-2 sm:p-6 flex flex-col">
           <div className="flex-1">
             <div className="h-[320px] flex items-center justify-center">
               {waterfallData.length === 0 || waterfallData.every(item => item.value === 0) ? (

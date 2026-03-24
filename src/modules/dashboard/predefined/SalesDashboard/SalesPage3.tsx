@@ -177,7 +177,7 @@ export default function SalesPage3() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 p-2">
+    <div className="min-h-screen bg-gray-50 p-2 sm:p-4">
       <div className="max-w-8xl mx-auto space-y-2">
         {/* Dashboard Filters */}
         <DashboardFilters
@@ -192,12 +192,12 @@ export default function SalesPage3() {
           dashboardType="sales"
         />
         {/* Top Row - Two Cards */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-2">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
           {/* Top Customers Card */}
           <Card className="bg-white border border-gray-200">
             <CardHeader className="gradient-primary text-white py-3">
               <div className="flex items-center justify-between">
-                <CardTitle className="text-lg font-medium">Top Customers (Sales)</CardTitle>
+                <CardTitle className="text-sm sm:text-lg font-medium">Top Customers (Sales)</CardTitle>
                 <div className="flex items-center gap-2">
                   <span className="text-sm">Show:</span>
                   <Select value={topCustomerCount.toString()} onValueChange={(val) => setTopCustomerCount(parseInt(val))}>
@@ -227,7 +227,7 @@ export default function SalesPage3() {
           <Card className="bg-white border border-gray-200 overflow-x-hidden">
             <CardHeader className="gradient-primary text-white py-3">
               <div className="flex items-center justify-between">
-                <CardTitle className="text-lg font-medium">Bottom Customers (Sales)</CardTitle>
+                <CardTitle className="text-sm sm:text-lg font-medium">Bottom Customers (Sales)</CardTitle>
                 <div className="flex items-center gap-2">
                   <span className="text-sm">Show:</span>
                   <Select value={bottomCustomerCount.toString()} onValueChange={(val) => setBottomCustomerCount(parseInt(val))}>
@@ -268,7 +268,7 @@ export default function SalesPage3() {
              />
             
           </CardHeader>
-          <CardContent className="pt-4 h-[280px] lg:h-[500px]">
+          <CardContent className="pt-4 h-[220px] sm:h-[280px] lg:h-[500px]">
             {salesTypeData.length === 0 ? (
               <div className="flex items-center justify-center h-full text-gray-500">
                 <div className="text-center">

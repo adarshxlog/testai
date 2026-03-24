@@ -273,7 +273,7 @@ const CreditNotesPage: React.FC = () => {
   }
 
   return (
-    <div className="p-5 bg-gray-100 min-h-screen overflow-y-auto">
+    <div className="p-2 sm:p-5 bg-gray-100 min-h-screen overflow-y-auto">
       <DashboardFilters
         selectedMonths={selectedMonths}
         selectedYears={selectedYears}
@@ -289,11 +289,11 @@ const CreditNotesPage: React.FC = () => {
       
       {/* Main Table Section */}
       <div className="bg-white rounded-lg shadow-md overflow-hidden mb-5">
-        <div className="gradient-primary text-white p-3 text-center font-semibold text-lg">
+        <div className="gradient-primary text-white p-3 text-center font-semibold text-base sm:text-lg">
           Credit Notes for Current Month
         </div>
         <div className="overflow-x-auto">
-          <table className="w-full border-collapse">
+          <table className="w-full border-collapse min-w-[600px]">
             <thead className="bg-gray-50">
               <tr className="border-b-2 border-gray-200">
                 <th className="p-3 text-left font-semibold text-gray-700 border-r border-gray-200">Customer Name</th>
@@ -342,7 +342,7 @@ const CreditNotesPage: React.FC = () => {
               onReset={resetZoomCustomerChart}
             />
           </div>
-          <div className="h-[300px]">
+          <div className="h-[220px] sm:h-[300px]">
             {customerSummaryData.length > 0 ? (
               
               <ChartZoomWrapper zoom={customerChartZoom}>
@@ -366,7 +366,7 @@ const CreditNotesPage: React.FC = () => {
               onReset={resetZoomSalespersonChart}
             />
           </div>
-          <div className="h-[300px]">
+          <div className="h-[220px] sm:h-[300px]">
             {salespersonSummaryData.length > 0 ? (
               
               <ChartZoomWrapper zoom={salespersonChartZoom}>
@@ -382,8 +382,8 @@ const CreditNotesPage: React.FC = () => {
       </div>
 
       {/* Data Summary */}
-      <div className="mt-8 bg-white border border-gray-300 p-4 rounded-lg">
-        <div className="text-sm text-gray-600">
+      <div className="mt-8 bg-white border border-gray-300 p-4 rounded-lg overflow-x-auto">
+        <div className="text-sm text-gray-600 min-w-max">
           <span className="font-medium text-gray-800">Credit Notes Data Summary:</span>
           <span className="ml-2">Current Month Records: {tableData.length}</span>
           <span className="ml-4">Customers with CNs: {customerSummaryData.length}</span>

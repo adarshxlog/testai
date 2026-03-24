@@ -421,7 +421,7 @@ export default function SalesPage1() {
   const chartWidth = Math.max(monthlyData.length * minBarWidth, 100); // percentage or fixed
 
   return (
-    <div className="min-h-screen w-full p-4 bg-gray-50">
+    <div className="min-h-screen w-full p-2 sm:p-4 bg-gray-50">
       <div className="w-full max-w-none space-y-2">
         {/* Top Row */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
@@ -429,7 +429,7 @@ export default function SalesPage1() {
             {/* Monthly Sales Trend */}
             <div className="lg:col-span-6 bg-white rounded-lg border border-gray-200 p-4">
               <div className="gradient-primary text-white text-center py-2 px-4 rounded-t-lg -mx-4 -mt-4 mb-4 flex justify-between items-center">
-                <h2 className="font-semibold text-sm">Monthly Sales Trend</h2>
+                <h2 className="font-semibold text-xs sm:text-sm">Monthly Sales Trend</h2>
                 <ZoomControls
                   onZoomIn={zoomInMonthlySales}
                   onZoomOut={zoomOutMonthlySales}
@@ -596,7 +596,7 @@ export default function SalesPage1() {
             {/* Revenue Comparison */}
             <div className="lg:col-span-6 bg-white rounded-lg border border-gray-200 p-4">
               <div className="gradient-primary text-white text-center py-2 px-4 rounded-t-lg -mx-4 -mt-4 mb-4 flex justify-between items-center">
-                <h2 className="font-semibold text-sm">
+                <h2 className="font-semibold text-xs sm:text-sm">
                   Revenue Comparison: This Year vs Last Year
                 </h2>
                 <ZoomControls
@@ -736,9 +736,9 @@ export default function SalesPage1() {
               refreshTrigger={refreshTrigger}
               hideAllYearOption={true}
             />
-            <div className="flex flex-col lg:grid lg:grid-cols-6 gap-2">
+            <div className="flex flex-col sm:grid sm:grid-cols-6 gap-2">
               {/* Sales by Region - PIE CHART */}
-              <div className="lg:col-span-4 bg-white rounded-lg border border-gray-200 p-4 ">
+              <div className="sm:col-span-4 bg-white rounded-lg border border-gray-200 p-4">
                 <div className="gradient-primary text-white text-center py-2 px-4 rounded-t-lg -mx-4 -mt-4 mb-4">
                   <h2 className="font-semibold text-sm">Sales by Region</h2>
                 </div>
@@ -814,7 +814,7 @@ export default function SalesPage1() {
               </div>
 
               {/* All Sales Metrics Stacked */}
-              <div className="lg:col-span-2 space-y-2">
+              <div className="sm:col-span-2 grid grid-cols-2 sm:grid-cols-1 gap-2">
                 {/* YTD Sales */}
                 <div className="bg-white rounded-lg border border-gray-200">
                   <div className="gradient-primary text-white text-center py-2 px-4 rounded-t-lg">
@@ -882,14 +882,14 @@ export default function SalesPage1() {
         {/* Bottom Row - Daily Sales Trend */}
         <div className="bg-white rounded-lg border border-gray-200 p-4">
           <div className="gradient-primary text-white text-center py-2 px-4 rounded-t-lg -mx-4 -mt-4 mb-4 flex justify-between items-center">
-            <h2 className="font-semibold text-sm">Daily Sales Trend</h2>
+            <h2 className="font-semibold text-xs sm:text-sm">Daily Sales Trend</h2>
             <ZoomControls
               onZoomIn={zoomInDailySales}
               onZoomOut={zoomOutDailySales}
               onReset={resetZoomDailySales}
             />
           </div>
-          <div className="h-64">
+          <div className="h-56 sm:h-64">
             {dailyData.length === 0 ? (
               <div className="flex flex-col items-center justify-center w-full h-full text-gray-400 text-lg font-medium">
                 <svg

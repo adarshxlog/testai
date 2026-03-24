@@ -215,7 +215,7 @@ export default function SalesPage2() {
   const averageSalesBar = getChartColor(3);
 
   return (
-    <div className="p-4 bg-gray-100 min-h-screen">
+    <div className="p-2 sm:p-4 bg-gray-100 min-h-screen">
       {/* Dashboard Filters */}
       <DashboardFilters
         selectedYears={selectedYears}
@@ -237,11 +237,11 @@ export default function SalesPage2() {
             className="py-3 rounded-t-lg"
             style={{ background: headerGradient }}
           >
-            <h3 className="text-white text-center text-base font-medium">
+            <h3 className="text-white text-center text-sm sm:text-base font-medium">
               Customer Sales Growth: Current vs Previous Year
             </h3>
           </div>
-          <div className="p-4 h-96">
+          <div className="p-4 h-80 sm:h-96">
             <ChartZoomWrapper>
               <div className="h-full">
                 {formattedCustomerGrowth.length > 0 ? (
@@ -454,7 +454,7 @@ export default function SalesPage2() {
             style={{ background: secondaryHeaderGradient }}
             className="py-2 px-4 rounded-t-lg flex justify-between items-center"
           >
-            <h3 className="text-white text-center text-base font-medium">
+            <h3 className="text-white text-center text-sm sm:text-base font-medium">
               Average Sales by Customer
             </h3>
             <ZoomControls
@@ -463,7 +463,7 @@ export default function SalesPage2() {
               onReset={resetZoomAverageSales}
             />
           </div>
-          <div className="p-4 h-[480px]">
+          <div className="p-4 h-[380px] sm:h-[480px]">
             <ChartZoomWrapper zoom={averageSalesZoom}>
               <div className="h-full">
                 {formattedAverageSales.length > 0 ? (
