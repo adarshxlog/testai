@@ -14,6 +14,7 @@ import { ZoomControls } from "../../../../components/dashboard/ZoomControls"
 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import DashboardFilters, { CurrencyFormat, formatCurrency } from "../components/DashboardFilters"
+import { useDashboardFilters } from "@/contexts/DashboardFiltersContext"
 
 export default function SalesPage3() {
   const [dashboardData, setDashboardData] = useState<SalesData | null>(null)
@@ -21,10 +22,17 @@ export default function SalesPage3() {
   const [error, setError] = useState<string | null>(null)
   const [pieChartZoom, setPieChartZoom] = useState(1);
   const [lineChartZoom, setLineChartZoom] = useState(1);
-  const currentDate = new Date();
-  const [selectedYears, setSelectedYears] = useState<number[]>([0]);; // 0 means "All"
-  const [selectedMonths, setSelectedMonths] = useState<number[]>([0]);; // 0 means "All"
-  const [currencyFormat, setCurrencyFormat] = useState<CurrencyFormat>("thousands")
+  
+  // Use persisted filters from context with unique page ID
+  const {
+    selectedYears,
+    selectedMonths,
+    currencyFormat,
+    setSelectedYears,
+    setSelectedMonths,
+    setCurrencyFormat,
+  } = useDashboardFilters('sales-page-3');
+
   const [topCustomerCount, setTopCustomerCount] = useState(5)
   const [bottomCustomerCount, setBottomCustomerCount] = useState(5)
 
@@ -169,7 +177,7 @@ export default function SalesPage3() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 p-2">
+    <div className="min-h-screen bg-gray-50 p-2 sm:p-4">
       <div className="max-w-8xl mx-auto space-y-2">
         {/* Dashboard Filters */}
         <DashboardFilters
@@ -184,12 +192,12 @@ export default function SalesPage3() {
           dashboardType="sales"
         />
         {/* Top Row - Two Cards */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-2">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
           {/* Top Customers Card */}
           <Card className="bg-white border border-gray-200">
             <CardHeader className="gradient-primary text-white py-3">
               <div className="flex items-center justify-between">
-                <CardTitle className="text-lg font-medium">Top Customers (Sales)</CardTitle>
+                <CardTitle className="text-sm sm:text-lg font-medium">Top Customers (Sales)</CardTitle>
                 <div className="flex items-center gap-2">
                   <span className="text-sm">Show:</span>
                   <Select value={topCustomerCount.toString()} onValueChange={(val) => setTopCustomerCount(parseInt(val))}>
@@ -219,7 +227,7 @@ export default function SalesPage3() {
           <Card className="bg-white border border-gray-200 overflow-x-hidden">
             <CardHeader className="gradient-primary text-white py-3">
               <div className="flex items-center justify-between">
-                <CardTitle className="text-lg font-medium">Bottom Customers (Sales)</CardTitle>
+                <CardTitle className="text-sm sm:text-lg font-medium">Bottom Customers (Sales)</CardTitle>
                 <div className="flex items-center gap-2">
                   <span className="text-sm">Show:</span>
                   <Select value={bottomCustomerCount.toString()} onValueChange={(val) => setBottomCustomerCount(parseInt(val))}>
@@ -260,7 +268,7 @@ export default function SalesPage3() {
              />
             
           </CardHeader>
-          <CardContent className="pt-4 h-[280px] lg:h-[500px]">
+          <CardContent className="pt-4 h-[220px] sm:h-[280px] lg:h-[500px]">
             {salesTypeData.length === 0 ? (
               <div className="flex items-center justify-center h-full text-gray-500">
                 <div className="text-center">

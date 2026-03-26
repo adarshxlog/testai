@@ -5,6 +5,7 @@ import { PieChart, Pie, Cell, ResponsiveContainer, Sector, Tooltip } from "recha
 import { Loader2, TrendingUp, Users, FileText, AlertTriangle, RefreshCcw } from "lucide-react"
 import { dashboardAPI, type PayablesData } from "@/services/dashboard.api"
 import DashboardFilters, { CurrencyFormat, formatCurrency, formatDisplayValue, formatLargeNumber } from "../components/DashboardFilters"
+import { useDashboardFilters } from "@/contexts/DashboardFiltersContext"
 
 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -41,11 +42,8 @@ export default function PayablesPage() {
 
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
 
-  // Filter states
-  const [selectedMonths, setSelectedMonths] = useState<number[]>([0]);; // Current month
-   const [selectedYears, setSelectedYears] = useState<number[]>([0]); // 0 means "All"
-
-  const [currencyFormat, setCurrencyFormat] = useState<CurrencyFormat>('thousands')
+  // Filter states from context
+  const { selectedYears, selectedMonths, currencyFormat, setSelectedYears, setSelectedMonths, setCurrencyFormat } = useDashboardFilters('payables-page-1')
 
   const [topVendorCount, setTopVendorCount] = useState(5);
   const [topInvoiceCount, setTopInvoiceCount] = useState(5);
@@ -65,8 +63,8 @@ export default function PayablesPage() {
       setLoading(true);
       setError(null);
       const response = await dashboardAPI.getPayablesDashboard(
-        selectedYears,
-        selectedMonths
+        selectedMonths,
+        selectedYears
       );
       setDashboardData(response.data);
       setLastUpdated(new Date());

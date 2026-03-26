@@ -17,7 +17,7 @@ function App() {
   const [showLoadModal, setShowLoadModal] = useState(false);
   const [showSaveModal, setShowSaveModal] = useState(false);
   const [pages, setPages] = useState([
-    { id: 1, elements: [], canvasSize: { width: 1200, height: 800 } }
+    { id: 1, elements: [], canvasSize: { width: 1600, height: 1000 } }
   ]);
   const [currentPageId, setCurrentPageId] = useState(1);
   const [showPivotTable, setShowPivotTable] = useState(false);
@@ -26,6 +26,7 @@ function App() {
   const [showCustomizePanel, setShowCustomizePanel] = useState(false);
   const [selectedElement, setSelectedElement] = useState(null);
   const [filteredData, setFilteredData] = useState<any[] | undefined>(undefined);
+  const [globalFilters, setGlobalFilters] = useState<any[]>([]); // Store active filters globally
   const [currentReportId, setCurrentReportId] = useState(null);
   const [currentReportName, setCurrentReportName] = useState('');
   const [currentTableName, setCurrentTableName] = useState('');
@@ -48,23 +49,63 @@ function App() {
     }
   };
 
-  const handleDataUpdate = (newData, allFilters) => {
-    // Avoid feedback loops by only updating when reference actually changes
-    setFilteredData(prev => (prev === newData ? prev : newData)); 
+  // Hard reset: clears all filters, filteredData, and forces charts back to original data
+  const handleResetCharts = () => {
+    setFilteredData(undefined);
+    setGlobalFilters([]);
+    // Clear filteredData and activeFilters from all elements on current page
+    setPages(prevPages => prevPages.map(page => (
+      page.id === currentPageId
+        ? {
+            ...page,
+            elements: page.elements.map(el => ({
+              ...el,
+              filteredData: undefined,
+              activeFilters: []
+            }))
+          }
+        : page
+    )));
     if (selectedElement) {
-      const selId = selectedElement.id;
-      // Update selectedElement shallowly without causing re-renders from identity churn
-      setSelectedElement(prev => (prev ? { ...prev, filteredData: newData, activeFilters: allFilters } : prev));
-      setPages(prevPages => prevPages.map(page => (
-        page.id === currentPageId
-          ? {
-              ...page,
-              elements: page.elements.map(el => (
-                el.id === selId ? { ...el, filteredData: newData, activeFilters: allFilters } : el
-              ))
-            }
-          : page
-      )));
+      setSelectedElement(prev => prev ? { ...prev, filteredData: undefined, activeFilters: [] } : prev);
+    }
+    // Close slicer panel so the slicers themselves get unmounted/re-initialized
+    setShowSlicerPanel(false);
+  };
+
+  const handleDataUpdate = (newData, allFilters) => {
+    // Store filters globally
+    setGlobalFilters(allFilters || []);
+    
+    // Update filteredData for all charts - use stable reference check
+    setFilteredData(prev => {
+      // When all filters are cleared, reset to undefined so charts revert to original data
+      if (!allFilters || allFilters.length === 0) {
+        return undefined;
+      }
+      if (prev === newData) return prev;
+      return newData;
+    });
+    
+    // Apply filtered data to ALL elements on the current page (global filter effect)
+    // When filters are cleared, set filteredData to undefined so charts revert
+    const elementFilteredData = (!allFilters || allFilters.length === 0) ? undefined : newData;
+    setPages(prevPages => prevPages.map(page => (
+      page.id === currentPageId
+        ? {
+            ...page,
+            elements: page.elements.map(el => ({
+              ...el,
+              filteredData: elementFilteredData,
+              activeFilters: allFilters
+            }))
+          }
+        : page
+    )));
+    
+    // Also update selectedElement if it exists
+    if (selectedElement) {
+      setSelectedElement(prev => prev ? { ...prev, filteredData: newData, activeFilters: allFilters } : prev);
     }
   };
 
@@ -111,7 +152,7 @@ function App() {
     setPages([...pages, { 
       id: newPageId, 
       elements: [], 
-      canvasSize: { width: 1200, height: 800 } 
+      canvasSize: { width: 1600, height: 1000 } 
     }]);
     setCurrentPageId(newPageId);
   };
@@ -150,7 +191,10 @@ function App() {
       )
     );
     
-    // Update filteredData and selectedElement based on current page elements
+    // Update selectedElement based on current page elements
+    // NOTE: Do NOT set filteredData here — the slicer system is the sole owner of filteredData.
+    // Setting it here caused a bug where element updates after slicer clearing would override
+    // the undefined state, preventing charts from reverting to original data.
     const currentPage = pages.find(page => page.id === pageId);
     if (currentPage) {
       const elementsWithData = newElements.filter(element => element.chartData || element.data);
@@ -163,7 +207,6 @@ function App() {
           setFilteredData(firstElementWithData.data);
         }
       }
-
       if (selectedElement) {
         const updatedSelected = newElements.find(element => element.id === selectedElement.id);
         if (updatedSelected) {
@@ -193,7 +236,7 @@ function App() {
     setCurrentReportId(null);
     setCurrentReportName('');
     // Reset to default state
-    setPages([{ id: 1, elements: [], canvasSize: { width: 1200, height: 800 } }]);
+    setPages([{ id: 1, elements: [], canvasSize: { width: 1600, height: 1000 } }]);
     setCurrentPageId(1);
     setSelectedElement(null);
     setFilteredData([]);
@@ -350,6 +393,7 @@ function App() {
             onToggleCustomizePanel={handleToggleCustomizePanel}
             currentReportId={currentReportId}
             onSelectedTableChange={setCurrentTableName}
+            onResetCharts={handleResetCharts}
           />
         </div>
         {showExportModal && (
@@ -379,15 +423,15 @@ function App() {
             currentReportName={currentReportName}
           />
         )}
-        {showSlicerPanel && selectedElement && (
+        {showSlicerPanel && (
           <SlicerPanel
            data={baseData}
            tableName={currentTableName}
            onFiltersChange={handleDataUpdate}
            isVisible={showSlicerPanel}
            onToggleVisibility={() => setShowSlicerPanel(false)}
-            instanceId={selectedElement.id}
-            chartType={selectedElement.type}
+            instanceId={`page-${currentPageId}`}
+            chartType="global"
           />
         )}
       </div>

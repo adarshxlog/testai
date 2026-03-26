@@ -587,7 +587,7 @@ const handleSend = useCallback(async () => {
       
       // If data is empty, show a helpful message
       if (!botResponse.data || botResponse.data.length === 0) {
-        botText = "Data unavailable. Please try a different question.";
+        botText = botResponse.chatMessage || "No data found for your query. Please try a different question or check if the data exists.";
       } else if (botResponse.showChart && botResponse.chartType && botResponse.dataPeriod) {
         botText += `\n\n[Chart Type: ${botResponse.chartType}] [Period: ${botResponse.dataPeriod.from_} to ${botResponse.dataPeriod.to_}]`;
       }
@@ -791,7 +791,7 @@ const handleSend = useCallback(async () => {
         
         // If data is empty, show a helpful message
         if (!botResponse.data || botResponse.data.length === 0) {
-          botText = "Data unavailable. Please try a different question.";
+          botText = botResponse.chatMessage || "No data found for your query. Please try a different question or check if the data exists.";
         } else if (botResponse.showChart && botResponse.chartType && botResponse.dataPeriod) {
           botText += `\n\n[Chart Type: ${botResponse.chartType}] [Period: ${botResponse.dataPeriod.from_} to ${botResponse.dataPeriod.to_}]`;
         }
@@ -923,7 +923,7 @@ const handleSend = useCallback(async () => {
         
         // If data is empty, show a helpful message
         if (!botResponse.data || botResponse.data.length === 0) {
-          botText = "Data unavailable. Please try a different question.";
+          botText = botResponse.chatMessage || "No data found for your query. Please try a different question or check if the data exists.";
         } else if (botResponse.showChart && botResponse.chartType && botResponse.dataPeriod) {
           botText += `\n\n[Chart Type: ${botResponse.chartType}] [Period: ${botResponse.dataPeriod.from_} to ${botResponse.dataPeriod.to_}]`;
         }
@@ -1737,6 +1737,125 @@ const executeQueryAndPrepareChart = useCallback(async (sql: string, messageId: n
           const periodInfoRegex = /\[Period:.*?\]/g;
           messageText = messageText.replace(periodInfoRegex, '');
           
+          // Replace dynamic placeholders like {month}, {total_revenue} with actual values from data
+          const result = chartData[i];
+          const resultData = result?.rawData;
+          if (resultData && resultData.length > 0 && messageText.includes('{')) {
+            const firstRow = resultData[0];
+            messageText = messageText.replace(/\{([^}]+)\}/g, (match, placeholder) => {
+              const [key, format] = placeholder.split(':');
+              const lowerKey = key.toLowerCase().trim();
+              
+              if (Object.prototype.hasOwnProperty.call(firstRow, lowerKey)) {
+                let value = firstRow[lowerKey];
+                
+                if (typeof value === 'string' && !isNaN(parseFloat(value)) && isFinite(parseFloat(value))) {
+                  value = parseFloat(value);
+                }
+                
+                if (typeof value === 'number' && format) {
+                  const formatMatch = format.match(/\.(\d+)f/);
+                  if (formatMatch && formatMatch[1]) {
+                    const decimalPlaces = parseInt(formatMatch[1], 10);
+                    return value.toLocaleString('en-US', {
+                      minimumFractionDigits: decimalPlaces,
+                      maximumFractionDigits: decimalPlaces,
+                    });
+                  }
+                }
+                
+                if (typeof value === 'number') {
+                  if (Number.isInteger(value)) {
+                    return value.toLocaleString('en-US', { maximumFractionDigits: 0 });
+                  } else {
+                    return value.toLocaleString('en-US', {
+                      minimumFractionDigits: 2,
+                      maximumFractionDigits: 2
+                    });
+                  }
+                }
+                
+                if (lowerKey === 'month' && typeof value === 'string' && /^\d{4}-\d{2}$/.test(value)) {
+                  return new Date(`${value}-02`).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+                }
+                
+                if (lowerKey === 'total_revenue' && typeof value === 'number') {
+                  return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(value);
+                }
+                
+                return value != null ? String(value) : '';
+              }
+              return match;
+            });
+          }
+          
+          // Auto-extract and display single numeric values from result data
+          const isSingleValueResult = resultData && resultData.length === 1;
+          if (isSingleValueResult && resultData && resultData.length === 1) {
+            const firstRow = resultData[0];
+            const importantFieldPattern = /(amount|total|sum|count|balance|revenue|inflow|outflow|cash|position|value|net|profit|loss|expense|income)/i;
+            const importantNamePattern = /(name|person|customer|vendor|product|item|category|type|description|title|label|state|region|city|country|location|area|zone|district)/i;
+            
+            const fieldsToDisplay = Object.entries(firstRow).filter(([key, value]) => {
+              if (value === null || value === undefined) {
+                return importantFieldPattern.test(key) || importantNamePattern.test(key);
+              }
+              if (typeof value === 'number') return true;
+              if (typeof value === 'string') {
+                const trimmedValue = value.trim();
+                if (trimmedValue === '') return false;
+                if (!isNaN(Number(trimmedValue)) && isFinite(Number(trimmedValue))) {
+                  return true;
+                }
+                if (importantNamePattern.test(key)) {
+                  return true;
+                }
+              }
+              return false;
+            });
+            
+            const formatInlineValue = (value: unknown): string => {
+              if (value === null || value === undefined) {
+                return 'Not available';
+              }
+              if (typeof value === 'number') {
+                return Number.isInteger(value)
+                  ? value.toLocaleString('en-US', { maximumFractionDigits: 0 })
+                  : value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+              }
+              if (typeof value === 'string') {
+                const trimmedValue = value.trim();
+                if (trimmedValue === '') {
+                  return 'Not available';
+                }
+                const numericValue = Number(trimmedValue);
+                if (!isNaN(numericValue) && isFinite(numericValue)) {
+                  return Number.isInteger(numericValue)
+                    ? numericValue.toLocaleString('en-US', { maximumFractionDigits: 0 })
+                    : numericValue.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                }
+                return trimmedValue;
+              }
+              return String(value);
+            };
+            
+            if (fieldsToDisplay.length > 0) {
+              fieldsToDisplay.forEach(([key, value]) => {
+                const fieldName = key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+                const rawValue = value === null || value === undefined ? '' : value.toString().toLowerCase();
+                const normalizedText = messageText.toLowerCase();
+                const alreadyMentioned =
+                  normalizedText.includes(fieldName.toLowerCase()) &&
+                  (rawValue ? normalizedText.includes(rawValue) : false);
+                
+                if (value === 0 || !alreadyMentioned) {
+                  const formattedValue = formatInlineValue(value);
+                  messageText += `\n\n${fieldName}: ${formattedValue}`;
+                }
+              });
+            }
+          }
+          
           messageText = messageText.trim();
         }
         
@@ -1785,13 +1904,25 @@ const executeQueryAndPrepareChart = useCallback(async (sql: string, messageId: n
         // Update yPosition based on number of text lines
         yPosition += textLines.length * lineHeight + 10;
         
-        // Check if this message has a chart
-        const hasChart = message.sender === "bot" && 
+        // Check if this message has a chart that should be displayed
+        // Skip chart rendering for single value results or when showChart is false
+        const result = chartData[i];
+        console.log('ADarsh Checking chart rendering for message index:', i, 'with chartData:', result);
+        const resultData = result?.rawData;
+        const isSingleValueResult = resultData && resultData.length === 1;
+        const shouldShowChart = result?.showChart !== false;
+        const hasValidChartData = result?.data && result?.data?.labels && result?.data?.labels.length > 0;
+        
+        const hasChartTypeData = message.sender === "bot" && 
                         chartData[i] && 
-                        chartData[i] !== null;
+                        chartData[i] !== null &&
+                        // shouldShowChart &&
+                        !isSingleValueResult ;
+                        // &&
+                        // hasValidChartData;
         
         // If this message has a chart, render it directly
-        if (hasChart) {
+        if (hasChartTypeData) {
           // Check if we need a new page for the chart
           if (yPosition + 280 > pdfHeight - pageMargin) { // Reduced height requirement
             pdf.addPage();
@@ -1807,33 +1938,142 @@ const executeQueryAndPrepareChart = useCallback(async (sql: string, messageId: n
           
           yPosition += lineHeight + 5;
           
-          try {
-            // Create canvas element with higher resolution for chart rendering
-            const canvas = document.createElement('canvas');
+          // Check if this is a table/pivotTable type - render as table instead of chart
+          const chartTypeForExport = chartData[i].type || (chartData[i].rawData.length > 0 && chartData[i].showChart === false ? 'table' : 'unknown');
+          // console.log('Processing chart for export, so heres the chartData', chartData);
+          // console.log('Exporting chart of type: ----- testing today', chartTypeForExport);
+          const isTableType = chartTypeForExport === 'table' || chartTypeForExport === 'pivotTable';
+          // console.log('Is table type: for the i - th chart', isTableType , ' ======   i value here: ',i);
+          if (isTableType && chartData[i].rawData && chartData[i].rawData.length > 0 && !hasValidChartData) {
+            // Render table data in PDF
+            const tableRawData = chartData[i].rawData;
+            const columns = Object.keys(tableRawData[0]);
+            const maxColumns = 7;
+            const maxRows = 5;
             
-            // Set higher resolution but maintain the aspect ratio from the UI
-            const scale = window.devicePixelRatio * 1.5; // Slightly reduced scaling for better fit
+            // Truncate column names if more than 7 columns
+            const displayColumns = columns.slice(0, maxColumns);
+            const hasMoreColumns = columns.length > maxColumns;
             
-            // Use a 16:9 aspect ratio which is common for charts
-            canvas.width = 1600; 
-            canvas.height = 900;
-            canvas.style.width = '800px'; 
-            canvas.style.height = '450px';
-            document.body.appendChild(canvas);
-
-            // Set canvas context to have higher resolution
-            const ctx = canvas.getContext('2d');
-            if (ctx) {
-              ctx.scale(scale, scale); // Scale the context for higher resolution
+            // Truncate rows if more than 5
+            const displayRows = tableRawData.slice(0, maxRows);
+            const hasMoreRows = tableRawData.length > maxRows;
+            
+            // Calculate column width
+            const tableWidth = pdfWidth - 2 * pageMargin - 20;
+            const colWidth = tableWidth / (displayColumns.length + (hasMoreColumns ? 1 : 0));
+            const rowHeight = 18;
+            
+            // Check if we need a new page for the table
+            const tableHeight = (displayRows.length + 1) * rowHeight + 30;
+            if (yPosition + tableHeight > pdfHeight - pageMargin) {
+              pdf.addPage();
+              yPosition = pageMargin + 20;
             }
             
-            const { Chart, registerables } = await import('chart.js');
-            Chart.register(...registerables);
+            // Draw table header
+            pdf.setFillColor(240, 240, 240);
+            pdf.rect(pageMargin, yPosition, tableWidth, rowHeight, 'F');
+            pdf.setFont("helvetica", "bold");
+            pdf.setFontSize(9);
+            pdf.setTextColor(50);
             
-            const chart = new Chart(canvas, {
-              type: chartData[i].type, 
-              data: chartData[i].data, 
-              options: {
+            let xPos = pageMargin + 3;
+            displayColumns.forEach((col) => {
+              const displayCol = col.length > 12 ? col.substring(0, 12) + '...' : col;
+              pdf.text(displayCol, xPos, yPosition + 12);
+              xPos += colWidth;
+            });
+            if (hasMoreColumns) {
+              pdf.text('...', xPos, yPosition + 12);
+            }
+            
+            yPosition += rowHeight;
+            
+            // Draw table rows
+            pdf.setFont("helvetica", "normal");
+            pdf.setFontSize(8);
+            pdf.setTextColor(80);
+            
+            displayRows.forEach((row, rowIdx) => {
+              // Alternate row background
+              if (rowIdx % 2 === 0) {
+                pdf.setFillColor(250, 250, 250);
+                pdf.rect(pageMargin, yPosition, tableWidth, rowHeight, 'F');
+              }
+              
+              xPos = pageMargin + 3;
+              displayColumns.forEach((col) => {
+                let cellValue = row[col] != null ? String(row[col]) : '';
+                cellValue = cellValue.length > 15 ? cellValue.substring(0, 15) + '...' : cellValue;
+                pdf.text(cellValue, xPos, yPosition + 12);
+                xPos += colWidth;
+              });
+              if (hasMoreColumns) {
+                pdf.text('...', xPos, yPosition + 12);
+              }
+              
+              yPosition += rowHeight;
+            });
+            
+            // Show "more rows" indicator
+            if (hasMoreRows) {
+              pdf.setFont("helvetica", "italic");
+              pdf.setFontSize(8);
+              pdf.setTextColor(120);
+              pdf.text(`... and ${tableRawData.length - maxRows} more rows`, pageMargin, yPosition + 10);
+              yPosition += 20;
+            }
+            
+            yPosition += 10;
+            
+          } else if(hasValidChartData) {
+            // Render as chart
+            try {
+              // Create canvas element with higher resolution for chart rendering
+              const canvas = document.createElement('canvas');
+              
+              // Set higher resolution but maintain the aspect ratio from the UI
+              const scale = window.devicePixelRatio * 1.5; // Slightly reduced scaling for better fit
+              
+              // Use a 16:9 aspect ratio which is common for charts
+              canvas.width = 1600; 
+              canvas.height = 900;
+              canvas.style.width = '1200px'; 
+              canvas.style.height = '675px';
+              document.body.appendChild(canvas);
+
+              // Set canvas context to have higher resolution
+              const ctx = canvas.getContext('2d');
+              if (ctx) {
+                ctx.scale(scale, scale); // Scale the context for higher resolution
+              }
+              
+              const { Chart, registerables } = await import('chart.js');
+              Chart.register(...registerables);
+              
+              // Map custom chart types to valid Chart.js types
+              let validChartType = chartData[i].type;
+              const isPieType = ['pie', 'halfPie', 'hollowPie'].includes(validChartType);
+              
+              if (validChartType === 'halfPie') {
+                validChartType = 'pie';
+              } else if (validChartType === 'hollowPie') {
+                validChartType = 'doughnut';
+              } else if (validChartType === 'stackedBar' || validChartType === 'stripedBar') {
+                validChartType = 'bar';
+              } else if (validChartType === 'stackedColumn') {
+                validChartType = 'bar';
+              } else if (validChartType === 'barLine') {
+                validChartType = 'bar'; // Will use mixed chart later if needed
+              } else if (validChartType === 'lineWithValues') {
+                validChartType = 'line';
+              } else if (validChartType === 'area') {
+                validChartType = 'line';
+              }
+              
+              // Build chart options based on chart type
+              const chartOptions: any = {
                 responsive: false,
                 animation: false,  
                 devicePixelRatio: scale, 
@@ -1842,12 +2082,12 @@ const executeQueryAndPrepareChart = useCallback(async (sql: string, messageId: n
                     position: 'top',
                     labels: {
                       font: {
-                        size: 12, 
+                        size: 24, 
                         family: 'Arial',
                       },
-                      padding: 15,
+                      padding: 20,
                       color: '#333',
-                      boxWidth: 10,
+                      boxWidth: 14,
                       usePointStyle: true,
                     },
                   },
@@ -1856,9 +2096,24 @@ const executeQueryAndPrepareChart = useCallback(async (sql: string, messageId: n
                   },
                   tooltip: {
                     enabled: false,
+                  },
+                  datalabels: {
+                    display: false, // Disable data point labels
                   }
                 },
-                scales: {
+                layout: {
+                  padding: {
+                    top: 10,
+                    right: 20,
+                    bottom: 10,
+                    left: 10
+                  }
+                },
+              };
+              
+              // Add scales only for non-pie charts
+              if (!isPieType) {
+                chartOptions.scales = {
                   x: {
                     display: true,
                     grid: {
@@ -1867,12 +2122,20 @@ const executeQueryAndPrepareChart = useCallback(async (sql: string, messageId: n
                     },
                     ticks: {
                       font: {
-                        size: 10, 
+                        size: 22, 
                         weight: 'normal',
                       },
                       color: '#333',
                       maxRotation: 45,
                       minRotation: 0,
+                      callback: function(value: any, index: number, ticks: any) {
+                        // Get the label value
+                        const label = this.getLabelForValue(value);
+                        if (typeof label === 'string' && label.length > 21) {
+                          return label.substring(0, 21) + '...';
+                        }
+                        return label;
+                      }
                     },
                   },
                   y: {
@@ -1880,28 +2143,20 @@ const executeQueryAndPrepareChart = useCallback(async (sql: string, messageId: n
                     beginAtZero: true,
                     grid: {
                       display: true,
-                      color: '#E5E5E5',
+                      color: 'rgba(200, 200, 200, 0.4)', // Faded grid lines
                       drawBorder: true,
                     },
                     ticks: {
                       font: {
-                        size: 10, 
+                        size: 22, 
                         weight: 'normal',
                       },
                       color: '#333',
                       precision: 0,
                     },
                   },
-                },
-                layout: {
-                  padding: {
-                    top: 5,
-                    right: 15,
-                    bottom: 5,
-                    left: 5
-                  }
-                },
-                elements: {
+                };
+                chartOptions.elements = {
                   line: {
                     tension: 0.3,
                     borderWidth: 2,
@@ -1915,43 +2170,55 @@ const executeQueryAndPrepareChart = useCallback(async (sql: string, messageId: n
                     borderWidth: 1,
                     borderColor: '#fff',
                   }
-                },
+                };
               }
-            });
+              
+              const chart = new Chart(canvas, {
+                type: validChartType, 
+                data: chartData[i].data, 
+                options: chartOptions
+              });
             
-            // Wait for chart rendering to complete
-            await new Promise(resolve => setTimeout(resolve, 500));
-            
-            // Get image from canvas with higher quality setting
-            const chartImgData = canvas.toDataURL('image/png', 1.0);
-            
-            // Clean up
-            chart.destroy();
-            document.body.removeChild(canvas);
-            
-            const chartWidth = (pdfWidth - 2 * pageMargin) * 0.7; 
-            
-            const aspectRatio = canvas.height / canvas.width;
-            const chartHeight = chartWidth * aspectRatio;
-            
-            pdf.addImage(
-              chartImgData,
-              'PNG',
-              pageMargin,
-              yPosition,
-              chartWidth,
-              chartHeight,
-              undefined,
-              'NONE' 
-            );
-            
-            yPosition += chartHeight + 20;
-            
-          } catch (error) {
-            console.error('Error rendering chart for PDF:', error);
-            
-            pdf.setTextColor(200, 0, 0);
-            pdf.text("Chart could not be included due to an error.", pageMargin, yPosition);
+              // Wait for chart rendering to complete
+              await new Promise(resolve => setTimeout(resolve, 500));
+              
+              // Get image from canvas with higher quality setting
+              const chartImgData = canvas.toDataURL('image/png', 1.0);
+              
+              // Clean up
+              chart.destroy();
+              document.body.removeChild(canvas);
+              
+              const chartWidth = pdfWidth - 2 * pageMargin - 20; // Full width with small right margin
+              
+              const aspectRatio = canvas.height / canvas.width;
+              const chartHeight = chartWidth * aspectRatio;
+              
+              pdf.addImage(
+                chartImgData,
+                'PNG',
+                pageMargin,
+                yPosition,
+                chartWidth,
+                chartHeight,
+                undefined,
+                'NONE' 
+              );
+              
+              yPosition += chartHeight + 20;
+              
+            } catch (error) {
+              console.error('Error rendering chart for PDF:', error);
+              
+              pdf.setTextColor(200, 0, 0);
+              pdf.text("Chart could not be included due to an error.", pageMargin, yPosition);
+              yPosition += lineHeight + 10;
+            }
+          } else {
+            // If chart data is not valid, show a placeholder message
+            pdf.setTextColor(150);
+            pdf.setFont("helvetica", "italic");
+            pdf.text("Chart data is not available for this message.", pageMargin, yPosition);
             yPosition += lineHeight + 10;
           }
         }

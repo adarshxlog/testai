@@ -12,6 +12,7 @@ import { ChartZoomWrapper } from "../../../../components/dashboard/ChartZoomWrap
 import { ZoomControls } from "../../../../components/dashboard/ZoomControls";
 import DashboardFilters, { CurrencyFormat, formatCurrency, formatDisplayValue } from "../components/DashboardFilters"
 import { useLastUpdated } from "@/hooks/useLastUpdated"
+import { useDashboardFilters } from "@/contexts/DashboardFiltersContext"
 
 // Updated interface to include missing properties
 interface ExtendedCollectionsData extends CollectionsData {
@@ -26,10 +27,8 @@ export default function CollectionsPage1() {
   const [dashboardData, setDashboardData] = useState<ExtendedCollectionsData | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  // This state controls the currency format for all charts.
-  const [currencyFormat, setCurrencyFormat] = useState<CurrencyFormat>("none")
-  const [selectedYears, setSelectedYears] = useState<number>(0)
-  const [selectedMonths, setSelectedMonths] = useState<number[]>([0]);
+  // Filter states from context
+  const { selectedYears, selectedMonths, currencyFormat, setSelectedYears, setSelectedMonths, setCurrencyFormat } = useDashboardFilters('collections-page-1')
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null)
   const [monthlyTrendZoom, setMonthlyTrendZoom] = useState(1);
   const [salesVsCollectionZoom, setSalesVsCollectionZoom] = useState(1);

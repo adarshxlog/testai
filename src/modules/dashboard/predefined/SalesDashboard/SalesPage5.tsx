@@ -7,6 +7,7 @@ import { Loader2 } from 'lucide-react';
 import DashboardFilters, { formatCurrency } from '../components/DashboardFilters';
 import { ChartZoomWrapper } from '../../../../components/dashboard/ChartZoomWrapper';
 import { ZoomControls } from '../../../../components/dashboard/ZoomControls';
+import { useDashboardFilters } from '@/contexts/DashboardFiltersContext';
 
 
 // Register Chart.js components
@@ -56,10 +57,17 @@ const CreditNotesPage: React.FC = () => {
   const [dashboardData, setDashboardData] = useState<SalesData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [currencyFormat, setCurrencyFormat] = useState<"none" | "thousands" | "lakhs" | "crores">("thousands");
-  const [selectedMonths, setSelectedMonths] = useState<number[]>([0]);; // 0 means "All"
-   const [selectedYears, setSelectedYears] = useState<number[]>([0]); // 0 means "All"
- // 0 means "All"
+  
+  // Use persisted filters from context with unique page ID
+  const {
+    selectedYears,
+    selectedMonths,
+    currencyFormat,
+    setSelectedYears,
+    setSelectedMonths,
+    setCurrencyFormat,
+  } = useDashboardFilters('sales-page-5');
+
   const [lastUpdated, setLastUpdated] = useState<Date>(new Date());
   const [customerChartZoom, setCustomerChartZoom] = useState(1);
   const [salespersonChartZoom, setSalespersonChartZoom] = useState(1);
@@ -157,11 +165,24 @@ const CreditNotesPage: React.FC = () => {
     ],
   };
 
-  // Calculate min values for chart scales based on data
-  const getMinValue = (data: number[]) => {
-    if (data.length === 0) return -250000;
+  // Calculate dynamic scale for chart based on data
+  const getDynamicScale = (data: number[]) => {
+    if (data.length === 0) return { min: 0, max: 250000 };
+
+    const maxValue = Math.max(...data);
     const minValue = Math.min(...data);
-    return minValue < 0 ? minValue * 1.1 : -250000; // Add 10% padding for negative values
+
+    // Check if all values are positive or negative
+    if (minValue >= 0) {
+      // All positive values
+      return { min: 0, max: maxValue * 1.1 }; // Add 10% padding
+    } else if (maxValue <= 0) {
+      // All negative values
+      return { min: minValue * 1.1, max: 0 }; // Add 10% padding
+    } else {
+      // Mixed positive and negative
+      return { min: minValue * 1.1, max: maxValue * 1.1 };
+    }
   };
 
 
@@ -177,8 +198,7 @@ const CreditNotesPage: React.FC = () => {
     },
     scales: {
       y: {
-        min: getMinValue(customerSummaryData.map(item => item.totalCnAmount)),
-        max: 0,
+        ...getDynamicScale(customerSummaryData.map(item => item.totalCnAmount)),
         ticks: {
           callback: (value: number) => formatCurrency(Math.abs(value), currencyFormat),
           color: '#000000',
@@ -230,7 +250,7 @@ const CreditNotesPage: React.FC = () => {
       ...chartOptions.scales,
       y: {
         ...chartOptions.scales.y,
-        min: getMinValue(salespersonSummaryData.map(item => item.cnTotalAmount)),
+        ...getDynamicScale(salespersonSummaryData.map(item => item.cnTotalAmount)),
       },
     },
   };
@@ -265,7 +285,7 @@ const CreditNotesPage: React.FC = () => {
   }
 
   return (
-    <div className="p-5 bg-gray-100 min-h-screen overflow-y-auto">
+    <div className="p-2 sm:p-5 bg-gray-100 min-h-screen overflow-y-auto">
       <DashboardFilters
         selectedMonths={selectedMonths}
         selectedYears={selectedYears}
@@ -281,11 +301,11 @@ const CreditNotesPage: React.FC = () => {
       
       {/* Main Table Section */}
       <div className="bg-white rounded-lg shadow-md overflow-hidden mb-5">
-        <div className="gradient-primary text-white p-3 text-center font-semibold text-lg">
+        <div className="gradient-primary text-white p-3 text-center font-semibold text-base sm:text-lg">
           Credit Notes for Current Month
         </div>
         <div className="overflow-x-auto">
-          <table className="w-full border-collapse">
+          <table className="w-full border-collapse min-w-[600px]">
             <thead className="bg-gray-50">
               <tr className="border-b-2 border-gray-200">
                 <th className="p-3 text-left font-semibold text-gray-700 border-r border-gray-200">Customer Name</th>
@@ -334,7 +354,7 @@ const CreditNotesPage: React.FC = () => {
               onReset={resetZoomCustomerChart}
             />
           </div>
-          <div className="h-[300px]">
+          <div className="h-[220px] sm:h-[300px]">
             {customerSummaryData.length > 0 ? (
               
               <ChartZoomWrapper zoom={customerChartZoom}>
@@ -358,7 +378,7 @@ const CreditNotesPage: React.FC = () => {
               onReset={resetZoomSalespersonChart}
             />
           </div>
-          <div className="h-[300px]">
+          <div className="h-[220px] sm:h-[300px]">
             {salespersonSummaryData.length > 0 ? (
               
               <ChartZoomWrapper zoom={salespersonChartZoom}>
@@ -374,8 +394,8 @@ const CreditNotesPage: React.FC = () => {
       </div>
 
       {/* Data Summary */}
-      <div className="mt-8 bg-white border border-gray-300 p-4 rounded-lg">
-        <div className="text-sm text-gray-600">
+      <div className="mt-8 bg-white border border-gray-300 p-4 rounded-lg overflow-x-auto">
+        <div className="text-sm text-gray-600 min-w-max">
           <span className="font-medium text-gray-800">Credit Notes Data Summary:</span>
           <span className="ml-2">Current Month Records: {tableData.length}</span>
           <span className="ml-4">Customers with CNs: {customerSummaryData.length}</span>

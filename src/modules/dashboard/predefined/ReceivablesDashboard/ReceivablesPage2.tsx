@@ -22,6 +22,7 @@ import { ChartZoomWrapper } from "../../../../components/dashboard/ChartZoomWrap
 import { ZoomControls } from "../../../../components/dashboard/ZoomControls"
 
 import DashboardFilters, { type CurrencyFormat, formatCurrency } from "../components/DashboardFilters"
+import { useDashboardFilters } from "@/contexts/DashboardFiltersContext"
 
 export default function ReceivablesPage2() {
   const [dashboardData, setDashboardData] = useState<ReceivablesData | null>(null)
@@ -32,9 +33,8 @@ export default function ReceivablesPage2() {
   const zoomInSalesperson = () => setSalespersonZoom(prev => prev + 0.2);
   const zoomOutSalesperson = () => setSalespersonZoom(prev => Math.max(prev - 0.2, 0.5));
   const resetZoomSalesperson = () => setSalespersonZoom(1);
-  const [currencyFormat, setCurrencyFormat] = useState<CurrencyFormat>("lakhs")
-  const [selectedMonths, setSelectedMonths] = useState<number[]>([0]);; // Current month
-   const [selectedYears, setSelectedYears] = useState<number[]>([0]); // 0 means "All"
+  // Filter states from context
+  const { selectedYears, selectedMonths, currencyFormat, setSelectedYears, setSelectedMonths, setCurrencyFormat } = useDashboardFilters('receivables-page-2')
 
 
   useEffect(() => {

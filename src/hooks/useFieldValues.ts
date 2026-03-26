@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useMemo } from 'react';
 
 type ValuesResponse =
   | { type: 'string'; values: (string | number | boolean | null)[]; page?: number; pageSize?: number; total?: number }
@@ -19,6 +19,9 @@ export function useFieldValues(params: {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
+  
+  // Stabilize filters reference to prevent unnecessary re-fetches
+  const filtersKey = useMemo(() => JSON.stringify(filters || []), [filters]);
 
   useEffect(() => {
     if (!tableName || !field) { setData(null); return; }
@@ -30,7 +33,8 @@ export function useFieldValues(params: {
       setLoading(true); setError(null);
       try {
         const { getFieldValues } = await import('@/modules/reportBuilder/apiRoutes/api');
-        const res = await getFieldValues(tableName, field, { filters, page, pageSize, search });
+        const parsedFilters = JSON.parse(filtersKey);
+        const res = await getFieldValues(tableName, field, { filters: parsedFilters, page, pageSize, search });
         if (!mounted) return;
         setData(res || null);
       } catch (e: any) {
@@ -43,7 +47,7 @@ export function useFieldValues(params: {
       }
     })();
     return () => { mounted = false; controller.abort(); };
-  }, [tableName, field, JSON.stringify(filters || []), page, pageSize, search]);
+  }, [tableName, field, filtersKey, page, pageSize, search]);
 
   return { data, loading, error };
 }

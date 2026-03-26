@@ -5,6 +5,7 @@ import { ChevronRight, ChevronDown, Loader2, Calendar, AlertCircle } from "lucid
 import { dashboardAPI } from "@/services/dashboard.api"
 import DashboardFilters, { type CurrencyFormat } from "../components/DashboardFilters"
 import { useLastUpdated } from "@/hooks/useLastUpdated"
+import { useDashboardFilters } from "@/contexts/DashboardFiltersContext"
 
 // Types
 interface FinancialData {
@@ -42,13 +43,11 @@ export default function BalanceSheetPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set())
-  const [currencyFormat, setCurrencyFormat] = useState<CurrencyFormat>("lakhs")
   const { lastUpdatedKey, updateLastUpdated } = useLastUpdated()
 
-  // Date selection state - initialize with current month and year for limitSelection mode
+  // Filter states from context
   const currentDate = new Date()
-  const [selectedMonths, setSelectedMonths] = useState<number[]>([currentDate.getMonth() + 1]);
-  const [selectedYears, setSelectedYears] = useState<number[]>([currentDate.getFullYear()]);
+  const { selectedYears, selectedMonths, currencyFormat, setSelectedYears, setSelectedMonths, setCurrencyFormat } = useDashboardFilters('balancesheet-page-1');
 
   const [columns, setColumns] = useState<string[]>([]);
 

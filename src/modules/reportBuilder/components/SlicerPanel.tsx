@@ -1,14 +1,14 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
-import { 
-  Filter, 
-  Plus, 
-  Settings, 
+import {
+  Filter,
+  Plus,
+  Settings,
   Eye,
   EyeOff,
   Trash2,
@@ -52,6 +52,10 @@ const SlicerPanel: React.FC<SlicerPanelProps> = React.memo(({
   const [newSlicerType, setNewSlicerType] = useState<'categorical' | 'numeric' | 'date' | 'boolean' | 'text'>('categorical');
   const { fields: fieldsFromApi, loading: loadingFields } = useDatasetFields(tableName);
 
+  // Prevent initial restoration from triggering filter updates
+  const isInitializedRef = useRef(false);
+  const isRestoringRef = useRef(false);
+
   // Reset form when opening add slicer
   const openAddSlicer = () => {
     setNewSlicerField('');
@@ -74,20 +78,28 @@ const SlicerPanel: React.FC<SlicerPanelProps> = React.memo(({
     // Restore slicers state per chart/table and per element
     const key = `slicerState:${String(chartType || 'any')}:${String(instanceId || tableName || 'local')}`;
     try {
+      isRestoringRef.current = true;
       const saved = localStorage.getItem(key);
       if (saved) {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed?.slicers)) setSlicers(parsed.slicers);
-        if (Array.isArray(parsed?.activeFilters)) setActiveFilters(parsed.activeFilters);
+        // Don't restore activeFilters - let the slicers recalculate on mount
+        // This prevents stale filter state from being applied
       }
-    } catch {}
+    } catch { }
+    // Mark as initialized after a short delay to allow slicers to mount
+    setTimeout(() => {
+      isRestoringRef.current = false;
+      isInitializedRef.current = true;
+    }, 100);
   }, [tableName, chartType, instanceId]);
 
   useEffect(() => {
-    // Persist state
+    // Persist state - but only after initialization
+    if (!isInitializedRef.current) return;
     const key = `slicerState:${String(chartType || 'any')}:${String(instanceId || tableName || 'local')}`;
     const payload = { slicers, activeFilters };
-    try { localStorage.setItem(key, JSON.stringify(payload)); } catch {}
+    try { localStorage.setItem(key, JSON.stringify(payload)); } catch { }
   }, [slicers, activeFilters, tableName, chartType, instanceId]);
 
   // fields fetched via hook
@@ -101,10 +113,10 @@ const SlicerPanel: React.FC<SlicerPanelProps> = React.memo(({
     const fieldInfo = availableFields.find(f => f.field === newSlicerField);
     if (!fieldInfo) return;
 
-    const inferredType = (fieldInfo.type === 'number' ? 'numeric' 
-      : fieldInfo.type === 'date' ? 'date' 
-      : fieldInfo.type === 'boolean' ? 'boolean' 
-      : 'categorical') as any; // treat string/text as categorical
+    const inferredType = (fieldInfo.type === 'number' ? 'numeric'
+      : fieldInfo.type === 'date' ? 'date'
+        : fieldInfo.type === 'boolean' ? 'boolean'
+          : 'categorical') as any; // treat string/text as categorical
     const newSlicer: SlicerConfig = {
       id: `slicer-${Date.now()}`,
       title: newSlicerField.charAt(0).toUpperCase() + newSlicerField.slice(1),
@@ -119,51 +131,106 @@ const SlicerPanel: React.FC<SlicerPanelProps> = React.memo(({
     setShowAddSlicer(false);
   };
 
-  const removeSlicer = (slicerId: string) => {
+  const removeSlicer = useCallback((slicerId: string) => {
     setSlicers(prev => prev.filter(s => s.id !== slicerId));
-    setActiveFilters(prev => prev.filter(f => f.slicerId !== slicerId));
-  };
+    setActiveFilters(prev => {
+      const next = prev.filter(f => f.slicerId !== slicerId);
+      // Notify parent about filter removal - if no filters remain, pass original data
+      // Use setTimeout to ensure state update is committed first
+      setTimeout(() => {
+        if (next.length === 0) {
+          // No more active filters - reset to original data
+          onFiltersChange(data, []);
+
+          // Workaround: simulate clicks to force re-render
+          setTimeout(() => {
+            console.log("[SlicerPanel] Simulating clicks to fix chart render...");
+
+            // 1. Click canvas background
+            const canvas = document.querySelector('.canvas');
+            if (canvas) {
+              const rect = canvas.getBoundingClientRect();
+              const cx = rect.left + rect.width / 2;
+              const cy = rect.top + rect.height / 2;
+              ['mousedown', 'mouseup', 'click'].forEach(eventType => {
+                canvas.dispatchEvent(new MouseEvent(eventType, {
+                  bubbles: true, cancelable: true, view: window,
+                  clientX: cx, clientY: cy
+                }));
+              });
+            }
+
+            // 2. Click a chart element if available
+            const element = document.querySelector('.canvas-element');
+            if (element) {
+              const rect = element.getBoundingClientRect();
+              const cx = rect.left + rect.width / 2;
+              const cy = rect.top + rect.height / 2;
+              ['mousedown', 'mouseup', 'click'].forEach(eventType => {
+                element.dispatchEvent(new MouseEvent(eventType, {
+                  bubbles: true, cancelable: true, view: window,
+                  clientX: cx, clientY: cy
+                }));
+              });
+            }
+          }, 150);
+        } else {
+          // Reapply remaining filters - trigger recalculation by passing current filtered state
+          // The remaining slicers will handle the filtering
+          onFiltersChange(data, next);
+        }
+      }, 0);
+      return next;
+    });
+  }, [data, onFiltersChange]);
 
   const toggleSlicerVisibility = (slicerId: string) => {
-    setSlicers(prev => prev.map(s => 
+    setSlicers(prev => prev.map(s =>
       s.id === slicerId ? { ...s, isVisible: !s.isVisible } : s
     ));
   };
 
- const handleSlicerFilterChange = (slicerId, filteredDataset, appliedFilter) => {
-  setActiveFilters(prev => {
-    // Remove previous entry for this slicer
-    const next = prev.filter(f => f.slicerId !== slicerId);
+  // Use useCallback to prevent handleSlicerFilterChange from being recreated on every render
+  const handleSlicerFilterChange = useCallback((slicerId: string, filteredDataset: any[], appliedFilter: any) => {
+    setActiveFilters(prev => {
+      // Remove previous entry for this slicer
+      const next = prev.filter(f => f.slicerId !== slicerId);
 
-    
-    const hasActiveCriteria =
-      (appliedFilter?.filterType === 'categorical' && appliedFilter.selectedValues?.length > 0) ||
-      (appliedFilter?.filterType === 'numeric' &&
-        (appliedFilter.minValue != null || appliedFilter.maxValue != null)) ||
-      (appliedFilter?.filterType === 'date' &&
-        (appliedFilter.dateRange?.start || appliedFilter.dateRange?.end)) ||
-      (appliedFilter?.filterType === 'text' && appliedFilter.textSearch?.trim()) ||
-      (appliedFilter?.filterType === 'boolean' &&
-        appliedFilter.booleanValue !== null && appliedFilter.booleanValue !== undefined);
+      const hasActiveCriteria =
+        (appliedFilter?.filterType === 'categorical' && appliedFilter.selectedValues?.length > 0) ||
+        (appliedFilter?.filterType === 'numeric' &&
+          (appliedFilter.minValue != null || appliedFilter.maxValue != null)) ||
+        (appliedFilter?.filterType === 'date' &&
+          (appliedFilter.dateRange?.start || appliedFilter.dateRange?.end)) ||
+        (appliedFilter?.filterType === 'text' && appliedFilter.textSearch?.trim()) ||
+        (appliedFilter?.filterType === 'boolean' &&
+          appliedFilter.booleanValue !== null && appliedFilter.booleanValue !== undefined);
 
-    // Only push if something is truly active
-    if (hasActiveCriteria) {
-      next.push({ slicerId, ...appliedFilter });
-    }
+      // Only push if something is truly active
+      if (hasActiveCriteria) {
+        next.push({ slicerId, ...appliedFilter });
+      }
 
-    onFiltersChange(filteredDataset, next);
-    return next;
-  });
-};
+      // Call onFiltersChange outside of setState to avoid batching issues
+      setTimeout(() => {
+        onFiltersChange(filteredDataset, next);
+      }, 0);
+
+      return next;
+    });
+  }, [onFiltersChange]);
 
 
-  const clearAllFilters = () => {
+  const clearAllFilters = useCallback(() => {
     setActiveFilters([]);
-  };
+    // Notify parent to reset to original data with empty filters
+    setTimeout(() => {
+      onFiltersChange(data, []);
+    }, 0);
+  }, [data, onFiltersChange]);
 
-  const getActiveFilterCount = () => {
-    return activeFilters.length;
-  };
+  // Memoize active filter count to prevent unnecessary re-renders
+  const activeFilterCount = useMemo(() => activeFilters.length, [activeFilters]);
 
   if (!isVisible) return null;
 
@@ -173,14 +240,14 @@ const SlicerPanel: React.FC<SlicerPanelProps> = React.memo(({
         <div className="flex items-center gap-2">
           <Filter className="w-5 h-5" />
           <h2 className="text-lg font-semibold text-gray-800">Slicers</h2>
-          {getActiveFilterCount() > 0 && (
+          {activeFilterCount > 0 && (
             <span className="px-2 py-1 text-xs bg-blue-100 text-blue-800 rounded-full">
-              {getActiveFilterCount()} active
+              {activeFilterCount} active
             </span>
           )}
         </div>
         <div className="flex items-center gap-1">
-          {getActiveFilterCount() > 0 && (
+          {activeFilterCount > 0 && (
             <Button
               variant="ghost"
               size="sm"
@@ -209,8 +276,8 @@ const SlicerPanel: React.FC<SlicerPanelProps> = React.memo(({
               <div className="space-y-3">
                 <div>
                   <Label className="text-sm font-medium">Field</Label>
-                  <Select 
-                    value={newSlicerField} 
+                  <Select
+                    value={newSlicerField}
                     onValueChange={(value) => {
                       setNewSlicerField(value);
                       // Auto-detect filter type based on field
@@ -273,7 +340,7 @@ const SlicerPanel: React.FC<SlicerPanelProps> = React.memo(({
             size="sm"
             onClick={openAddSlicer}
             className="w-full"
-            disabled={slicers.length >= 1}
+            disabled={slicers.length >= 3}
           >
             <Plus className="w-4 h-4 mr-2" />
             Add Slicer
@@ -290,19 +357,18 @@ const SlicerPanel: React.FC<SlicerPanelProps> = React.memo(({
                 field={slicer.field}
                 data={data}
                 filterType={slicer.filterType}
-                onFilterChange={(filteredData, appliedFilter) => 
+                onFilterChange={(filteredData, appliedFilter) =>
                   handleSlicerFilterChange(slicer.id, filteredData, appliedFilter)
                 }
                 onRequestDelete={(id) => {
                   console.log('[PANEL] removing slicer', id);
-                  setSlicers(prev => prev.filter(s => s.id !== id));
-                  setActiveFilters(prev => prev.filter(f => f.slicerId !== id));
+                  removeSlicer(id);
                 }}
                 isVisible={slicer.isVisible}
                 tableName={tableName}
                 allFilters={activeFilters}
               />
-              
+
               {/* Slicer Controls */}
               <div className="absolute top-2 right-2 flex items-center gap-2">
                 <Button
@@ -336,17 +402,17 @@ const SlicerPanel: React.FC<SlicerPanelProps> = React.memo(({
         )}
 
         {/* Active Filters Summary */}
-        {getActiveFilterCount() > 0 && (
+        {activeFilterCount > 0 && (
           <div className="pt-4 border-t">
             <h4 className="text-sm font-medium mb-2">Active Filters</h4>
             <div className="space-y-1">
               {activeFilters.map((filter, index) => (
                 <div key={index} className="text-xs text-gray-600">
-                  <span className="font-medium">{filter.field}:</span> {filter.filterType === 'categorical' 
+                  <span className="font-medium">{filter.field}:</span> {filter.filterType === 'categorical'
                     ? `${filter.selectedValues?.length || 0} values selected`
                     : filter.filterType === 'numeric'
-                    ? `${filter.minValue || '∞'} - ${filter.maxValue || '∞'}`
-                    : `${filter.dateRange?.start?.toLocaleDateString() || '∞'} - ${filter.dateRange?.end?.toLocaleDateString() || '∞'}`
+                      ? `${filter.minValue || '∞'} - ${filter.maxValue || '∞'}`
+                      : `${filter.dateRange?.start?.toLocaleDateString() || '∞'} - ${filter.dateRange?.end?.toLocaleDateString() || '∞'}`
                   }
                 </div>
               ))}

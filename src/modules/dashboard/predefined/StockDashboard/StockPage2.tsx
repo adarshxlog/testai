@@ -12,14 +12,14 @@ import {
 import { dashboardAPI, type StocksData } from "@/services/dashboard.api";
 import DrillDownTable from "@/components/common/DrillDownTable";
 import DashboardFilters, { type CurrencyFormat, formatCurrency } from "../components/DashboardFilters";
+import { useDashboardFilters } from "@/contexts/DashboardFiltersContext";
 
 export default function StockPage2() {
   const [dashboardData, setDashboardData] = useState<StocksData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [currencyFormat, setCurrencyFormat] = useState<CurrencyFormat>("lakhs");
-  const [selectedMonths, setSelectedMonths] = useState<number[]>([0]);; // Current month
-   const [selectedYears, setSelectedYears] = useState<number[]>([0]); // 0 means "All"
+  // Filter states from context
+  const { selectedYears, selectedMonths, currencyFormat, setSelectedYears, setSelectedMonths, setCurrencyFormat } = useDashboardFilters('stock-page-2');
 
 
   useEffect(() => {

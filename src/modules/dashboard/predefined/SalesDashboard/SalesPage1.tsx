@@ -30,18 +30,23 @@ import DashboardFilters, {
   formatDisplayValue,
 } from "../components/DashboardFilters";
 import { useLastUpdated } from "@/hooks/useLastUpdated";
+import { useDashboardFilters } from "@/contexts/DashboardFiltersContext";
 
 export default function SalesPage1() {
   const [dashboardData, setDashboardData] = useState<SalesData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [currencyFormat, setCurrencyFormat] = useState<CurrencyFormat>("lakhs");
   const { lastUpdatedKey, updateLastUpdated } = useLastUpdated();
 
-  // Date selection state - Default to "All" (0 means all)
-  const currentDate = new Date();
-  const [selectedMonths, setSelectedMonths] = useState<number[]>([0]); // [0] means "All"
-  const [selectedYears, setSelectedYears] = useState<number[]>([0]); // [0] means "All"
+  // Use persisted filters from context with unique page ID
+  const {
+    selectedYears,
+    selectedMonths,
+    currencyFormat,
+    setSelectedYears,
+    setSelectedMonths,
+    setCurrencyFormat,
+  } = useDashboardFilters('sales-page-1');
 
   const [monthlySalesZoom, setMonthlySalesZoom] = useState(1);
   const [revenueComparisonZoom, setRevenueComparisonZoom] = useState(1);
@@ -218,16 +223,36 @@ export default function SalesPage1() {
 
     // Backend already filters data based on selections, so use all received data
 
-    // Get all unique years from the filtered data
-    const years = [...new Set(filteredData.map((r) => r.year))].sort();
+    // Determine current year from user selection, not from data
+    // This prevents previous year data from being displayed as current year
+    // when the selected year has no data
+    const dataYears = [...new Set(filteredData.map((r) => r.year))].sort();
 
-    if (years.length === 0) return [];
+    if (dataYears.length === 0) return [];
 
-    const currentYear = Math.max(...years);
+    let currentYear: number;
+    if (!selectedYears.includes(0) && selectedYears.length > 0) {
+      // Use the max of user-selected years as the "current year"
+      currentYear = Math.max(...selectedYears);
+    } else {
+      // "All" years selected — use max year from data
+      currentYear = Math.max(...dataYears);
+    }
     const previousYear = currentYear - 1;
 
+    // Check if current year actually has data
+    const currentYearHasData = filteredData.some((item) => item.year === currentYear);
+    const previousYearHasData = filteredData.some((item) => item.year === previousYear);
+
+    // If neither year has data, return empty
+    if (!currentYearHasData && !previousYearHasData) return [];
+
     // Get all months that have data in either year from filtered data
-    const allMonths = [...new Set(filteredData.map((r) => r.month))].sort(
+    // Include months from both current and previous year
+    const relevantData = filteredData.filter(
+      (r) => r.year === currentYear || r.year === previousYear
+    );
+    const allMonths = [...new Set(relevantData.map((r) => r.month))].sort(
       (a, b) => a - b
     );
 
@@ -302,6 +327,10 @@ export default function SalesPage1() {
   const regionData = processRegionData();
   const dailyData = processDailyData();
   const currentDaySales = getCurrentDaySales();
+
+  // Check if current year has any data in the revenue comparison
+  const currentYearHasRevenueData = revenueComparisonData.length > 0 &&
+    revenueComparisonData.some((d) => d.current !== null);
 
   // Log monthly sales data whenever filters change
   console.log("Monthly Sales Trend Data:", {
@@ -392,7 +421,7 @@ export default function SalesPage1() {
   const chartWidth = Math.max(monthlyData.length * minBarWidth, 100); // percentage or fixed
 
   return (
-    <div className="min-h-screen w-full p-4 bg-gray-50">
+    <div className="min-h-screen w-full p-2 sm:p-4 bg-gray-50">
       <div className="w-full max-w-none space-y-2">
         {/* Top Row */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
@@ -400,7 +429,7 @@ export default function SalesPage1() {
             {/* Monthly Sales Trend */}
             <div className="lg:col-span-6 bg-white rounded-lg border border-gray-200 p-4">
               <div className="gradient-primary text-white text-center py-2 px-4 rounded-t-lg -mx-4 -mt-4 mb-4 flex justify-between items-center">
-                <h2 className="font-semibold text-sm">Monthly Sales Trend</h2>
+                <h2 className="font-semibold text-xs sm:text-sm">Monthly Sales Trend</h2>
                 <ZoomControls
                   onZoomIn={zoomInMonthlySales}
                   onZoomOut={zoomOutMonthlySales}
@@ -567,7 +596,7 @@ export default function SalesPage1() {
             {/* Revenue Comparison */}
             <div className="lg:col-span-6 bg-white rounded-lg border border-gray-200 p-4">
               <div className="gradient-primary text-white text-center py-2 px-4 rounded-t-lg -mx-4 -mt-4 mb-4 flex justify-between items-center">
-                <h2 className="font-semibold text-sm">
+                <h2 className="font-semibold text-xs sm:text-sm">
                   Revenue Comparison: This Year vs Last Year
                 </h2>
                 <ZoomControls
@@ -606,69 +635,83 @@ export default function SalesPage1() {
                     No data available
                   </div>
                 ) : (
-                  <ChartZoomWrapper zoom={revenueComparisonZoom}>
-                    <ResponsiveContainer width="100%" height="100%">
-                      <ComposedChart
-                        data={revenueComparisonData}
-                        margin={{ top: 20, right: 23, left: 10, bottom: 5 }}
-                      >
-                        <XAxis
-                          dataKey="month"
-                          axisLine={false}
-                          tickLine={false}
-                          tick={{ fontSize: 10 }}
-                        />
-                        <YAxis
-                          axisLine={false}
-                          tickLine={false}
-                          tick={{ fontSize: 10,dx:-15 }}
-                          domain={[0, "dataMax + 10"]}
-                          tickFormatter={(value) =>
-                            formatCurrency(value, currencyFormat)
-                          }
-                        />
-
-                        {/* Previous Year - Area Chart */}
-                        <Area
-                          type="monotone"
-                          dataKey="previous"
-                          stroke="#D1C4E9"
-                          fill="#f7e4fcff"
-                          fillOpacity={0.6}
-                          strokeWidth={1}
-                          dot={{ fill: "#D1C4E9", strokeWidth: 1, r: 3 }}
-                          connectNulls={false}
+                  <div className="relative w-full h-full">
+                    {/* {!currentYearHasRevenueData && (
+                      <div className="absolute inset-0 flex items-center justify-center z-10 pointer-events-none">
+                        <span className="bg-white/80 text-gray-500 text-xs font-medium px-3 py-1 rounded-full border border-gray-200 shadow-sm">
+                          No data for current year
+                        </span>
+                      </div>
+                    )} */}
+                    <ChartZoomWrapper zoom={revenueComparisonZoom}>
+                      <ResponsiveContainer width="100%" height="100%">
+                        <ComposedChart
+                          data={revenueComparisonData}
+                          margin={{ top: 20, right: 23, left: 10, bottom: 5 }}
                         >
-                          <LabelList
-                            content={<CustomLabel dataKey="previous" />}
+                          <XAxis
+                            dataKey="month"
+                            axisLine={false}
+                            tickLine={false}
+                            tick={{ fontSize: 10 }}
                           />
-                        </Area>
+                          <YAxis
+                            axisLine={false}
+                            tickLine={false}
+                            tick={{ fontSize: 10,dx:-15 }}
+                            domain={[0, "dataMax + 10"]}
+                            tickFormatter={(value) =>
+                              formatCurrency(value, currencyFormat)
+                            }
+                          />
 
-                        {/* Current Year - Line Chart (overlapping) */}
-                        <Line
-                          type="monotone"
-                          dataKey="current"
-                          stroke="#1F2937"
-                          strokeWidth={2}
-                          dot={{ fill: "#1F2937", strokeWidth: 2, r: 3 }}
-                          connectNulls={false}
-                        >
-                          <LabelList
-                            content={<CustomLabel dataKey="current" />}
-                          />
-                        </Line>
-                      </ComposedChart>
-                    </ResponsiveContainer>
-                  </ChartZoomWrapper>
+                          {/* Previous Year - Area Chart */}
+                          <Area
+                            type="monotone"
+                            dataKey="previous"
+                            stroke="#D1C4E9"
+                            fill="#f7e4fcff"
+                            fillOpacity={0.6}
+                            strokeWidth={1}
+                            dot={{ fill: "#D1C4E9", strokeWidth: 1, r: 3 }}
+                            connectNulls={false}
+                          >
+                            <LabelList
+                              content={<CustomLabel dataKey="previous" />}
+                            />
+                          </Area>
+
+                          {/* Current Year - Line Chart (only render if current year has data) */}
+                          {currentYearHasRevenueData && (
+                            <Line
+                              type="monotone"
+                              dataKey="current"
+                              stroke="#1F2937"
+                              strokeWidth={2}
+                              dot={{ fill: "#1F2937", strokeWidth: 2, r: 3 }}
+                              connectNulls={false}
+                            >
+                              <LabelList
+                                content={<CustomLabel dataKey="current" />}
+                              />
+                            </Line>
+                          )}
+                        </ComposedChart>
+                      </ResponsiveContainer>
+                    </ChartZoomWrapper>
+                  </div>
                 )}
               </div>
               <div className="flex justify-center gap-4 mt-2">
-                <div className="flex items-center gap-1">
-                  <div className="w-3 h-3 rounded-full bg-gray-800"></div>
-                  <span className="text-xs text-gray-600">
-                    Current Year (Line)
-                  </span>
-                </div>
+                {/* {currentYearHasRevenueData && ( */}
+                  <div className="flex items-center gap-1">
+                    <div className="w-3 h-3 rounded-full bg-gray-800"></div>
+                    <span className="text-xs text-gray-600">
+                      {/* Current Year (Line) */}
+                      {!currentYearHasRevenueData ? "No Data for current year" : "Current Year (Line)"}
+                    </span>
+                  </div>
+                {/* )} */}
                 <div className="flex items-center gap-1">
                   <div className="w-3 h-3 rounded-sm bg-purple-300"></div>
                   <span className="text-xs text-gray-600">
@@ -691,10 +734,11 @@ export default function SalesPage1() {
               loading={loading}
               dashboardType="sales"
               refreshTrigger={refreshTrigger}
+              hideAllYearOption={true}
             />
-            <div className="flex flex-col lg:grid lg:grid-cols-6 gap-2">
+            <div className="flex flex-col sm:grid sm:grid-cols-6 gap-2">
               {/* Sales by Region - PIE CHART */}
-              <div className="lg:col-span-4 bg-white rounded-lg border border-gray-200 p-4 ">
+              <div className="sm:col-span-4 bg-white rounded-lg border border-gray-200 p-4">
                 <div className="gradient-primary text-white text-center py-2 px-4 rounded-t-lg -mx-4 -mt-4 mb-4">
                   <h2 className="font-semibold text-sm">Sales by Region</h2>
                 </div>
@@ -770,7 +814,7 @@ export default function SalesPage1() {
               </div>
 
               {/* All Sales Metrics Stacked */}
-              <div className="lg:col-span-2 space-y-2">
+              <div className="sm:col-span-2 grid grid-cols-2 sm:grid-cols-1 gap-2">
                 {/* YTD Sales */}
                 <div className="bg-white rounded-lg border border-gray-200">
                   <div className="gradient-primary text-white text-center py-2 px-4 rounded-t-lg">
@@ -838,14 +882,14 @@ export default function SalesPage1() {
         {/* Bottom Row - Daily Sales Trend */}
         <div className="bg-white rounded-lg border border-gray-200 p-4">
           <div className="gradient-primary text-white text-center py-2 px-4 rounded-t-lg -mx-4 -mt-4 mb-4 flex justify-between items-center">
-            <h2 className="font-semibold text-sm">Daily Sales Trend</h2>
+            <h2 className="font-semibold text-xs sm:text-sm">Daily Sales Trend</h2>
             <ZoomControls
               onZoomIn={zoomInDailySales}
               onZoomOut={zoomOutDailySales}
               onReset={resetZoomDailySales}
             />
           </div>
-          <div className="h-64">
+          <div className="h-56 sm:h-64">
             {dailyData.length === 0 ? (
               <div className="flex flex-col items-center justify-center w-full h-full text-gray-400 text-lg font-medium">
                 <svg

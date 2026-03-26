@@ -8,14 +8,14 @@ import { ZoomControls } from "../../../../components/dashboard/ZoomControls"
 
 
 import DashboardFilters, { CurrencyFormat, formatCurrency } from "../components/DashboardFilters"
+import { useDashboardFilters } from "@/contexts/DashboardFiltersContext"
 
 export default function CollectionsPage3() {
   const [dashboardData, setDashboardData] = useState<CollectionsData | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  const [selectedMonths, setSelectedMonths] = useState<number[]>([0]);; // Current month
-   const [selectedYears, setSelectedYears] = useState<number[]>([0]); // 0 means "All"
-
+  // Filter states from context
+  const { selectedYears, selectedMonths, currencyFormat, setSelectedYears, setSelectedMonths, setCurrencyFormat } = useDashboardFilters('collections-page-3')
 
   const [salespersonZoom, setSalespersonZoom] = useState(1);
   const [customerZoom, setCustomerZoom] = useState(1);
@@ -28,9 +28,6 @@ export default function CollectionsPage3() {
   const zoomInCustomer = () => setCustomerZoom(prev => prev + 0.2);
   const zoomOutCustomer = () => setCustomerZoom(prev => Math.max(prev - 0.2, 0.5));
   const resetZoomCustomer = () => setCustomerZoom(1);
-
-  
-  const [currencyFormat, setCurrencyFormat] = useState<CurrencyFormat>("thousands")
 
   useEffect(() => {
         fetchDashboardData()

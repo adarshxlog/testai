@@ -7,18 +7,15 @@ import { dashboardAPI, type PayablesData } from "@/services/dashboard.api"
 import { Loader2, TrendingUp, Users, FileText, AlertTriangle } from "lucide-react"
 import DrillDownTable, { type DrillDownColumn } from "@/components/common/DrillDownTable"
 import DashboardFilters, { CurrencyFormat, formatCurrency } from "../components/DashboardFilters"
+import { useDashboardFilters } from "@/contexts/DashboardFiltersContext"
 
 export default function PayablesPage2() {
   const [dashboardData, setDashboardData] = useState<PayablesData | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   
-  
-  // Filter states
-  const [selectedMonths, setSelectedMonths] = useState<number[]>([0]);; // Current month
-   const [selectedYears, setSelectedYears] = useState<number[]>([0]); // 0 means "All"
-
-  const [currencyFormat, setCurrencyFormat] = useState<CurrencyFormat>('thousands')
+  // Filter states from context
+  const { selectedYears, selectedMonths, currencyFormat, setSelectedYears, setSelectedMonths, setCurrencyFormat } = useDashboardFilters('payables-page-2')
 
   useEffect(() => {
     fetchDashboardData()
@@ -28,7 +25,7 @@ export default function PayablesPage2() {
     try {
       setLoading(true)
       setError(null)
-      const response = await dashboardAPI.getPayablesDashboard(selectedYears, selectedMonths)
+      const response = await dashboardAPI.getPayablesDashboard(selectedMonths, selectedYears)
       setDashboardData(response.data)
     
     } catch (err: any) {

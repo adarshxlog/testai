@@ -341,21 +341,102 @@ export interface ProfitLossData {
   total: number;
 }
 
+// ---------------------------------------------------------------------------
+// Helper: returns true when no year/month filter has been explicitly selected.
+// An array containing only 0 means the user chose "All" – that IS a selection.
+// ---------------------------------------------------------------------------
+const hasNoFilterSelected = (months?: number[], years?: number[]): boolean => {
+  const noMonths = !months || !Array.isArray(months) || months.length === 0;
+  const noYears  = !years  || !Array.isArray(years)  || years.length  === 0;
+  return noMonths && noYears;
+};
+
+// ---------------------------------------------------------------------------
+// Empty data stubs – returned immediately when no filter is selected so that
+// dashboard pages render their full layout with empty / zero-valued charts
+// instead of making an unnecessary API call.
+// ---------------------------------------------------------------------------
+const EMPTY_OVERVIEW: OverviewDashboardData = {
+  last_updated_time: '',
+  revenue: { current: 0 },
+  profitLoss: { current: 0 },
+  netReceivables: { current: 0, netPayables: 0 },
+  collections: { current: 0 },
+  cashFlow: { inflow: 0, outflow: 0, openingBalance: 0, closingBalance: 0 },
+};
+
+const EMPTY_SALES: SalesData = {
+  averageSales: [], customerGrowth: [], customerRevenue: {},
+  monthlySalesTrend: [], salesByRegion: [], ytdSales: 0, mtdSales: 0,
+  revenueComparison: [], currentDaySales: null, previousDaySales: null,
+  dailySalesTrend: [], customerSalesGrowth: [], averageSalesByCustomer: [],
+  topCustomers: [], bottomCustomers: [], topSalesTypes: [],
+  salesCurrentMonth: [], avgSalesVsCurrentMonth: [],
+  salespersonSalesCurrentMonth: [], creditNotesCurrentMonth: [],
+  cnSummaryByCustomer: [], cnSummaryBySalesPerson: [],
+  customerRevenueComparison: [],
+};
+
+const EMPTY_COLLECTIONS: CollectionsData = {
+  collectionsMTD: 0, avgVelocityDays: 0, salesToCollectionPercentage: 0,
+  monthlySalesVsCollection: [], dailyCollectionsTrend: [],
+  maxCustomerVelocityDays: [], maxSalesPersonVelocityDays: [],
+  velocityDaysBySalesPerson: [], velocityDaysByCustomer: [],
+  maxCustomerVelocity: { customerName: '', maxVelocityDays: 0 },
+  maxSalesPersonVelocity: { salesPersonName: '', maxVelocityDays: 0 },
+  velocityDaysBySalesPersonChart: [], velocityDaysByCustomerChart: [],
+};
+
+const EMPTY_CASHFLOW: CashflowData = {
+  totalOpeningBalance: 0, totalReceipt: 0, totalPayment: 0, totalClosingBalance: 0,
+  cashflowStatement: [], monthlyReceiptsByGroup: [],
+  monthlyPaymentsByGroup: [], waterfallChartData: [],
+};
+
+const EMPTY_BALANCE_SHEET: BalanceSheetData = {
+  assets: [], liabilities: [], periodLabels: [],
+} as any;
+
+const EMPTY_STOCKS: StocksData = {
+  stocksSummary: { netOpeningQty: 0, netOpeningValue: 0, netClosingQty: 0, netClosingValue: 0 },
+  topItemsByClosingQty: [], topItemsByClosingValue: [], detailedInventory: [],
+};
+
+const EMPTY_RECEIVABLES: ReceivablesData = {
+  longDueMetrics: { longDueOS: 0, noOfCustomers: 0, noOfInvoices: 0 },
+  customersWithOutstanding90: [], agingBucket: [], agingMetrics: [],
+  topCustomers: [], topInvoices: [], netReceivables: 0, notDue: 0,
+  receivablesBySalesperson: [], customerWiseOutstanding: [],
+  salespersonWiseOutstanding: [], receivablesDueNext30Days: [],
+  receivablesDueUpcomingMonths: [], receivablesUpcomingMonthsByCustomer: [],
+  detailedReceivables: [], detailedReceivablesPagination: { totalPages: 0, currentPage: 1, pageSize: 12, totalItems: 0 },
+} as any;
+
+const EMPTY_PAYABLES: PayablesData = {
+  agingBucket: { moreThan90Days: 0, days0To30: 0, days30To60: 0, days60To90: 0 },
+  metrics: { netPayables: 0, vendorsWithMoreThan50PercentOS: 0, invoicesWithMoreThan50PercentOS: 0 },
+  topVendors: [], topInvoices: [], vendorPayablesOver90: [],
+  vendorWisePercentage: [], invoiceLevelBreakup: [], detailedPayables: [],
+};
+
 export const dashboardAPI = {
   getOverviewDashboard: async (months?: number[], years?: number[]): Promise<{ data: OverviewDashboardData; message: string }> => {
+    if (hasNoFilterSelected(months, years)) {
+      return { data: EMPTY_OVERVIEW, message: 'No filters selected' };
+    }
     try {
       const params: string[] = [];
-      // Handle months - if empty/undefined, default to all months
-      if (!months || !Array.isArray(months) || months.length === 0 || months.includes(0)) {
+      // Handle months - if includes 0 ("All"), send all months explicitly
+      if (months && Array.isArray(months) && months.includes(0)) {
         params.push('months=01,02,03,04,05,06,07,08,09,10,11,12');
-      } else {
+      } else if (months && Array.isArray(months) && months.length > 0) {
         const monthStr = months.map(m => m.toString().padStart(2, '0')).join(',');
         params.push(`months=${monthStr}`);
       }
-      // Handle years - if empty/undefined, default to all years
-      if (!years || !Array.isArray(years) || years.length === 0 || years.includes(0)) {
+      // Handle years - if includes 0 ("All"), send all years explicitly
+      if (years && Array.isArray(years) && years.includes(0)) {
         params.push('years=2021,2022,2023,2024,2025');
-      } else {
+      } else if (years && Array.isArray(years) && years.length > 0) {
         params.push(`years=${years.join(',')}`);
       }
       
@@ -370,17 +451,20 @@ export const dashboardAPI = {
   },
 
   getPayablesDashboard: async (months?: number[], years?: number[]): Promise<{ data: PayablesData; message: string }> => {
+    if (hasNoFilterSelected(months, years)) {
+      return { data: EMPTY_PAYABLES, message: 'No filters selected' };
+    }
     try {
       const params: string[] = [];
-      if (!months || !Array.isArray(months) || months.length === 0 || months.includes(0)) {
+      if (months && Array.isArray(months) && months.includes(0)) {
         params.push('months=01,02,03,04,05,06,07,08,09,10,11,12');
-      } else {
+      } else if (months && Array.isArray(months) && months.length > 0) {
         const monthStr = months.map(m => m.toString().padStart(2, '0')).join(',');
         params.push(`months=${monthStr}`);
       }
-      if (!years || !Array.isArray(years) || years.length === 0 || years.includes(0)) {
+      if (years && Array.isArray(years) && years.includes(0)) {
         params.push('years=2021,2022,2023,2024,2025');
-      } else {
+      } else if (years && Array.isArray(years) && years.length > 0) {
         params.push(`years=${years.join(',')}`);
       }
       
@@ -395,17 +479,20 @@ export const dashboardAPI = {
 
 
   getProfitLossDashboard: async (months?: number[], years?: number[]): Promise<{ data: ProfitLossData[]; message: string }> => {
+    if (hasNoFilterSelected(months, years)) {
+      return { data: [] as any, message: 'No filters selected' };
+    }
     try {
       const params: string[] = [];
-      if (!months || !Array.isArray(months) || months.length === 0 || months.includes(0)) {
+      if (months && Array.isArray(months) && months.includes(0)) {
         params.push('months=01,02,03,04,05,06,07,08,09,10,11,12');
-      } else {
+      } else if (months && Array.isArray(months) && months.length > 0) {
         const monthStr = months.map(m => m.toString().padStart(2, '0')).join(',');
         params.push(`months=${monthStr}`);
       }
-      if (!years || !Array.isArray(years) || years.length === 0 || years.includes(0)) {
+      if (years && Array.isArray(years) && years.includes(0)) {
         params.push('years=2021,2022,2023,2024,2025');
-      } else {
+      } else if (years && Array.isArray(years) && years.length > 0) {
         params.push(`years=${years.join(',')}`);
       }
       
@@ -419,17 +506,20 @@ export const dashboardAPI = {
   },
 
   getCollectionsDashboard: async (months?: number[], years?: number[]): Promise<{ data: CollectionsData; message: string }> => {
+    if (hasNoFilterSelected(months, years)) {
+      return { data: EMPTY_COLLECTIONS, message: 'No filters selected' };
+    }
     try {
       const params: string[] = [];
-      if (!months || !Array.isArray(months) || months.length === 0 || months.includes(0)) {
+      if (months && Array.isArray(months) && months.includes(0)) {
         params.push('months=01,02,03,04,05,06,07,08,09,10,11,12');
-      } else {
+      } else if (months && Array.isArray(months) && months.length > 0) {
         const monthStr = months.map(m => m.toString().padStart(2, '0')).join(',');
         params.push(`months=${monthStr}`);
       }
-      if (!years || !Array.isArray(years) || years.length === 0 || years.includes(0)) {
+      if (years && Array.isArray(years) && years.includes(0)) {
         params.push('years=2021,2022,2023,2024,2025');
-      } else {
+      } else if (years && Array.isArray(years) && years.length > 0) {
         params.push(`years=${years.join(',')}`);
       }
       const url = `/dashboards/collections?${params.join('&')}`;
@@ -442,17 +532,20 @@ export const dashboardAPI = {
   },
 
   getBalanceSheetDashboard: async (months?: number[], years?: number[]): Promise<{ data: BalanceSheetData; message: string }> => {
+    if (hasNoFilterSelected(months, years)) {
+      return { data: EMPTY_BALANCE_SHEET, message: 'No filters selected' };
+    }
     try {
       const params: string[] = [];
-      if (!months || !Array.isArray(months) || months.length === 0 || months.includes(0)) {
+      if (months && Array.isArray(months) && months.includes(0)) {
         params.push('months=01,02,03,04,05,06,07,08,09,10,11,12');
-      } else {
+      } else if (months && Array.isArray(months) && months.length > 0) {
         const monthStr = months.map(m => m.toString().padStart(2, '0')).join(',');
         params.push(`months=${monthStr}`);
       }
-      if (!years || !Array.isArray(years) || years.length === 0 || years.includes(0)) {
+      if (years && Array.isArray(years) && years.includes(0)) {
         params.push('years=2021,2022,2023,2024,2025');
-      } else {
+      } else if (years && Array.isArray(years) && years.length > 0) {
         params.push(`years=${years.join(',')}`);
       }
       const url = `/dashboards/balance-sheet?${params.join('&')}`;
@@ -465,17 +558,20 @@ export const dashboardAPI = {
   },
 
   getStocksDashboard: async (months?: number[], years?: number[]): Promise<{ data: StocksData; message: string }> => {
+    if (hasNoFilterSelected(months, years)) {
+      return { data: EMPTY_STOCKS, message: 'No filters selected' };
+    }
     try {
       const params: string[] = [];
-      if (!months || !Array.isArray(months) || months.length === 0 || months.includes(0)) {
+      if (months && Array.isArray(months) && months.includes(0)) {
         params.push('months=01,02,03,04,05,06,07,08,09,10,11,12');
-      } else {
+      } else if (months && Array.isArray(months) && months.length > 0) {
         const monthStr = months.map(m => m.toString().padStart(2, '0')).join(',');
         params.push(`months=${monthStr}`);
       }
-      if (!years || !Array.isArray(years) || years.length === 0 || years.includes(0)) {
+      if (years && Array.isArray(years) && years.includes(0)) {
         params.push('years=2021,2022,2023,2024,2025');
-      } else {
+      } else if (years && Array.isArray(years) && years.length > 0) {
         params.push(`years=${years.join(',')}`);
       }
       const url = `/dashboards/stocks?${params.join('&')}`;
@@ -488,17 +584,20 @@ export const dashboardAPI = {
   },
 
   getReceivablesDashboard: async (months?: number[], years?: number[], page?: number, pageSize?: number): Promise<{ data: ReceivablesData; message: string }> => {
+    if (hasNoFilterSelected(months, years)) {
+      return { data: EMPTY_RECEIVABLES as any, message: 'No filters selected' };
+    }
     try {
       const params: string[] = [];
-      if (!months || !Array.isArray(months) || months.length === 0 || months.includes(0)) {
+      if (months && Array.isArray(months) && months.includes(0)) {
         params.push('months=01,02,03,04,05,06,07,08,09,10,11,12');
-      } else {
+      } else if (months && Array.isArray(months) && months.length > 0) {
         const monthStr = months.map(m => m.toString().padStart(2, '0')).join(',');
         params.push(`months=${monthStr}`);
       }
-      if (!years || !Array.isArray(years) || years.length === 0 || years.includes(0)) {
+      if (years && Array.isArray(years) && years.includes(0)) {
         params.push('years=2021,2022,2023,2024,2025');
-      } else {
+      } else if (years && Array.isArray(years) && years.length > 0) {
         params.push(`years=${years.join(',')}`);
       }
       if (page) params.push(`page=${page}`);
@@ -514,17 +613,20 @@ export const dashboardAPI = {
   },
 
   getCashflowDashboard: async (months?: number[], years?: number[]): Promise<{ data: CashflowData; message: string }> => {
+    if (hasNoFilterSelected(months, years)) {
+      return { data: EMPTY_CASHFLOW, message: 'No filters selected' };
+    }
     try {
       const params: string[] = [];
-      if (!months || !Array.isArray(months) || months.length === 0 || months.includes(0)) {
+      if (months && Array.isArray(months) && months.includes(0)) {
         params.push('months=01,02,03,04,05,06,07,08,09,10,11,12');
-      } else {
+      } else if (months && Array.isArray(months) && months.length > 0) {
         const monthStr = months.map(m => m.toString().padStart(2, '0')).join(',');
         params.push(`months=${monthStr}`);
       }
-      if (!years || !Array.isArray(years) || years.length === 0 || years.includes(0)) {
+      if (years && Array.isArray(years) && years.includes(0)) {
         params.push('years=2021,2022,2023,2024,2025');
-      } else {
+      } else if (years && Array.isArray(years) && years.length > 0) {
         params.push(`years=${years.join(',')}`);
       }
       const url = `/dashboards/cashflow?${params.join('&')}`;
@@ -537,17 +639,20 @@ export const dashboardAPI = {
   },
 
   getSalesDashboard: async (months?: number[], years?: number[], topCustomerCount?: number, bottomCustomerCount?: number): Promise<{ data: SalesData; message: string }> => {
+    if (hasNoFilterSelected(months, years)) {
+      return { data: EMPTY_SALES, message: 'No filters selected' };
+    }
     try {
       const params: string[] = [];
-      if (!months || !Array.isArray(months) || months.length === 0 || months.includes(0)) {
+      if (months && Array.isArray(months) && months.includes(0)) {
         params.push('months=01,02,03,04,05,06,07,08,09,10,11,12');
-      } else {
+      } else if (months && Array.isArray(months) && months.length > 0) {
         const monthStr = months.map(m => m.toString().padStart(2, '0')).join(',');
         params.push(`months=${monthStr}`);
       }
-      if (!years || !Array.isArray(years) || years.length === 0 || years.includes(0)) {
+      if (years && Array.isArray(years) && years.includes(0)) {
         params.push('years=2021,2022,2023,2024,2025');
-      } else {
+      } else if (years && Array.isArray(years) && years.length > 0) {
         params.push(`years=${years.join(',')}`);
       }
       if (topCustomerCount) params.push(`topCustomerCount=${topCustomerCount}`);

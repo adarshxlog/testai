@@ -25,6 +25,7 @@ import DashboardFilters, {
   type CurrencyFormat,
 } from "../components/DashboardFilters";
 import { s } from "node_modules/framer-motion/dist/types.d-Cjd591yU";
+import { useDashboardFilters } from "@/contexts/DashboardFiltersContext";
 
 export default function ReceivablesPage4() {
   const [dashboardData, setDashboardData] = useState<ReceivablesData | null>(
@@ -34,9 +35,8 @@ export default function ReceivablesPage4() {
   const [error, setError] = useState<string | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize] = useState(12); // Fixed page size
-  const [currencyFormat, setCurrencyFormat] = useState<CurrencyFormat>("lakhs");
-  const [selectedMonths, setSelectedMonths] = useState<number[]>([0]);; // Current month
-   const [selectedYears, setSelectedYears] = useState<number[]>([0]); // 0 means "All"
+  // Filter states from context
+  const { selectedYears, selectedMonths, currencyFormat, setSelectedYears, setSelectedMonths, setCurrencyFormat } = useDashboardFilters('receivables-page-4');
 
 
   useEffect(() => {

@@ -7,6 +7,7 @@ import DashboardFilters, {
   type CurrencyFormat,
   formatCurrency,
 } from "../components/DashboardFilters";
+import { useDashboardFilters } from "@/contexts/DashboardFiltersContext";
 
 // Types
 interface FinancialData {
@@ -36,12 +37,11 @@ export default function ProfitLossPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set())
-  const [currencyFormat, setCurrencyFormat] = useState<CurrencyFormat>("lakhs")
+
+  // Filter states from context
+  const { selectedYears, selectedMonths, currencyFormat, setSelectedYears, setSelectedMonths, setCurrencyFormat } = useDashboardFilters('profitloss-page-1');
 
   const today = new Date();
-  // Initialize with current month and year for limitSelection mode
-  const [selectedMonths, setSelectedMonths] = useState<number[]>([today.getMonth() + 1]);
-  const [selectedYears, setSelectedYears] = useState<number[]>([today.getFullYear()]);
 
   const monthAbbrs = [
     "jan",
@@ -243,8 +243,10 @@ export default function ProfitLossPage() {
     const isGroup = !!item.isGroup;
     const lvl = item.level || 1;
 
+    // Calculate total columns: months + variance columns (n-1) + total
+    const totalColumns = monthYearKeys.length + (monthYearKeys.length - 1);
     const gridStyle = {
-      gridTemplateColumns: `200px 200px 250px repeat(${monthYearKeys.length}, 90px) 120px`,
+      gridTemplateColumns: `200px 200px 250px repeat(${totalColumns}, 90px) 120px`,
     };
 
     return (
@@ -281,12 +283,34 @@ export default function ProfitLossPage() {
             {lvl === 3 ? item.name : ""}
           </div>
 
-          {/* Month Columns */}
-          {monthYearKeys.map((k) => (
-            <div key={k} className="p-3 text-sm text-right border-r">
-              {formatAmount(item.values[k])}
-            </div>
-          ))}
+          {/* Month Columns with Variance */}
+          {monthYearKeys.map((k, index) => {
+            const variance = index < monthYearKeys.length - 1
+              ? item.values[k] - item.values[monthYearKeys[index + 1]]
+              : null;
+
+            return (
+              <div key={k} className="contents">
+                {/* Month Amount Column */}
+                <div className="p-3 text-sm text-right border-r">
+                  {formatAmount(item.values[k])}
+                </div>
+
+                {/* Variance Column (if not the last month) */}
+                {variance !== null && (
+                  <div className={`p-3 text-xs text-right border-r bg-gray-50 ${
+                    variance > 0
+                      ? 'text-green-600'
+                      : variance < 0
+                      ? 'text-red-600'
+                      : 'text-gray-600'
+                  }`}>
+                    {formatAmount(variance)}
+                  </div>
+                )}
+              </div>
+            );
+          })}
 
           {/* Total */}
           <div className="p-3 text-sm text-right">
@@ -365,16 +389,26 @@ export default function ProfitLossPage() {
               <div
                 className="grid bg-gray-100 border-b font-semibold"
                 style={{
-                  gridTemplateColumns: `200px 200px 250px repeat(${monthYearKeys.length}, 90px) 120px`,
+                  gridTemplateColumns: `200px 200px 250px repeat(${monthYearKeys.length + (monthYearKeys.length - 1)}, 90px) 120px`,
                 }}
               >
                 <div className="p-4 border-r">Ledger Primary Group</div>
                 <div className="p-4 border-r">Ledger Group</div>
                 <div className="p-4 border-r">Ledger Name</div>
 
-                {monthYearKeys.map((key) => (
-                  <div key={key} className="p-4 text-center border-r">
-                    {formatColumnLabel(key)}
+                {monthYearKeys.map((key, index) => (
+                  <div key={key} className="contents">
+                    {/* Month Column Header */}
+                    <div className="p-4 text-center border-r">
+                      {formatColumnLabel(key)}
+                    </div>
+
+                    {/* Variance Column Header (if not the last month) */}
+                    {index < monthYearKeys.length - 1 && (
+                      <div className="p-4 text-center border-r bg-gray-200 text-xs">
+                        Variance
+                      </div>
+                    )}
                   </div>
                 ))}
 

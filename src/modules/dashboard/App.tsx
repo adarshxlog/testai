@@ -510,12 +510,12 @@ export function Dashboard() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-background via-card/40 to-muted/80 flex flex-col">
       <header className="border-b shadow-md">
-        <div className="container mx-auto py-1.5 px-6 flex justify-between items-center text-foreground">
+        <div className="container mx-auto py-1.5 px-3 sm:px-6 flex flex-wrap justify-between items-center gap-2 text-foreground">
           <div>
-            <h1 className="text-2xl font-bold tracking-tight">Welcome, {userEmail}</h1>
-            <p className="text-sm text-muted-foreground">{currentDate.toLocaleString()}</p>
+            <h1 className="text-lg sm:text-2xl font-bold tracking-tight">Welcome, {userEmail}</h1>
+            <p className="text-xs sm:text-sm text-muted-foreground">{currentDate.toLocaleString()}</p>
           </div>
-          <div className="flex items-center space-x-4">
+          <div className="flex items-center space-x-2 sm:space-x-4">
             {(userRole === 'ADMIN' || userRole === 'SUPER_ADMIN') && (
               <Button variant="outline" size="sm" onClick={gotoAdminPage} className="text-sm">
                 <User className="mr-2 h-4 w-4 gradient-primary rounded-full" />
@@ -528,7 +528,7 @@ export function Dashboard() {
           </div>
         </div>
       </header>
-      <main className="flex-grow container mx-auto py-6 px-6">
+      <main className="flex-grow container mx-auto py-4 sm:py-6 px-3 sm:px-6">
         <div className="mb-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="flex justify-between items-center gap-4 w-full">
             <DashboardList
